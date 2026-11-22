@@ -1,0 +1,12 @@
+model Wave1D "1D linear wave equation from CS.SE discussion"
+  domain Real x1(start=0, end=1, center=0, order=4) "space";
+  domain Real x2(start=0, end=1, center=0, order=4) "time";
+  field Real u(x1, x2) "displacement";
+
+equation
+  pder(u, x1, 2) - pder(u, x2, 2) = 0;
+
+boundary equation
+  u(x1, 0) = x1^2 + x1;
+  pder(u, x2)(x1, 0) = 2*x1 + 1;
+end Wave1D;

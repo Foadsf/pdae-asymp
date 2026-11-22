@@ -1,0 +1,18 @@
+model MovingDisk "Diffusion-like PDE on an expanding STEP disk R(t) = 1 + 0.2*t"
+  domain Real t(start=0, end=0.5, center=0, order=3);
+  domain geometry Omega = transclude("disk_parametric.step",
+    coords=(x, y),
+    params=(R = 1 + 0.2*t),
+    order=3
+  );
+  field Real u(Omega, t);
+
+equation
+  pder(u, t) - (pder(u, x, 2) + pder(u, y, 2)) = 0;
+
+boundary equation
+  on(Omega.rim): u = (1 + 0.2*t)^2;
+
+initial equation
+  at(t = 0): u = x^2 + y^2;
+end MovingDisk;

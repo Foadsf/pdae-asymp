@@ -1,0 +1,20 @@
+model HeatCylinder "3D steady Laplace conduction in a transcluded parametric STEP cylinder"
+  parameter Real R_cyl = 1.0;
+  parameter Real L_cyl = 2.0;
+
+  domain geometry Omega = transclude("cylinder_parametric.step",
+    coords=(x, y, z),
+    params=(R = R_cyl, L = L_cyl),
+    center=(0, 0, 0),
+    order=3
+  );
+  field Real T(Omega);
+
+equation
+  pder(T, x, 2) + pder(T, y, 2) + pder(T, z, 2) = 0;
+
+boundary equation
+  on(Omega.wall): pder(T, n) = 0;
+  on(Omega.inlet): T = 300;
+  on(Omega.outlet): T = 400;
+end HeatCylinder;

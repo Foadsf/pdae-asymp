@@ -1,0 +1,15 @@
+model LaplaceDisk "2D Laplace equation on a transcluded parametric STEP disk"
+  parameter Real R_disk = 2.0;
+  domain geometry Omega = transclude("disk_parametric.step",
+    coords=(x, y),
+    params=(R = R_disk),
+    order=3
+  );
+  field Real u(Omega);
+
+equation
+  pder(u, x, 2) + pder(u, y, 2) = 0;
+
+boundary equation
+  on(Omega.rim): u = x^2 - y^2 + 3*x*y + 1;
+end LaplaceDisk;

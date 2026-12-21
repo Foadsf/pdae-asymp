@@ -1,0 +1,36 @@
+# Changelog
+
+## 0.2.0
+
+### Added
+
+* Taylor polynomials over the whole domain for linear and nonlinear PDEs in any number of variables: coefficient recurrences from the equations, boundary conditions by the least boundary integral, automatic degree and an error estimate. On boxes and on STEP geometries, including parts that move or change size in time.
+* Logarithmic and negative powers for parts with holes (Laplace and Poisson equations).
+* Linear and quadratic eigenvalue problems (`eigenvalue Real k;`).
+* ODEs and DAEs of any structural index by Taylor series, solved order by order without index reduction, with automatic re-expansion and exact switching of `if` branches.
+* `--method auto|polynomial|series|taylor|frobenius|wkb|exact`, `--perturb`, `--check`, `--compare`, `--plot`, `-p/--param`, repeated `--eval`, and exit codes that distinguish invalid input, ill-posed models and missed tolerances.
+* Ordinary Modelica models: implicit `time`, `start`/`fixed`, binding equations, arrays, `for` loops, `if` expressions, SI types, `annotation(experiment(...))`.
+* Python: `solve`, `Solution`, `model_from_sympy`, and `AsymptoticPdeSolve(eqns, fs, vars, D)` for SymPy equations.
+
+### Changed
+
+* **The default method is `auto`.** Use `--method series` for the behaviour of 0.1.0.
+* Series use a weighted degree when time and space derivatives differ in order (`--truncation total` restores the old one), so parabolic problems are no longer reported as underdetermined.
+* Polynomial series are computed with sparse exact arithmetic, about ten times faster at order 14.
+* All branches of small polynomial systems are reported.
+* Unknown STEP parameters, attributes and duplicate names are errors instead of being ignored.
+
+### Fixed
+
+* **Security:** formulas in STEP files and on the command line were evaluated as Python code.
+* `@param`/`@bind` formulas in STEP files were cut at the first `*`.
+* Trimmed arcs were treated as full circles, and bounding boxes of curved parts were too small.
+* Non-convex 2D outlines and outlines with holes were classified wrongly; edge normals could point inwards.
+* STEP files are read closer to ISO 10303-21 and -42: angle units, inner shells of hollow bodies, splines with several knot spans and splines trimmed by their edge, surface and trimmed curves, Bézier and uniform splines, string escapes and Latin-1 files. Construction geometry no longer becomes part of the boundary. Assemblies with placed components and 3D bodies with re-entrant edges are refused.
+* A truncated series could be reported as a unique solution without any hint that it is invalid over most of the domain.
+* Non-ASCII text in strings was garbled. JSON output could contain `Infinity`, which is not valid JSON.
+* Nonlinear problems with transcendental terms could run forever in `sympy.solve`.
+
+## 0.1.0
+
+* Power-series solver for PDE-Modelica models with STEP transclusion.

@@ -1,11 +1,14 @@
-"""Lexer and recursive-descent parser for PDE-Modelica with native STEP transclusion."""
+"""Parser for PDE-Modelica models with native STEP transclusion."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import replace
+from itertools import product
+import math
 from pathlib import Path
-import re
 from typing import Any
+
 import sympy as sp
 
 from .ast_nodes import (
@@ -18,863 +21,780 @@ from .ast_nodes import (
     NormalDerivative,
     ParameterDecl,
 )
+from .expressions import (
+    CONSTANTS,
+    ArrayExpr,
+    CallExpr,
+    ExpressionLowering,
+    ExpressionParser,
+    IdentExpr,
+    IndexExpr,
+    NumExpr,
+    ParseError,
+    StrExpr,
+    Token,
+    TupleExpr,
+    strip_modelica_prefix,
+    unquote,
+)
 from .geometry import load_step_geometry
 
+__all__ = ["PDEModelicaParser", "ParseError", "parse_modelica_file", "parse_modelica_source"]
 
-class ParseError(SyntaxError):
-    """Raised when PDE-Modelica source code cannot be parsed."""
-
-
-@dataclass(frozen=True)
-class Token:
-    kind: str
-    value: str
-    line: int
-    col: int
-
-
-_TOKEN_SPEC = [
-    ("COMMENT_ML", r"/\*[\s\S]*?\*/"),
-    ("COMMENT_SL", r"//[^\n]*"),
-    ("STRING", r'"(?:\\.|[^"\\])*"'),
-    ("STEP_ID", r"#\d+"),
-    ("NUMBER", r"(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?"),
-    ("POW", r"\*\*|\^"),
-    ("IDENT", r"[A-Za-z_][A-Za-z0-9_]*"),
-    ("OP", r"[+\-*/=(),;:.]"),
-    ("NEWLINE", r"\n"),
-    ("SKIP", r"[ \t\r]+"),
-    ("MISMATCH", r"."),
-]
-
-_MASTER_RE = re.compile(
-    "|".join(f"(?P<{name}>{pattern})" for name, pattern in _TOKEN_SPEC)
-)
-
-_SYMPY_FUNCS: dict[str, Any] = {
-    "sin": sp.sin,
-    "cos": sp.cos,
-    "tan": sp.tan,
-    "asin": sp.asin,
-    "acos": sp.acos,
-    "atan": sp.atan,
-    "sinh": sp.sinh,
-    "cosh": sp.cosh,
-    "tanh": sp.tanh,
-    "exp": sp.exp,
-    "log": sp.log,
-    "ln": sp.log,
-    "sqrt": sp.sqrt,
-    "abs": sp.Abs,
+_QUALIFIERS = {
+    "parameter",
+    "constant",
+    "domain",
+    "geometry",
+    "field",
+    "input",
+    "output",
+    "eigenvalue",
+    "final",
 }
-
-_SYMPY_CONSTS: dict[str, sp.Expr] = {
-    "pi": sp.pi,
-    "E": sp.E,
-    "e": sp.E,
+_IGNORED_ATTRIBUTES = {"unit", "displayUnit", "quantity", "min", "max", "nominal", "stateSelect"}
+_UNSUPPORTED = {
+    "algorithm": "algorithm sections",
+    "when": "when-equations (hybrid events)",
+    "connect": "connect-equations",
+    "extends": "inheritance",
+    "function": "function definitions",
+    "discrete": "discrete variables",
+    "if": "if-equations (use an if-expression instead)",
 }
 
 
-def tokenize(source: str) -> list[Token]:
-    """Tokenize PDE-Modelica source text into a stream of `Token` objects."""
-    tokens: list[Token] = []
-    line = 1
-    line_start = 0
-    for mo in _MASTER_RE.finditer(source):
-        kind = mo.lastgroup
-        value = mo.group()
-        col = mo.start() - line_start + 1
-        if kind == "NEWLINE":
-            line += 1
-            line_start = mo.end()
-        elif kind in ("SKIP", "COMMENT_SL"):
-            continue
-        elif kind == "COMMENT_ML":
-            newlines = value.count("\n")
-            if newlines:
-                line += newlines
-                line_start = mo.start() + value.rfind("\n") + 1
-        elif kind == "MISMATCH":
-            raise ParseError(f"Unexpected character {value!r} at line {line}, col {col}")
-        else:
-            tokens.append(Token(kind, value, line, col))
-    tokens.append(Token("EOF", "", line, 1))
-    return tokens
-
-
-@dataclass(frozen=True)
-class NumExpr:
-    value: str
-
-
-@dataclass(frozen=True)
-class StrExpr:
-    value: str
-
-
-@dataclass(frozen=True)
-class IdentExpr:
-    name: str
-
-
-@dataclass(frozen=True)
-class UnaryExpr:
-    op: str
-    operand: Any
-
-
-@dataclass(frozen=True)
-class BinExpr:
-    op: str
-    left: Any
-    right: Any
-
-
-@dataclass(frozen=True)
-class CallExpr:
-    callee: Any
-    args: list[Any]
-    kwargs: dict[str, Any]
-
-
-@dataclass(frozen=True)
-class TupleExpr:
-    items: list[Any]
-    kwargs: dict[str, Any]
-
-
-class PDEModelicaParser:
+class PDEModelicaParser(ExpressionParser, ExpressionLowering):
     """Parses PDE-Modelica source (including STEP transclusion) into a `ModelSpec`."""
 
     def __init__(
         self,
         source: str,
         base_dir: Path | None = None,
-        step_param_overrides: dict[str, sp.Expr] | None = None,
+        step_param_overrides: Mapping[str, sp.Expr] | None = None,
+        param_overrides: Mapping[str, sp.Expr] | None = None,
+        symbolic_params: Iterable[str] = (),
     ) -> None:
-        self.source = source
+        super().__init__(source)
         self.base_dir = base_dir or Path.cwd()
         self.step_param_overrides = dict(step_param_overrides or {})
-        self.tokens = tokenize(source)
-        self.pos = 0
-        self.model: ModelSpec | None = None
+        self.param_overrides = dict(param_overrides or {})
+        self.symbolic_params = set(symbolic_params)
+        self.model = ModelSpec(name="")
+        self._loop_vars: dict[str, sp.Integer] = {}
+        self._arrays: dict[str, tuple[int, ...]] = {}
+        self._bindings: list[tuple[str, Any, int]] = []
+        self._implicit_time = False
 
-    @property
-    def cur(self) -> Token:
-        return self.tokens[self.pos]
-
-    def peek(self, offset: int = 1) -> Token:
-        idx = min(self.pos + offset, len(self.tokens) - 1)
-        return self.tokens[idx]
-
-    def advance(self) -> Token:
-        tok = self.tokens[self.pos]
-        if self.pos < len(self.tokens) - 1:
-            self.pos += 1
-        return tok
-
-    def expect(self, kind: str, value: str | None = None) -> Token:
-        tok = self.cur
-        if tok.kind != kind or (value is not None and tok.value != value):
-            expected = f"{kind}({value!r})" if value else kind
-            raise ParseError(
-                f"Expected {expected}, got {tok.kind}({tok.value!r}) "
-                f"at line {tok.line}, col {tok.col}"
-            )
-        return self.advance()
-
-    def match(self, kind: str, value: str | None = None) -> Token | None:
-        tok = self.cur
-        if tok.kind == kind and (value is None or tok.value == value):
-            return self.advance()
-        return None
+    # ------------------------------------------------------------------ model structure
 
     def parse(self) -> ModelSpec:
         self.expect("IDENT", "model")
-        model_name = self.expect("IDENT").value
-        self.model = ModelSpec(name=model_name)
-
+        self.model.name = self.expect("IDENT").value
         if self.cur.kind == "STRING":
-            self.model.metadata["description"] = self._unquote(self.advance().value)
+            self.model.metadata["description"] = unquote(self.advance().value)
+        self._setup_implicit_time()
 
-        while self.cur.kind != "EOF":
-            if self._at_section_start() or (
-                self.cur.kind == "IDENT" and self.cur.value == "end"
-            ):
-                break
+        while self.cur.kind != "EOF" and not self._at_section_start() and not self.at("IDENT", "end"):
             self._parse_declaration()
-
-        while self.cur.kind != "EOF":
-            if self.cur.kind == "IDENT" and self.cur.value == "end":
-                break
+        while self.cur.kind != "EOF" and not self.at("IDENT", "end"):
             self._parse_section()
 
         self.expect("IDENT", "end")
         end_name = self.expect("IDENT").value
-        if end_name != model_name:
+        if end_name != self.model.name:
             raise ParseError(
-                f"Model end identifier {end_name!r} does not match model name {model_name!r}"
+                f"Model end identifier {end_name!r} does not match model name {self.model.name!r}"
             )
         self.expect("OP", ";")
         if self.cur.kind != "EOF":
-            raise ParseError(
-                f"Unexpected trailing token {self.cur.value!r} at line {self.cur.line}"
-            )
+            raise ParseError(f"Unexpected trailing token {self.cur.value!r} at line {self.cur.line}")
+        self._finish()
         return self.model
 
+    def _setup_implicit_time(self) -> None:
+        """Standard Modelica has no declared independent variable; provide `time`."""
+        words = {t.value for t in self.tokens if t.kind == "IDENT"}
+        if "domain" in words or not words & {"der", "time"}:
+            return
+        limits = {"StartTime": 0.0, "StopTime": 1.0}
+        for i, tok in enumerate(self.tokens[:-3]):
+            if tok.value in limits and self.tokens[i + 1].value == "=":
+                sign = -1.0 if self.tokens[i + 2].value == "-" else 1.0
+                number = self.tokens[i + 3] if sign < 0 else self.tokens[i + 2]
+                if number.kind == "NUMBER":
+                    limits[tok.value] = sign * float(number.value)
+        start, end = limits["StartTime"], limits["StopTime"]
+        if end <= start:
+            raise ParseError("annotation(experiment(...)): StopTime must exceed StartTime.")
+        self._implicit_time = True
+        self.model.domains["time"] = DomainDecl(
+            name="time",
+            symbol=sp.Symbol("time", real=True),
+            start=start,
+            end=end,
+            center=sp.nsimplify(start, rational=True),
+        )
+
     def _at_section_start(self) -> bool:
-        if self.cur.kind != "IDENT":
+        if self.at("IDENT", "equation") or self.at("IDENT", "algorithm"):
+            return True
+        return self.cur.kind == "IDENT" and (
+            self.cur.value in ("boundary", "initial") and self.peek().value in ("equation", "algorithm")
+        )
+
+    def _skip_annotation(self) -> bool:
+        if not (self.at("IDENT", "annotation") or self.at("IDENT", "import")):
             return False
-        if self.cur.value == "equation":
-            return True
-        if self.cur.value in ("boundary", "initial") and self.peek().value == "equation":
-            return True
-        return False
+        while not self.at("OP", ";"):
+            if self.cur.kind == "EOF":
+                raise ParseError("Unterminated annotation or import.")
+            self.advance()
+        self.advance()
+        return True
+
+    def _reject_unsupported(self) -> None:
+        if self.cur.kind == "IDENT" and self.cur.value in _UNSUPPORTED:
+            raise ParseError(
+                f"{_UNSUPPORTED[self.cur.value]} are not supported (line {self.cur.line})."
+            )
+
+    # --------------------------------------------------------------------- declarations
 
     def _parse_declaration(self) -> None:
-        assert self.model is not None
-        qualifiers: set[str] = set()
-        while self.cur.kind == "IDENT" and self.cur.value in (
-            "parameter",
-            "constant",
-            "domain",
-            "geometry",
-            "field",
-            "input",
-            "output",
-        ):
-            qualifiers.add(self.advance().value)
+        if self._skip_annotation() or self.match("IDENT", "protected") or self.match("IDENT", "public"):
+            return
+        self._reject_unsupported()
 
-        if self.cur.kind == "IDENT" and self.cur.value in ("Real", "Integer"):
-            self.advance()
+        qualifiers: set[str] = set()
+        while self.cur.kind == "IDENT" and self.cur.value in _QUALIFIERS:
+            qualifiers.add(self.advance().value)
+        type_dims = self._parse_type()
 
         while True:
             name_tok = self.expect("IDENT")
-            name = name_tok.value
+            dims = type_dims + self._parse_dims()
             pos_args: list[Any] = []
             kw_args: dict[str, Any] = {}
-
-            if self.match("OP", "("):
-                pos_args, kw_args = self._parse_arg_and_kw_list()
+            while self.match("OP", "("):  # `u(x, t)` and `u(x, t)(start=0)` are both accepted
+                more_pos, more_kw = self.parse_arguments()
                 self.expect("OP", ")")
+                pos_args += more_pos
+                kw_args.update(more_kw)
+            assigned = self.parse_expr() if self.match("OP", "=") else None
+            desc = unquote(self.advance().value) if self.cur.kind == "STRING" else ""
+            self._declare(name_tok, qualifiers, dims, pos_args, kw_args, assigned, desc)
+            if not self.match("OP", ","):
+                break
+        if self.at("IDENT", "annotation"):
+            self._skip_annotation()
+        else:
+            self.expect("OP", ";")
 
-            assigned_expr = None
-            if self.match("OP", "="):
-                assigned_expr = self._parse_expr()
+    def _parse_type(self) -> tuple[int, ...]:
+        """Consume an optional type name (`Real`, `Modelica.Units.SI.Mass`, `Real[3]`)."""
+        start = self.pos
+        if self.cur.kind != "IDENT":
+            return ()
+        tok = self.cur
+        type_name = self.parse_dotted_name()
+        dims = self._parse_dims()
+        if self.cur.kind != "IDENT":  # that was the variable name itself
+            self.pos = start
+            return ()
+        if type_name not in ("Real", "Integer") and not (
+            type_name.startswith("SI.") or ".SI." in type_name or ".SIunits." in type_name
+        ):
+            raise ParseError(f"Unsupported type {type_name!r} at line {tok.line}; use Real or an SI unit type.")
+        return dims
 
-            desc = ""
-            if self.cur.kind == "STRING":
-                desc = self._unquote(self.advance().value)
+    def _parse_dims(self) -> tuple[int, ...]:
+        if not self.match("OP", "["):
+            return ()
+        dims = [self._lower_int(self.parse_expr(), "Array size")]
+        while self.match("OP", ","):
+            dims.append(self._lower_int(self.parse_expr(), "Array size"))
+        self.expect("OP", "]")
+        if min(dims) < 1:
+            raise ParseError(f"Array sizes must be positive (line {self.cur.line}).")
+        return tuple(dims)
 
-            self._register_declaration(
-                name=name,
-                qualifiers=qualifiers,
-                pos_args=pos_args,
-                kw_args=kw_args,
-                assigned_expr=assigned_expr,
-                description=desc,
-                tok=name_tok,
+    def _declare(
+        self,
+        tok: Token,
+        qualifiers: set[str],
+        dims: tuple[int, ...],
+        pos_args: list[Any],
+        kw_args: dict[str, Any],
+        assigned: Any,
+        desc: str,
+    ) -> None:
+        name = tok.value
+        taken = (self.model.parameters, self.model.domains, self.model.fields, self.model.geometries)
+        if any(name in group for group in taken) or name in self._arrays:
+            raise ParseError(f"{name!r} is declared twice (line {tok.line}).")
+        if not dims:
+            self._declare_one(name, tok, qualifiers, pos_args, kw_args, assigned, desc)
+            return
+        if "domain" in qualifiers or "geometry" in qualifiers:
+            raise ParseError(f"A domain cannot be an array (line {tok.line}).")
+        self._arrays[name] = dims
+        for idx in product(*(range(1, d + 1) for d in dims)):
+            pick = {k: _pick_element(v, idx, name) for k, v in kw_args.items()}
+            element = f"{name}[{','.join(map(str, idx))}]"
+            self._declare_one(
+                element, tok, qualifiers, pos_args, pick, _pick_element(assigned, idx, name), desc
             )
 
-            if not self.match("OP", ","):
-                break
-        self.expect("OP", ";")
-
-    def _parse_arg_and_kw_list(self) -> tuple[list[Any], dict[str, Any]]:
-        pos_args: list[Any] = []
-        kw_args: dict[str, Any] = {}
-        if self.cur.kind == "OP" and self.cur.value == ")":
-            return pos_args, kw_args
-
-        while True:
-            if (
-                self.cur.kind == "IDENT"
-                and self.peek().kind == "OP"
-                and self.peek().value == "="
-            ):
-                key = self.advance().value
-                self.advance()
-                kw_args[key] = self._parse_expr()
-            else:
-                pos_args.append(self._parse_expr())
-            if not self.match("OP", ","):
-                break
-        return pos_args, kw_args
-
-    def _register_declaration(
+    def _declare_one(
         self,
         name: str,
+        tok: Token,
         qualifiers: set[str],
         pos_args: list[Any],
         kw_args: dict[str, Any],
-        assigned_expr: Any,
-        description: str,
-        tok: Token,
+        assigned: Any,
+        desc: str,
     ) -> None:
-        assert self.model is not None
-
-        if "parameter" in qualifiers or "constant" in qualifiers:
-            if assigned_expr is None:
-                raise ParseError(
-                    f"Parameter {name!r} at line {tok.line} must have a value."
-                )
-            val = self._lower_scalar_expr(assigned_expr)
-            self.model.parameters[name] = ParameterDecl(
-                name=name, value=val, description=description
-            )
-            return
-
-        if "geometry" in qualifiers or (
-            isinstance(assigned_expr, CallExpr)
-            and isinstance(assigned_expr.callee, IdentExpr)
-            and assigned_expr.callee.name == "transclude"
+        if qualifiers & {"parameter", "constant"}:
+            self._declare_parameter(name, tok, kw_args, assigned, desc)
+        elif "geometry" in qualifiers or (
+            isinstance(assigned, CallExpr)
+            and isinstance(assigned.callee, IdentExpr)
+            and assigned.callee.name == "transclude"
         ):
-            self._register_transcluded_geometry(name, assigned_expr, description, tok)
-            return
+            self._declare_geometry(name, assigned, desc, tok)
+        elif "domain" in qualifiers:
+            self._declare_domain(name, tok, kw_args, desc)
+        else:
+            self._declare_field(name, tok, qualifiers, pos_args, kw_args, assigned, desc)
 
-        if "domain" in qualifiers:
-            sym = sp.Symbol(name, real=True)
-            start = (
-                float(self._lower_scalar_expr(kw_args["start"]))
-                if "start" in kw_args
-                else 0.0
-            )
-            end = (
-                float(self._lower_scalar_expr(kw_args["end"]))
-                if "end" in kw_args
-                else 1.0
-            )
-            center = (
-                self._lower_scalar_expr(kw_args["center"])
-                if "center" in kw_args
-                else sp.Integer(0)
-            )
-            order = (
-                int(self._lower_scalar_expr(kw_args["order"]))
-                if "order" in kw_args
-                else None
-            )
-            self.model.domains[name] = DomainDecl(
-                name=name,
-                symbol=sym,
-                start=start,
-                end=end,
-                center=center,
-                order=order,
-                description=description,
-            )
-            return
+    def _declare_parameter(
+        self, name: str, tok: Token, kw_args: dict[str, Any], assigned: Any, desc: str
+    ) -> None:
+        self._check_attributes(name, tok, kw_args, {"start", "fixed"} | _IGNORED_ATTRIBUTES)
+        if name in self.param_overrides:
+            value = sp.sympify(self.param_overrides[name])
+        elif assigned is not None:
+            value = sp.sympify(self.lower(assigned))
+        else:
+            raise ParseError(f"Parameter {name!r} at line {tok.line} must have a value.")
+        if name in self.symbolic_params:
+            self.model.metadata.setdefault("symbolic_params", {})[name] = value
+            value = sp.Symbol(name, real=True)
+        self.model.parameters[name] = ParameterDecl(name=name, value=value, description=desc)
 
-        domain_arg_names: list[str] = []
+    def _declare_domain(self, name: str, tok: Token, kw_args: dict[str, Any], desc: str) -> None:
+        allowed = {"start", "end", "center", "order"} | _IGNORED_ATTRIBUTES
+        self._check_attributes(name, tok, kw_args, allowed)
+        start = self._lower_float(kw_args["start"], f"start of {name!r}") if "start" in kw_args else 0.0
+        end = self._lower_float(kw_args["end"], f"end of {name!r}") if "end" in kw_args else 1.0
+        if end <= start:
+            raise ParseError(f"Domain {name!r} at line {tok.line} needs end > start.")
+        if "center" in kw_args:
+            center = self.lower(kw_args["center"])
+        elif start <= 0.0 <= end:
+            center = sp.Integer(0)
+        else:
+            center = sp.nsimplify((start + end) / 2, rational=True)
+        order = self._lower_int(kw_args["order"], "order") if "order" in kw_args else None
+        if order is not None and order < 0:
+            raise ParseError(f"Domain {name!r}: order must be non-negative.")
+        self.model.domains[name] = DomainDecl(
+            name=name,
+            symbol=sp.Symbol(name, real=True),
+            start=start,
+            end=end,
+            center=center,
+            order=order,
+            description=desc,
+        )
+
+    def _declare_field(
+        self,
+        name: str,
+        tok: Token,
+        qualifiers: set[str],
+        pos_args: list[Any],
+        kw_args: dict[str, Any],
+        assigned: Any,
+        desc: str,
+    ) -> None:
+        self._check_attributes(name, tok, kw_args, {"start", "guess", "fixed"} | _IGNORED_ATTRIBUTES)
+        domain_args: list[str] = []
         for arg in pos_args:
             if not isinstance(arg, IdentExpr):
-                raise ParseError(
-                    f"Field {name!r} at line {tok.line} has invalid domain arg {arg!r}."
-                )
+                raise ParseError(f"Field {name!r} at line {tok.line} has an invalid domain argument.")
             if arg.name in self.model.geometries:
-                domain_arg_names.extend(self.model.geometries[arg.name].coord_names)
+                domain_args.extend(self.model.geometries[arg.name].coord_names)
             elif arg.name in self.model.domains:
-                domain_arg_names.append(arg.name)
+                domain_args.append(arg.name)
             else:
                 raise ParseError(
                     f"Field {name!r} at line {tok.line} references undeclared domain/geometry {arg.name!r}."
                 )
+        if len(set(domain_args)) != len(domain_args):
+            raise ParseError(f"Field {name!r} at line {tok.line} repeats a domain argument.")
 
-        if "field" in qualifiers and not domain_arg_names:
-            domain_arg_names = list(self.model.domains.keys())
+        eigen = "eigenvalue" in qualifiers
+        if not domain_args and not eigen and ("field" in qualifiers or self._implicit_time):
+            domain_args = list(self.model.domains)
+        start_ast = kw_args.get("start", kw_args.get("guess"))
+        fixed = False
+        if "fixed" in kw_args:
+            flag = kw_args["fixed"]
+            if not isinstance(flag, IdentExpr) or flag.name not in ("true", "false"):
+                raise ParseError(f"fixed= of {name!r} must be true or false (line {tok.line}).")
+            fixed = flag.name == "true"
+        self.model.fields[name] = FieldDecl(
+            name=name,
+            domain_args=tuple(domain_args),
+            symbol_or_func=sp.Function(name) if domain_args else sp.Symbol(name),
+            is_algebraic_scalar=not domain_args,
+            description=desc,
+            start=sp.sympify(self.lower(start_ast)) if start_ast is not None else None,
+            fixed=fixed,
+            is_eigenvalue=eigen,
+        )
+        if assigned is not None:
+            self._bindings.append((name, assigned, tok.line))
 
-        if domain_arg_names:
-            func = sp.Function(name)
-            self.model.fields[name] = FieldDecl(
-                name=name,
-                domain_args=tuple(domain_arg_names),
-                symbol_or_func=func,
-                is_algebraic_scalar=False,
-                description=description,
-            )
-        else:
-            sym = sp.Symbol(name)
-            self.model.fields[name] = FieldDecl(
-                name=name,
-                domain_args=(),
-                symbol_or_func=sym,
-                is_algebraic_scalar=True,
-                description=description,
-            )
+    @staticmethod
+    def _check_attributes(name: str, tok: Token, kw_args: dict[str, Any], allowed: set[str]) -> None:
+        unknown = sorted(set(kw_args) - allowed)
+        if unknown:
+            raise ParseError(f"Unknown attribute(s) {unknown} for {name!r} at line {tok.line}.")
 
-    def _register_transcluded_geometry(
-        self,
-        name: str,
-        assigned_expr: Any,
-        description: str,
-        tok: Token,
-    ) -> None:
-        assert self.model is not None
+    def _lower_float(self, node: Any, what: str) -> float:
+        value = sp.sympify(self.lower(node))
+        try:
+            result = float(value)
+        except TypeError:
+            raise ParseError(f"{what} must be a number, got {value}.") from None
+        if not math.isfinite(result):
+            raise ParseError(f"{what} must be finite; truncate or map unbounded domains.")
+        return result
+
+    def _lower_int(self, node: Any, what: str) -> int:
+        value = sp.sympify(self.lower(node))
+        if not value.is_Integer:
+            raise ParseError(f"{what} must be an integer, got {value}.")
+        return int(value)
+
+    # ------------------------------------------------------------------- STEP geometry
+
+    def _declare_geometry(self, name: str, assigned: Any, desc: str, tok: Token) -> None:
         if not (
-            isinstance(assigned_expr, CallExpr)
-            and isinstance(assigned_expr.callee, IdentExpr)
-            and assigned_expr.callee.name == "transclude"
+            isinstance(assigned, CallExpr)
+            and isinstance(assigned.callee, IdentExpr)
+            and assigned.callee.name == "transclude"
         ):
             raise ParseError(
                 f'Geometry declaration {name!r} at line {tok.line} must use transclude("path.step", ...).'
             )
-        if not assigned_expr.args or not isinstance(assigned_expr.args[0], StrExpr):
-            raise ParseError(
-                f"transclude(...) at line {tok.line} expects a STEP file path string."
-            )
+        if not assigned.args or not isinstance(assigned.args[0], StrExpr):
+            raise ParseError(f"transclude(...) at line {tok.line} expects a STEP file path string.")
+        kw = assigned.kwargs
+        unknown = sorted(set(kw) - {"coords", "params", "center", "order"})
+        if unknown:
+            raise ParseError(f"Unknown transclude(...) argument(s) {unknown} at line {tok.line}.")
 
-        raw_path = assigned_expr.args[0].value
+        raw_path = assigned.args[0].value
         cand = Path(raw_path).expanduser()
-        if not cand.is_absolute():
-            rel_to_model = (self.base_dir / cand).resolve()
-            resolved = rel_to_model if rel_to_model.is_file() else cand.resolve()
-        else:
-            resolved = cand.resolve()
-
-        kw = assigned_expr.kwargs
+        resolved = cand.resolve()
+        if not cand.is_absolute() and (self.base_dir / cand).is_file():
+            resolved = (self.base_dir / cand).resolve()
 
         coord_names: tuple[str, ...] = ("x", "y", "z")
         if "coords" in kw:
-            cnode = kw["coords"]
-            items = cnode.items if isinstance(cnode, TupleExpr) else [cnode]
-            names = []
-            for item in items:
-                if not isinstance(item, IdentExpr):
-                    raise ParseError(
-                        f"coords in transclude(...) must be identifiers, got {item!r}"
-                    )
-                names.append(item.name)
-            coord_names = tuple(names)
+            items = _tuple_items(kw["coords"])
+            if not all(isinstance(i, IdentExpr) for i in items):
+                raise ParseError(f"coords in transclude(...) must be identifiers (line {tok.line}).")
+            coord_names = tuple(i.name for i in items)
 
-        param_bindings: dict[str, sp.Expr] = {}
+        bindings: dict[str, sp.Expr] = {}
         if "params" in kw:
             pnode = kw["params"]
             if not isinstance(pnode, TupleExpr) or not pnode.kwargs:
                 raise ParseError(
                     f"params in transclude(...) at line {tok.line} must use key=expr pairs, e.g. params=(R=1.0)."
                 )
-            for pkey, pexpr in pnode.kwargs.items():
-                param_bindings[pkey] = self._lower_expr(pexpr)
+            bindings = {k: self.lower(v) for k, v in pnode.kwargs.items()}
+        bindings.update(self.step_param_overrides)
 
-        param_bindings.update(self.step_param_overrides)
-
-        center_override: tuple[sp.Expr, ...] | None = None
+        center: tuple[sp.Expr, ...] | None = None
         if "center" in kw:
-            cnode = kw["center"]
-            items = cnode.items if isinstance(cnode, TupleExpr) else [cnode]
-            center_override = tuple(self._lower_scalar_expr(i) for i in items)
-            if len(center_override) != len(coord_names):
-                raise ParseError(
-                    "center tuple length must match coords length in transclude(...)."
-                )
-
-        order_override: int | None = None
-        if "order" in kw:
-            order_override = int(self._lower_scalar_expr(kw["order"]))
+            center = tuple(self.lower(i) for i in _tuple_items(kw["center"]))
+            if len(center) != len(coord_names):
+                raise ParseError("center tuple length must match coords length in transclude(...).")
+        order = self._lower_int(kw["order"], "order") if "order" in kw else None
 
         coord_syms = tuple(
-            self.model.domains[c].symbol
-            if c in self.model.domains
-            else sp.Symbol(c, real=True)
+            self.model.domains[c].symbol if c in self.model.domains else sp.Symbol(c, real=True)
             for c in coord_names
         )
-        step_geom = load_step_geometry(
+        geom = load_step_geometry(
             step_path=resolved,
             name=name,
             coord_names=coord_names,
             coord_symbols=coord_syms,
-            param_overrides=param_bindings,
+            param_overrides=bindings,
+            reference_values={d.symbol: d.start for d in self.model.domains.values()},
         )
-
-        for idx, (cname, csym) in enumerate(zip(coord_names, coord_syms)):
-            lo, hi = step_geom.bbox[cname]
-            ctr = (
-                center_override[idx]
-                if center_override is not None
-                else step_geom.centroid[cname]
+        for i, (cname, csym) in enumerate(zip(coord_names, coord_syms)):
+            if cname in self.model.domains:
+                continue
+            lo, hi = geom.bbox[cname]
+            self.model.domains[cname] = DomainDecl(
+                name=cname,
+                symbol=csym,
+                start=lo,
+                end=hi,
+                center=center[i] if center is not None else geom.centroid[cname],
+                order=order,
+                description=f"Transcluded from STEP geometry {name}",
             )
-            if cname not in self.model.domains:
-                self.model.domains[cname] = DomainDecl(
-                    name=cname,
-                    symbol=csym,
-                    start=lo,
-                    end=hi,
-                    center=ctr,
-                    order=order_override,
-                    description=f"Transcluded from STEP geometry {name}",
-                )
-
         self.model.geometries[name] = GeometryDecl(
             name=name,
             raw_path=raw_path,
             resolved_path=resolved,
             coord_names=coord_names,
-            param_bindings=param_bindings,
-            center_override=center_override,
-            order_override=order_override,
-            geometry=step_geom,
-            description=description,
+            param_bindings=bindings,
+            center_override=center,
+            order_override=order,
+            geometry=geom,
+            description=desc,
         )
 
-    def _parse_section(self) -> None:
-        assert self.model is not None
-        if self.match("IDENT", "equation"):
-            kind = "equation"
-            target = self.model.equations
-        elif self.match("IDENT", "boundary"):
-            self.expect("IDENT", "equation")
-            kind = "boundary"
-            target = self.model.boundary_equations
-        elif self.match("IDENT", "initial"):
-            self.expect("IDENT", "equation")
-            kind = "initial"
-            target = self.model.initial_equations
-        else:
-            raise ParseError(
-                f"Expected section header at line {self.cur.line}, got {self.cur.value!r}"
-            )
+    # ------------------------------------------------------------------------ equations
 
+    def _parse_section(self) -> None:
+        line = self.cur.line
+        if self.match("IDENT", "boundary"):
+            kind, target = "boundary", self.model.boundary_equations
+        elif self.match("IDENT", "initial"):
+            kind, target = "initial", self.model.initial_equations
+        else:
+            kind, target = "equation", self.model.equations
+        self._reject_unsupported()
+        if not self.match("IDENT", "equation"):
+            raise ParseError(f"Expected section header at line {line}, got {self.cur.value!r}")
+        while self.cur.kind != "EOF" and not self._at_section_start() and not self.at("IDENT", "end"):
+            if not self._skip_annotation():
+                target.extend(self._parse_equation_or_loop(kind))
+
+    def _parse_equation_or_loop(self, kind: str) -> list[EquationSpec]:
+        if not self.match("IDENT", "for"):
+            self._reject_unsupported()
+            return [self._parse_equation(kind)]
+        var = self.expect("IDENT").value
+        self.expect("IDENT", "in")
+        bounds = [self._lower_int(self.parse_expr(), "Loop bound")]
+        while self.match("OP", ":"):
+            bounds.append(self._lower_int(self.parse_expr(), "Loop bound"))
+        self.expect("IDENT", "loop")
+        if len(bounds) == 1:
+            bounds = [1, bounds[0]]
+        if len(bounds) > 3 or (len(bounds) == 3 and bounds[1] == 0):
+            raise ParseError(f"Invalid loop range at line {self.cur.line}.")
+        step = bounds[1] if len(bounds) == 3 else 1
+        values = range(bounds[0], bounds[-1] + (1 if step > 0 else -1), step)
+
+        body = self.pos
+        out: list[EquationSpec] = []
+        shadowed = self._loop_vars.get(var)
+        for value in values:
+            self.pos = body
+            self._loop_vars[var] = sp.Integer(value)
+            while not self.at("IDENT", "end"):
+                out.extend(self._parse_equation_or_loop(kind))
+        self._loop_vars.pop(var, None)
+        if shadowed is not None:
+            self._loop_vars[var] = shadowed
+        if not values:
+            self._skip_loop_body()
+        self.expect("IDENT", "end")
+        self.expect("IDENT", "for")
+        self.expect("OP", ";")
+        return out
+
+    def _skip_loop_body(self) -> None:
+        depth = 0
         while self.cur.kind != "EOF":
-            if self._at_section_start() or (
-                self.cur.kind == "IDENT" and self.cur.value == "end"
-            ):
-                break
-            target.append(self._parse_equation(kind))
+            if self.at("IDENT", "end") and self.peek().value == "for":
+                if depth == 0:
+                    return
+                depth -= 1
+                self.advance()
+            elif self.at("IDENT", "for"):
+                depth += 1
+            self.advance()
 
     def _parse_equation(self, kind: str) -> EquationSpec:
-        assert self.model is not None
-        start_tok = self.cur
-
+        line = self.cur.line
         at_subs: dict[sp.Symbol, sp.Expr] = {}
         manifold_ref: ManifoldRef | None = None
 
-        while self.cur.kind == "IDENT" and self.cur.value in ("at", "on"):
-            kw_kind = self.advance().value
+        while self.cur.value in ("at", "on") and self.cur.kind == "IDENT" and self.peek().value == "(":
+            prefix = self.advance().value
             self.expect("OP", "(")
-            if kw_kind == "at":
+            if prefix == "at":
                 while True:
-                    var_name = self.expect("IDENT").value
-                    if var_name not in self.model.domains:
-                        raise ParseError(
-                            f"Unknown domain variable {var_name!r} in at(...) at line {start_tok.line}"
-                        )
+                    var = self.expect("IDENT").value
+                    if var not in self.model.domains:
+                        raise ParseError(f"Unknown domain variable {var!r} in at(...) at line {line}")
                     self.expect("OP", "=")
-                    val_ast = self._parse_expr()
-                    at_subs[self.model.domains[var_name].symbol] = self._lower_expr(
-                        val_ast
-                    )
+                    at_subs[self.model.domains[var].symbol] = self.lower(self.parse_expr())
                     if not self.match("OP", ","):
                         break
             else:
-                geom_name = self.expect("IDENT").value
-                if geom_name not in self.model.geometries:
-                    raise ParseError(
-                        f"Unknown transcluded geometry {geom_name!r} in on(...) at line {start_tok.line}"
-                    )
+                geom = self.expect("IDENT").value
+                if geom not in self.model.geometries:
+                    raise ParseError(f"Unknown transcluded geometry {geom!r} in on(...) at line {line}")
+                selector = "boundary"
                 if self.match("OP", "."):
-                    if self.cur.kind == "STEP_ID":
-                        selector = self.advance().value
-                    else:
-                        selector = self.expect("IDENT").value
-                else:
-                    selector = "boundary"
-                manifold_ref = ManifoldRef(geometry_name=geom_name, selector=selector)
+                    selector = (self.match("STEP_ID") or self.expect("IDENT")).value
+                manifold_ref = ManifoldRef(geometry_name=geom, selector=selector)
             self.expect("OP", ")")
             self.expect("OP", ":")
 
-        lhs_ast = self._parse_expr()
+        lhs_ast = self.parse_expr()
         self.expect("OP", "=")
-        rhs_ast = self._parse_expr()
-
-        desc = ""
-        if self.cur.kind == "STRING":
-            desc = self._unquote(self.advance().value)
-        self.expect("OP", ";")
-
-        lhs = self._lower_expr(lhs_ast)
-        rhs = self._lower_expr(rhs_ast)
-
+        rhs_ast = self.parse_expr()
+        desc = unquote(self.advance().value) if self.cur.kind == "STRING" else ""
+        self._skip_annotation() or self.expect("OP", ";")
+        try:
+            lhs, rhs = sp.sympify(self.lower(lhs_ast)), sp.sympify(self.lower(rhs_ast))
+        except ParseError as exc:
+            text = str(exc)
+            raise ParseError(text if " line " in text else f"{text} (equation at line {line})") from None
         if at_subs:
-            subs_vars = tuple(at_subs.keys())
-            subs_vals = tuple(at_subs.values())
-            lhs = sp.Subs(lhs, subs_vars, subs_vals)
-            rhs = sp.Subs(rhs, subs_vars, subs_vals)
-
-        prefix = (
-            f"on({manifold_ref.geometry_name}.{manifold_ref.selector}): "
-            if manifold_ref
-            else ""
-        )
+            variables, values = tuple(at_subs), tuple(at_subs.values())
+            lhs, rhs = sp.Subs(lhs, variables, values), sp.Subs(rhs, variables, values)
+        where = f"on({manifold_ref.geometry_name}.{manifold_ref.selector}): " if manifold_ref else ""
         return EquationSpec(
             lhs=lhs,
             rhs=rhs,
             kind=kind,
             manifold_ref=manifold_ref,
-            raw_text=f"{prefix}{lhs} = {rhs}",
+            raw_text=f"{where}{lhs} = {rhs}",
             description=desc,
+            line=line,
         )
 
-    def _parse_expr(self) -> Any:
-        return self._parse_add()
+    def _finish(self) -> None:
+        """Resolve binding equations, `start`/`fixed` attributes, and unused overrides."""
+        model = self.model
+        for name, node, line in self._bindings:
+            lhs = self.resolve_name(name)
+            rhs = sp.sympify(self.lower(node))
+            model.equations.append(EquationSpec(lhs, rhs, "equation", raw_text=f"{lhs} = {rhs}", line=line))
 
-    def _parse_add(self) -> Any:
-        node = self._parse_mul()
-        while self.cur.kind == "OP" and self.cur.value in ("+", "-"):
-            op = self.advance().value
-            node = BinExpr(op, node, self._parse_mul())
-        return node
+        for what, given in (("parameter", self.param_overrides), ("parameter", self.symbolic_params)):
+            unknown = sorted(set(given) - set(model.parameters))
+            if unknown:
+                known = ", ".join(model.parameters) or "none"
+                raise ParseError(f"Unknown {what}(s) {unknown}; the model declares: {known}")
+        if self.step_param_overrides and not model.geometries:
+            raise ParseError("STEP parameters were given but the model transcludes no geometry.")
+        if not model.fields:
+            raise ParseError(f"Model {model.name!r} declares no unknowns.")
 
-    def _parse_mul(self) -> Any:
-        node = self._parse_unary()
-        while self.cur.kind == "OP" and self.cur.value in ("*", "/"):
-            op = self.advance().value
-            node = BinExpr(op, node, self._parse_unary())
-        return node
+        # `x = 1` in an initial equation means the value at the start of the time axis.
+        clock = next((model.domains[n] for n in ("time", "t") if n in model.domains), None)
+        if clock is not None:
+            start = sp.nsimplify(clock.start, rational=True)
+            for k, eq in enumerate(model.initial_equations):
+                if clock.symbol in eq.residual.free_symbols:
+                    lhs, rhs = (sp.Subs(e, clock.symbol, start) if e.has(clock.symbol) else e for e in (eq.lhs, eq.rhs))
+                    model.initial_equations[k] = replace(eq, lhs=lhs, rhs=rhs)
 
-    def _parse_unary(self) -> Any:
-        if self.cur.kind == "OP" and self.cur.value in ("+", "-"):
-            op = self.advance().value
-            return UnaryExpr(op, self._parse_unary())
-        return self._parse_power()
-
-    def _parse_power(self) -> Any:
-        base = self._parse_postfix()
-        if self.cur.kind == "POW":
-            self.advance()
-            return BinExpr("^", base, self._parse_unary())
-        return base
-
-    def _parse_postfix(self) -> Any:
-        node = self._parse_primary()
-        while self.match("OP", "("):
-            pos_args, kw_args = self._parse_arg_and_kw_list()
-            self.expect("OP", ")")
-            node = CallExpr(node, pos_args, kw_args)
-        return node
-
-    def _parse_primary(self) -> Any:
-        tok = self.cur
-        if tok.kind == "NUMBER":
-            self.advance()
-            return NumExpr(tok.value)
-        if tok.kind == "STRING":
-            self.advance()
-            return StrExpr(self._unquote(tok.value))
-        if tok.kind == "IDENT":
-            self.advance()
-            return IdentExpr(tok.value)
-        if self.match("OP", "("):
-            pos_args, kw_args = self._parse_arg_and_kw_list()
-            self.expect("OP", ")")
-            if kw_args or len(pos_args) != 1:
-                return TupleExpr(pos_args, kw_args)
-            return pos_args[0]
-        raise ParseError(
-            f"Unexpected token {tok.kind}({tok.value!r}) at line {tok.line}, col {tok.col}"
-        )
-
-    def _lower_scalar_expr(self, node: Any) -> sp.Expr:
-        return sp.sympify(self._lower_expr(node))
-
-    def _lower_expr(self, node: Any) -> sp.Expr:
-        assert self.model is not None
-
-        if isinstance(node, NumExpr):
-            if "." in node.value or "e" in node.value.lower():
-                return (
-                    sp.Rational(node.value)
-                    if "e" not in node.value.lower()
-                    else sp.Float(node.value)
+        differentiated: dict[str, sp.Symbol] = {}
+        for eq in model.equations:
+            for deriv in eq.residual.atoms(sp.Derivative):
+                func = deriv.expr
+                if isinstance(func, sp.Function) and len(func.args) == 1:
+                    differentiated[func.func.__name__] = func.args[0]
+        mentioned = {
+            f.func.__name__ for eq in model.initial_equations for f in eq.residual.atoms(sp.Function)
+        }
+        for eq in model.boundary_equations:
+            mentioned |= {f.func.__name__ for f in eq.residual.atoms(sp.Function)}
+        for name, decl in model.fields.items():
+            if decl.start is None or len(decl.domain_args) != 1:
+                continue
+            dom = model.domains[decl.domain_args[0]]
+            value = sp.nsimplify(dom.start, rational=True)
+            lhs = sp.Subs(decl.symbol_or_func(dom.symbol), dom.symbol, value)
+            rhs = decl.start.subs(dom.symbol, value)
+            if decl.fixed:
+                model.initial_equations.append(
+                    EquationSpec(lhs, rhs, "initial", raw_text=f"{name}({value}) = {rhs}")
                 )
-            return sp.Integer(int(node.value))
+            elif name in differentiated and name not in mentioned:
+                model.start_equations.append(
+                    EquationSpec(lhs, rhs, "start", raw_text=f"{name}({value}) = {rhs}")
+                )
 
-        if isinstance(node, IdentExpr):
-            name = node.name
-            if name in self.model.parameters:
-                return self.model.parameters[name].value
-            if name in self.model.domains:
-                return self.model.domains[name].symbol
-            if name in self.model.fields:
-                fdecl = self.model.fields[name]
-                if fdecl.is_algebraic_scalar:
-                    return fdecl.symbol_or_func
-                dom_syms = [self.model.domains[d].symbol for d in fdecl.domain_args]
-                return fdecl.symbol_or_func(*dom_syms)
-            if name in _SYMPY_CONSTS:
-                return _SYMPY_CONSTS[name]
-            raise ParseError(
-                f"Undeclared identifier {name!r} in model {self.model.name!r}"
-            )
+    # ------------------------------------------------------------------------- lowering
 
-        if isinstance(node, UnaryExpr):
-            val = self._lower_expr(node.operand)
-            return -val if node.op == "-" else val
+    def resolve_name(self, name: str) -> sp.Expr:
+        model = self.model
+        if name in self._loop_vars:
+            return self._loop_vars[name]
+        if name in model.parameters:
+            return model.parameters[name].value
+        if name in model.domains:
+            return model.domains[name].symbol
+        if name in model.fields:
+            decl = model.fields[name]
+            if decl.is_algebraic_scalar:
+                return decl.symbol_or_func
+            return decl.symbol_or_func(*[model.domains[d].symbol for d in decl.domain_args])
+        short = strip_modelica_prefix(name)
+        if short in CONSTANTS:
+            return CONSTANTS[short]
+        if name in self._arrays:
+            raise ParseError(f"Array {name!r} must be indexed, e.g. {name}[1].")
+        raise ParseError(f"Undeclared identifier {name!r} in model {model.name!r}")
 
-        if isinstance(node, BinExpr):
-            left = self._lower_expr(node.left)
-            right = self._lower_expr(node.right)
-            if node.op == "+":
-                return left + right
-            if node.op == "-":
-                return left - right
-            if node.op == "*":
-                return left * right
-            if node.op == "/":
-                return left / right
-            if node.op == "^":
-                return left**right
-            raise ParseError(f"Unknown binary operator {node.op!r}")
+    def lower_index(self, node: IndexExpr) -> sp.Expr:
+        if not isinstance(node.base, IdentExpr) or node.base.name not in self._arrays:
+            raise ParseError("Only declared arrays can be indexed.")
+        name, dims = node.base.name, self._arrays[node.base.name]
+        idx = [self._lower_int(i, "Array index") for i in node.indices]
+        if len(idx) != len(dims) or any(not 1 <= i <= d for i, d in zip(idx, dims)):
+            raise ParseError(f"Index {idx} is out of range for {name}{list(dims)}.")
+        return self.resolve_name(f"{name}[{','.join(map(str, idx))}]")
 
-        if isinstance(node, CallExpr):
-            return self._lower_call(node)
-
-        raise ParseError(f"Unsupported AST node: {node!r}")
-
-    def _lower_call(self, node: CallExpr) -> sp.Expr:
-        assert self.model is not None
-
+    def lower_call(self, node: CallExpr) -> sp.Expr:
         if isinstance(node.callee, IdentExpr):
-            fname = node.callee.name
-
-            if fname == "pder":
+            name = node.callee.name
+            if name == "pder":
                 return self._lower_pder(node.args)
-
-            if fname == "nder":
+            if name in ("nder", "der"):
                 if len(node.args) != 1:
-                    raise ParseError("nder(expr) takes exactly 1 argument.")
-                return NormalDerivative(self._lower_expr(node.args[0]))
-
-            if fname == "der":
-                if len(node.args) != 1:
-                    raise ParseError("der(...) takes exactly 1 argument.")
-                target = self._lower_expr(node.args[0])
+                    raise ParseError(f"{name}(...) takes exactly 1 argument.")
+                target = self.lower(node.args[0])
+                if name == "nder":
+                    return NormalDerivative(target)
                 return sp.Derivative(target, self._infer_time_var(target))
+            if name not in self.model.fields:
+                return self.lower_function(name, node)
+            if self.model.fields[name].is_algebraic_scalar:
+                raise ParseError(f"Scalar algebraic variable {name!r} cannot be called.")
 
-            if fname in _SYMPY_FUNCS:
-                return _SYMPY_FUNCS[fname](*[self._lower_expr(a) for a in node.args])
-
-            if fname in self.model.fields:
-                fdecl = self.model.fields[fname]
-                if fdecl.is_algebraic_scalar:
-                    raise ParseError(
-                        f"Scalar algebraic variable {fname!r} cannot be called."
-                    )
-                if len(node.args) != len(fdecl.domain_args):
-                    raise ParseError(
-                        f"Field {fname!r} expects {len(fdecl.domain_args)} arguments, got {len(node.args)}."
-                    )
-                dom_syms = tuple(
-                    self.model.domains[d].symbol for d in fdecl.domain_args
-                )
-                call_vals = tuple(self._lower_expr(a) for a in node.args)
-                base_call = fdecl.symbol_or_func(*dom_syms)
-                if call_vals == dom_syms:
-                    return base_call
-                return sp.Subs(base_call, dom_syms, call_vals)
-
-            raise ParseError(f"Unknown function or field {fname!r}")
-
-        inner = self._lower_expr(node.callee)
-        call_vals = tuple(self._lower_expr(a) for a in node.args)
-        target_vars = self._infer_domain_vars_for_eval(inner, len(call_vals))
-        return sp.Subs(inner, target_vars, call_vals)
+        inner = self.lower(node.callee)
+        point = tuple(self.lower(a) for a in node.args)
+        variables = self._evaluation_variables(inner, len(point))
+        if point == variables:
+            return inner
+        return sp.Subs(inner, variables, point)
 
     def _lower_pder(self, args: list[Any]) -> sp.Expr:
-        assert self.model is not None
+        domains = self.model.domains
         if len(args) < 2:
-            raise ParseError(
-                "pder(expr, var[, order, ...]) requires at least 2 arguments."
-            )
-        target = self._lower_expr(args[0])
-
-        if (
-            len(args) == 2
-            and isinstance(args[1], IdentExpr)
-            and args[1].name == "n"
-            and "n" not in self.model.domains
-        ):
+            raise ParseError("pder(expr, var[, order, ...]) requires at least 2 arguments.")
+        target = self.lower(args[0])
+        if len(args) == 2 and isinstance(args[1], IdentExpr) and args[1].name == "n" and "n" not in domains:
             return NormalDerivative(target)
-
         wrt: list[tuple[sp.Symbol, int]] = []
         i = 1
         while i < len(args):
             arg = args[i]
-            if not isinstance(arg, IdentExpr) or arg.name not in self.model.domains:
-                raise ParseError(f"Expected domain variable in pder(...), got {arg!r}")
-            var_sym = self.model.domains[arg.name].symbol
+            if not isinstance(arg, IdentExpr) or arg.name not in domains:
+                shown = arg.name if isinstance(arg, IdentExpr) else "an expression"
+                raise ParseError(f"Expected a domain variable in pder(...), got {shown}")
             order = 1
             if i + 1 < len(args) and isinstance(args[i + 1], NumExpr):
-                order = int(args[i + 1].value)
+                order = self._lower_int(args[i + 1], "Derivative order")
                 if order < 1:
                     raise ParseError("Derivative order in pder(...) must be >= 1.")
-                i += 2
-            else:
                 i += 1
-            wrt.append((var_sym, order))
+            i += 1
+            wrt.append((domains[arg.name].symbol, order))
         return sp.Derivative(target, *wrt)
 
     def _infer_time_var(self, target: sp.Expr) -> sp.Symbol:
-        assert self.model is not None
-        if "t" in self.model.domains:
-            return self.model.domains["t"].symbol
-        if len(self.model.domains) == 1:
-            return next(iter(self.model.domains.values())).symbol
-        applied_funcs = list(target.atoms(sp.Function))
-        if len(applied_funcs) == 1 and len(applied_funcs[0].args) == 1:
-            if isinstance(applied_funcs[0].args[0], sp.Symbol):
-                return applied_funcs[0].args[0]
-        raise ParseError(
-            "Cannot infer variable for der(...): declare 't' or use pder(u, var)."
-        )
+        domains = self.model.domains
+        for name in ("t", "time"):
+            if name in domains:
+                return domains[name].symbol
+        if len(domains) == 1:
+            return next(iter(domains.values())).symbol
+        args = {f.args for f in target.atoms(sp.Function) if f.func.__name__ in self.model.fields}
+        if len(args) == 1:
+            (only,) = args
+            if len(only) == 1 and isinstance(only[0], sp.Symbol):
+                return only[0]
+        raise ParseError("Cannot infer variable for der(...): declare 't' or use pder(u, var).")
 
-    def _infer_domain_vars_for_eval(
-        self, expr: sp.Expr, n_args: int
-    ) -> tuple[sp.Symbol, ...]:
-        assert self.model is not None
-        applied_funcs = [
-            f for f in expr.atoms(sp.Function) if f.func.__name__ in self.model.fields
-        ]
-        if applied_funcs:
-            fdecl = self.model.fields[applied_funcs[0].func.__name__]
-            if len(fdecl.domain_args) == n_args:
-                return tuple(self.model.domains[d].symbol for d in fdecl.domain_args)
-        if len(self.model.domains) == n_args:
-            return tuple(d.symbol for d in self.model.domains.values())
-        raise ParseError(
-            f"Evaluation point has {n_args} arguments, mismatching declared domains."
-        )
+    def _evaluation_variables(self, expr: sp.Expr, n_args: int) -> tuple[sp.Symbol, ...]:
+        model = self.model
+        candidates = {
+            model.fields[f.func.__name__].domain_args
+            for f in expr.atoms(sp.Function)
+            if f.func.__name__ in model.fields
+        }
+        matching = sorted(c for c in candidates if len(c) == n_args)
+        if len(matching) > 1:
+            raise ParseError("Ambiguous evaluation point: fields have different domains; use at(...).")
+        if matching:
+            return tuple(model.domains[d].symbol for d in matching[0])
+        if not candidates and len(model.domains) == n_args:
+            return tuple(d.symbol for d in model.domains.values())
+        expected = " or ".join(str(len(c)) for c in sorted(candidates)) or str(len(model.domains))
+        raise ParseError(f"Evaluation point has {n_args} argument(s), expected {expected}.")
 
-    @staticmethod
-    def _unquote(s: str) -> str:
-        return bytes(s[1:-1], "utf-8").decode("unicode_escape")
+
+def _tuple_items(node: Any) -> list[Any]:
+    return node.items if isinstance(node, TupleExpr) else [node]
+
+
+def _pick_element(node: Any, idx: tuple[int, ...], name: str) -> Any:
+    """Pick one array element from `{...}` literals; scalars broadcast."""
+    for i in idx:
+        if not isinstance(node, ArrayExpr):
+            return node
+        if i > len(node.items):
+            raise ParseError(f"Array literal for {name!r} has too few elements.")
+        node = node.items[i - 1]
+    return node
 
 
 def parse_modelica_source(
     source: str,
     base_dir: Path | None = None,
-    step_param_overrides: dict[str, sp.Expr] | None = None,
+    step_param_overrides: Mapping[str, sp.Expr] | None = None,
+    param_overrides: Mapping[str, sp.Expr] | None = None,
+    symbolic_params: Iterable[str] = (),
 ) -> ModelSpec:
     """Parse a PDE-Modelica string into a `ModelSpec`."""
     return PDEModelicaParser(
         source,
         base_dir=base_dir,
         step_param_overrides=step_param_overrides,
+        param_overrides=param_overrides,
+        symbolic_params=symbolic_params,
     ).parse()
 
 
 def parse_modelica_file(
     path: str | Path,
-    step_param_overrides: dict[str, sp.Expr] | None = None,
+    step_param_overrides: Mapping[str, sp.Expr] | None = None,
+    param_overrides: Mapping[str, sp.Expr] | None = None,
+    symbolic_params: Iterable[str] = (),
 ) -> ModelSpec:
     """Load and parse a PDE-Modelica file from a relative or absolute path."""
     resolved = Path(path).expanduser().resolve()
     if not resolved.is_file():
         raise FileNotFoundError(f"Model file not found: {resolved}")
-    source = resolved.read_text(encoding="utf-8")
     spec = parse_modelica_source(
-        source,
+        resolved.read_text(encoding="utf-8-sig"),
         base_dir=resolved.parent,
         step_param_overrides=step_param_overrides,
+        param_overrides=param_overrides,
+        symbolic_params=symbolic_params,
     )
     spec.metadata["source_path"] = str(resolved)
     return spec

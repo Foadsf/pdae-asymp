@@ -1,0 +1,10 @@
+model BoundaryLayer "Singularly perturbed boundary value problem"
+  parameter Real eps = 0.05;
+  domain Real x(start=0, end=1);
+  field Real u(x);
+equation
+  eps * pder(u, x, 2) + pder(u, x) = 0;
+boundary equation
+  u(0) = 0;
+  u(1) = 1;
+end BoundaryLayer;

@@ -1,0 +1,315 @@
+"""One entry point for all methods, and construction of models from SymPy objects."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+
+import numpy as np
+import sympy as sp
+
+from .analytic import (
+    SymbolicResult,
+    exact,
+    frobenius,
+    perturbation_model,
+    recombine,
+    taylor_in_time,
+    wkb,
+)
+from .ast_nodes import DomainDecl, EquationSpec, FieldDecl, ModelSpec
+from .jets import JetSpace, NotApplicable
+from .polynomial import solve_polynomial
+from .problem import IllPosed
+from .results import PolynomialResult, SolveFailure, TaylorConfig
+from .solver import AsymptoticPdeSolve as _series_solve
+from .solver import SolveConfig, SolveResult
+
+METHODS = ("auto", "polynomial", "series", "taylor", "frobenius", "wkb", "exact")
+EXACT_RESIDUAL = 1e-10
+
+
+@dataclass
+class Solution:
+    """Result of `solve`, whichever method produced it."""
+
+    model: ModelSpec
+    method: str
+    status: str
+    raw: SolveResult | PolynomialResult | SymbolicResult | None = None
+    expressions: dict[str, sp.Expr] = field(default_factory=dict)
+    estimated_error: float | None = None
+    warnings: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return self.status in ("converged", "unique", "lsq_fitted", "numeric_converged", "underdetermined") and (
+            self.status != "underdetermined" or not isinstance(self.raw, PolynomialResult) and self.raw is not None
+        )
+
+    def polynomials(self) -> dict[str, sp.Expr]:
+        """The solution as SymPy expressions, ready to differentiate or integrate."""
+        if self.expressions:
+            return self.expressions
+        if isinstance(self.raw, PolynomialResult) and self.raw.to_sympy:
+            return self.raw.to_sympy()
+        raise ValueError("This solution consists of several Taylor polynomials; evaluate it instead.")
+
+    @property
+    def eigenvalues(self) -> list[complex]:
+        return self.raw.eigenvalues if isinstance(self.raw, PolynomialResult) else []
+
+    def __call__(self, **coordinates: float | np.ndarray) -> dict[str, np.ndarray]:
+        """Evaluate every unknown: `solution(x=0.5, t=[0, 1])` (arrays broadcast)."""
+        names = list(self.model.domains)
+        unknown = sorted(set(coordinates) - set(names))
+        missing = sorted(set(names) - set(coordinates))
+        if unknown or missing:
+            raise ValueError(f"Expected coordinates {names}; missing {missing}, unknown {unknown}.")
+        arrays = np.broadcast_arrays(*(np.asarray(coordinates[n], dtype=float) for n in names)) if names else []
+        shape = arrays[0].shape if arrays else ()
+        points = {n: a.ravel() for n, a in zip(names, arrays)}
+        self._check_inside(points)
+        if isinstance(self.raw, PolynomialResult):
+            values = self.raw.evaluate(points)
+        else:
+            values = {}
+            size = next(iter(points.values())).size if points else 1
+            for name, expr in self.expressions.items():
+                axes = [self.model.domains[n].symbol for n in names]
+                stray = expr.free_symbols - set(axes) | expr.atoms(sp.Indexed)
+                if stray:
+                    raise ValueError(f"{name!r} still contains free parameters: {sorted(map(str, stray))[:6]}")
+                fn = sp.lambdify(axes, expr, modules=["numpy", "scipy"])
+                with np.errstate(all="ignore"):
+                    out = np.asarray(fn(*points.values()))
+                values[name] = np.broadcast_to(out, (size,)).copy()
+        return {k: v.reshape(shape) for k, v in values.items()}
+
+    def _check_inside(self, points: Mapping[str, np.ndarray]) -> None:
+        for name, values in points.items():
+            dom = self.model.domains[name]
+            slack = 1e-9 * (dom.end - dom.start)
+            if isinstance(self.raw, PolynomialResult) and (
+                np.any(values < dom.start - slack) or np.any(values > dom.end + slack)
+            ):
+                raise ValueError(
+                    f"{name} must lie in [{dom.start:g}, {dom.end:g}]; a fitted polynomial must not be extrapolated."
+                )
+
+
+def _wrap(raw: SolveResult | PolynomialResult | SymbolicResult) -> Solution:
+    if isinstance(raw, SolveResult):
+        d = raw.diagnostics
+        return Solution(raw.model, "series", d.status, raw, dict(raw.solutions), d.domain_residual, d.warnings)
+    if isinstance(raw, SymbolicResult):
+        return Solution(raw.model, raw.method, raw.status, raw, dict(raw.solutions), None, raw.warnings)
+    return Solution(raw.model, "polynomial", raw.status, raw, {}, raw.estimated_error, raw.warnings)
+
+
+def _is_polynomial(model: ModelSpec) -> bool:
+    space = JetSpace(model)
+    axes = list(space.axes.values())
+    try:
+        for eq in model.all_equations:
+            if eq.manifold_ref is not None:
+                space.normal_axes = tuple(
+                    space.axes[c] for c in model.geometries[eq.manifold_ref.geometry_name].coord_names
+                )
+            expr = space.lower(eq.residual)
+            if not expr.is_polynomial(*axes, *[s for s, _ in space.jets_in(expr)]):
+                return False
+    except NotApplicable:
+        return False
+    return True
+
+
+def solve(
+    model: ModelSpec,
+    method: str = "auto",
+    *,
+    order: int | None = None,
+    series: SolveConfig | None = None,
+    taylor: TaylorConfig | None = None,
+    center: sp.Expr | None = None,
+) -> Solution:
+    """Solve a model.
+
+    `auto` returns the exact power series when it satisfies every equation over the whole
+    domain. Otherwise it determines Taylor polynomials whose degree grows until the
+    requested tolerance is met, with an error estimate. Ill-posed models raise `IllPosed`.
+    """
+    if method not in METHODS:
+        raise ValueError(f"Unknown method {method!r}; choose one of {', '.join(METHODS)}.")
+    if method == "series":
+        return _wrap(_series_solve(model, series))
+    if method == "polynomial":
+        return _wrap(solve_polynomial(model, taylor))
+    if method == "taylor":
+        return _wrap(taylor_in_time(model, order or 6))
+    if method == "frobenius":
+        return _wrap(frobenius(model, order or 6, center))
+    if method == "wkb":
+        return _wrap(wkb(model, order or 2))
+    if method == "exact":
+        return _wrap(exact(model))
+    return _solve_auto(model, series or SolveConfig(), taylor)
+
+
+def _solve_auto(model: ModelSpec, series: SolveConfig, taylor: TaylorConfig | None) -> Solution:
+    notes: list[str] = []
+    eigen = any(f.is_eigenvalue for f in model.fields.values())
+    size = len(model.fields)
+    for d in model.domains.values():
+        size *= (series.orders.get(d.name) or d.order or series.default_order) + 1
+    if not eigen and size <= 400 and _is_polynomial(model):
+        try:
+            trial = _wrap(_series_solve(model, replace(series, verify=True, solver="auto")))
+            defect = trial.estimated_error
+            if trial.status in ("unique", "lsq_fitted") and defect is not None and defect <= EXACT_RESIDUAL:
+                trial.notes.append("The series satisfies all equations over the whole domain.")
+                return trial
+        except (ValueError, NotApplicable) as exc:
+            notes.append(f"Exact power series not found: {exc}")
+    try:
+        out = _wrap(solve_polynomial(model, taylor))
+    except NotApplicable as exc:
+        reason = f"Global polynomial not available, showing the local series: {exc}"
+        fallback = _series_solve(model, replace(series, verify=True))
+        out = _wrap(fallback)
+        out.warnings.insert(0, reason)
+    except IllPosed as exc:
+        if exc.status != "underdetermined" or "boundary condition" not in str(exc):
+            raise
+        # Without boundary data an initial value problem still has a local solution.
+        try:
+            out = _wrap(taylor_in_time(model, 6))
+        except (NotApplicable, IllPosed):
+            raise exc from None
+        out.warnings.insert(0, f"{exc} Returning the local Taylor expansion in time instead.")
+    out.notes = notes + out.notes
+    return out
+
+
+def solve_perturbation(
+    model: ModelSpec,
+    parameter: str,
+    expansion_order: int = 2,
+    method: str = "auto",
+    **options,
+) -> tuple[Solution, dict[str, sp.Expr] | None]:
+    """Expand in `parameter`; returns the hierarchy's solution and, if symbolic, u(eps)."""
+    hierarchy, eps = perturbation_model(model, parameter, expansion_order)
+    out = solve(hierarchy, method, **options)
+    return out, recombine(out.expressions, eps) if out.expressions else None
+
+
+# ------------------------------------------------------------------------ SymPy front end
+
+
+def model_from_sympy(
+    eqns: Sequence[sp.Expr | sp.Equality],
+    fs: Sequence[sp.Expr],
+    vars: Sequence[sp.Symbol | tuple],
+    name: str = "Model",
+) -> ModelSpec:
+    """Build a model from SymPy equations.
+
+    `vars` holds symbols or tuples `(x, start, end)`; `fs` holds applied functions such as
+    `u(x, t)`, or plain symbols for scalar unknowns. An equation in which every unknown is
+    evaluated at a fixed value of some variable is a boundary or initial condition.
+    """
+    ranges = [v if isinstance(v, (tuple, list, sp.Tuple)) else (v, 0, 1) for v in vars]
+    renamed = {sp.sympify(v[0]): sp.Symbol(str(v[0]), real=True) for v in ranges}
+    model = ModelSpec(name=name)
+    for v in ranges:
+        if len(v) != 3:
+            raise ValueError("Variables must be symbols or (symbol, start, end) tuples.")
+        start, end = float(v[1]), float(v[2])
+        if not start < end:
+            raise ValueError(f"Variable {v[0]}: start must be below end.")
+        center = sp.Integer(0) if start <= 0 <= end else sp.nsimplify((start + end) / 2, rational=True)
+        model.domains[str(v[0])] = DomainDecl(str(v[0]), renamed[sp.sympify(v[0])], start, end, center)
+    for f in fs:
+        if isinstance(f, sp.Symbol):
+            model.fields[f.name] = FieldDecl(f.name, (), sp.Symbol(f.name), True)
+            renamed[f] = sp.Symbol(f.name)
+            continue
+        args = tuple(str(a) for a in f.args)
+        if not args or any(a not in model.domains for a in args):
+            raise ValueError(f"{f} must depend on the declared variables only.")
+        label = f.func.__name__
+        model.fields[label] = FieldDecl(label, args, sp.Function(label))
+        renamed[f.func] = sp.Function(label)
+
+    space = JetSpace(model)
+    for eq in eqns:
+        lhs, rhs = (eq.lhs, eq.rhs) if isinstance(eq, sp.Equality) else (sp.sympify(eq), sp.Integer(0))
+        for old, new in renamed.items():
+            if isinstance(old, sp.Symbol):
+                lhs, rhs = lhs.subs(old, new), rhs.subs(old, new)
+            else:
+                lhs, rhs = lhs.replace(old, new), rhs.replace(old, new)
+        jets = [j for _, j in space.jets_in(space.lower(lhs - rhs))]
+        pinned = any(p not in space.axes.values() for j in jets for p in j.point)
+        running = any(all(p in space.axes.values() for p in j.point) for j in jets)
+        kind = "boundary" if pinned and not running else "equation"
+        target = model.boundary_equations if kind == "boundary" else model.equations
+        target.append(EquationSpec(lhs, rhs, kind, raw_text=f"{lhs} = {rhs}"))
+    return model
+
+
+def AsymptoticPdeSolve(eqns, fs=None, vars=None, D=None, **options):
+    """Power-series solution of a PDAE system.
+
+    Two call forms are supported::
+
+        AsymptoticPdeSolve(model, config)            # parsed PDE-Modelica model -> SolveResult
+        AsymptoticPdeSolve(eqns, fs, vars, D)        # SymPy objects -> {function: polynomial}
+
+    In the second form `D` is the truncation order, one integer or one per variable. Extra
+    keyword arguments are fields of `SolveConfig`.
+    """
+    if isinstance(eqns, ModelSpec):
+        config = fs if fs is not None else options.pop("config", None)
+        if options:
+            config = replace(config or SolveConfig(), **options)
+        return _series_solve(eqns, config)
+    if fs is None or vars is None:
+        raise TypeError("AsymptoticPdeSolve(eqns, fs, vars, D) needs the unknowns and the variables.")
+    single = not isinstance(fs, (list, tuple, sp.Tuple))
+    fs = [fs] if single else list(fs)
+    eqns = [eqns] if isinstance(eqns, (sp.Expr, sp.Equality)) else list(eqns)
+    vars = list(vars) if isinstance(vars, (list, tuple)) and not _is_range(vars) else [vars]
+    model = model_from_sympy(eqns, fs, vars)
+    names = list(model.domains)
+    if D is not None:
+        orders = [int(D)] * len(names) if isinstance(D, (int, sp.Integer)) else [int(d) for d in D]
+        if len(orders) != len(names):
+            raise ValueError(f"D must have one order per variable ({len(names)}).")
+        options["orders"] = dict(zip(names, orders))
+    result = _series_solve(model, SolveConfig(**options))
+    if result.diagnostics.status in ("inconsistent", "numeric_failed"):
+        raise IllPosed(
+            " ".join(result.diagnostics.warnings) or "The series equations have no solution.", "inconsistent"
+        )
+    back = {model.domains[str(v[0] if _is_range(v) else v)].symbol: (v[0] if _is_range(v) else v) for v in vars}
+    return {f: result.solutions[f.name if isinstance(f, sp.Symbol) else f.func.__name__].subs(back) for f in fs}
+
+
+def _is_range(v) -> bool:
+    return isinstance(v, (tuple, list, sp.Tuple)) and len(v) == 3 and not isinstance(v[1], sp.Symbol)
+
+
+__all__ = [
+    "METHODS",
+    "AsymptoticPdeSolve",
+    "IllPosed",
+    "NotApplicable",
+    "Solution",
+    "SolveFailure",
+    "model_from_sympy",
+    "solve",
+    "solve_perturbation",
+]

@@ -1,0 +1,11 @@
+model Annulus "Laplace equation on a quarter annulus, exact: log(r)/log(2)"
+  domain geometry Omega = transclude("quarter_annulus.step", coords=(x, y));
+  field Real u(Omega);
+equation
+  pder(u, x, 2) + pder(u, y, 2) = 0;
+boundary equation
+  on(Omega.inner): u = 0;
+  on(Omega.outer): u = 1;
+  on(Omega.bottom): nder(u) = 0;
+  on(Omega.left): nder(u) = 0;
+end Annulus;

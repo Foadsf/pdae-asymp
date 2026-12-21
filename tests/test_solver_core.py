@@ -49,8 +49,15 @@ def test_burgers_nonlinear_symbolic() -> None:
 
 def test_coupled_pdae_exact() -> None:
     model = parse_modelica_file(EXAMPLES_DIR / "coupled_pdae.pmo")
-    res = AsymptoticPdeSolve(model, SolveConfig(verify=True))
-    # Strict projection on a parabolic (2nd-order x, 1st-order t) PDE leaves
+    # Weighted degree (t counts double) closes the parabolic system completely.
+    auto = AsymptoticPdeSolve(model, SolveConfig(verify=True))
+    assert auto.diagnostics.status == "unique"
+    t_sym = model.domain_symbols[1]
+    slope = sp.diff(auto.solutions["u"], t_sym).subs(t_sym, 0)
+    assert sp.expand(slope + (1 + model.domain_symbols[0]) ** 2) == 0  # u_t = u_xx/2 - u^2
+
+    res = AsymptoticPdeSolve(model, SolveConfig(truncation="total", verify=True))
+    # Plain total degree on a parabolic (2nd-order x, 1st-order t) PDE leaves
     # degree-4 mixed/time modes undetermined while solving orders <= 3 exactly.
     assert res.diagnostics.status == "underdetermined"
     assert len(res.diagnostics.free_parameters) == 4

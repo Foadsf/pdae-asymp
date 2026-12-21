@@ -1,0 +1,9 @@
+model Drum "Vibration modes of a circular STEP membrane (squared Bessel zeros)"
+  eigenvalue Real mu;
+  domain geometry Omega = transclude("disk_parametric.step", coords=(x, y), params=(R=1));
+  field Real u(Omega);
+equation
+  pder(u, x, 2) + pder(u, y, 2) + mu * u = 0;
+boundary equation
+  on(Omega.rim): u = 0;
+end Drum;

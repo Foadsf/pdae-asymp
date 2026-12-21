@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+import math
 from typing import Literal
 import numpy as np
 from scipy.optimize import least_squares
@@ -17,7 +18,9 @@ from .ansatz import (
 )
 from .ast_nodes import EquationSpec, ModelSpec, NormalDerivative
 from .geometry import StepGeometry
+from .jets import JetSpace, NotApplicable
 from .recurrence import RecurrenceRelation, extract_general_recurrences
+from .sparse_series import SeriesKernel, Unsupported, eliminate, to_expr
 
 SolverMode = Literal["auto", "symbolic", "numeric"]
 ProjectionMode = Literal["strict", "full"]
@@ -32,7 +35,7 @@ class SolveConfig:
     orders: dict[str, int] = field(default_factory=dict)
     default_order: int = 4
     centers: dict[str, sp.Expr] = field(default_factory=dict)
-    truncation: TruncationMode = "total"
+    truncation: TruncationMode = "auto"
     projection: ProjectionMode = "strict"
     bc_method: BcMethod = "auto"
     bc_points: int = 8
@@ -58,6 +61,8 @@ class Diagnostics:
     max_pde_residual: float | None = None
     max_bc_residual: float | None = None
     l2_pde_residual: float | None = None
+    # Worst residual over the whole declared domain, relative to the size of the terms.
+    domain_residual: float | None = None
     estimated_convergence_radii: dict[str, dict[str, float | None]] = field(
         default_factory=dict
     )
@@ -76,6 +81,7 @@ class SolveResult:
     recurrences: list[RecurrenceRelation]
     pade_approximants: dict[str, sp.Expr]
     diagnostics: Diagnostics
+    branches: list[dict[str, sp.Expr]] = field(default_factory=list)
 
 
 def _expand_normal_derivatives(
@@ -106,6 +112,7 @@ def _expand_normal_derivatives(
 def _compute_equation_deriv_orders(
     eq: EquationSpec,
     domain_symbols: list[sp.Symbol],
+    weights: dict[sp.Symbol, int],
 ) -> tuple[dict[sp.Symbol, int], int]:
     per_var: dict[sp.Symbol, int] = {s: 0 for s in domain_symbols}
     max_total = 0
@@ -115,7 +122,7 @@ def _compute_equation_deriv_orders(
         for sym, count in deriv.variable_count:
             if sym in per_var:
                 per_var[sym] = max(per_var[sym], int(count))
-            local_total += int(count)
+            local_total += int(count) * weights.get(sym, 1)
         max_total = max(max_total, local_total)
 
     if eq.residual.has(NormalDerivative):
@@ -131,6 +138,7 @@ def _extract_monomial_equations(
     max_total: int,
     truncation: TruncationMode,
     projection: ProjectionMode,
+    weights: dict[sp.Symbol, int] | None = None,
 ) -> list[sp.Expr]:
     if expanded_xi == 0:
         return []
@@ -149,8 +157,9 @@ def _extract_monomial_equations(
             continue
 
         if projection == "strict":
-            if truncation == "total":
-                if sum(monom) > max_total:
+            if truncation in ("total", "weighted"):
+                w = [(weights or {}).get(inv_xi[xi], 1) for xi in xi_syms]
+                if sum(k * m for k, m in zip(w, monom)) > max_total:
                     continue
             else:
                 if any(
@@ -289,6 +298,29 @@ def _project_step_manifold_equation(
     return eqs_out
 
 
+def _tidy(expr: sp.Expr) -> sp.Expr:
+    """Simplify only when there is something to simplify; plain numbers pass through."""
+    return sp.simplify(expr) if expr.free_symbols or expr.has(sp.Function) else expr
+
+
+def _axis_weights(model: ModelSpec) -> dict[str, int]:
+    """Degree weights that make every equation close: t counts double in u_t = u_xx."""
+    orders = {}
+    for name, dom in model.domains.items():
+        orders[name] = max(
+            (
+                int(count)
+                for eq in model.equations
+                for deriv in eq.residual.atoms(sp.Derivative)
+                for sym, count in deriv.variable_count
+                if sym == dom.symbol
+            ),
+            default=0,
+        )
+    top = math.lcm(*(o for o in orders.values() if o), 1)
+    return {name: top // o if o else 1 for name, o in orders.items()}
+
+
 def _iterative_triangular_eliminate(
     eqs: list[sp.Expr],
     unknowns: set[sp.Basic],
@@ -313,7 +345,7 @@ def _iterative_triangular_eliminate(
                 if poly_u is not None and poly_u.degree() == 1:
                     a1, a0 = poly_u.all_coeffs()
                     if a1 != 0 and u not in a1.free_symbols:
-                        new_subs[u] = sp.simplify(-a0 / a1)
+                        new_subs[u] = _tidy(-a0 / a1)
                         progress = True
 
         if not progress:
@@ -323,7 +355,8 @@ def _iterative_triangular_eliminate(
             remaining_unknowns.discard(u)
 
         for k in list(solved.keys()):
-            solved[k] = sp.simplify(solved[k].subs(new_subs))
+            if solved[k].atoms(sp.Indexed, sp.Symbol) & new_subs.keys():
+                solved[k] = _tidy(solved[k].subs(new_subs))
         solved.update(new_subs)
 
         remaining_eqs = [
@@ -333,6 +366,13 @@ def _iterative_triangular_eliminate(
         ]
 
     return solved, remaining_eqs, remaining_unknowns
+
+
+def _symbolically_tractable(eqs: list[sp.Expr], unknowns: list[sp.Basic]) -> bool:
+    """`sympy.solve` can run for hours on larger nonlinear systems; keep it to small ones."""
+    if len(unknowns) > 4 or not all(e.is_polynomial(*unknowns) for e in eqs):
+        return False
+    return math.prod(sp.Poly(e, *unknowns).total_degree() for e in eqs) <= 24
 
 
 def _is_linear_system(eqs: list[sp.Expr], unknowns: list[sp.Basic]) -> bool:
@@ -463,6 +503,7 @@ def _estimate_convergence_radii(
 
         for axis_idx, sym in enumerate(ans.domain_symbols):
             roots: list[float] = []
+            last_nonzero = 0
             for multi_idx, c_sym in ans.coeff_map.items():
                 if any(multi_idx[k] != 0 for k in range(n_dims) if k != axis_idx):
                     continue
@@ -475,8 +516,11 @@ def _estimate_convergence_radii(
                 mag = abs(complex(val.evalf()))
                 if mag > 1e-14:
                     roots.append(mag ** (1.0 / n))
+                    last_nonzero = max(last_nonzero, n)
 
-            if not roots:
+            top = max((i[axis_idx] for i in ans.coeff_map), default=0)
+            if not roots or last_nonzero <= top - 2:
+                # The axis series terminates: a polynomial converges everywhere.
                 axis_radii[sym.name] = float("inf")
             else:
                 limsup_est = max(roots[-3:])
@@ -637,6 +681,56 @@ def _verify_residuals(
     return max_pde, max_bc, l2_pde
 
 
+def relative_domain_residual(model: ModelSpec, solutions: dict[str, sp.Expr]) -> float | None:
+    """Largest equation or condition defect over the declared domain, relative to its terms."""
+    space = JetSpace(model)
+    names = list(model.domains)
+    rng = np.random.default_rng(7)
+    pts = np.column_stack(
+        [np.concatenate([[d.start, d.end], rng.uniform(d.start, d.end, 298)]) for d in model.domains.values()]
+        or [np.zeros((1, 0))]
+    )
+
+    for gdecl in model.geometries.values():
+        cols = [names.index(c) for c in gdecl.coord_names]
+        pts = pts[gdecl.geometry.contains_points(pts[:, cols])]
+    worst = 0.0
+    axes = [space.axes[n] for n in names]
+    for eq in model.all_equations:
+        where = [(pts, None)]
+        if eq.manifold_ref is not None:
+            gdecl = model.geometries[eq.manifold_ref.geometry_name]
+            space.normal_axes = tuple(space.axes[c] for c in gdecl.coord_names)
+            cols = [names.index(c) for c in gdecl.coord_names]
+            where = []
+            for patch in gdecl.geometry.resolve_selector(eq.manifold_ref.selector):
+                params, _ = patch.sample_points(8)
+                pos, normal = patch.evaluate(params, gdecl.geometry.reference_values)
+                if normal is None or not np.all(np.isfinite(pos)) or patch.position.free_symbols - set(
+                    patch.param_symbols
+                ):
+                    return None
+                moved = pts[rng.integers(0, len(pts), len(pos))].copy()
+                moved[:, cols] = pos
+                where.append((moved, normal))
+        try:
+            lowered = space.lower(eq.residual)
+        except NotApplicable:
+            return None
+        terms = [space.to_expr(t, solutions) for t in sp.Add.make_args(sp.expand(lowered))]
+        normals = list(space.normals[: len(space.normal_axes)])
+        fn = sp.lambdify([*axes, *normals], terms, modules=["numpy", "scipy"])
+        for p, normal in where:
+            extra = list(normal.T) if normal is not None else []
+            with np.errstate(all="ignore"):
+                vals = [np.broadcast_to(np.asarray(v, dtype=complex), (len(p),)) for v in fn(*p.T, *extra)]
+            total, size = np.abs(sum(vals)), max(np.max(np.abs(v)) for v in vals)
+            defect = float(np.max(total)) / max(float(size), 1e-300) if size > 1e-13 else 0.0
+            worst = max(worst, defect if np.isfinite(defect) else float("inf"))
+        space.normal_axes = ()
+    return worst
+
+
 def AsymptoticPdeSolve(
     model: ModelSpec,
     config: SolveConfig | None = None,
@@ -656,6 +750,16 @@ def AsymptoticPdeSolve(
             resolved_orders[dname] = cfg.default_order
         resolved_centers[dname] = cfg.centers.get(dname, ddecl.center)
 
+    axis_weights = {name: 1 for name in model.domains}
+    if cfg.truncation == "auto":
+        # Total degree leaves the top time coefficients of parabolic equations undetermined.
+        weights = _axis_weights(model)
+        uneven = len(set(weights.values())) > 1 and not model.geometries
+        cfg = replace(cfg, truncation="weighted" if uneven else "total")
+    if cfg.truncation == "weighted":
+        axis_weights = _axis_weights(model)
+    sym_weights = {model.domains[d].symbol: w for d, w in axis_weights.items()}
+
     use_short = len(model.fields) == 1
     ansatze: dict[str, FieldAnsatz] = {}
     all_unknowns: list[sp.Basic] = []
@@ -667,20 +771,39 @@ def AsymptoticPdeSolve(
             centers=resolved_centers,
             truncation=cfg.truncation,
             use_short_coeff_name=use_short,
+            weights=axis_weights,
         )
         ansatze[fname] = ans
         all_unknowns.extend(ans.coeff_map.values())
 
     dom_syms = model.domain_symbols
     global_max_total = max(resolved_orders.values()) if resolved_orders else 0
+    if cfg.truncation == "weighted":
+        global_max_total = max(resolved_orders[d] * w for d, w in axis_weights.items())
     if cfg.truncation == "tensor":
         global_max_total = sum(max(v - 1, 0) for v in resolved_orders.values())
 
     pde_alg_eqs: list[sp.Expr] = []
     bc_alg_eqs: list[sp.Expr] = []
 
+    space = JetSpace(model)
+    try:
+        kernel = SeriesKernel(
+            space,
+            dom_syms,
+            {model.domains[d].symbol: c for d, c in resolved_centers.items()},
+            {
+                f: {idx: all_unknowns.index(c) for idx, c in ans.coeff_map.items()}
+                for f, ans in ansatze.items()
+            },
+        )
+    except Unsupported:
+        kernel = None
+    sparse: list[dict] | None = []  # every equation in exact sparse form, or None
+
     for eq in model.all_equations:
         if eq.manifold_ref is not None:
+            sparse = None
             eq_monoms = _project_step_manifold_equation(
                 eq=eq,
                 model=model,
@@ -692,9 +815,7 @@ def AsymptoticPdeSolve(
             bc_alg_eqs.extend(eq_monoms)
             continue
 
-        deriv_per_var, deriv_total = _compute_equation_deriv_orders(eq, dom_syms)
-        substituted = substitute_ansatz(eq.residual, ansatze).doit()
-
+        deriv_per_var, deriv_total = _compute_equation_deriv_orders(eq, dom_syms, sym_weights)
         valid_per_var: dict[sp.Symbol, int] = {}
         for dname, ddecl in model.domains.items():
             max_deg_axis = (
@@ -707,6 +828,30 @@ def AsymptoticPdeSolve(
             )
         valid_total = max(0, global_max_total - deriv_total)
 
+        if kernel is not None and cfg.projection == "strict":
+            if cfg.truncation == "tensor":
+                caps = [valid_per_var[s] for s in dom_syms]
+
+                def keep(m: tuple[int, ...], caps=caps) -> bool:
+                    return all(i <= cap for i, cap in zip(m, caps))
+            else:
+                scale = [sym_weights[s] for s in dom_syms]
+
+                def keep(m: tuple[int, ...], scale=scale, top=valid_total) -> bool:
+                    return sum(i * w for i, w in zip(m, scale)) <= top
+
+            try:
+                rows = kernel.project(space.lower(eq.residual), keep)
+            except (Unsupported, NotApplicable):
+                rows = None
+            if rows is not None:
+                exprs = [to_expr(row, all_unknowns) for row in rows]
+                (pde_alg_eqs if eq.kind == "equation" else bc_alg_eqs).extend(exprs)
+                if sparse is not None:
+                    sparse.extend(rows)
+                continue
+        sparse = None
+        substituted = substitute_ansatz(eq.residual, ansatze).doit()
         expanded_xi, xi_map = expand_residual_to_shifted_poly(
             expr=substituted,
             domain_symbols=dom_syms,
@@ -714,6 +859,7 @@ def AsymptoticPdeSolve(
             max_per_var=valid_per_var,
             truncation=cfg.truncation,
             max_total_degree=valid_total,
+            weights=sym_weights,
         )
         eq_monoms = _extract_monomial_equations(
             expanded_xi=expanded_xi,
@@ -722,6 +868,7 @@ def AsymptoticPdeSolve(
             max_total=valid_total,
             truncation=cfg.truncation,
             projection=cfg.projection,
+            weights=sym_weights,
         )
         if eq.kind == "equation":
             pde_alg_eqs.extend(eq_monoms)
@@ -732,10 +879,17 @@ def AsymptoticPdeSolve(
     bc_alg_eqs = [e for e in bc_alg_eqs if e != 0]
     algebraic_eqs = pde_alg_eqs + bc_alg_eqs
 
-    originally_linear = _is_linear_system(algebraic_eqs, all_unknowns)
-    solved_map, rem_eqs, rem_unknowns_set = _iterative_triangular_eliminate(
-        algebraic_eqs, set(all_unknowns)
-    )
+    if sparse is not None:
+        originally_linear = all(len(key) <= 1 for row in sparse for key in row)
+        found, left = eliminate(sparse)
+        solved_map = {all_unknowns[u]: sp.Rational(v.numerator, v.denominator) for u, v in found.items()}
+        rem_eqs = [to_expr(row, all_unknowns) for row in left]
+        rem_unknowns_set = set(all_unknowns) - set(solved_map)
+    else:
+        originally_linear = _is_linear_system(algebraic_eqs, all_unknowns)
+        solved_map, rem_eqs, rem_unknowns_set = _iterative_triangular_eliminate(
+            algebraic_eqs, set(all_unknowns)
+        )
     rem_unknowns = [u for u in all_unknowns if u in rem_unknowns_set]
 
     inconsistent = any(
@@ -745,6 +899,8 @@ def AsymptoticPdeSolve(
     )
 
     system_type = "linear" if originally_linear else "nonlinear"
+    branches: list[dict[sp.Basic, sp.Expr]] = []
+    before_branching = dict(solved_map)
     solver_used = "triangular_elimination"
     status = "unique"
 
@@ -809,12 +965,17 @@ def AsymptoticPdeSolve(
         else:
             system_type = "nonlinear (coupled)"
             solved_core = False
-            if cfg.solver in ("auto", "symbolic") and len(rem_unknowns) <= 20:
+            if cfg.solver == "symbolic" or (
+                cfg.solver == "auto" and _symbolically_tractable(rem_eqs, rem_unknowns)
+            ):
                 try:
                     solver_used = "sympy.solve"
                     sym_sols = sp.solve(rem_eqs, rem_unknowns, dict=True)
                     if sym_sols:
+                        real = [s for s in sym_sols if all(v.is_real is not False for v in s.values())]
+                        sym_sols = real + [s for s in sym_sols if s not in real]
                         chosen = sym_sols[0]
+                        branches = sym_sols
                         if len(sym_sols) > 1:
                             warnings.append(
                                 f"Nonlinear system yielded {len(sym_sols)} solution branches; "
@@ -879,13 +1040,23 @@ def AsymptoticPdeSolve(
                     f"Padé approximant skipped for {fname!r} (requires 1D domain variable)."
                 )
 
-    max_pde = max_bc = l2_pde = None
+    max_pde = max_bc = l2_pde = domain_residual = None
     conv_radii: dict[str, dict[str, float | None]] = {}
     if cfg.verify and status != "inconsistent":
         max_pde, max_bc, l2_pde = _verify_residuals(
             model, solutions, resolved_centers
         )
         conv_radii = _estimate_convergence_radii(ansatze, solved_map)
+        if status != "underdetermined":
+            domain_residual = relative_domain_residual(model, solutions)
+        if domain_residual is not None and domain_residual <= 1e-10:
+            conv_radii = {f: dict.fromkeys(axes, float("inf")) for f, axes in conv_radii.items()}
+        if domain_residual is not None and domain_residual > 1e-3:
+            warnings.append(
+                f"The series is only a local approximation: over the full domain the equations are "
+                f"violated by up to {domain_residual:.1e} (relative). Use --method polynomial for a "
+                "global solution."
+            )
 
     return SolveResult(
         model=model,
@@ -905,7 +1076,12 @@ def AsymptoticPdeSolve(
             max_pde_residual=max_pde,
             max_bc_residual=max_bc,
             l2_pde_residual=l2_pde,
+            domain_residual=domain_residual,
             estimated_convergence_radii=conv_radii,
             warnings=warnings,
         ),
+        branches=[
+            {f: sp.expand(ans.expr.subs(before_branching).subs(b)) for f, ans in ansatze.items()}
+            for b in branches
+        ],
     )

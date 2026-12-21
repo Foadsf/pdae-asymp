@@ -1,0 +1,6 @@
+model Airy "Irregular singular point at infinity; try --method wkb"
+  domain Real x(start=1, end=10);
+  field Real y(x);
+equation
+  pder(y, x, 2) - x * y = 0;
+end Airy;

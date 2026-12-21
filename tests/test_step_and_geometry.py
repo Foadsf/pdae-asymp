@@ -70,7 +70,8 @@ def test_step_geometry_additional_surfaces_and_bsplines() -> None:
     #20 = CARTESIAN_POINT('cp0', (0.0, 0.0, 0.0));
     #21 = CARTESIAN_POINT('cp1', (1.0, 1.0, 0.0));
     #22 = CARTESIAN_POINT('cp2', (2.0, 0.0, 0.0));
-    #30 = B_SPLINE_CURVE_WITH_KNOTS('spline', 2, (#20, #21, #22), .UNSPECIFIED., .F., .F., (3, 3), (0.0, 1.0), .PIECEWISE_BEZIER_KNOTS.);
+    #30 = B_SPLINE_CURVE_WITH_KNOTS('spline', 2, (#20, #21, #22), .UNSPECIFIED., .F., .F., (3, 3), (0.0, 1.0),
+        .PIECEWISE_BEZIER_KNOTS.);
     ENDSEC;
     END-ISO-10303-21;
     """

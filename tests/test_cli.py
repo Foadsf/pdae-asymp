@@ -119,6 +119,91 @@ def test_cli_error_and_inconsistent_exit_codes(tmp_path: Path) -> None:
     assert rc_inconsistent == 2
 
 
+def run(capsys, *args: str) -> tuple[int, str, str]:
+    code = main(list(args))
+    out = capsys.readouterr()
+    return code, out.out, out.err
+
+
+def test_cli_polynomial_json_and_compare(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = run(
+        capsys,
+        str(EXAMPLES_DIR / "boundary_layer.pmo"),
+        "-p",
+        "eps=0.05",
+        "--eval",
+        "x=0.05",
+        "--eval",
+        "x=1/2",
+        "--compare",
+        "u=(1-exp(-x/eps))/(1-exp(-1/eps))",
+        "--format",
+        "json",
+    )
+    data = json.loads(out)
+    assert code == 0
+    assert data["method"] == "polynomial"
+    assert data["status"] == "converged"
+    assert data["evaluation"][0]["u"] == pytest.approx(0.632120558, rel=1e-6)
+    assert data["comparison"]["u"] < 1e-6
+
+
+def test_cli_eigen_and_csv(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    target = tmp_path / "modes.csv"
+    code, out, _ = run(
+        capsys, str(EXAMPLES_DIR / "cantilever_modes.pmo"), "--eigenvalues", "2", "--export-csv", str(target)
+    )
+    assert code == 0
+    assert "12.36236" in out
+    assert target.read_text().splitlines()[0] == "x,w#1,w#2"
+
+
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        (["bessel.pmo", "-m", "frobenius", "-c", "0"], "log(x)"),
+        (["airy.pmo", "-m", "wkb"], "x**(1/4)"),
+        (["weakly_nonlinear.pmo", "--perturb", "eps=1", "-m", "series"], "Expansion in eps"),
+        (["riccati_ode.pmo", "-m", "exact"], "tan(t)"),
+        (["riccati_ode.pmo", "-m", "taylor", "-n", "5"], "2*t**5/15"),
+        (["pendulum.mo", "--check"], "DAE index     : 3"),
+    ],
+)
+def test_cli_methods(args: list[str], expected: str, capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, err = run(capsys, str(EXAMPLES_DIR / args[0]), *args[1:])
+    assert code == 0, err
+    assert expected in out
+
+
+def test_cli_python_output_runs(capsys: pytest.CaptureFixture[str]) -> None:
+    _, out, _ = run(capsys, str(EXAMPLES_DIR / "riccati_ode.pmo"), "-m", "exact", "--format", "python")
+    scope: dict = {}
+    exec(out, scope)
+    assert str(scope["y"]) == "tan(t)"
+
+
+def test_cli_plot(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    pytest.importorskip("matplotlib")
+    for name in ("decay.mo", "heat_rod.pmo", "laplace_disk.pmo"):
+        target = tmp_path / f"{name}.png"
+        assert run(capsys, str(EXAMPLES_DIR / name), "--plot", str(target))[0] == 0
+        assert target.stat().st_size > 5000
+
+
+def test_cli_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    model = tmp_path / "m.pmo"
+    head = "model M domain Real t(end=2); field Real y(t); equation "
+    model.write_text(head + "der(y)=1+y^2; initial equation y(0)=0; end M;")
+    code, _, err = run(capsys, str(model), "-m", "polynomial")
+    assert (code, "1.57" in err) == (3, True)
+    model.write_text(head + "der(y)=y; end M;")
+    assert run(capsys, str(model), "-m", "polynomial")[0] == 2
+    model.write_text(head + "der(y)=q; end M;")
+    assert run(capsys, str(model))[0] == 1
+    assert run(capsys, str(EXAMPLES_DIR / "decay.mo"), "-p", "nope=1")[0] == 1
+    assert run(capsys, str(EXAMPLES_DIR / "decay.mo"), "--eval", "time=99")[0] == 1
+
+
 def test_cli_subprocess_module_invocation() -> None:
     proc = subprocess.run(
         [

@@ -1,0 +1,461 @@
+"""Tokenizer, expression grammar, and `eval`-free lowering to SymPy.
+
+Everything that turns *text* into a SymPy expression goes through this module: model
+files, command-line values, and formulas embedded in STEP files. `sympy.sympify` is
+deliberately not used on text because it evaluates arbitrary Python.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+import re
+from typing import Any
+
+import sympy as sp
+
+
+class ParseError(SyntaxError):
+    """Raised when PDE-Modelica source code cannot be parsed."""
+
+
+@dataclass(frozen=True)
+class Token:
+    kind: str
+    value: str
+    line: int
+    col: int
+
+
+_TOKEN_SPEC = [
+    ("COMMENT_ML", r"/\*[\s\S]*?\*/"),
+    ("COMMENT_SL", r"//[^\n]*"),
+    ("STRING", r'"(?:\\[\s\S]|[^"\\])*"'),
+    ("STEP_ID", r"#\d+"),
+    # `1.` must not swallow the dot of an element-wise operator or a range.
+    ("NUMBER", r"(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?"),
+    ("POW", r"\*\*|\^"),
+    ("IDENT", r"[A-Za-z_][A-Za-z0-9_]*"),
+    ("REL", r"<=|>=|<>|==|<|>"),
+    ("OP", r"[+\-*/=(),;:.\[\]{}]"),
+    ("NEWLINE", r"\n"),
+    ("SKIP", r"[ \t\r\ufeff]+"),
+    ("MISMATCH", r"."),
+]
+
+_MASTER_RE = re.compile("|".join(f"(?P<{name}>{pattern})" for name, pattern in _TOKEN_SPEC))
+
+
+def _sign(x: sp.Expr) -> sp.Expr:
+    return sp.sign(x)
+
+
+FUNCTIONS: dict[str, tuple[Any, tuple[int, ...]]] = {
+    "sin": (sp.sin, (1,)),
+    "cos": (sp.cos, (1,)),
+    "tan": (sp.tan, (1,)),
+    "asin": (sp.asin, (1,)),
+    "acos": (sp.acos, (1,)),
+    "atan": (sp.atan, (1,)),
+    "atan2": (sp.atan2, (2,)),
+    "sinh": (sp.sinh, (1,)),
+    "cosh": (sp.cosh, (1,)),
+    "tanh": (sp.tanh, (1,)),
+    "asinh": (sp.asinh, (1,)),
+    "acosh": (sp.acosh, (1,)),
+    "atanh": (sp.atanh, (1,)),
+    "exp": (sp.exp, (1,)),
+    "log": (sp.log, (1,)),
+    "ln": (sp.log, (1,)),
+    "log10": (lambda x: sp.log(x) / sp.log(10), (1,)),
+    "sqrt": (sp.sqrt, (1,)),
+    "abs": (sp.Abs, (1,)),
+    "sign": (_sign, (1,)),
+    "min": (sp.Min, (2, 3, 4)),
+    "max": (sp.Max, (2, 3, 4)),
+    "erf": (sp.erf, (1,)),
+    "erfc": (sp.erfc, (1,)),
+    "gamma": (sp.gamma, (1,)),
+    "besselj": (sp.besselj, (2,)),
+    "bessely": (sp.bessely, (2,)),
+    "besseli": (sp.besseli, (2,)),
+    "besselk": (sp.besselk, (2,)),
+}
+
+CONSTANTS: dict[str, sp.Expr] = {"pi": sp.pi, "E": sp.E, "e": sp.E}
+
+# Longest prefixes first; stripped from dotted references such as `Modelica.Math.sin`.
+_MODELICA_PREFIXES = ("Modelica.Constants.", "Modelica.Math.", "Math.", "Constants.")
+
+
+def tokenize(source: str) -> list[Token]:
+    """Tokenize PDE-Modelica source text into a stream of `Token` objects."""
+    tokens: list[Token] = []
+    line = 1
+    line_start = 0
+    for mo in _MASTER_RE.finditer(source):
+        kind = mo.lastgroup or "MISMATCH"
+        value = mo.group()
+        col = mo.start() - line_start + 1
+        if kind == "NEWLINE":
+            line += 1
+            line_start = mo.end()
+            continue
+        if kind in ("SKIP", "COMMENT_SL"):
+            continue
+        if kind == "MISMATCH":
+            raise ParseError(f"Unexpected character {value!r} at line {line}, col {col}")
+        if kind != "COMMENT_ML":
+            tokens.append(Token(kind, value, line, col))
+        newlines = value.count("\n")
+        if newlines:
+            line += newlines
+            line_start = mo.start() + value.rfind("\n") + 1
+    tokens.append(Token("EOF", "", line, 1))
+    return tokens
+
+
+_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "'": "'", "?": "?"}
+
+
+def unquote(s: str) -> str:
+    """Strip quotes and resolve Modelica escapes, leaving non-ASCII text intact."""
+    return re.sub(r"\\([\s\S])", lambda m: _ESCAPES.get(m.group(1), m.group(0)), s[1:-1])
+
+
+@dataclass(frozen=True)
+class NumExpr:
+    value: str
+
+
+@dataclass(frozen=True)
+class StrExpr:
+    value: str
+
+
+@dataclass(frozen=True)
+class IdentExpr:
+    name: str
+
+
+@dataclass(frozen=True)
+class UnaryExpr:
+    op: str
+    operand: Any
+
+
+@dataclass(frozen=True)
+class BinExpr:
+    op: str
+    left: Any
+    right: Any
+
+
+@dataclass(frozen=True)
+class CallExpr:
+    callee: Any
+    args: list[Any]
+    kwargs: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class TupleExpr:
+    items: list[Any]
+    kwargs: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class IndexExpr:
+    base: Any
+    indices: list[Any]
+
+
+@dataclass(frozen=True)
+class ArrayExpr:
+    items: list[Any]
+
+
+@dataclass(frozen=True)
+class IfExpr:
+    branches: list[tuple[Any, Any]]
+    otherwise: Any
+
+
+class ExpressionParser:
+    """Recursive-descent parser for the expression subset of PDE-Modelica."""
+
+    def __init__(self, source: str) -> None:
+        self.source = source
+        self.tokens = tokenize(source)
+        self.pos = 0
+
+    @property
+    def cur(self) -> Token:
+        return self.tokens[self.pos]
+
+    def peek(self, offset: int = 1) -> Token:
+        return self.tokens[min(self.pos + offset, len(self.tokens) - 1)]
+
+    def advance(self) -> Token:
+        tok = self.tokens[self.pos]
+        if self.pos < len(self.tokens) - 1:
+            self.pos += 1
+        return tok
+
+    def at(self, kind: str, value: str | None = None) -> bool:
+        return self.cur.kind == kind and (value is None or self.cur.value == value)
+
+    def match(self, kind: str, value: str | None = None) -> Token | None:
+        return self.advance() if self.at(kind, value) else None
+
+    def expect(self, kind: str, value: str | None = None) -> Token:
+        if not self.at(kind, value):
+            tok = self.cur
+            expected = repr(value) if value else kind.lower()
+            found = repr(tok.value) if tok.kind != "EOF" else "end of input"
+            raise ParseError(f"Expected {expected}, got {found} at line {tok.line}, col {tok.col}")
+        return self.advance()
+
+    # Precedence: if < or < and < not < relation < add < mul < unary < power < postfix.
+    def parse_expr(self) -> Any:
+        if self.match("IDENT", "if"):
+            branches = []
+            cond = self.parse_expr()
+            self.expect("IDENT", "then")
+            branches.append((cond, self.parse_expr()))
+            while self.match("IDENT", "elseif"):
+                cond = self.parse_expr()
+                self.expect("IDENT", "then")
+                branches.append((cond, self.parse_expr()))
+            self.expect("IDENT", "else")
+            return IfExpr(branches, self.parse_expr())
+        return self._parse_or()
+
+    def _parse_or(self) -> Any:
+        node = self._parse_and()
+        while self.match("IDENT", "or"):
+            node = BinExpr("or", node, self._parse_and())
+        return node
+
+    def _parse_and(self) -> Any:
+        node = self._parse_not()
+        while self.match("IDENT", "and"):
+            node = BinExpr("and", node, self._parse_not())
+        return node
+
+    def _parse_not(self) -> Any:
+        if self.match("IDENT", "not"):
+            return UnaryExpr("not", self._parse_not())
+        node = self._parse_add()
+        if self.cur.kind == "REL":
+            op = self.advance().value
+            node = BinExpr(op, node, self._parse_add())
+        return node
+
+    def _parse_add(self) -> Any:
+        node = self._parse_mul()
+        while self.at("OP", "+") or self.at("OP", "-"):
+            op = self.advance().value
+            node = BinExpr(op, node, self._parse_mul())
+        return node
+
+    def _parse_mul(self) -> Any:
+        node = self._parse_unary()
+        while self.at("OP", "*") or self.at("OP", "/"):
+            op = self.advance().value
+            node = BinExpr(op, node, self._parse_unary())
+        return node
+
+    def _parse_unary(self) -> Any:
+        if self.at("OP", "+") or self.at("OP", "-"):
+            op = self.advance().value
+            return UnaryExpr(op, self._parse_unary())
+        return self._parse_power()
+
+    def _parse_power(self) -> Any:
+        base = self._parse_postfix()
+        if self.match("POW"):
+            return BinExpr("^", base, self._parse_unary())
+        return base
+
+    def _parse_postfix(self) -> Any:
+        node = self._parse_primary()
+        while True:
+            if self.match("OP", "("):
+                pos_args, kw_args = self.parse_arguments()
+                self.expect("OP", ")")
+                node = CallExpr(node, pos_args, kw_args)
+            elif self.match("OP", "["):
+                indices = [self.parse_expr()]
+                while self.match("OP", ","):
+                    indices.append(self.parse_expr())
+                self.expect("OP", "]")
+                node = IndexExpr(node, indices)
+            else:
+                return node
+
+    def _parse_primary(self) -> Any:
+        tok = self.cur
+        if tok.kind == "NUMBER":
+            self.advance()
+            return NumExpr(tok.value)
+        if tok.kind == "STRING":
+            self.advance()
+            return StrExpr(unquote(tok.value))
+        if tok.kind == "IDENT":
+            return IdentExpr(self.parse_dotted_name())
+        if self.match("OP", "("):
+            pos_args, kw_args = self.parse_arguments()
+            self.expect("OP", ")")
+            if kw_args or len(pos_args) != 1:
+                return TupleExpr(pos_args, kw_args)
+            return pos_args[0]
+        if self.match("OP", "{"):
+            items = [self.parse_expr()]
+            while self.match("OP", ","):
+                items.append(self.parse_expr())
+            self.expect("OP", "}")
+            return ArrayExpr(items)
+        found = repr(tok.value) if tok.kind != "EOF" else "end of input"
+        raise ParseError(f"Unexpected {found} at line {tok.line}, col {tok.col}")
+
+    def parse_dotted_name(self) -> str:
+        name = self.expect("IDENT").value
+        while self.at("OP", ".") and self.peek().kind == "IDENT":
+            self.advance()
+            name += "." + self.advance().value
+        return name
+
+    def parse_arguments(self) -> tuple[list[Any], dict[str, Any]]:
+        pos_args: list[Any] = []
+        kw_args: dict[str, Any] = {}
+        if self.at("OP", ")"):
+            return pos_args, kw_args
+        while True:
+            self.match("IDENT", "each")
+            nxt = self.peek()
+            if self.cur.kind == "IDENT" and nxt.kind == "OP" and nxt.value == "=":
+                key = self.advance().value
+                self.advance()
+                if key in kw_args:
+                    raise ParseError(f"Duplicate argument {key!r} at line {nxt.line}")
+                kw_args[key] = self.parse_expr()
+            else:
+                pos_args.append(self.parse_expr())
+            if not self.match("OP", ","):
+                return pos_args, kw_args
+
+
+class ExpressionLowering:
+    """Lower an expression AST to SymPy; subclasses resolve names and extra calls."""
+
+    def resolve_name(self, name: str) -> sp.Expr:
+        raise ParseError(f"Undeclared identifier {name!r}")
+
+    def lower_call(self, node: CallExpr) -> sp.Expr:
+        if isinstance(node.callee, IdentExpr):
+            return self.lower_function(node.callee.name, node)
+        raise ParseError("Only named functions can be called here.")
+
+    def lower_index(self, node: IndexExpr) -> sp.Expr:
+        raise ParseError("Array indexing is not available in this context.")
+
+    def lower_function(self, name: str, node: CallExpr) -> sp.Expr:
+        short = strip_modelica_prefix(name)
+        if short not in FUNCTIONS:
+            raise ParseError(f"Unknown function or field {name!r}")
+        if node.kwargs:
+            raise ParseError(f"{name}(...) does not take named arguments.")
+        func, arity = FUNCTIONS[short]
+        if len(node.args) not in arity:
+            raise ParseError(f"{name}(...) takes {' or '.join(map(str, arity))} argument(s), got {len(node.args)}.")
+        return func(*[self.lower(a) for a in node.args])
+
+    def lower(self, node: Any) -> Any:
+        if isinstance(node, NumExpr):
+            text = node.value.lower()
+            if "e" in text:
+                mantissa, exponent = text.split("e")
+                # Exact while the integer stays small; Float beyond that.
+                if abs(int(exponent)) <= 30:
+                    return sp.Rational(mantissa) * sp.Integer(10) ** int(exponent)
+                return sp.Float(text)
+            return sp.Rational(text) if "." in text else sp.Integer(int(text))
+        if isinstance(node, IdentExpr):
+            return self.resolve_name(node.name)
+        if isinstance(node, UnaryExpr):
+            val = self.lower(node.operand)
+            if node.op == "not":
+                return sp.Not(val)
+            return -val if node.op == "-" else val
+        if isinstance(node, BinExpr):
+            return self._lower_binary(node)
+        if isinstance(node, IfExpr):
+            pieces = [(self.lower(v), self.lower(c)) for c, v in node.branches]
+            return sp.Piecewise(*pieces, (self.lower(node.otherwise), True))
+        if isinstance(node, CallExpr):
+            return self.lower_call(node)
+        if isinstance(node, IndexExpr):
+            return self.lower_index(node)
+        if isinstance(node, StrExpr):
+            raise ParseError(f"Unexpected string {node.value!r} in an expression.")
+        raise ParseError(f"Unsupported expression: {type(node).__name__}")
+
+    def _lower_binary(self, node: BinExpr) -> Any:
+        left, right = self.lower(node.left), self.lower(node.right)
+        op = node.op
+        if op == "+":
+            return left + right
+        if op == "-":
+            return left - right
+        if op == "*":
+            return left * right
+        if op == "/":
+            if right == 0:
+                raise ParseError("Division by zero in expression.")
+            return left / right
+        if op == "^":
+            return left**right
+        if op == "and":
+            return sp.And(left, right)
+        if op == "or":
+            return sp.Or(left, right)
+        relations = {"<": sp.Lt, "<=": sp.Le, ">": sp.Gt, ">=": sp.Ge, "==": sp.Eq, "<>": sp.Ne}
+        return relations[op](left, right)
+
+
+def strip_modelica_prefix(name: str) -> str:
+    for prefix in _MODELICA_PREFIXES:
+        if name.startswith(prefix):
+            return name[len(prefix) :]
+    return name
+
+
+class _TextLowering(ExpressionLowering):
+    def __init__(self, names: Mapping[str, Any], allow_free: bool) -> None:
+        self.names = names
+        self.allow_free = allow_free
+
+    def resolve_name(self, name: str) -> sp.Expr:
+        if name in self.names:
+            return sp.sympify(self.names[name])
+        short = strip_modelica_prefix(name)
+        if short in CONSTANTS:
+            return CONSTANTS[short]
+        if self.allow_free:
+            return sp.Symbol(name, real=True)
+        known = ", ".join(sorted(self.names)) or "none"
+        raise ParseError(f"Undeclared identifier {name!r} (known names: {known})")
+
+
+def parse_expression(
+    text: str,
+    names: Mapping[str, Any] | None = None,
+    allow_free: bool = False,
+) -> sp.Expr:
+    """Parse one arithmetic expression without evaluating Python code."""
+    parser = ExpressionParser(str(text))
+    node = parser.parse_expr()
+    if parser.cur.kind != "EOF":
+        raise ParseError(f"Unexpected {parser.cur.value!r} after expression {text!r}")
+    return _TextLowering(names or {}, allow_free).lower(node)

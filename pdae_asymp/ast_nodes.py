@@ -68,6 +68,9 @@ class FieldDecl:
     symbol_or_func: sp.Symbol | sp.FunctionClass
     is_algebraic_scalar: bool = False
     description: str = ""
+    start: sp.Expr | None = None
+    fixed: bool = False
+    is_eigenvalue: bool = False
 
 
 @dataclass(frozen=True)
@@ -76,10 +79,11 @@ class EquationSpec:
 
     lhs: sp.Expr
     rhs: sp.Expr
-    kind: str  # "equation" | "boundary" | "initial"
+    kind: str  # "equation" | "boundary" | "initial" | "start"
     manifold_ref: ManifoldRef | None = None
     raw_text: str = ""
     description: str = ""
+    line: int = 0
 
     @property
     def residual(self) -> sp.Expr:
@@ -99,6 +103,9 @@ class ModelSpec:
     equations: list[EquationSpec] = field(default_factory=list)
     boundary_equations: list[EquationSpec] = field(default_factory=list)
     initial_equations: list[EquationSpec] = field(default_factory=list)
+    # `start` attributes of differentiated variables that have no explicit initial equation.
+    # They select a solution when the initial equations leave freedom, as in Modelica tools.
+    start_equations: list[EquationSpec] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -111,4 +118,9 @@ class ModelSpec:
 
     @property
     def all_equations(self) -> list[EquationSpec]:
-        return self.equations + self.boundary_equations + self.initial_equations
+        return (
+            self.equations
+            + self.boundary_equations
+            + self.initial_equations
+            + self.start_equations
+        )

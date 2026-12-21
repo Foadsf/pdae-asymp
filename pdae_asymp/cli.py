@@ -1,19 +1,27 @@
-"""Command-line interface for PDE-Modelica + native parametric STEP transclusion."""
+"""Command-line interface for pdae-asymp."""
 
 from __future__ import annotations
 
 import argparse
-import csv
+from dataclasses import replace
 import json
 from pathlib import Path
 import sys
-import numpy as np
+
 import sympy as sp
 
+from . import __version__, report
+from .api import METHODS, Solution, solve, solve_perturbation
+from .expressions import ParseError, parse_expression
 from .geometry import GeometryError, StepGeometry
-from .parser import ParseError, parse_modelica_file
-from .solver import AsymptoticPdeSolve, SolveConfig, SolveResult
+from .jets import NotApplicable
+from .parser import parse_modelica_file
+from .problem import IllPosed, build_problem
+from .results import SolveFailure, TaylorConfig
+from .solver import SolveConfig, SolveResult
 from .step_parser import StepParseError
+
+EXIT_OK, EXIT_INPUT, EXIT_ILL_POSED, EXIT_NOT_SOLVED = 0, 1, 2, 3
 
 
 def _parse_kv_or_list(
@@ -48,14 +56,21 @@ def _parse_kv_or_list(
     )
 
 
-def _parse_step_params(raw_list: list[str] | None) -> dict[str, sp.Expr]:
-    overrides: dict[str, sp.Expr] = {}
+def _parse_assignments(raw_list: list[str] | None, flag: str, allow_free: bool = False) -> dict[str, sp.Expr]:
+    """NAME=EXPR items; expressions use model syntax and are never evaluated as Python."""
+    out: dict[str, sp.Expr] = {}
     for item in raw_list or []:
         if "=" not in item:
-            raise ValueError(f"--step-param expects NAME=EXPR, got {item!r}")
+            raise ValueError(f"{flag} expects NAME=EXPR, got {item!r}")
         k, v = item.split("=", 1)
-        overrides[k.strip()] = sp.sympify(v.strip())
-    return overrides
+        out[k.strip()] = parse_expression(v.strip(), allow_free=allow_free)
+    return out
+
+
+def _parse_center(text: str) -> sp.Expr:
+    if text.lstrip("+-") in ("inf", "oo"):
+        return -sp.oo if text.startswith("-") else sp.oo
+    return parse_expression(text)
 
 
 def _parse_pade(raw: str | None) -> tuple[int, int] | None:
@@ -80,6 +95,8 @@ def _format_step_inspection(model) -> str:
         lines.append(f"  Coordinates : {sg.coord_names}")
         lines.append(f"  BoundingBox : {sg.bbox}")
         lines.append(f"  Centroid    : {sg.centroid}")
+        if sg.metadata.get("length_unit"):
+            lines.append(f"  Length unit      : {sg.metadata['length_unit']} (coordinates are used as written)")
         if sg.step_parameters:
             lines.append(
                 "  STEP Params : "
@@ -98,25 +115,12 @@ def _format_step_inspection(model) -> str:
     return "\n".join(lines)
 
 
-def _evaluate_at_point(
-    result: SolveResult, eval_point: dict[str, float]
-) -> dict[str, str]:
-    subs_map = {
-        result.model.domains[k].symbol: sp.Float(v) for k, v in eval_point.items()
-    }
-    out: dict[str, str] = {}
-    for fname, expr in result.solutions.items():
-        val = expr.subs(subs_map)
-        out[fname] = str(val.evalf(10) if not val.free_symbols else val)
-    return out
-
-
-def _format_output(
+def _format_series(
     result: SolveResult,
     fmt: str,
-    eval_point: dict[str, float] | None,
+    eval_points: list[tuple[dict[str, float], dict[str, str]]],
     verbose: bool,
-) -> str:
+) -> str | dict:
     diag = result.diagnostics
 
     if fmt == "json":
@@ -150,13 +154,17 @@ def _format_output(
                 "max_pde": diag.max_pde_residual,
                 "l2_pde": diag.l2_pde_residual,
                 "max_bc": diag.max_bc_residual,
+                "relative_over_domain": diag.domain_residual,
             },
-            "estimated_convergence_radii": diag.estimated_convergence_radii,
+            "estimated_convergence_radii": {
+                f: {k: report.json_number(v) if v is not None else None for k, v in axes.items()}
+                for f, axes in diag.estimated_convergence_radii.items()
+            },
             "warnings": diag.warnings,
         }
-        if eval_point:
-            payload["evaluation"] = _evaluate_at_point(result, eval_point)
-        return json.dumps(payload, indent=2)
+        if result.branches:
+            payload["branches"] = [{k: str(v) for k, v in b.items()} for b in result.branches]
+        return payload
 
     if fmt == "latex":
         lines = [f"% Model: {result.model.name} (status: {diag.status})"]
@@ -168,21 +176,6 @@ def _format_output(
             lines.append(f"\\[{fname}_{{\\text{{Pad\\'e}}}} = {sp.latex(pade)}\\]")
         for rec in result.recurrences:
             lines.append(f"% Recurrence: \\[{sp.latex(rec.relation)}\\]")
-        return "\n".join(lines)
-
-    if fmt == "python":
-        lines = [
-            f"# Generated asymptotic solution for model '{result.model.name}'",
-            "import sympy as sp",
-        ]
-        if result.model.domain_names:
-            syms = ", ".join(result.model.domain_names)
-            lines.append(
-                f"{syms} = sp.symbols({', '.join(repr(d) for d in result.model.domain_names)})"
-            )
-        for fname, expr in result.solutions.items():
-            lines.append(f"{fname} = {sp.srepr(expr)}")
-            lines.append(f"# readable: {fname} = {expr}")
         return "\n".join(lines)
 
     lines = [
@@ -240,10 +233,14 @@ def _format_output(
                 f"  {rec.relation.lhs} = {rec.relation.rhs}   (indices: {rec.index_symbols})"
             )
 
-    if eval_point:
-        lines.append(f"\n--- Evaluation at {eval_point} ---")
-        for fname, val in _evaluate_at_point(result, eval_point).items():
-            lines.append(f"  {fname} = {val}")
+    if len(result.branches) > 1:
+        lines.append(f"\n--- All {len(result.branches)} solution branches ---")
+        for k, branch in enumerate(result.branches, start=1):
+            lines.append(f"  {k}: " + ", ".join(f"{f} = {v}" for f, v in branch.items()))
+
+    for point, values in eval_points:
+        lines.append(f"\n--- Evaluation at {point} ---")
+        lines += [f"  {fname} = {val}" for fname, val in values.items()]
 
     if diag.max_pde_residual is not None or diag.max_bc_residual is not None:
         lines.append("\n--- Local Residual Verification ---")
@@ -253,6 +250,8 @@ def _format_output(
             lines.append(f"  L2  PDE/algebraic residual : {diag.l2_pde_residual:.3e}")
         if diag.max_bc_residual is not None:
             lines.append(f"  Max BC/IC residual         : {diag.max_bc_residual:.3e}")
+        if diag.domain_residual is not None:
+            lines.append(f"  Relative, whole domain     : {diag.domain_residual:.3e}")
 
     if diag.estimated_convergence_radii:
         lines.append("\n--- Empirical Cauchy-Hadamard Convergence Radii (Heuristic) ---")
@@ -282,177 +281,306 @@ def _format_output(
     return "\n".join(lines)
 
 
-def _export_grid_csv(result: SolveResult, csv_path: Path, grid_points: int) -> None:
-    dom_names = result.model.domain_names
-    dom_syms = result.model.domain_symbols
-    if not dom_syms:
-        raise ValueError(
-            "Cannot export grid CSV for a model with no domain variables."
-        )
+def _identifier(name: str) -> str:
+    return "".join(c if c.isalnum() or c == "_" else "_" for c in name).strip("_")
 
-    axes = [
-        np.linspace(
-            result.model.domains[d].start, result.model.domains[d].end, grid_points
-        )
-        for d in dom_names
+
+def _python_source(solution: Solution) -> str:
+    names = list(solution.model.domains)
+    lines = [
+        f"# Solution of model {solution.model.name!r} ({solution.method}, {solution.status})",
+        "import sympy as sp",
+        "from sympy import *  # noqa: F403 - constructors used below",
     ]
-    mesh = np.meshgrid(*axes, indexing="ij")
-    flat_coords = np.column_stack([m.ravel() for m in mesh])
+    if names:
+        lines.append(f"{', '.join(names)} = sp.symbols({' '.join(names)!r}, real=True)")
+    for f, expr in solution.expressions.items():
+        lines.append(f"{_identifier(f)} = {sp.srepr(expr)}")
+        lines.append(f"# readable: {f} = {expr}")
+    return "\n".join(lines)
 
-    mask = np.ones(flat_coords.shape[0], dtype=bool)
-    for gdecl in result.model.geometries.values():
-        sgeom: StepGeometry = gdecl.geometry
-        col_idx = [dom_names.index(c) for c in sgeom.coord_names]
-        mask &= sgeom.contains_points(flat_coords[:, col_idx])
 
-    pts = flat_coords[mask]
-    field_names = list(result.solutions.keys())
-    eval_cols: dict[str, np.ndarray] = {}
-    for fname in field_names:
-        sol = result.solutions[fname]
-        if (sol.free_symbols - set(dom_syms)) or sol.atoms(sp.Indexed):
-            raise ValueError(
-                f"Cannot export {fname!r}: unresolved free parameters remain."
-            )
-        fn = sp.lambdify(dom_syms, sol, modules="numpy")
-        vals = fn(*[pts[:, j] for j in range(len(dom_syms))])
-        eval_cols[fname] = np.broadcast_to(
-            np.asarray(vals, dtype=float), (pts.shape[0],)
-        )
+def _latex_source(solution: Solution) -> str:
+    lines = [f"% Model: {solution.model.name} ({solution.method}, status: {solution.status})"]
+    for f, expr in solution.expressions.items():
+        args = ", ".join(solution.model.fields[f].domain_args) if f in solution.model.fields else ""
+        relation = "=" if solution.method == "exact" else "\\approx"
+        lines.append(f"\\[{f}({args}) {relation} {sp.latex(expr)}\\]" if args else f"\\[{f} = {sp.latex(expr)}\\]")
+    return "\n".join(lines)
 
-    csv_path.parent.mkdir(parents=True, exist_ok=True)
-    with csv_path.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh)
-        writer.writerow(dom_names + field_names)
-        for i in range(pts.shape[0]):
-            writer.writerow(
-                [float(pts[i, j]) for j in range(len(dom_names))]
-                + [float(eval_cols[f][i]) for f in field_names]
-            )
+
+def _render(solution: Solution, args: argparse.Namespace, evaluations, extra: dict) -> str:
+    raw = solution.raw
+    fmt = args.format
+    if fmt in ("latex", "python") and not solution.expressions:
+        solution = replace(solution, expressions=solution.polynomials())
+    if fmt == "python":
+        return _python_source(solution)
+    if fmt == "latex":
+        return _format_series(raw, fmt, [], False) if isinstance(raw, SolveResult) else _latex_source(solution)
+    if fmt == "json":
+        payload = report.describe(solution)
+        if isinstance(raw, SolveResult):
+            payload |= _format_series(raw, fmt, [], False)
+        if evaluations:
+            records = [{**p, **{k: float(v) if _is_real(v) else v for k, v in vals.items()}} for p, vals in evaluations]
+            payload["evaluation"] = records[0] if len(records) == 1 else records
+        elif not raw or not solution.expressions:
+            if not solution.eigenvalues:
+                cols = report.sample_columns(solution)
+                payload["samples"] = {k: [report.json_number(x) for x in v] for k, v in cols.items()}
+        payload |= extra
+        return json.dumps(payload, indent=2, allow_nan=False, default=str)
+
+    if isinstance(raw, SolveResult):
+        out = _format_series(raw, "text", evaluations, args.verbose)
+        out += "".join(f"\nNote: {n}" for n in solution.notes)
+    else:
+        out = report.text(solution, args.verbose)
+        for point, values in evaluations:
+            shown = ", ".join(f"{k}={v:g}" for k, v in point.items())
+            out += f"\n\n--- Evaluation at {shown} ---\n" + "\n".join(f"  {k} = {v}" for k, v in values.items())
+    if "comparison" in extra:
+        out += "\n\n--- Deviation from the given reference (relative) ---\n"
+        out += "\n".join(f"  {k}: {v:.2e}" for k, v in extra["comparison"].items())
+    if "perturbation_series" in extra:
+        out += f"\n\n--- Expansion in {args.perturb.split('=')[0]} ---\n"
+        out += "\n".join(f"  {k} = {v}" for k, v in extra["perturbation_series"].items())
+    return out
+
+
+def _is_real(text: str) -> bool:
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _evaluate(solution: Solution, points: list[dict[str, float]]) -> list[tuple[dict[str, float], dict[str, str]]]:
+    out = []
+    for point in points:
+        missing = sorted(set(solution.model.domains) - set(point))
+        if missing:
+            raise ValueError(f"--eval: give a value for {', '.join(missing)}")
+        if solution.expressions:
+            subs = {solution.model.domains[k].symbol: sp.Float(v, 17) for k, v in point.items()}
+            values = {}
+            for name, expr in solution.expressions.items():
+                v = expr.subs(subs)
+                values[name] = str(v.evalf(12) if not v.free_symbols else v)
+        else:
+            values = {k: f"{complex(v):.12g}" if complex(v).imag else f"{v.real:.12g}" for k, v in solution(**point).items()}
+        out.append((point, values))
+    return out
+
+
+def _analysis(model) -> str:
+    """What the solver understood, without solving."""
+    p = build_problem(model)
+    lines = [f"=== Model: {model.name} ===", f"Unknowns      : {', '.join(p.unknowns)}"]
+    lines.append(f"Time variable : {p.time or 'none (steady problem)'}")
+    lines.append(f"Space         : {', '.join(p.axes) or 'none'}")
+    if p.eigenvalue:
+        lines.append(f"Eigenvalue    : {p.eigenvalue}")
+    if p.time:
+        s = p.structure
+        lines.append(f"DAE index     : {s.index}")
+        if not p.axes:
+            lines.append(f"Free initial values: {s.degrees_of_freedom}")
+    lines.append(f"Interior equations : {len(p.interior)}")
+    for axis, rows in p.boundary.items():
+        closed = ", ".join(f"{r.field} ({r.side})" for r in rows) or "none"
+        lines.append(f"Conditions along {axis}: {closed}")
+    if p.faces:
+        lines.append(f"Face conditions    : {len(p.faces)}")
+    if p.gauges:
+        lines.append(f"Gauge conditions   : {len(p.gauges)}")
+    lines += [f"  [!] {w}" for w in p.warnings]
+    return "\n".join(lines)
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="pdae-asymp",
-        description=(
-            "Solve PDE/ODE/algebraic systems in PDE-Modelica (.pmo/.mo) with native "
-            "parametric STEP geometry transclusion using asymptotic power series."
+        description="Solve systems of algebraic, ordinary and partial differential equations written in PDE-Modelica.",
+        epilog=(
+            "exit status: 0 solved, 1 invalid input, 2 ill-posed model (contradictory or missing "
+            "conditions), 3 not solved to the requested accuracy"
         ),
     )
+    p.add_argument("file", help="path to a PDE-Modelica (.pmo / .mo) file")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument(
-        "file",
-        help="Relative or absolute path to a PDE-Modelica (.pmo / .mo) file.",
-    )
-    p.add_argument("-n", "--order", default=None, help="Truncation order override.")
-    p.add_argument("-c", "--center", default=None, help="Expansion center override.")
-    p.add_argument("--truncation", choices=("total", "tensor"), default="total")
-    p.add_argument("--projection", choices=("strict", "full"), default="strict")
-    p.add_argument(
-        "--step-param",
-        action="append",
-        default=[],
-        help="Override a native parametric STEP variable (repeatable, e.g., --step-param R=2.0).",
-    )
-    p.add_argument(
-        "--bc-method",
-        choices=("auto", "pullback", "collocation"),
+        "-m",
+        "--method",
+        choices=METHODS,
         default="auto",
-        help="Method for projecting boundary conditions on transcluded STEP manifolds (default: auto).",
+        help="auto: exact power series if one exists, else Taylor polynomials to the given tolerance (default)",
     )
-    p.add_argument(
-        "--bc-points",
-        type=int,
-        default=8,
-        help="Points per surface/curve parameter axis when --bc-method collocation is used.",
-    )
-    p.add_argument(
-        "--overdetermined",
-        choices=("error", "lsq"),
-        default="error",
-        help="Handling of overdetermined linear BCs: 'error' (strict) or 'lsq' (PDE-exact nullspace LSQ).",
-    )
-    p.add_argument(
-        "--inspect-step",
-        action="store_true",
-        help="Print transcluded STEP geometry entities, parameters, normals, and bounds, then exit.",
-    )
-    p.add_argument("--solver", choices=("auto", "symbolic", "numeric"), default="auto")
-    p.add_argument("--guess", type=float, default=0.0)
-    p.add_argument("--show-recurrence", action="store_true")
-    p.add_argument("--pade", default=None)
-    p.add_argument("--verify", action="store_true")
-    p.add_argument("--eval", dest="eval_point", default=None)
-    p.add_argument(
-        "--format", choices=("text", "latex", "python", "json"), default="text"
-    )
-    p.add_argument("-o", "--output", default=None)
-    p.add_argument("--export-csv", default=None)
-    p.add_argument("--grid-points", type=int, default=21)
-    p.add_argument("-v", "--verbose", action="store_true")
+    p.add_argument("-p", "--param", action="append", metavar="NAME=EXPR", help="override a model parameter (repeatable)")
+    p.add_argument("--check", action="store_true", help="analyse the model (variables, index, conditions) and exit")
+
+    o = p.add_argument_group("output")
+    o.add_argument("--eval", dest="eval_points", action="append", metavar="x=..,t=..", help="evaluate at a point (repeatable)")
+    o.add_argument("--compare", action="append", metavar="FIELD=EXPR", help="report the deviation from a known solution")
+    o.add_argument("--format", choices=("text", "latex", "python", "json"), default="text")
+    o.add_argument("-o", "--output", help="write the report to a file")
+    o.add_argument("--export-csv", metavar="FILE", help="write the solution on a uniform grid")
+    o.add_argument("--grid-points", type=int, default=21, help="points per axis for --export-csv (default 21)")
+    o.add_argument("--plot", metavar="FILE", help="save a figure (needs matplotlib)")
+    o.add_argument("-v", "--verbose", action="store_true")
+
+    n = p.add_argument_group("Taylor polynomial over the whole domain")
+    n.add_argument("--tol", type=float, default=1e-6, help="relative tolerance; the degree grows until it is met (default 1e-6)")
+    n.add_argument("--degree", type=int, help="fixed polynomial degree instead of automatic increase")
+    n.add_argument("--max-time", type=float, default=300.0, metavar="S", help="time limit in seconds (default 300)")
+    n.add_argument("--guess", type=float, default=0.0, help="initial guess where no start= is given")
+    n.add_argument("--eigenvalues", type=int, default=6, metavar="K", help="number of eigenvalues (default 6)")
+    n.add_argument("--near", type=float, default=0.0, metavar="VALUE", help="find eigenvalues closest to VALUE")
+
+    a = p.add_argument_group("series and symbolic solution")
+    a.add_argument("-n", "--order", help="truncation order (N, or x=N,t=M)")
+    a.add_argument("-c", "--center", help="expansion point; 'inf' with --method frobenius")
+    a.add_argument("--perturb", metavar="NAME=ORDER", help="expand in a small parameter up to ORDER")
+    a.add_argument("--show-recurrence", action="store_true", help="derive the general coefficient recurrence")
+    a.add_argument("--pade", metavar="M,N", help="Pade approximant of a one-variable series")
+    a.add_argument("--verify", action="store_true", help="residuals and convergence radii of a series")
+    a.add_argument("--truncation", choices=("auto", "total", "tensor", "weighted"), default="auto")
+    a.add_argument("--projection", choices=("strict", "full"), default="strict")
+    a.add_argument("--solver", choices=("auto", "symbolic", "numeric"), default="auto", help="solver for series coefficients")
+    a.add_argument("--overdetermined", choices=("error", "lsq"), default="error", help="lsq: least-squares fit of boundary data")
+
+    g = p.add_argument_group("STEP geometry")
+    g.add_argument("--inspect-step", action="store_true", help="print faces, parameters and normals, then exit")
+    g.add_argument("--step-param", action="append", default=[], metavar="NAME=EXPR", help="override a STEP parameter")
+    g.add_argument("--bc-method", choices=("auto", "pullback", "collocation"), default="auto", help="series boundary projection")
+    g.add_argument("--bc-points", type=int, default=8, help="points per face axis with --bc-method collocation")
     return p
 
 
+def _parse_perturb(raw: str | None) -> tuple[str, int] | None:
+    if not raw:
+        return None
+    name, sep, order = raw.partition("=")
+    if not sep or not order.strip().isdigit():
+        raise ValueError("--perturb expects NAME=ORDER, e.g. --perturb eps=2")
+    return name.strip(), int(order)
+
+
+def _run(args: argparse.Namespace) -> int:
+    perturb = _parse_perturb(args.perturb)
+    if args.grid_points < 2:
+        raise ValueError("--grid-points must be at least 2")
+    model = parse_modelica_file(
+        args.file,
+        step_param_overrides=_parse_assignments(args.step_param, "--step-param", allow_free=True),
+        param_overrides=_parse_assignments(args.param, "--param"),
+        symbolic_params=[perturb[0]] if perturb else (),
+    )
+    if args.inspect_step:
+        print(_format_step_inspection(model))
+        return EXIT_OK
+    if args.check:
+        print(_analysis(model))
+        return EXIT_OK
+
+    names = model.domain_names
+    orders = _parse_kv_or_list(args.order, names, int, "--order")
+    centers = _parse_kv_or_list(args.center, names, _parse_center, "--center")
+    if any(v < 0 for v in orders.values()):
+        raise ValueError("--order must be non-negative")
+    points = [_parse_kv_or_list(e, names, lambda v: float(parse_expression(v)), "--eval") for e in args.eval_points or []]
+    series = SolveConfig(
+        orders=orders,
+        centers=centers,
+        truncation=args.truncation,
+        projection=args.projection,
+        bc_method=args.bc_method,
+        bc_points=args.bc_points,
+        overdetermined=args.overdetermined,
+        solver=args.solver,
+        initial_guess=args.guess,
+        show_recurrence=args.show_recurrence,
+        pade_order=_parse_pade(args.pade),
+        verify=args.verify,
+        verbose=args.verbose,
+    )
+    if args.degree is not None and args.degree < 2:
+        raise ValueError("--degree must be at least 2")
+    taylor = TaylorConfig(
+        tol=args.tol,
+        degree=args.degree,
+        max_seconds=args.max_time,
+        guess=args.guess,
+        n_eigenvalues=args.eigenvalues,
+        eigen_target=args.near,
+    )
+    method = args.method
+    wants_series = args.pade or args.show_recurrence or args.overdetermined == "lsq" or centers
+    if method == "auto" and wants_series:
+        method = "series"  # these options only make sense for a symbolic expansion
+    options = {
+        "order": max(orders.values()) if orders else None,
+        "series": series,
+        "taylor": taylor,
+        "center": next(iter(centers.values())) if centers else None,
+    }
+    extra: dict[str, object] = {}
+    if perturb:
+        solution, expansion = solve_perturbation(model, *perturb, method=method, **options)
+        if expansion:
+            extra["perturbation_series"] = {k: str(v) for k, v in expansion.items()}
+    else:
+        solution = solve(model, method, **options)
+    if solution.status == "inconsistent":
+        print(_render(solution, args, [], extra))
+        return EXIT_ILL_POSED
+
+    if args.compare:
+        axes = {n: d.symbol for n, d in solution.model.domains.items()} | {
+            k: v.value for k, v in solution.model.parameters.items()
+        }
+        reference = {}
+        for item in args.compare:
+            name, sep, expr = item.partition("=")
+            if not sep:
+                raise ValueError("--compare expects FIELD=EXPR")
+            reference[name.strip()] = parse_expression(expr, axes)
+        extra["comparison"] = report.compare(solution, reference)
+
+    rendered = _render(solution, args, _evaluate(solution, points), extra)
+    if args.output:
+        out = Path(args.output).expanduser().resolve()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(rendered + "\n", encoding="utf-8")
+    else:
+        print(rendered)
+    if args.export_csv:
+        report.export_csv(solution, Path(args.export_csv).expanduser().resolve(), args.grid_points)
+    if args.plot:
+        report.plot(solution, Path(args.plot).expanduser().resolve())
+    if solution.ok:
+        return EXIT_OK
+    return EXIT_ILL_POSED if solution.status == "underdetermined" else EXIT_NOT_SOLVED
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = build_arg_parser()
-    args = parser.parse_args(argv)
-
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):  # legacy Windows consoles cannot print every symbol
+            stream.reconfigure(errors="replace")
+    args = build_arg_parser().parse_args(argv)
     try:
-        step_overrides = _parse_step_params(args.step_param)
-        model = parse_modelica_file(args.file, step_param_overrides=step_overrides)
-
-        if args.inspect_step:
-            print(_format_step_inspection(model))
-            return 0
-
-        orders = _parse_kv_or_list(args.order, model.domain_names, int, "--order")
-        centers = _parse_kv_or_list(
-            args.center, model.domain_names, sp.sympify, "--center"
-        )
-        eval_pt = (
-            _parse_kv_or_list(args.eval_point, model.domain_names, float, "--eval")
-            if args.eval_point
-            else None
-        )
-        pade_order = _parse_pade(args.pade)
-
-        cfg = SolveConfig(
-            orders=orders,
-            centers=centers,
-            truncation=args.truncation,
-            projection=args.projection,
-            bc_method=args.bc_method,
-            bc_points=args.bc_points,
-            overdetermined=args.overdetermined,
-            solver=args.solver,
-            initial_guess=args.guess,
-            show_recurrence=args.show_recurrence,
-            pade_order=pade_order,
-            verify=args.verify,
-            verbose=args.verbose,
-        )
-
-        result = AsymptoticPdeSolve(model, cfg)
-        rendered = _format_output(result, args.format, eval_pt, args.verbose)
-
-        if args.output:
-            out_path = Path(args.output).expanduser().resolve()
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(rendered + "\n", encoding="utf-8")
-        else:
-            print(rendered)
-
-        if args.export_csv:
-            _export_grid_csv(
-                result,
-                Path(args.export_csv).expanduser().resolve(),
-                args.grid_points,
-            )
-
-        return 0 if result.diagnostics.status != "inconsistent" else 2
-
-    except (FileNotFoundError, ParseError, StepParseError, GeometryError, ValueError) as exc:
+        return _run(args)
+    except IllPosed as exc:
+        print(f"Ill-posed model ({exc.status}): {exc}", file=sys.stderr)
+        return EXIT_ILL_POSED
+    except SolveFailure as exc:
+        print(f"Not solved: {exc}", file=sys.stderr)
+        return EXIT_NOT_SOLVED
+    except (OSError, ParseError, StepParseError, GeometryError, NotApplicable, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
-        return 1
+        return EXIT_INPUT
 
 
 if __name__ == "__main__":

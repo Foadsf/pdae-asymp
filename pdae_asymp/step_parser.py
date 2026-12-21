@@ -74,8 +74,40 @@ _STEP_TOKEN_SPEC = [
 ]
 
 _STEP_RE = re.compile("|".join(f"(?P<{k}>{v})" for k, v in _STEP_TOKEN_SPEC))
-_PRAGMA_PARAM_RE = re.compile(r"@param\s+([A-Za-z_]\w*)\s*=\s*([^\n*]+)")
-_PRAGMA_BIND_RE = re.compile(r"@bind\s+#(\d+)\.([A-Za-z_][\w\[\]]*)\s*=\s*([^\n*]+)")
+_PRAGMA_PARAM_RE = re.compile(r"@param\s+([A-Za-z_]\w*)\s*=\s*((?:(?!\*/)[^\n@])+)")
+_PRAGMA_BIND_RE = re.compile(r"@bind\s+#(\d+)\.([A-Za-z_][\w\[\]]*)\s*=\s*((?:(?!\*/)[^\n@])+)")
+
+
+_STRING_ESCAPE_RE = re.compile(
+    r"\\X2\\((?:[0-9A-Fa-f]{4})*)\\X0\\|\\X4\\((?:[0-9A-Fa-f]{8})*)\\X0\\"
+    r"|\\X\\([0-9A-Fa-f]{2})|\\P([A-I])\\|\\S\\(.)|(\\\\)|('')|([\r\n])"
+)
+_EDITION3_SECTION_RE = re.compile(r"^[ \t]*(?:ANCHOR|REFERENCE|SIGNATURE)[ \t]*;.*?^[ \t]*ENDSEC[ \t]*;", re.M | re.S)
+
+
+def _decode_string(raw: str) -> str:
+    """Resolve the control directives of ISO 10303-21 clause 6.3.3."""
+    page = 1
+
+    def replace(m: re.Match[str]) -> str:
+        nonlocal page
+        ucs2, ucs4, byte, alphabet, shifted, backslash, quote, _ = m.groups()
+        if ucs2 is not None:
+            return bytes.fromhex(ucs2).decode("utf-16-be", "replace")
+        if ucs4 is not None:
+            return bytes.fromhex(ucs4).decode("utf-32-be", "replace")
+        if byte is not None:
+            return chr(int(byte, 16))
+        if alphabet is not None:
+            page = ord(alphabet) - ord("A") + 1
+            return ""
+        if shifted is not None:
+            return bytes([(ord(shifted) & 0x7F) + 128]).decode(f"iso8859_{page}", "replace")
+        if backslash:
+            return "\\"
+        return "'" if quote else ""
+
+    return _STRING_ESCAPE_RE.sub(replace, raw)
 
 
 @dataclass(frozen=True)
@@ -159,7 +191,7 @@ def _parse_value(stream: _StepTokenStream) -> Any:
         return StepRef(int(tok.value[1:]))
     if tok.kind == "STRING":
         stream.advance()
-        return tok.value[1:-1].replace("''", "'")
+        return _decode_string(tok.value[1:-1])
     if tok.kind == "ENUM":
         stream.advance()
         return StepEnum(tok.value[1:-1].upper())
@@ -210,7 +242,7 @@ def _pick_primary_complex_type(components: dict[str, list[Any]]) -> str:
 
 def parse_step_source(text: str, source_path: Path | None = None) -> StepFile:
     """Parse an ISO 10303-21 STEP string into a structured `StepFile`."""
-    tokens, pragma_params, pragma_bindings = _tokenize_step(text)
+    tokens, pragma_params, pragma_bindings = _tokenize_step(_EDITION3_SECTION_RE.sub("", text))
     stream = _StepTokenStream(tokens)
 
     header: dict[str, list[Any]] = {}
@@ -285,4 +317,9 @@ def parse_step_file(path: str | Path) -> StepFile:
     resolved = Path(path).expanduser().resolve()
     if not resolved.is_file():
         raise FileNotFoundError(f"STEP file not found: {resolved}")
-    return parse_step_source(resolved.read_text(encoding="utf-8"), source_path=resolved)
+    data = resolved.read_bytes()
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = data.decode("latin-1")
+    return parse_step_source(text, source_path=resolved)

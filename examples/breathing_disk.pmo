@@ -1,0 +1,11 @@
+model BreathingDisk "Heat conduction in a disk whose radius oscillates; exact: exp(-2 t) cos(x) cos(y)"
+  domain Real t(start=0, end=1);
+  domain geometry Disk = transclude("disk_parametric.step", coords=(x, y), params=(R = 1 + 0.3*sin(2*t)));
+  field Real u(Disk, t);
+equation
+  pder(u, t) = pder(u, x, 2) + pder(u, y, 2);
+boundary equation
+  on(Disk.rim): u = exp(-2*t) * cos(x) * cos(y);
+initial equation
+  u(x, y, 0) = cos(x) * cos(y);
+end BreathingDisk;

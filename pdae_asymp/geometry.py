@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 import numpy as np
+from scipy.optimize import minimize_scalar
+from scipy.spatial import cKDTree
 import sympy as sp
 
+from .expressions import parse_expression
 from .step_parser import (
     StepEntity,
     StepEnum,
@@ -40,6 +44,7 @@ class ManifoldPatch:
     implicit_eq: sp.Expr | None
     is_closed: tuple[bool, ...] = ()
     same_sense: bool = True
+    _compiled: dict = field(default_factory=dict, repr=False, compare=False)
 
     def sample_points(
         self, n_per_axis: int = 8
@@ -64,6 +69,65 @@ class ManifoldPatch:
         ]
         return np.column_stack(flat), subs_list
 
+    def evaluate(
+        self,
+        params: np.ndarray,
+        values: dict[sp.Symbol, float | np.ndarray] | None = None,
+    ) -> tuple[np.ndarray, np.ndarray | None]:
+        """Evaluate positions and unit normals at an (m, dim) array of parameters.
+
+        `values` gives other symbols, such as the time of a moving boundary, one number for all
+        points or one per point.
+
+        Unresolved symbols give NaN positions rather than an exception.
+        """
+        values = values or {}
+
+        def run(vec: sp.Matrix) -> np.ndarray:
+            out = np.full((len(params), len(vec)), np.nan)
+            more = sorted(vec.free_symbols - set(self.param_symbols), key=str)
+            if not set(more) <= set(values):
+                return out
+            key = tuple(vec)
+            if key not in self._compiled:
+                self._compiled[key] = sp.lambdify([*self.param_symbols, *more], list(vec), modules="numpy")
+            fn = self._compiled[key]
+            for j, col in enumerate(fn(*params.T, *(values[m] for m in more))):
+                out[:, j] = col
+            return out
+
+        normal = run(self.unit_normal) if self.unit_normal is not None else None
+        return run(self.position), normal
+
+
+def _inside_loops(pts: np.ndarray, lines: list[np.ndarray], tol: float) -> np.ndarray:
+    """Even-odd rule against closed polylines; points within `tol` of one count as inside."""
+    inside = np.zeros(len(pts), dtype=bool)
+    a = np.vstack([ln[:-1] for ln in lines])
+    b = np.vstack([ln[1:] for ln in lines])
+    seg = b - a
+    for start in range(0, len(pts), 2048):
+        px, py = pts[start : start + 2048].T
+        row, k = np.nonzero((a[:, 1] > py[:, None]) != (b[:, 1] > py[:, None]))
+        right = px[row] < a[k, 0] + (py[row] - a[k, 1]) * seg[k, 0] / seg[k, 1]
+        inside[start : start + 2048] = np.bincount(row[right], minlength=len(px)) % 2 == 1
+
+    length = np.linalg.norm(seg, axis=1)
+    # Chords of a sampled arc sag below it; allow for that when testing "on the boundary".
+    reach = tol + 1e-4 * length.max()
+    outside = np.flatnonzero(~inside)
+    gap, nearest = cKDTree(np.vstack(lines)).query(pts[outside], distance_upper_bound=length.max() + reach)
+    close = np.isfinite(gap)
+    outside, nearest = outside[close], nearest[close]
+    # Vertex v of line m is adjacent to segments v - m - 1 and v - m.
+    line_of = np.concatenate([np.full(len(ln), m) for m, ln in enumerate(lines)])
+    for shift in (1, 0):
+        s = np.clip(nearest - line_of[nearest] - shift, 0, len(a) - 1)
+        rel = pts[outside] - a[s]
+        t = np.clip((rel * seg[s]).sum(axis=1) / np.maximum(length[s] ** 2, 1e-300), 0.0, 1.0)
+        inside[outside[np.linalg.norm(rel - t[:, None] * seg[s], axis=1) <= reach]] = True
+    return inside
+
 
 @dataclass
 class StepGeometry:
@@ -78,6 +142,7 @@ class StepGeometry:
     bbox: dict[str, tuple[float, float]]
     centroid: dict[str, sp.Expr]
     metadata: dict[str, Any] = field(default_factory=dict)
+    reference_values: dict[sp.Symbol, float] = field(default_factory=dict)
 
     def resolve_selector(self, selector: str) -> list[ManifoldPatch]:
         """Resolve a face/edge name, `#entity_id`, or `boundary` to matching patches."""
@@ -106,8 +171,58 @@ class StepGeometry:
             )
         return matches
 
-    def contains_points(self, coords: np.ndarray, tol: float = 1e-7) -> np.ndarray:
-        """Return boolean mask for points inside the transcluded STEP domain."""
+    @property
+    def moving_symbols(self) -> set[sp.Symbol]:
+        """Symbols other than the surface parameters, on which the boundary depends."""
+        out: set[sp.Symbol] = set()
+        for p in self.patches:
+            normal = p.unit_normal.free_symbols if p.unit_normal is not None else set()
+            out |= (p.position.free_symbols | normal) - set(p.param_symbols)
+        return out
+
+    def boundary_polylines(
+        self, n: int = 720, values: dict[sp.Symbol, float] | None = None
+    ) -> list[np.ndarray] | None:
+        """Sampled 2D boundary curves, or None unless they form closed loops.
+
+        `values` places a moving boundary; the default is its position at the start.
+        """
+        if len(self.coord_names) != 2 or not self.patches:
+            return None
+        if values is None and "polylines" in self.metadata:
+            return self.metadata["polylines"]
+        lines: list[np.ndarray] | None = []
+        ends: list[np.ndarray] = []
+        for patch in self.patches:
+            (lo, hi), closed = patch.param_ranges[0], bool(patch.is_closed and patch.is_closed[0])
+            pts = patch.evaluate(np.linspace(lo, hi, n + 1)[:, None], values or self.reference_values)[0]
+            if not np.all(np.isfinite(pts)):
+                lines = None
+                break
+            lines.append(pts)
+            if not closed:
+                ends += [pts[0], pts[-1]]
+        if lines and ends:
+            arr = np.array(ends)
+            tol = 1e-6 * max(np.ptp(np.vstack(lines), axis=0).max(), 1e-300)
+            dist = np.linalg.norm(arr[:, None] - arr[None], axis=2)
+            if np.any((dist <= tol).sum(axis=1) != 2):
+                lines = None
+        if values is None:
+            self.metadata["polylines"] = lines
+        return lines
+
+    def contains_points(
+        self, coords: np.ndarray, tol: float = 1e-7, values: dict[sp.Symbol, float] | None = None
+    ) -> np.ndarray:
+        """Return boolean mask for points inside (or on) the transcluded STEP domain.
+
+        Closed 2D outlines are tested by ray parity, so holes and non-convex shapes work.
+        3D bodies are tested as the intersection of their analytic face half-spaces.
+        """
+        lines = self.boundary_polylines(values=values)
+        if lines:
+            return _inside_loops(np.asarray(coords, dtype=float), lines, tol)
         n = coords.shape[0]
         mask = np.ones(n, dtype=bool)
         for j, cname in enumerate(self.coord_names):
@@ -118,9 +233,10 @@ class StepGeometry:
         for patch in self.patches:
             if patch.implicit_eq is None:
                 continue
-            if patch.implicit_eq.free_symbols - allowed:
+            implicit = patch.implicit_eq.subs(values or {})
+            if implicit.free_symbols - allowed:
                 continue
-            fn = sp.lambdify(self.coord_symbols, patch.implicit_eq, modules="numpy")
+            fn = sp.lambdify(self.coord_symbols, implicit, modules="numpy")
             vals = np.broadcast_to(
                 np.asarray(
                     fn(*[coords[:, j] for j in range(len(self.coord_symbols))]),
@@ -156,8 +272,38 @@ def _norm_vec(v: sp.Matrix) -> sp.Matrix:
     return sp.simplify(v / nrm)
 
 
+def _unit_vec(v: sp.Matrix, exact: bool) -> sp.Matrix:
+    """Normalise; symbolic simplification is only worthwhile (and affordable) for exact numbers."""
+    return _norm_vec(v) if exact else v / sp.sqrt(v.dot(v))
+
+
+def _spline_point(
+    terms: list[tuple[sp.Expr, sp.Expr, sp.Matrix]], rational: bool, back: dict[sp.Symbol, sp.Expr]
+) -> tuple[sp.Matrix, bool]:
+    """Point sum(w N P) / sum(w N) from (weight, basis, control point), in local parameters.
+
+    `back` maps the local parameters, which start at 0 on each span, to the parameters of the
+    file. Decimal data keep the local form, which is better conditioned than its expansion.
+    """
+    local = list(back)
+    num = sum((w * n * p for w, n, p in terms), sp.zeros(3, 1))
+    den = sum((w * n for w, n, _ in terms), sp.Integer(0)) if rational else sp.Integer(1)
+    exact = not any(e.has(sp.Float) for e in [*num, den, *back.values()])
+
+    def tidy(expr: sp.Expr) -> sp.Expr:
+        poly = sp.Poly(sp.expand(expr), *local)
+        out = sum(
+            (c * sp.prod(back[v] ** k for v, k in zip(local, powers)) for powers, c in poly.terms()), sp.Integer(0)
+        )
+        return sp.expand(out) if exact else out
+
+    if rational and exact:
+        return sp.Matrix([sp.simplify(tidy(e) / tidy(den)) for e in num]), exact
+    return sp.Matrix([tidy(e) / tidy(den) if rational else tidy(e) for e in num]), exact
+
+
 def _cox_de_boor_basis(
-    u: sp.Symbol,
+    u: sp.Expr,
     knots: list[sp.Expr],
     degree: int,
     span: int,
@@ -171,14 +317,14 @@ def _cox_de_boor_basis(
 
     for p in range(1, degree + 1):
         curr: dict[int, sp.Expr] = {}
-        for i in range(len(knots) - 1 - p):
+        for i in range(max(span - p, 0), min(span + 1, len(knots) - 1 - p)):
             term1 = sp.Integer(0)
             term2 = sp.Integer(0)
             d1 = knots[i + p] - knots[i]
-            if d1 != 0 and prev[i] != 0:
+            if d1 != 0 and prev.get(i, 0) != 0:
                 term1 = ((u - knots[i]) / d1) * prev[i]
             d2 = knots[i + p + 1] - knots[i + 1]
-            if d2 != 0 and prev[i + 1] != 0:
+            if d2 != 0 and prev.get(i + 1, 0) != 0:
                 term2 = ((knots[i + p + 1] - u) / d2) * prev[i + 1]
             curr[i] = sp.expand(term1 + term2)
         prev = curr
@@ -193,16 +339,49 @@ def _expand_knot_vector(multiplicities: list[int], knots: list[Any]) -> list[sp.
     return expanded
 
 
-def _find_knot_span(knots_num: list[float], degree: int, u_val: float) -> int:
-    n = len(knots_num) - degree - 2
-    if u_val >= knots_num[n + 1]:
-        return n
-    if u_val <= knots_num[degree]:
-        return degree
-    for i in range(degree, n + 1):
-        if knots_num[i] <= u_val < knots_num[i + 1]:
-            return i
-    return degree
+_SPLINE_CURVES = (
+    "B_SPLINE_CURVE_WITH_KNOTS",
+    "B_SPLINE_CURVE",
+    "BEZIER_CURVE",
+    "UNIFORM_CURVE",
+    "QUASI_UNIFORM_CURVE",
+)
+_SPLINE_SURFACES = (
+    "B_SPLINE_SURFACE_WITH_KNOTS",
+    "B_SPLINE_SURFACE",
+    "BEZIER_SURFACE",
+    "UNIFORM_SURFACE",
+    "QUASI_UNIFORM_SURFACE",
+)
+_SI_PREFIX = {
+    "EXA": 18, "PETA": 15, "TERA": 12, "GIGA": 9, "MEGA": 6, "KILO": 3, "HECTO": 2, "DECA": 1, "DECI": -1,
+    "CENTI": -2, "MILLI": -3, "MICRO": -6, "NANO": -9, "PICO": -12, "FEMTO": -15, "ATTO": -18,
+}  # fmt: skip
+
+
+def _default_knots(kind: str, degree: int, count: int) -> tuple[list[int], list[int]]:
+    """Multiplicities and knots implied by the entity type (ISO 10303-42, default_b_spline_knots)."""
+    if kind.startswith("UNIFORM"):
+        n = count + degree + 1
+        return [1] * n, [i - degree for i in range(n)]
+    inner = degree if kind.startswith("BEZIER") else 1
+    spans = (count - 1) // degree if kind.startswith("BEZIER") else count - degree
+    return [degree + 1, *[inner] * (spans - 1), degree + 1], list(range(spans + 1))
+
+
+def _is_false(value: Any) -> bool:
+    return isinstance(value, StepEnum) and value.name == "F"
+
+
+def _knot_spans(knots: list[float], degree: int) -> list[tuple[int, float, float]]:
+    """Non-empty knot intervals (index, start, end); the spline is one polynomial on each."""
+    return [
+        (k, knots[k], knots[k + 1]) for k in range(degree, len(knots) - degree - 1) if knots[k + 1] > knots[k]
+    ]
+
+
+def _as_list(item: ManifoldPatch | list[ManifoldPatch]) -> list[ManifoldPatch]:
+    return item if isinstance(item, list) else [item]
 
 
 class StepGeometryBuilder:
@@ -215,6 +394,7 @@ class StepGeometryBuilder:
         coord_names: tuple[str, ...],
         coord_symbols: tuple[sp.Symbol, ...],
         param_overrides: dict[str, sp.Expr] | None = None,
+        reference_values: dict[sp.Symbol, float] | None = None,
     ) -> None:
         self.sf = step_file
         self.name = name
@@ -227,10 +407,69 @@ class StepGeometryBuilder:
             )
 
         self.param_overrides = dict(param_overrides or {})
+        # Values (e.g. t = t0) at which a moving geometry is measured numerically.
+        self.reference_values = dict(reference_values or {})
         self.step_params: dict[str, sp.Expr] = {}
         self.attr_bindings: dict[tuple[int, str], sp.Expr] = {}
 
         self._extract_iso10303_108_parameters()
+        self._refuse_assemblies()
+        self.radian = self._unit("PLANE_ANGLE_UNIT")[0]
+
+    def _records(self, kind: str) -> Iterator[tuple[StepEntity, list[Any]]]:
+        """All instances of an entity type, whether written simply or as part of a complex one."""
+        for ent in self.sf.entities.values():
+            if kind in ent.components:
+                yield ent, ent.components[kind]
+            elif ent.entity_type == kind and not ent.components:
+                yield ent, ent.args
+
+    def _refuse_assemblies(self) -> None:
+        for kind in ("MAPPED_ITEM", "REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION"):
+            if any(True for _ in self._records(kind)):
+                raise GeometryError(
+                    f"The STEP file of {self.name!r} is an assembly with placed components ({kind}); export a single part."
+                )
+
+    def _unit(self, kind: str) -> tuple[sp.Expr, str]:
+        """Size of the file's length or plane angle unit in metres or radians, and its name."""
+        members = {ent.entity_id: ent for ent, _ in self._records(kind)}
+        used: dict[sp.Expr, str] = {}
+        for _, args in self._records("GLOBAL_UNIT_ASSIGNED_CONTEXT"):
+            for ref in args[0] if args and isinstance(args[0], list) else []:
+                if isinstance(ref, StepRef) and ref.entity_id in members:
+                    factor, label = self._unit_factor(members[ref.entity_id])
+                    used[factor] = label
+        if len(used) > 1:
+            raise GeometryError(f"The STEP file of {self.name!r} mixes units: {sorted(used.values())}.")
+        return next(iter(used.items())) if used else (sp.Integer(1), "")
+
+    def _unit_factor(self, ent: StepEntity) -> tuple[sp.Expr, str]:
+        if "SI_UNIT" in ent.components:
+            prefix, name = ent.components["SI_UNIT"][-2:]
+            power = _SI_PREFIX.get(prefix.name, 0) if isinstance(prefix, StepEnum) else 0
+            text = (prefix.name if isinstance(prefix, StepEnum) else "") + name.name
+            return sp.Integer(10) ** power, text.lower()
+        if "CONVERSION_BASED_UNIT" in ent.components:
+            label, ref = ent.components["CONVERSION_BASED_UNIT"][:2]
+            measure = self._ent(ref)
+            args = measure.components.get("MEASURE_WITH_UNIT", measure.args)
+            value = _to_exact(args[0])
+            if abs(float(value) - np.pi / 180) < 1e-6:
+                value = sp.pi / 180  # files carry a rounded decimal
+            return value * self._unit_factor(self._ent(args[1]))[0], str(label).lower()
+        raise GeometryError(f"Unsupported unit definition #{ent.entity_id} in the STEP file of {self.name!r}.")
+
+    def _basis_curve(self, ref: Any) -> tuple[StepEntity, bool, set[int]]:
+        """Follow surface and trimmed curves to the 3D curve; also report its sense and the ids used."""
+        sense, ids = True, set()
+        ent = self._ent(ref)
+        while ent.entity_type in ("SURFACE_CURVE", "SEAM_CURVE", "INTERSECTION_CURVE", "TRIMMED_CURVE"):
+            ids.add(ent.entity_id)
+            if ent.entity_type == "TRIMMED_CURVE" and _is_false(ent.args[4]):
+                sense = not sense
+            ent = self._ent(ent.args[1])
+        return ent, sense, ids | {ent.entity_id}
 
     def _ent(self, ref: Any) -> StepEntity:
         if not isinstance(ref, StepRef) or ref.entity_id not in self.sf.entities:
@@ -277,11 +516,15 @@ class StepGeometryBuilder:
                     var_id_to_name[eid] = pname
 
         for pname, expr_str in self.sf.pragma_params.items():
-            default_val = sp.sympify(expr_str, locals=self.step_params)
+            default_val = parse_expression(expr_str, self.step_params)
             self.step_params[pname] = self.param_overrides.get(pname, default_val)
 
-        for pname, val in self.param_overrides.items():
-            self.step_params[pname] = val
+        unknown = sorted(set(self.param_overrides) - set(self.step_params))
+        if unknown:
+            raise GeometryError(
+                f"STEP parameter(s) {unknown} not found in geometry {self.name!r}. "
+                f"Available: {sorted(self.step_params) or 'none'}"
+            )
 
         for ent in self.sf.entities.values():
             if ent.entity_type == "INSTANCE_ATTRIBUTE_REFERENCE" and len(ent.args) >= 3:
@@ -295,14 +538,12 @@ class StepGeometryBuilder:
                             pname
                         ]
                     elif isinstance(source, str):
-                        self.attr_bindings[(target.entity_id, attr)] = sp.sympify(
-                            source, locals=self.step_params
+                        self.attr_bindings[(target.entity_id, attr)] = parse_expression(
+                            source, self.step_params
                         )
 
         for eid, attr, expr_str in self.sf.pragma_bindings:
-            self.attr_bindings[(eid, attr)] = sp.sympify(
-                expr_str, locals=self.step_params
-            )
+            self.attr_bindings[(eid, attr)] = parse_expression(expr_str, self.step_params)
 
     def _bound_attr(self, eid: int, attr_name: str, fallback_val: Any) -> sp.Expr:
         if (eid, attr_name) in self.attr_bindings:
@@ -414,12 +655,10 @@ class StepGeometryBuilder:
         return verts
 
     def _eval_vec_numeric(self, vec: sp.Matrix) -> np.ndarray | None:
+        vec = vec.subs(self.reference_values)
         if vec.free_symbols:
-            vec = vec.subs({s: 0.0 for s in vec.free_symbols})
-        try:
-            return np.array([float(c.evalf()) for c in vec], dtype=float)
-        except Exception:
             return None
+        return np.array(vec.evalf(), dtype=float).ravel()
 
     def _build_surface_patch(
         self,
@@ -428,7 +667,7 @@ class StepGeometryBuilder:
         owner_id: int,
         same_sense: bool,
         face_verts: list[sp.Matrix],
-    ) -> ManifoldPatch:
+    ) -> ManifoldPatch | list[ManifoldPatch]:
         s, w = sp.symbols("_s _w", real=True)
         sense = sp.Integer(1) if same_sense else sp.Integer(-1)
         x_vec = sp.Matrix(list(self.coord_symbols))
@@ -540,7 +779,7 @@ class StepGeometryBuilder:
         if et == "CONICAL_SURFACE":
             p0, e1, e2, e3 = self._placement_frame(surf_ent.args[1])
             R = self._bound_attr(sid, "radius", surf_ent.args[2])
-            alpha = self._bound_attr(sid, "semi_angle", surf_ent.args[3])
+            alpha = self._bound_attr(sid, "semi_angle", surf_ent.args[3]) * self.radian
             radial = sp.cos(s) * e1 + sp.sin(s) * e2
             pos3 = p0 + (R + w * sp.sin(alpha)) * radial + w * sp.cos(alpha) * e3
             n3 = sense * (sp.cos(alpha) * radial - sp.sin(alpha) * e3)
@@ -593,7 +832,7 @@ class StepGeometryBuilder:
                 same_sense=same_sense,
             )
 
-        if et in ("B_SPLINE_SURFACE_WITH_KNOTS", "B_SPLINE_SURFACE"):
+        if et in _SPLINE_SURFACES:
             return self._build_bspline_surface_patch(surf_ent, label, owner_id, same_sense)
 
         raise GeometryError(f"Unsupported STEP surface entity type: {et!r} (#{sid})")
@@ -604,7 +843,7 @@ class StepGeometryBuilder:
         label: str,
         owner_id: int,
         same_sense: bool,
-    ) -> ManifoldPatch:
+    ) -> list[ManifoldPatch]:
         s, w = sp.symbols("_s _w", real=True)
         sense = sp.Integer(1) if same_sense else sp.Integer(-1)
 
@@ -612,8 +851,8 @@ class StepGeometryBuilder:
             bs = surf_ent.components["B_SPLINE_SURFACE"]
             u_deg, v_deg = int(bs[0]), int(bs[1])
             cp_grid_refs = bs[2]
-            ks = surf_ent.components["B_SPLINE_SURFACE_WITH_KNOTS"]
-            u_mults, v_mults, u_knots_raw, v_knots_raw = ks[0], ks[1], ks[2], ks[3]
+            kind = next((k for k in _SPLINE_SURFACES if k in surf_ent.components and k != "B_SPLINE_SURFACE"), "")
+            explicit = surf_ent.components.get("B_SPLINE_SURFACE_WITH_KNOTS")
             weights_grid = (
                 surf_ent.components["RATIONAL_B_SPLINE_SURFACE"][0]
                 if "RATIONAL_B_SPLINE_SURFACE" in surf_ent.components
@@ -622,62 +861,81 @@ class StepGeometryBuilder:
         else:
             a = surf_ent.args
             u_deg, v_deg, cp_grid_refs = int(a[1]), int(a[2]), a[3]
-            u_mults, v_mults, u_knots_raw, v_knots_raw = a[8], a[9], a[10], a[11]
+            kind, explicit = surf_ent.entity_type, a[8:12]
             weights_grid = None
+        if explicit:
+            u_mults, v_mults, u_knots_raw, v_knots_raw = explicit[:4]
+        else:
+            u_mults, u_knots_raw = _default_knots(kind, u_deg, len(cp_grid_refs))
+            v_mults, v_knots_raw = _default_knots(kind, v_deg, len(cp_grid_refs[0]))
 
         u_knots = _expand_knot_vector(u_mults, u_knots_raw)
         v_knots = _expand_knot_vector(v_mults, v_knots_raw)
         u_kn_num = [float(k.evalf()) for k in u_knots]
         v_kn_num = [float(k.evalf()) for k in v_knots]
 
-        u_lo, u_hi = u_kn_num[u_deg], u_kn_num[-u_deg - 1]
-        v_lo, v_hi = v_kn_num[v_deg], v_kn_num[-v_deg - 1]
-        u_mid, v_mid = 0.5 * (u_lo + u_hi), 0.5 * (v_lo + v_hi)
-
-        u_span = _find_knot_span(u_kn_num, u_deg, u_mid)
-        v_span = _find_knot_span(v_kn_num, v_deg, v_mid)
-
-        Nu = _cox_de_boor_basis(s, u_knots, u_deg, u_span)
-        Nv = _cox_de_boor_basis(w, v_knots, v_deg, v_span)
-
-        num = sp.Matrix([0, 0, 0])
-        den = sp.Integer(0)
-        for i, row_refs in enumerate(cp_grid_refs):
-            if Nu.get(i, 0) == 0:
-                continue
-            for j, pref in enumerate(row_refs):
-                if Nv.get(j, 0) == 0:
-                    continue
-                pt = self._point_3d(pref)
-                wt = (
-                    _to_exact(weights_grid[i][j])
-                    if weights_grid is not None
-                    else sp.Integer(1)
+        patches = []
+        for u_span, u_lo, u_hi in _knot_spans(u_kn_num, u_deg):
+            for v_span, v_lo, v_hi in _knot_spans(v_kn_num, v_deg):
+                du, dv = sp.Dummy(), sp.Dummy()
+                Nu = _cox_de_boor_basis(u_knots[u_span] + du, u_knots, u_deg, u_span)
+                Nv = _cox_de_boor_basis(v_knots[v_span] + dv, v_knots, v_deg, v_span)
+                terms = [
+                    (
+                        _to_exact(weights_grid[i][j]) if weights_grid is not None else sp.Integer(1),
+                        Nu[i] * Nv[j],
+                        self._point_3d(cp_grid_refs[i][j]),
+                    )
+                    for i in Nu
+                    for j in Nv
+                    if Nu[i] != 0 and Nv[j] != 0
+                ]
+                back = {du: s - u_knots[u_span], dv: w - v_knots[v_span]}
+                pos3, exact = _spline_point(terms, weights_grid is not None, back)
+                n3 = sense * _unit_vec(pos3.diff(s).cross(pos3.diff(w)), exact)
+                patches.append(
+                    ManifoldPatch(
+                        name=label,
+                        entity_id=owner_id,
+                        kind="B_SPLINE_SURFACE_WITH_KNOTS",
+                        dim=2,
+                        ambient_dim=self.ambient_dim,
+                        param_symbols=(s, w),
+                        param_ranges=((u_lo, u_hi), (v_lo, v_hi)),
+                        param_center=(_to_exact(0.5 * (u_lo + u_hi)), _to_exact(0.5 * (v_lo + v_hi))),
+                        position=self._project_vec(pos3),
+                        unit_normal=self._project_vec(n3),
+                        implicit_eq=None,
+                        is_closed=(False, False),
+                        same_sense=same_sense,
+                    )
                 )
-                basis = wt * Nu[i] * Nv[j]
-                num += basis * pt
-                den += basis
+        return patches
 
-        pos3 = sp.Matrix([sp.simplify(num[k] / den) for k in range(3)])
-        ru = pos3.diff(s)
-        rv = pos3.diff(w)
-        n3 = sense * _norm_vec(ru.cross(rv))
-
-        return ManifoldPatch(
-            name=label,
-            entity_id=owner_id,
-            kind="B_SPLINE_SURFACE_WITH_KNOTS",
-            dim=2,
-            ambient_dim=self.ambient_dim,
-            param_symbols=(s, w),
-            param_ranges=((u_lo, u_hi), (v_lo, v_hi)),
-            param_center=(_to_exact(u_mid), _to_exact(v_mid)),
-            position=self._project_vec(pos3),
-            unit_normal=self._project_vec(n3),
-            implicit_eq=None,
-            is_closed=(False, False),
-            same_sense=same_sense,
-        )
+    def _arc_range(
+        self,
+        p0: sp.Matrix,
+        e1: sp.Matrix,
+        e2: sp.Matrix,
+        a: Any,
+        b: Any,
+        end_verts: list[sp.Matrix],
+        same_sense: bool,
+    ) -> tuple[tuple[float, float], bool, sp.Expr]:
+        """Parameter interval of an arc trimmed by its edge vertices (full turn if untrimmed)."""
+        full = (0.0, 2.0 * np.pi), True, sp.Integer(0)
+        nums = [self._eval_vec_numeric(v) for v in (p0, e1, e2, *end_verts)]
+        if len(end_verts) != 2 or any(v is None for v in nums):
+            return full
+        o, u, w, start, end = nums
+        if np.linalg.norm(start - end) <= 1e-9 * max(1.0, np.linalg.norm(start - o)):
+            return full
+        a, b = (float(sp.sympify(v).subs(self.reference_values)) for v in (a, b))
+        angles = [np.arctan2(np.dot(v - o, w) / b, np.dot(v - o, u) / a) for v in (start, end)]
+        lo, hi = angles if same_sense else angles[::-1]
+        while hi <= lo:
+            hi += 2.0 * np.pi
+        return (lo, hi), False, _to_exact(0.5 * (lo + hi))
 
     def _build_curve_patch(
         self,
@@ -686,7 +944,7 @@ class StepGeometryBuilder:
         owner_id: int,
         same_sense: bool,
         end_verts: list[sp.Matrix],
-    ) -> ManifoldPatch:
+    ) -> ManifoldPatch | list[ManifoldPatch]:
         s = sp.Symbol("_s", real=True)
         sense = sp.Integer(1) if same_sense else sp.Integer(-1)
         x_vec = sp.Matrix(list(self.coord_symbols))
@@ -701,6 +959,7 @@ class StepGeometryBuilder:
             n3 = sense * radial
             dx = x_vec - self._project_vec(p0)
             implicit = sp.expand(sense * (dx.dot(dx) - R**2))
+            rng, closed, center = self._arc_range(p0, e1, e2, 1.0, 1.0, end_verts, same_sense)
 
             return ManifoldPatch(
                 name=label,
@@ -709,12 +968,12 @@ class StepGeometryBuilder:
                 dim=1,
                 ambient_dim=self.ambient_dim,
                 param_symbols=(s,),
-                param_ranges=((0.0, 2.0 * np.pi),),
-                param_center=(sp.Integer(0),),
+                param_ranges=(rng,),
+                param_center=(center,),
                 position=self._project_vec(pos3),
                 unit_normal=self._project_vec(n3),
                 implicit_eq=implicit,
-                is_closed=(True,),
+                is_closed=(closed,),
                 same_sense=same_sense,
             )
 
@@ -731,6 +990,7 @@ class StepGeometryBuilder:
             implicit = sp.expand(
                 sense * ((u_c / a_axis) ** 2 + (v_c / b_axis) ** 2 - 1)
             )
+            rng, closed, center = self._arc_range(p0, e1, e2, a_axis, b_axis, end_verts, same_sense)
 
             return ManifoldPatch(
                 name=label,
@@ -739,12 +999,12 @@ class StepGeometryBuilder:
                 dim=1,
                 ambient_dim=self.ambient_dim,
                 param_symbols=(s,),
-                param_ranges=((0.0, 2.0 * np.pi),),
-                param_center=(sp.Integer(0),),
+                param_ranges=(rng,),
+                param_center=(center,),
                 position=self._project_vec(pos3),
                 unit_normal=self._project_vec(n3),
                 implicit_eq=implicit,
-                is_closed=(True,),
+                is_closed=(closed,),
                 same_sense=same_sense,
             )
 
@@ -802,8 +1062,9 @@ class StepGeometryBuilder:
                 same_sense=same_sense,
             )
 
-        if et in ("B_SPLINE_CURVE_WITH_KNOTS", "B_SPLINE_CURVE"):
-            return self._build_bspline_curve_patch(curve_ent, label, owner_id, same_sense)
+        if et in _SPLINE_CURVES:
+            spans = self._build_bspline_curve_patch(curve_ent, label, owner_id, same_sense)
+            return self._trim_spline(spans, end_verts, same_sense, label)
 
         raise GeometryError(f"Unsupported STEP curve entity type: {et!r} (#{cid})")
 
@@ -813,15 +1074,15 @@ class StepGeometryBuilder:
         label: str,
         owner_id: int,
         same_sense: bool,
-    ) -> ManifoldPatch:
+    ) -> list[ManifoldPatch]:
         s = sp.Symbol("_s", real=True)
         sense = sp.Integer(1) if same_sense else sp.Integer(-1)
 
         if curve_ent.components:
             bc = curve_ent.components["B_SPLINE_CURVE"]
             deg, cp_refs = int(bc[0]), bc[1]
-            kc = curve_ent.components["B_SPLINE_CURVE_WITH_KNOTS"]
-            mults, knots_raw = kc[0], kc[1]
+            kind = next((k for k in _SPLINE_CURVES if k in curve_ent.components and k != "B_SPLINE_CURVE"), "")
+            explicit = curve_ent.components.get("B_SPLINE_CURVE_WITH_KNOTS")
             weights = (
                 curve_ent.components["RATIONAL_B_SPLINE_CURVE"][0]
                 if "RATIONAL_B_SPLINE_CURVE" in curve_ent.components
@@ -830,55 +1091,98 @@ class StepGeometryBuilder:
         else:
             a = curve_ent.args
             deg, cp_refs = int(a[1]), a[2]
-            mults, knots_raw = a[6], a[7]
+            kind, explicit = curve_ent.entity_type, a[6:8]
             weights = None
+        mults, knots_raw = explicit[:2] if explicit else _default_knots(kind, deg, len(cp_refs))
 
         knots = _expand_knot_vector(mults, knots_raw)
         kn_num = [float(k.evalf()) for k in knots]
-        lo, hi = kn_num[deg], kn_num[-deg - 1]
-        mid = 0.5 * (lo + hi)
-        span = _find_knot_span(kn_num, deg, mid)
-        N = _cox_de_boor_basis(s, knots, deg, span)
+        patches = []
+        for span, lo, hi in _knot_spans(kn_num, deg):
+            ds = sp.Dummy()
+            basis = _cox_de_boor_basis(knots[span] + ds, knots, deg, span)
+            terms = [
+                (_to_exact(weights[i]) if weights is not None else sp.Integer(1), n, self._point_3d(cp_refs[i]))
+                for i, n in basis.items()
+                if n != 0
+            ]
+            pos3, exact = _spline_point(terms, weights is not None, {ds: s - knots[span]})
+            across = pos3.diff(s).cross(sp.Matrix([0, 0, 1]))
+            n3 = sense * _unit_vec(across, exact) if self.ambient_dim == 2 else None
+            patches.append(
+                ManifoldPatch(
+                    name=label,
+                    entity_id=owner_id,
+                    kind="B_SPLINE_CURVE_WITH_KNOTS",
+                    dim=1,
+                    ambient_dim=self.ambient_dim,
+                    param_symbols=(s,),
+                    param_ranges=((lo, hi),),
+                    param_center=(_to_exact(0.5 * (lo + hi)),),
+                    position=self._project_vec(pos3),
+                    unit_normal=self._project_vec(n3) if n3 is not None else None,
+                    implicit_eq=None,
+                    is_closed=(False,),
+                    same_sense=same_sense,
+                )
+            )
+        return patches
 
-        num = sp.Matrix([0, 0, 0])
-        den = sp.Integer(0)
-        for i, pref in enumerate(cp_refs):
-            if N.get(i, 0) == 0:
-                continue
-            pt = self._point_3d(pref)
-            wt = _to_exact(weights[i]) if weights is not None else sp.Integer(1)
-            basis = wt * N[i]
-            num += basis * pt
-            den += basis
+    def _trim_spline(
+        self, spans: list[ManifoldPatch], end_verts: list[sp.Matrix], same_sense: bool, label: str
+    ) -> list[ManifoldPatch]:
+        """Keep the part of a spline between the vertices of its edge."""
+        ends = [self._eval_vec_numeric(self._project_vec(v)) for v in end_verts]
+        if len(ends) != 2 or any(e is None for e in ends):
+            return spans
+        grids = [np.linspace(*p.param_ranges[0], 201) for p in spans]
+        curves = [p.evaluate(g[:, None], self.reference_values)[0] for p, g in zip(spans, grids)]
+        cloud = np.vstack(curves)
+        if not np.all(np.isfinite(cloud)):
+            return spans
+        size = np.ptp(cloud, axis=0).max()
+        if np.linalg.norm(ends[0] - ends[1]) <= 1e-9 * size:
+            return spans
+        first, last = spans[0].param_ranges[0][0], spans[-1].param_ranges[0][1]
+        at = []
+        for end in ends:
+            k, i = divmod(int(np.argmin(np.linalg.norm(cloud - end, axis=1))), 201)
 
-        pos3 = sp.Matrix([sp.simplify(num[k] / den) for k in range(3)])
-        n3 = (
-            sense * _norm_vec(pos3.diff(s).cross(sp.Matrix([0, 0, 1])))
-            if self.ambient_dim == 2
-            else None
-        )
+            def gap(u: float, patch: ManifoldPatch = spans[k], end: np.ndarray = end) -> float:
+                return float(np.sum((patch.evaluate(np.array([[u]]), self.reference_values)[0][0] - end) ** 2))
 
-        return ManifoldPatch(
-            name=label,
-            entity_id=owner_id,
-            kind="B_SPLINE_CURVE_WITH_KNOTS",
-            dim=1,
-            ambient_dim=self.ambient_dim,
-            param_symbols=(s,),
-            param_ranges=((lo, hi),),
-            param_center=(_to_exact(mid),),
-            position=self._project_vec(pos3),
-            unit_normal=self._project_vec(n3) if n3 is not None else None,
-            implicit_eq=None,
-            is_closed=(False,),
-            same_sense=same_sense,
-        )
+            bounds = (grids[k][max(i - 1, 0)], grids[k][min(i + 1, 200)])
+            fit = minimize_scalar(gap, bounds=bounds, method="bounded", options={"xatol": 1e-12 * (last - first)})
+            best = min((grids[k][i], *bounds, fit.x), key=gap)
+            if gap(best) > (1e-4 * size) ** 2:
+                raise GeometryError(f"A vertex of edge {label!r} does not lie on its spline.")
+            at.append(best)
+        lo, hi = at if same_sense else at[::-1]
+        closed = np.linalg.norm(cloud[0] - cloud[-1]) <= 1e-9 * size
+        if lo > hi and not closed:
+            lo, hi = hi, lo
+        tiny = 1e-7 * (last - first)
+        out = []
+        for a, b in [(lo, hi)] if lo < hi else [(lo, last), (first, hi)]:
+            for patch in spans:
+                p, q = patch.param_ranges[0]
+                p, q = (p if a - p <= tiny else a), (q if q - b <= tiny else b)
+                if q - p > tiny:
+                    out.append(replace(patch, param_ranges=((p, q),), param_center=(_to_exact(0.5 * (p + q)),)))
+        return out
 
     def build(self) -> StepGeometry:
         patches: list[ManifoldPatch] = []
         used_geom_ids: set[int] = set()
+        vertices: list[sp.Matrix] = []
 
         if self.ambient_dim == 3:
+            inward = {
+                ref.entity_id
+                for _, args in self._records("ORIENTED_CLOSED_SHELL")
+                if len(args) > 3 and _is_false(args[3])
+                for ref in self._ent(args[2]).args[1]
+            }
             for eid, ent in self.sf.entities.items():
                 if ent.entity_type in ("ADVANCED_FACE", "FACE_SURFACE"):
                     face_name = (
@@ -887,11 +1191,7 @@ class StepGeometryBuilder:
                         else ""
                     )
                     surf_ref = ent.args[2]
-                    same_sense = not (
-                        len(ent.args) > 3
-                        and isinstance(ent.args[3], StepEnum)
-                        and ent.args[3].name == "F"
-                    )
+                    same_sense = (len(ent.args) > 3 and _is_false(ent.args[3])) == (eid in inward)
                     surf_ent = self._ent(surf_ref)
                     used_geom_ids.add(surf_ent.entity_id)
                     surf_name = (
@@ -901,29 +1201,31 @@ class StepGeometryBuilder:
                     )
                     label = face_name or surf_name or f"face_{eid}"
                     fverts = self._collect_face_vertices(ent)
-                    patches.append(
+                    vertices += fverts
+                    patches += _as_list(
                         self._build_surface_patch(
                             surf_ent, label, eid, same_sense, fverts
                         )
                     )
 
+            # Without faces, bare surfaces are the boundary; with faces they are construction geometry.
             for eid, ent in self.sf.entities.items():
-                if eid in used_geom_ids:
-                    continue
+                if used_geom_ids:
+                    break
                 if ent.entity_type in (
                     "PLANE",
                     "CYLINDRICAL_SURFACE",
                     "SPHERICAL_SURFACE",
                     "CONICAL_SURFACE",
                     "TOROIDAL_SURFACE",
-                    "B_SPLINE_SURFACE_WITH_KNOTS",
+                    *_SPLINE_SURFACES,
                 ):
                     label = (
                         str(ent.args[0])
                         if ent.args and isinstance(ent.args[0], str) and ent.args[0]
                         else f"surf_{eid}"
                     )
-                    patches.append(
+                    patches += _as_list(
                         self._build_surface_patch(ent, label, eid, True, [])
                     )
         else:
@@ -941,45 +1243,41 @@ class StepGeometryBuilder:
                             and self._ent(vref).entity_type == "VERTEX_POINT"
                         ):
                             v_list.append(self._point_3d(self._ent(vref).args[1]))
-                    curve_ent = self._ent(ent.args[3])
-                    used_geom_ids.add(curve_ent.entity_id)
-                    same_sense = not (
-                        len(ent.args) > 4
-                        and isinstance(ent.args[4], StepEnum)
-                        and ent.args[4].name == "F"
-                    )
+                    curve_ent, forward, ids = self._basis_curve(ent.args[3])
+                    used_geom_ids |= ids
+                    same_sense = forward != (len(ent.args) > 4 and _is_false(ent.args[4]))
                     cname = (
                         str(curve_ent.args[0])
                         if curve_ent.args and isinstance(curve_ent.args[0], str)
                         else ""
                     )
                     label = edge_name or cname or f"edge_{eid}"
-                    patches.append(
+                    patches += _as_list(
                         self._build_curve_patch(
                             curve_ent, label, eid, same_sense, v_list
                         )
                     )
 
             for eid, ent in self.sf.entities.items():
-                if eid in used_geom_ids:
-                    continue
+                if used_geom_ids:
+                    break
                 if ent.entity_type in (
                     "CIRCLE",
                     "ELLIPSE",
                     "LINE",
-                    "B_SPLINE_CURVE_WITH_KNOTS",
+                    *_SPLINE_CURVES,
                 ):
                     label = (
                         str(ent.args[0])
                         if ent.args and isinstance(ent.args[0], str) and ent.args[0]
                         else f"curve_{eid}"
                     )
-                    patches.append(
+                    patches += _as_list(
                         self._build_curve_patch(ent, label, eid, True, [])
                     )
 
         bbox, centroid = self._compute_bbox_and_centroid(patches)
-        return StepGeometry(
+        geom = StepGeometry(
             name=self.name,
             source_path=self.sf.source_path,
             coord_names=self.coord_names,
@@ -988,21 +1286,53 @@ class StepGeometryBuilder:
             patches=patches,
             bbox=bbox,
             centroid=centroid,
-            metadata={"header": self.sf.header, "num_entities": len(self.sf.entities)},
+            metadata={
+                "header": self.sf.header,
+                "num_entities": len(self.sf.entities),
+                "length_unit": self._unit("LENGTH_UNIT")[1],
+                "num_solids": sum(1 for k in ("MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS") for _ in self._records(k)),
+                "vertices": [v for v in map(self._eval_vec_numeric, vertices) if v is not None],
+            },
+            reference_values=self.reference_values,
         )
+        self._orient_normals_outward(geom)
+        return geom
+
+    def _orient_normals_outward(self, geom: StepGeometry) -> None:
+        """Flip 2D edge normals that point into the domain (edge direction is arbitrary)."""
+        lines = geom.boundary_polylines()
+        if not lines:
+            return
+        scale = np.ptp(np.vstack(lines), axis=0).max()
+        for patch in geom.patches:
+            if patch.unit_normal is None:
+                continue
+            lo, hi = patch.param_ranges[0]
+            pts, normals = patch.evaluate(np.array([[0.5 * (lo + hi)]]), self.reference_values)
+            if not np.all(np.isfinite(normals)):
+                continue
+            probe = pts + 1e-2 * scale * normals
+            back = pts - 1e-2 * scale * normals
+            tight = _inside_loops(np.vstack([probe, back]), lines, 0.0)
+            if tight[0] and not tight[1]:
+                patch.unit_normal = -patch.unit_normal
+                if patch.implicit_eq is not None:
+                    patch.implicit_eq = -patch.implicit_eq
 
     def _compute_bbox_and_centroid(
         self, patches: list[ManifoldPatch]
     ) -> tuple[dict[str, tuple[float, float]], dict[str, sp.Expr]]:
         samples: list[np.ndarray] = []
 
+        # Multiples of four hit the extremes of full circles exactly.
+        n = 720 if self.ambient_dim == 2 else 72
         for patch in patches:
-            _, subs_list = patch.sample_points(n_per_axis=9)
-            for sub in subs_list:
-                pt = patch.position.subs(sub)
-                arr = self._eval_vec_numeric(pt)
-                if arr is not None:
-                    samples.append(arr)
+            grids = np.meshgrid(*(np.linspace(lo, hi, n + 1) for lo, hi in patch.param_ranges))
+            pts, _ = patch.evaluate(
+                np.column_stack([m.ravel() for m in grids]), self.reference_values
+            )
+            if np.all(np.isfinite(pts)):
+                samples.append(pts)
 
         if not samples:
             bbox = {c: (0.0, 1.0) for c in self.coord_names}
@@ -1026,6 +1356,7 @@ def load_step_geometry(
     coord_names: tuple[str, ...],
     coord_symbols: tuple[sp.Symbol, ...],
     param_overrides: dict[str, sp.Expr] | None = None,
+    reference_values: dict[sp.Symbol, float] | None = None,
 ) -> StepGeometry:
     """Parse and build a symbolic `StepGeometry` from a STEP Part 21 file."""
     sf = parse_step_file(step_path)
@@ -1035,4 +1366,5 @@ def load_step_geometry(
         coord_names=coord_names,
         coord_symbols=coord_symbols,
         param_overrides=param_overrides,
+        reference_values=reference_values,
     ).build()

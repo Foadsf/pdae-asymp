@@ -1,0 +1,9 @@
+model WeaklyNonlinear "Regular perturbation; try --perturb eps=2"
+  parameter Real eps = 0.1;
+  domain Real x(start=0, end=1);
+  field Real y(x);
+equation
+  pder(y, x) = -y + eps * y^2;
+boundary equation
+  y(0) = 1;
+end WeaklyNonlinear;

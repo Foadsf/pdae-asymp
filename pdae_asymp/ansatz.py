@@ -9,7 +9,7 @@ import sympy as sp
 
 from .ast_nodes import FieldDecl, ModelSpec
 
-TruncationMode = Literal["total", "tensor"]
+TruncationMode = Literal["auto", "total", "tensor", "weighted"]
 
 
 @dataclass
@@ -34,6 +34,7 @@ def build_multivariate_ansatz(
     centers: dict[str, sp.Expr],
     truncation: TruncationMode = "total",
     use_short_coeff_name: bool = False,
+    weights: dict[str, int] | None = None,
 ) -> FieldAnsatz:
     """Generate a symbolic multivariate power-series polynomial ansatz."""
     if field_decl.is_algebraic_scalar:
@@ -54,7 +55,13 @@ def build_multivariate_ansatz(
     dom_centers = tuple(centers[d] for d in field_decl.domain_args)
     dims = tuple(orders[d] for d in field_decl.domain_args)
 
-    if truncation == "total":
+    if truncation == "weighted":
+        w = tuple((weights or {}).get(d, 1) for d in field_decl.domain_args)
+        # The same weighted degree for every field, set by the most demanding axis.
+        total_deg = max(orders[d] * (weights or {}).get(d, 1) for d in orders)
+        ranges = [range(total_deg // k + 1) for k in w]
+        indices = [p for p in product(*ranges) if sum(k * i for k, i in zip(w, p)) <= total_deg]
+    elif truncation == "total":
         total_deg = max(dims)
         ranges = [range(d + 1) for d in dims]
         indices = [p for p in product(*ranges) if sum(p) <= total_deg]
@@ -132,6 +139,7 @@ def expand_residual_to_shifted_poly(
     max_per_var: dict[sp.Symbol, int],
     truncation: TruncationMode,
     max_total_degree: int,
+    weights: dict[sp.Symbol, int] | None = None,
 ) -> tuple[sp.Expr, dict[sp.Symbol, sp.Symbol]]:
     """Rewrite `expr` in shifted coordinates `xi_k = x_k - c_k` via exact/Taylor expansion."""
     xi_map: dict[sp.Symbol, sp.Symbol] = {}
@@ -152,11 +160,25 @@ def expand_residual_to_shifted_poly(
     if shifted.is_polynomial(*xi_syms):
         return sp.expand(shifted), xi_map
 
-    if truncation == "total":
+    if truncation in ("total", "weighted"):
         tau = sp.Dummy("tau", positive=True)
-        scaled = shifted.subs({xi: tau * xi for xi in xi_syms})
-        series_expr = sp.series(scaled, tau, 0, max_total_degree + 1).removeO()
-        return sp.expand(series_expr.subs(tau, 1)), xi_map
+        weights = weights or {}
+        scaled = shifted.subs(
+            {xi: tau ** weights.get(sym, 1) * xi for sym, xi in xi_map.items()}, simultaneous=True
+        )
+        # Repeated differentiation is far faster here than sympy.series, which searches for
+        # the leading behaviour of every undetermined coefficient.
+        terms, current = [], scaled
+        for k in range(max_total_degree + 1):
+            terms.append(sp.expand(current.subs(tau, 0)) / sp.factorial(k))
+            if k < max_total_degree:
+                current = sp.diff(current, tau)
+        if any(t.has(sp.zoo, sp.nan, sp.oo) for t in terms):
+            raise ValueError(
+                "The equations are singular at the expansion centre; choose another center or use "
+                "--method frobenius."
+            )
+        return sp.expand(sp.Add(*terms)), xi_map
 
     res = shifted
     for sym, xi in xi_map.items():

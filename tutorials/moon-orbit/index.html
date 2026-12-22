@@ -284,14 +284,14 @@ end MoonOrbit;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp moon_orbit.mo --tol 1e-10 --eval time=17.0652165601579625588917206249
 Status        : converged
-Est. rel. err : 3.4e-11
-Degree        : 24
-Expansions    : 128
-  x = 0.993999999951</code></pre>
+Est. rel. err : 2.2e-11
+Degree        : 28
+Expansions    : 104
+  x = 0.994</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>128 Taylor polynomials follow one another.
+<p>104 Taylor polynomials follow one another.
 Far away one of them covers days; close to the Moon they become short by themselves.</p>
 </div>
 </div>
@@ -302,10 +302,10 @@ Far away one of them covers days; close to the Moon they become short by themsel
 <div class="ulist">
 <ul>
 <li>
-<p>After 74 days the path misses its starting point by 1.7e-10. That is 7 cm in the real system.</p>
+<p>After 74 days the path misses its starting point by less than 1e-12. That is less than a millimetre in the real system.</p>
 </li>
 <li>
-<p>The energy in the rotating frame (the Jacobi constant) should not change. It changes by 1.3e-14.</p>
+<p>The energy in the rotating frame (the Jacobi constant) should not change. It changes by less than 1e-13.</p>
 </li>
 <li>
 <p>The closest approach is 2413 km from the centre of the Moon, about 680 km above its surface.</p>

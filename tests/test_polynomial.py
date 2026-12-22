@@ -17,8 +17,10 @@ from pdae_asymp import (
     TaylorConfig,
     parse_modelica_file,
     parse_modelica_source,
+    solve,
     solve_polynomial,
 )
+from pdae_asymp.report import sample_grid
 
 PI = np.pi
 X = "domain Real x(start=0, end=1); "
@@ -321,12 +323,36 @@ def test_cantilever_frequencies(examples) -> None:
     np.testing.assert_allclose([v.real for v in result.eigenvalues], roots**4, rtol=1e-7)
 
 
+def test_mixed_derivative_orders_converge_early() -> None:
+    """No polynomial satisfies eps u'' + u' = 0 in every power, so only the complete powers may be exact."""
+    text = "model M domain Real x(start=0, end=1); field Real u(x); equation 0.1*pder(u,x,2) + pder(u,x) = 0;"
+    model = parse_modelica_source(text + " boundary equation u(0) = 0; u(1) = 1; end M;")
+    x = np.linspace(0, 1, 101)
+    result = solve_polynomial(model, TaylorConfig(degree=24, tol=1e-12))
+    np.testing.assert_allclose(result.evaluate({"x": x})["u"], np.expm1(-10 * x) / np.expm1(-10), atol=1e-8)
+
+
+def test_thin_boundary_layer() -> None:
+    text = "model M domain Real x(start=0, end=1); field Real u(x); equation 0.01*pder(u,x,2) + pder(u,x) = 0;"
+    model = parse_modelica_source(text + " boundary equation u(0) = 0; u(1) = 1; end M;")
+    x = np.linspace(0, 1, 501)
+    result = solve_polynomial(model)
+    assert result.status == "converged"
+    np.testing.assert_allclose(result.evaluate({"x": x})["u"], np.expm1(-100 * x) / np.expm1(-100), atol=1e-6)
+
+
 def test_moving_boundary(examples) -> None:
     """Heat conduction in a disk whose radius oscillates; the rim data come from exp(-2t) cos x cos y."""
     result = solve_polynomial(parse_modelica_file(examples / "breathing_disk.pmo"))
     x, y, time = np.array([0, 0.5, -0.6]), np.array([0, 0.3, 0.4]), np.array([0.3, 0.6, 0.9])
     got = result.evaluate({"x": x, "y": y, "t": time})["u"]
     np.testing.assert_allclose(got, np.exp(-2 * time) * np.cos(x) * np.cos(y), atol=1e-6)
+    # The part grows beyond its size at the start; grids and point checks follow it.
+    solution = solve(parse_modelica_file(examples / "breathing_disk.pmo"), taylor=TaylorConfig(degree=8, tol=0.1))
+    assert solution(x=1.25, y=0, t=0.8)["u"] == pytest.approx(np.exp(-1.6) * np.cos(1.25), abs=1e-3)
+    grid = sample_grid(solution, 9)
+    radius = np.hypot(grid["x"], grid["y"])
+    assert radius.max() > 1.05 and np.all(radius <= 1 + 0.3 * np.sin(2 * grid["t"]) + 1e-6)
 
 
 def test_holes_need_laurent_terms(tmp_path) -> None:
@@ -348,8 +374,8 @@ def test_holes_need_laurent_terms(tmp_path) -> None:
 
 
 def test_layer_is_not_oversold() -> None:
-    """exp(-100 x) is out of reach of one polynomial; the status must say so."""
-    model = build(X + "field Real u(x);", "0.01*pder(u,x,2) + pder(u,x) = 0;", "u(0)=0; u(1)=1;")
+    """exp(-1000 x) is out of reach of one polynomial; the status must say so."""
+    model = build(X + "field Real u(x);", "0.001*pder(u,x,2) + pder(u,x) = 0;", "u(0)=0; u(1)=1;")
     assert solve_polynomial(model).status == "not_converged"
 
 

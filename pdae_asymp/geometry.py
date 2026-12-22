@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -180,6 +180,30 @@ class StepGeometry:
             out |= (p.position.free_symbols | normal) - set(p.param_symbols)
         return out
 
+    def swept_box(self, symbol: sp.Symbol, start: float, end: float) -> tuple[np.ndarray, np.ndarray]:
+        """Box around all positions of a boundary that moves with `symbol`."""
+        cloud = []
+        for t in np.linspace(start, end, 41):
+            for p in self.patches:
+                grid = np.meshgrid(*(np.linspace(a, b, 73) for a, b in p.param_ranges))
+                cloud.append(p.evaluate(np.column_stack([g.ravel() for g in grid]), {symbol: t})[0])
+        points = np.vstack(cloud)
+        return points.min(axis=0), points.max(axis=0)
+
+    def contains(self, points: Mapping[str, np.ndarray]) -> np.ndarray:
+        """Mask of the points inside; a moving boundary is placed where it is at each point's time."""
+        coords = np.column_stack([points[c] for c in self.coord_names])
+        clock = {s for s in self.moving_symbols if s.name in points}
+        if len(clock) != 1:
+            return self.contains_points(coords)
+        symbol = clock.pop()
+        times = np.asarray(points[symbol.name], dtype=float)
+        mask = np.zeros(len(coords), dtype=bool)
+        for t in np.unique(times):
+            now = times == t
+            mask[now] = self.contains_points(coords[now], values={symbol: float(t)})
+        return mask
+
     def boundary_polylines(
         self, n: int = 720, values: dict[sp.Symbol, float] | None = None
     ) -> list[np.ndarray] | None:
@@ -225,7 +249,7 @@ class StepGeometry:
             return _inside_loops(np.asarray(coords, dtype=float), lines, tol)
         n = coords.shape[0]
         mask = np.ones(n, dtype=bool)
-        for j, cname in enumerate(self.coord_names):
+        for j, cname in enumerate(self.coord_names if values is None else ()):  # the box at the start
             lo, hi = self.bbox[cname]
             mask &= (coords[:, j] >= lo - tol) & (coords[:, j] <= hi + tol)
 

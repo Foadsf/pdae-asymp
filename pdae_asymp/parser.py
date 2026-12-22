@@ -34,6 +34,7 @@ from .expressions import (
     StrExpr,
     Token,
     TupleExpr,
+    parse_expression,
     strip_modelica_prefix,
     unquote,
 )
@@ -64,6 +65,13 @@ _UNSUPPORTED = {
 }
 
 
+def _expressions(given: Mapping[str, Any] | None) -> dict[str, sp.Expr]:
+    """Accept numbers, SymPy expressions and text such as "R" or "2*pi"."""
+    return {
+        k: parse_expression(v, allow_free=True) if isinstance(v, str) else sp.sympify(v) for k, v in (given or {}).items()
+    }
+
+
 class PDEModelicaParser(ExpressionParser, ExpressionLowering):
     """Parses PDE-Modelica source (including STEP transclusion) into a `ModelSpec`."""
 
@@ -71,14 +79,14 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         self,
         source: str,
         base_dir: Path | None = None,
-        step_param_overrides: Mapping[str, sp.Expr] | None = None,
-        param_overrides: Mapping[str, sp.Expr] | None = None,
+        step_param_overrides: Mapping[str, sp.Expr | float | str] | None = None,
+        param_overrides: Mapping[str, sp.Expr | float | str] | None = None,
         symbolic_params: Iterable[str] = (),
     ) -> None:
         super().__init__(source)
         self.base_dir = base_dir or Path.cwd()
-        self.step_param_overrides = dict(step_param_overrides or {})
-        self.param_overrides = dict(param_overrides or {})
+        self.step_param_overrides = _expressions(step_param_overrides)
+        self.param_overrides = _expressions(param_overrides)
         self.symbolic_params = set(symbolic_params)
         self.model = ModelSpec(name="")
         self._loop_vars: dict[str, sp.Integer] = {}
@@ -110,7 +118,20 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         if self.cur.kind != "EOF":
             raise ParseError(f"Unexpected trailing token {self.cur.value!r} at line {self.cur.line}")
         self._finish()
+        self._extend_moving_domains()
         return self.model
+
+    def _extend_moving_domains(self) -> None:
+        """The coordinates of a moving part range over all of its positions."""
+        clocks = {d.symbol: d for d in self.model.domains.values()}
+        for g in self.model.geometries.values():
+            moving = g.geometry.moving_symbols
+            if len(moving) != 1 or not moving <= set(clocks):
+                continue
+            time = clocks[next(iter(moving))]
+            lo, hi = g.geometry.swept_box(time.symbol, time.start, time.end)
+            for c, a, b in zip(g.coord_names, lo, hi):
+                self.model.domains[c] = replace(self.model.domains[c], start=float(a), end=float(b))
 
     def _setup_implicit_time(self) -> None:
         """Standard Modelica has no declared independent variable; provide `time`."""
@@ -765,8 +786,8 @@ def _pick_element(node: Any, idx: tuple[int, ...], name: str) -> Any:
 def parse_modelica_source(
     source: str,
     base_dir: Path | None = None,
-    step_param_overrides: Mapping[str, sp.Expr] | None = None,
-    param_overrides: Mapping[str, sp.Expr] | None = None,
+    step_param_overrides: Mapping[str, sp.Expr | float | str] | None = None,
+    param_overrides: Mapping[str, sp.Expr | float | str] | None = None,
     symbolic_params: Iterable[str] = (),
 ) -> ModelSpec:
     """Parse a PDE-Modelica string into a `ModelSpec`."""
@@ -781,8 +802,8 @@ def parse_modelica_source(
 
 def parse_modelica_file(
     path: str | Path,
-    step_param_overrides: Mapping[str, sp.Expr] | None = None,
-    param_overrides: Mapping[str, sp.Expr] | None = None,
+    step_param_overrides: Mapping[str, sp.Expr | float | str] | None = None,
+    param_overrides: Mapping[str, sp.Expr | float | str] | None = None,
     symbolic_params: Iterable[str] = (),
 ) -> ModelSpec:
     """Load and parse a PDE-Modelica file from a relative or absolute path."""

@@ -99,6 +99,28 @@ class Solution:
                 )
 
 
+def integrate(expr: sp.Expr, limits: tuple[sp.Symbol, sp.Expr | float, sp.Expr | float]) -> sp.Expr:
+    """Definite integral of a solution over one variable, for limits (x, from, to).
+
+    The terms of a solution are powers of shifted coordinates. Their integral is known, whereas
+    `sympy.integrate` would expand every power first, which is slow and loses digits.
+    """
+    x, lo, hi = limits
+    total, others = [], []
+    for term in sp.Add.make_args(expr):
+        factor, power = term.as_independent(x, as_Add=False)
+        base, exponent = power.as_base_exp() if power != 1 else (x, sp.Integer(0))
+        slope = base.diff(x)
+        if exponent.has(x) or slope.has(x) or exponent == -1:
+            others.append(term)
+            continue
+        whole = base ** (exponent + 1) / (slope * (exponent + 1))
+        total.append(factor * (whole.subs(x, hi) - whole.subs(x, lo)))
+    if others:
+        total.append(sp.integrate(sp.Add(*others), (x, lo, hi)))
+    return sp.Add(*total)
+
+
 def _wrap(raw: SolveResult | PolynomialResult | SymbolicResult) -> Solution:
     if isinstance(raw, SolveResult):
         d = raw.diagnostics
@@ -163,7 +185,9 @@ def _solve_auto(model: ModelSpec, series: SolveConfig, taylor: TaylorConfig | No
     size = len(model.fields)
     for d in model.domains.values():
         size *= (series.orders.get(d.name) or d.order or series.default_order) + 1
-    if not eigen and size <= 400 and _is_polynomial(model):
+    # Exact series on spline outlines would need symbolic integrals over every knot span: slow and rarely successful.
+    splines = any("SPLINE" in p.kind for g in model.geometries.values() for p in g.geometry.patches)
+    if not eigen and not splines and size <= 400 and _is_polynomial(model):
         try:
             trial = _wrap(_series_solve(model, replace(series, verify=True, solver="auto")))
             defect = trial.estimated_error

@@ -22,7 +22,7 @@ def sample_grid(solution: Solution, per_axis: int) -> dict[str, np.ndarray]:
     axes = [np.linspace(d.start, d.end, per_axis) for d in model.domains.values()]
     points = np.column_stack([m.ravel() for m in np.meshgrid(*axes, indexing="ij")])
     for gdecl in model.geometries.values():
-        points = points[gdecl.geometry.contains_points(points[:, [names.index(c) for c in gdecl.coord_names]])]
+        points = points[gdecl.geometry.contains({n: points[:, k] for k, n in enumerate(names)})]
     return {n: points[:, k] for k, n in enumerate(names)}
 
 
@@ -183,7 +183,7 @@ def compare(solution: Solution, reference: dict[str, sp.Expr], n: int = 500) -> 
     rng = np.random.default_rng(3)
     points = {a: rng.uniform(d.start, d.end, n) for a, d in model.domains.items()}
     for gdecl in model.geometries.values():
-        inside = gdecl.geometry.contains_points(np.column_stack([points[c] for c in gdecl.coord_names]))
+        inside = gdecl.geometry.contains(points)
         points = {a: v[inside] for a, v in points.items()}
     values = solution(**points)
     out = {}
@@ -241,7 +241,7 @@ def plot(solution: Solution, path: Path) -> None:
         points = {**rest, a: ga.ravel(), b: gb.ravel()}
         mask = np.ones(ga.size, dtype=bool)
         for g in model.geometries.values():
-            mask = g.geometry.contains_points(np.column_stack([points[c] for c in g.coord_names]))
+            mask = g.geometry.contains(points)
         values = solution(**{k: v[mask] for k, v in points.items()})
         fig, axs = plt.subplots(1, len(values), figsize=(4.6 * len(values), 4), squeeze=False)
         for ax, (f, v) in zip(axs[0], values.items()):

@@ -21,6 +21,7 @@ import time as clock
 
 import numpy as np
 import scipy.linalg as sla
+from scipy.optimize import linprog
 import sympy as sp
 
 from .ast_nodes import ModelSpec
@@ -30,7 +31,12 @@ from .problem import IllPosed, Row, _classify, build_problem
 from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
 from .tps import Series, compile_series, total_degree
 
-DEGREES = {1: (8, 14, 20, 28, 38, 50, 64), 2: (6, 10, 14, 19, 25, 32, 40, 50), 3: (4, 6, 8, 11, 14, 17, 21), 4: (3, 5, 7, 9)}
+DEGREES = {
+    1: (8, 14, 20, 28, 38, 50, 64, 90, 130, 180),
+    2: (6, 10, 14, 19, 25, 32, 40, 50),
+    3: (4, 6, 8, 11, 14, 17, 21),
+    4: (3, 5, 7, 9),
+}
 MAX_COEFFICIENTS = 4000
 
 
@@ -85,7 +91,8 @@ class _Setup:
                 if n in self.geometry.bbox:
                     lo[k], hi[k] = self.geometry.bbox[n]
             if self.clock is not None:
-                self._swept_box(lo, hi)
+                ks = [self.names.index(c) for c in self.geometry.coord_names]
+                lo[ks], hi[ks] = self.geometry.swept_box(self.symbols[self.clock], lo[self.clock], hi[self.clock])
         self.lo, self.hi = lo, hi
         self.centre, self.half = 0.5 * (lo + hi), 0.5 * (hi - lo)
         rows = [_classify(self.space, eq) for eq in model.all_equations if eq.kind != "start"]
@@ -98,20 +105,11 @@ class _Setup:
         self.conditions = [_Equation(self, r) for r in rows if not self._is_interior(r)]
         self.linear = all(e.linear for e in (*self.interior, *self.conditions))
         self.holes = self._holes()
+        self.homogeneous = _is_homogeneous(self.interior)
 
     def moment(self, t) -> dict | None:
         """Values that place a moving boundary at time t."""
         return None if self.clock is None else {self.symbols[self.clock]: t}
-
-    def _swept_box(self, lo: np.ndarray, hi: np.ndarray) -> None:
-        ks = [self.names.index(c) for c in self.geometry.coord_names]
-        cloud = []
-        for t in np.linspace(lo[self.clock], hi[self.clock], 41):
-            for p in self.geometry.patches:
-                grid = np.meshgrid(*(np.linspace(a, b, 73) for a, b in p.param_ranges))
-                cloud.append(p.evaluate(np.column_stack([g.ravel() for g in grid]), self.moment(t))[0])
-        cloud = np.vstack(cloud)
-        lo[ks], hi[ks] = cloud.min(axis=0), cloud.max(axis=0)
 
     @staticmethod
     def _is_interior(r: Row) -> bool:
@@ -202,6 +200,29 @@ class _Equation:
             out = self._points(*x.T, *normals.T, *jets)
         full = [np.broadcast_to(np.asarray(v, dtype=float), (len(x),)) for v in out]
         return full[0], full[1:]
+
+
+def _is_homogeneous(equations: list[_Equation]) -> bool:
+    """Whether scaling the coordinates leaves the equations unchanged, as for u_t = u_xx but not u'' + u = 0.
+
+    Only then do polynomials exist that satisfy the equations in every power. The test looks for weights
+    of the coordinates and unknowns that give all terms of each equation the same weight.
+    """
+    names: dict[str, int] = {}
+    terms = [[(names.setdefault(j.field, len(names)), j.orders) for j in e.jets.values()] for e in equations]
+    dims = max((len(o) for e in terms for _, o in e), default=0)
+    rows = []
+    for equation in terms:
+        for field, orders in equation[1:]:
+            row = np.zeros(dims + len(names))
+            for sign, (f, o) in ((1.0, equation[0]), (-1.0, (field, orders))):
+                row[: len(o)] += sign * np.array(o)
+                row[dims + f] += sign
+            rows.append(row)
+    if not rows:
+        return True
+    limits = [(1, 20)] * dims + [(None, None)] * len(names)
+    return linprog(np.zeros(dims + len(names)), A_eq=np.array(rows), b_eq=np.zeros(len(rows)), bounds=limits).success
 
 
 class _Ansatz:
@@ -346,8 +367,9 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray):
                 rows.setdefault(tuple(map(int, m)), {})
         for target, row in rows.items():
             item = (row, -float(value[target]), (number, target))
-            # With constant coefficients all powers can be matched, so the equation holds exactly.
-            (hard if constant and s.linear and not s.eigen or sum(target) <= n - eq.order else soft).append(item)
+            # With constant coefficients and one scaling, all powers can be matched: the equation holds exactly.
+            exact = constant and s.linear and s.homogeneous and not s.eigen
+            (hard if exact or sum(target) <= n - eq.order else soft).append(item)
     return hard, soft
 
 
@@ -646,8 +668,11 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
         hard, soft = _coefficient_equations(a, c)
         c0, z, defect = _eliminate(hard, a.n, weight)
         blocks, rhs = [], []
+        noise = np.zeros(z.shape[1] + extra.n)  # size that rounding alone can give a column
         for b in boundary:
             main, side, f = _condition_rows(b, a, extra, c, q)
+            largest = np.abs(np.hstack([main, side])).max(axis=0, initial=0.0)
+            noise = np.maximum(noise, np.concatenate([largest[: a.n] @ np.abs(z), largest[a.n :]]))
             root = np.sqrt(b.w / b.w.sum())[:, None]
             blocks.append(root * np.hstack([main @ z, side]))
             rhs.append(root[:, 0] * (f - main @ c0))
@@ -660,7 +685,7 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
             rhs.append((np.array([v for _, v, _ in soft]) - rows @ c0) / scale)
         matrix, target = np.vstack(blocks), np.concatenate(rhs)
         size = np.linalg.norm(matrix, axis=0)
-        used = size > 1e-14 * max(size.max(initial=0.0), 1e-300)
+        used = size > 1e-14 * np.maximum(noise, 1e-300)
         step = np.zeros(matrix.shape[1])
         scaled = matrix[:, used] / size[used]
         solution, _, rank, _ = sla.lstsq(scaled, target, cond=1e-13, lapack_driver="gelsd")
@@ -848,10 +873,13 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
         if previous is not None:
             head = values[: 6 * wanted]
             drift = np.array([np.min(np.abs(previous - v)) / max(abs(v), 1e-3) for v in head])
-            good = np.flatnonzero(drift <= max(1e-3, 10 * cfg.tol))[:wanted]
+            limit = max(1e-3, 10 * cfg.tol)
+            good = np.flatnonzero(drift <= limit)[:wanted]
             worst = np.max(drift[good]) if len(good) else np.inf
             if len(good) and (best is None or (len(good), -worst) > (len(best[1]), -best[4])):
-                best = (a, values[good], vectors[:, good], drift[good], worst)
+                reach = np.max(np.abs(head[good] - target))
+                open_ = head[(drift > limit) & (drift < 0.1) & (np.abs(head - target) < reach)]
+                best = (a, values[good], vectors[:, good], drift[good], worst, open_)
             if len(good) == wanted and worst <= cfg.tol:
                 break
         previous = values
@@ -859,7 +887,7 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
             break
     if best is None:
         raise SolveFailure("No eigenvalue settled; raise the degree or change the target.")
-    a, values, vectors, drift, worst = best
+    a, values, vectors, drift, worst, unsettled = best
     rank = np.lexsort((np.abs(values.imag), values.real))
     values, vectors, drift = values[rank], vectors[:, rank], drift[rank]
     values = np.where(np.abs(values.imag) <= 1e-8 * np.maximum(np.abs(values), 1e-3), values.real, values)
@@ -888,6 +916,9 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
         warnings.append(f"Only {len(values)} of {wanted} requested eigenvalues have settled.")
     if worst > cfg.tol:
         warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the largest change with the degree is {worst:.1e}.")
+    if len(unsettled):
+        near = ", ".join(f"{v.real:.4g}" for v in np.sort(unsettled)[:5])
+        warnings.append(f"The list may have gaps: values near {near} have not settled. Raise --tol to see them.")
     return PolynomialResult(
         model,
         None,

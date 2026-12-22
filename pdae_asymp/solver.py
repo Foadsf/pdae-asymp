@@ -692,8 +692,7 @@ def relative_domain_residual(model: ModelSpec, solutions: dict[str, sp.Expr]) ->
     )
 
     for gdecl in model.geometries.values():
-        cols = [names.index(c) for c in gdecl.coord_names]
-        pts = pts[gdecl.geometry.contains_points(pts[:, cols])]
+        pts = pts[gdecl.geometry.contains({n: pts[:, k] for k, n in enumerate(names)})]
     worst = 0.0
     axes = [space.axes[n] for n in names]
     for eq in model.all_equations:

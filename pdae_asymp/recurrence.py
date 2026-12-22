@@ -85,7 +85,8 @@ def extract_general_recurrences(model: ModelSpec) -> list[RecurrenceRelation]:
                 shifted_coeffs.append(sp.factor(coeff.subs(shifts, simultaneous=True)))
 
             if valid and shifted_coeffs:
-                rel_expr = sp.simplify(sp.Add(*shifted_coeffs))
+                total = sp.expand(sp.Add(*shifted_coeffs))
+                rel_expr = sp.Add(*(sp.factor(total.coeff(a)) * a for a in sorted(total.atoms(sp.Indexed), key=str)))
                 recurrences.append(
                     RecurrenceRelation(
                         equation_raw=eq.raw_text,

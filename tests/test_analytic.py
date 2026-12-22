@@ -13,6 +13,7 @@ from pdae_asymp import (
     SolveConfig,
     exact,
     frobenius,
+    integrate,
     parse_modelica_file,
     parse_modelica_source,
     solve,
@@ -171,3 +172,16 @@ def test_sympy_front_end() -> None:
     ]
     got = AsymptoticPdeSolve(eqs, [u(a, b)], [a, b], (4, 4))[u(a, b)]
     assert sp.expand(got - (a**2 + 2 * a * b + a + b**2 + b)) == 0
+
+
+def test_integrate_shifted_powers() -> None:
+    x, y = sp.symbols("x y", real=True)
+    expr = 3 + 2 * (x - 1) ** 5 * y - x + (0.5 * x - 1) ** 3 + 1 / x + sp.sin(x)
+    for limits in ((x, 1, 3), (x, 1, y + 2)):
+        gap = integrate(expr, limits) - sp.integrate(expr, limits)
+        assert abs(gap.subs(y, 0.7).evalf()) < 1e-12
+
+
+def test_overrides_given_as_text(examples) -> None:
+    model = parse_modelica_file(examples / "laplace_disk.pmo", param_overrides={"R_disk": "2*pi"})
+    assert model.geometries["Omega"].geometry.bbox["x"][1] == pytest.approx(2 * np.pi)

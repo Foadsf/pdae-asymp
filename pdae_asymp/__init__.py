@@ -3,7 +3,7 @@
 __version__ = "0.2.0"
 
 from .analytic import SymbolicResult, exact, frobenius, perturbation_model, taylor_in_time, wkb
-from .api import AsymptoticPdeSolve, Solution, model_from_sympy, solve, solve_perturbation
+from .api import AsymptoticPdeSolve, Solution, integrate, model_from_sympy, solve, solve_perturbation
 from .expressions import ParseError, parse_expression
 from .geometry import GeometryError
 from .jets import NotApplicable
@@ -30,6 +30,7 @@ __all__ = [
     "TaylorConfig",
     "exact",
     "frobenius",
+    "integrate",
     "model_from_sympy",
     "parse_expression",
     "parse_modelica_file",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -103,7 +104,13 @@ def _format_step_inspection(model) -> str:
                 + ", ".join(f"{k} = {v}" for k, v in sg.step_parameters.items())
             )
         lines.append(f"  Manifolds   : {len(sg.patches)} boundary patch(es)")
+        pieces = Counter(p.name for p in sg.patches)
         for p in sg.patches:
+            if "SPLINE" in p.kind:  # pages of coefficients help nobody
+                if pieces[p.name]:
+                    lines.append(f"    - {gname}.{p.name} (#{p.entity_id}, {p.kind}, dim={p.dim}): {pieces[p.name]} piece(s)")
+                pieces[p.name] = 0
+                continue
             lines.append(
                 f"    - {gname}.{p.name} (#{p.entity_id}, {p.kind}, dim={p.dim}): "
                 f"r{p.param_symbols} = {list(p.position)}"

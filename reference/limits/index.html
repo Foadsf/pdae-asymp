@@ -79,6 +79,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -122,10 +125,34 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
     <span class="nav-text">Plane problems</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/heated-layers/">Two thin layers, one of them hot</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/stress-concentration/">Stress around a hole</a>
@@ -165,6 +192,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/catalyst/">From one grain to a reactor</a>
   </li>
 </ul>
   </li>
@@ -245,7 +275,7 @@ The program tells you when it fails.
 This page helps you to know in advance.</p>
 </div>
 <div class="paragraph">
-<p>The page about the <a href="../../elmer/" class="xref page">Elmer tutorials</a> shows it on 42 cases that somebody else chose.</p>
+<p>The pages about <a href="../../elmer/" class="xref page">Elmer</a> and <a href="../../comsol/" class="xref page">COMSOL</a> show it on cases that somebody else chose.</p>
 </div>
 </div>
 </div>
@@ -262,6 +292,9 @@ This page helps you to know in advance.</p>
 </li>
 <li>
 <p>Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.</p>
+</li>
+<li>
+<p>Waves and other processes that take long compared with the time they need to cross the domain, in boxes.</p>
 </li>
 <li>
 <p>Parts whose dimensions change with time.</p>
@@ -319,14 +352,19 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements with local refinement</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Corners in plane elasticity and in equations with variable coefficients</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence: there are no corner functions for them</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Corners in plane elasticity and in equations with variable coefficients or transport (first derivatives)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements with local refinement</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Contradicting start and boundary values, except for the heat equation in one dimension</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence, errors of 1e-2 to 1e-4</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements or volumes</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Narrow pulses and steep fronts that move through a long domain</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Many short polynomials in time and a high degree in space; above degree 34 rounding errors win</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements or volumes, spectral methods</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Free-form CAD splines</p></td>
@@ -356,7 +394,11 @@ This page helps you to know in advance.</p>
 </tbody>
 </table>
 <div class="paragraph">
-<p>Delay, integral and stochastic equations and unbounded domains are not supported.</p>
+<p>Delay, integral and stochastic equations are not supported.
+An unbounded domain works if you write the equations in a coordinate such as <code>s = 1/r</code>, see <a href="../../tutorials/sphere-scatter/" class="xref page">the sound around a ball</a>.</p>
+</div>
+<div class="paragraph">
+<p>A solution that is a chain of polynomials can be evaluated, integrated and plotted, but not exported as one formula.</p>
 </div>
 </div>
 </div>

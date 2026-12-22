@@ -1,0 +1,12 @@
+model Cell "Effective diffusivity of a porous material: a unit cell with a round obstacle"
+  domain geometry C = transclude("cell.step", coords=(x, y));
+  field Real c(C);
+equation
+  pder(c,x,2) + pder(c,y,2) = 0;
+boundary equation
+  on(C.west): c = 0;
+  on(C.east): c = 1;
+  on(C.south): pder(c,n) = 0;
+  on(C.north): pder(c,n) = 0;
+  on(C.solid): pder(c,n) = 0;
+end Cell;

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Every design at once :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/heat-spreader/">
-    <link rel="prev" href="../pulsating-flow/">
-    <link rel="next" href="../stress-concentration/">
+    <link rel="prev" href="../glass-plate/">
+    <link rel="next" href="../heated-layers/">
     <meta name="description" content="A polynomial that contains the design parameters as variables, evaluated live in the page with two sliders.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
@@ -80,6 +80,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -123,10 +126,34 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
     <span class="nav-text">Plane problems</span>
 <ul class="nav-list">
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="./">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heated-layers/">Two thin layers, one of them hot</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
@@ -166,6 +193,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../catalyst/">From one grain to a reactor</a>
   </li>
 </ul>
   </li>
@@ -300,10 +330,10 @@ This keeps the domain a box, and <code>H</code> moves into the equation.</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp heat_spreader.pmo --tol 2e-3 --eval x=0,z=0,H=0.2,R=1.2
 Status        : converged
-Est. rel. err : 1.9e-03
+Est. rel. err : 1.7e-03
 Degree        : 11
 Coefficients  : 1365
-T = 1.84435495703</code></pre>
+T = 1.84435970226</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -355,8 +385,8 @@ Two space coordinates and two parameters are comfortable; five or six are not.
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="../pulsating-flow/">The pulse in an artery</a></span>
-  <span class="next"><a href="../stress-concentration/">Stress around a hole</a></span>
+  <span class="prev"><a href="../glass-plate/">Light on glass, at every angle</a></span>
+  <span class="next"><a href="../heated-layers/">Two thin layers, one of them hot</a></span>
 </nav>
 </article>
   </div>

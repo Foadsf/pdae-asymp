@@ -6,7 +6,7 @@
     <title>pdae-asymp :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/">
     <link rel="next" href="install/">
-    <meta name="description" content="Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, no grid, domains straight from CAD files.">
+    <meta name="description" content="Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, domains straight from CAD files.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="./_/css/site.css">
     <link rel="stylesheet" href="./_/css/tabs.css">
@@ -14,7 +14,7 @@
     <meta name="theme-color" content="#1d1c1a">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="pdae-asymp">
-    <meta property="og:description" content="Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, no grid, domains straight from CAD files.">
+    <meta property="og:description" content="Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, domains straight from CAD files.">
     <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
     <link rel="icon" href="./_/img/logo.svg" type="image/svg+xml">
   </head>
@@ -79,6 +79,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="elmer/">Compared with Elmer, 42 cases</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="comsol/">Examples from COMSOL documents</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -122,10 +125,34 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
     <span class="nav-text">Plane problems</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/heated-layers/">Two thin layers, one of them hot</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="tutorials/stress-concentration/">Stress around a hole</a>
@@ -165,6 +192,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/catalyst/">From one grain to a reactor</a>
   </li>
 </ul>
   </li>
@@ -242,7 +272,7 @@
 <div class="content">
 <div class="paragraph lead">
 <p>Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials.
-No mesh, no grid, no discretisation: you get a formula.</p>
+No mesh: the unknowns are the coefficients, and the result is a formula.</p>
 </div>
 <div class="paragraph hero-actions">
 <p><a href="tutorials/first-model/" class="xref page button primary">Start with the tutorial</a>
@@ -331,6 +361,30 @@ If the tolerance is missed, the program says so and returns a different exit cod
 </div>
 <div class="imageblock">
 <div class="content">
+<a class="image" href="tutorials/sphere-scatter/"><img src="_images/sphere-scatter-still.webp" alt="Sound around a ball"></a>
+</div>
+<div class="title">Sound hits a ball, solved out to infinity</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/solitons/"><img src="_images/solitons-still.webp" alt="Two solitons"></a>
+</div>
+<div class="title">One wave overtakes another</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/muffler/"><img src="_images/muffler-still.webp" alt="Sound in a muffler"></a>
+</div>
+<div class="title">A muffler, and why the textbook formula is off</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/catalyst/"><img src="_images/catalyst.webp" alt="Catalyst spheres and a reactor"></a>
+</div>
+<div class="title">From one catalyst grain to a reactor</div>
+</div>
+<div class="imageblock">
+<div class="content">
 <a class="image" href="tutorials/convection/"><img src="_images/cube-convection-still.webp" alt="Streamlines of warm air in a cube"></a>
 </div>
 <div class="title">Warm air rises in a cube, in 3D</div>
@@ -399,7 +453,7 @@ If the tolerance is missed, the program says so and returns a different exit cod
 </div>
 <div class="paragraph">
 <p>These are examples that suit the method.
-For a selection that somebody else made, see <a href="elmer/" class="xref page">the 42 tutorials of Elmer</a>, with every result and every failure.</p>
+For selections that somebody else made, see <a href="elmer/" class="xref page">the 42 tutorials of Elmer</a> and <a href="comsol/" class="xref page">the examples in a collection of COMSOL documents</a>, with every result and every failure.</p>
 </div>
 </div>
 </div>

@@ -1,0 +1,11 @@
+model Flux "Heat of 1 W/m2 enters a square through its lower side; the other sides are cold"
+  domain geometry Square = transclude("square.step", coords=(x, y));
+  field Real T(Square);
+equation
+  pder(T,x,2) + pder(T,y,2) = 0;
+boundary equation
+  on(Square.south): pder(T,n) = 1;
+  on(Square.east): T = 0;
+  on(Square.north): T = 0;
+  on(Square.west): T = 0;
+end Flux;

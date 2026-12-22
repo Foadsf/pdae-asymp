@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>The examples of a COMSOL collection, one by one :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/comsol/">
+    <link rel="prev" href="../elmer/">
+    <link rel="next" href="../tutorials/first-model/">
+    <meta name="description" content="Every example in a set of COMSOL documents: which ones this program solves, how the results compare, and which ones it cannot do.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../_/css/site.css">
+    <link rel="stylesheet" href="../_/css/tabs.css">
+    <link rel="stylesheet" href="../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="The examples of a COMSOL collection, one by one">
+    <meta property="og:description" content="Every example in a set of COMSOL documents: which ones this program solves, how the results compare, and which ones it cannot do.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article wide">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../install/">Install</a>
+        <a class="navbar-item" href="../tutorials/first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Examples from COMSOL documents</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/heated-layers/">Two thin layers, one of them hot</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/catalyst/">From one grain to a reactor</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../">pdae-asymp</a></li>
+    <li><a href="./">Examples from COMSOL documents</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/comsol.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">The examples of a COMSOL collection, one by one</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="../elmer/" class="xref page">The page about Elmer</a> takes on the tutorials of one program.
+This one does the same with seven documents about another, COMSOL Multiphysics:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><em>Introduction to COMSOL Multiphysics</em>, the <em>Reference Manual</em> and the handbook <em>Essentials of Postprocessing and Visualization</em>;</p>
+</li>
+<li>
+<p>the page about the parametric solver, which has no example;</p>
+</li>
+<li>
+<p>two posts of the <a href="https://www.comsol.com/blogs">COMSOL Blog</a>, about thin structures and about the boundary element method in acoustics;</p>
+</li>
+<li>
+<p>the master&#8217;s thesis of K.F.A. van Balkom, <em>COMSOL as tool for modelling liquid-solid mass transfer and hydrodynamics in structured packed beds</em>, Eindhoven University of Technology, in the public repository of that university.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Most of these documents show an example in a picture and do not give its numbers.
+So these are not copies. Each model here has the same physics with my own dimensions, and the reference is an exact solution or a balance wherever there is one.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../_images/comsol-cases.webp" alt="Six of the cases: a pulley" width="diffusion around a grain" height="heat through a square">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="solved"><a class="anchor" href="#solved"></a>Solved</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Every name is a link to the model.
+"Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.
+For a deviation, the reference is 0.</p>
+</div>
+<div class="openblock scroll">
+<div class="content">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 7.6923%;">
+<col style="width: 23.0769%;">
+<col style="width: 23.0769%;">
+<col style="width: 15.3846%;">
+<col style="width: 15.3846%;">
+<col style="width: 7.6923%;">
+<col style="width: 7.6924%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Source</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Quantity</th>
+<th class="tableblock halign-left valign-top">Reference</th>
+<th class="tableblock halign-left valign-top">Here</th>
+<th class="tableblock halign-left valign-top">Estimated error</th>
+<th class="tableblock halign-left valign-top">Time (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Blog</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/sphere_scatter.pmo" class="xref attachment">Spherical scatterer in unbounded space</a><br>
+One wavelength is 3.1 times the radius.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Blog</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/layers.pmo" class="xref attachment">Two blocks and two thin layers, one of them heated</a><br>
+Every layer is a part of its own.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature under the layers at x = 0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.47300</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Blog</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/layers_jump.pmo" class="xref attachment">The same layers as a jump of the temperature</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature under the layers at x = 0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.47337</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/flux.pmo" class="xref attachment">Heat flux through a square</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">heat that leaves (W/m)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 (exact; 0.986 in the manual without its remedy)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.9999997</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/soliton.pmo" class="xref attachment">Overtaking solitons (KdV equation)</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">55</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/comsol/tubular_reactor.pmo" class="xref attachment">Tubular reactor with a cooled wall</a><br>
+Plug flow. With no flow at the wall itself, as in a parabolic profile, the solution is singular there.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">error of the heat balance</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact balance)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-10</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">2e-05</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">62</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">highest temperature / inlet</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.2931</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/diffusivity.pmo" class="xref attachment">Effective diffusivity of a porous material</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">diffusivity / that of the fluid</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.558485 (formula of Rayleigh and Perrins)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.558485</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/coax.pmo" class="xref attachment">Coaxial cable, transient</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">20</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/glass_plate.pmo" class="xref attachment">Fresnel equations</a><br>
+The angle is a coordinate: one solution holds for all angles up to 87 degrees.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation of the transmission</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact, Fresnel and Airy)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/room_modes.pmo" class="xref attachment">Eigenmodes of a room</a><br>
+Room of 5 x 4 x 2.6 m.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of ten frequencies (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact formula)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/muffler.pmo" class="xref attachment">Muffler</a><br>
+Plane model, one expansion chamber.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">transmission loss (dB)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.406424 (separate calculation with modes)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.406</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/pid_rod.pmo" class="xref attachment">PID control</a><br>
+Proportional and integral part.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">controlled temperature at the end</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.0497</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/pulley.pmo" class="xref attachment">Stresses in a pulley</a><br>
+A plain ring; belt pressure and rotation.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">force on the hub / that of the belt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 (balance of forces)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.0000000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/shallow_water.pmo" class="xref attachment">Shallow water</a><br>
+One horizontal dimension, small viscosity.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">water lost</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact balance)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">51</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/rotor.pmo" class="xref attachment">Geared rotors, whirling speeds</a><br>
+One shaft with gyroscopic moments, no gears.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of four frequencies</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact formula)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/pellet.pmo" class="xref attachment">Catalyst sphere, Thiele modulus 0 to 10</a><br>
+The modulus is a coordinate: one solution for all values.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/packed_bed.pmo" class="xref attachment">Packed bed, irreversible reaction</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/packed_reversible.pmo" class="xref attachment">Packed bed, reversible reaction</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/network.pmo" class="xref attachment">Reaction network</a><br>
+Inside a sphere; the modulus is a coordinate.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation, substance A and sum</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/surface_kinetics.pmo" class="xref attachment">Langmuir-Hinshelwood kinetics</a><br>
+Constants chosen for this page.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">height that belongs to the final value</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 (separate integration)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.0000000000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Thesis</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/comsol/residence.pmo" class="xref attachment">Residence time distribution</a><br>
+Axial dispersion with a Peclet number of 20, not the real packing.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mean time</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 (exact, closed vessel)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.0000</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-06</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">variance</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.095 (exact, closed vessel)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.09500</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="paragraph">
+<p>Seven of them have a tutorial: <a href="../tutorials/sphere-scatter/" class="xref page">the sphere</a>, <a href="../tutorials/solitons/" class="xref page">the solitons</a>, <a href="../tutorials/muffler/" class="xref page">the muffler</a>, <a href="../tutorials/sloshing/" class="xref page">the water</a>, <a href="../tutorials/catalyst/" class="xref page">the catalyst</a>, <a href="../tutorials/heated-layers/" class="xref page">the layers</a> and <a href="../tutorials/glass-plate/" class="xref page">the glass plate</a>.</p>
+</div>
+<div class="sect2">
+<h3 id="what-the-program-had-to-learn"><a class="anchor" href="#what-the-program-had-to-learn"></a>What the program had to learn</h3>
+<div class="paragraph">
+<p>Several of these did not work at first. The reasons were in the solver, and they are fixed there:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Long times.</strong> One polynomial for all times was not enough for waves that run to and fro. Now a chain of polynomials follows them.</p>
+</li>
+<li>
+<p><strong>Infinity, poles and axes.</strong> The program asked for a boundary condition where none is possible.</p>
+</li>
+<li>
+<p><strong>Nonlinear equations.</strong> The equations had too little weight against the boundary conditions, so Newton&#8217;s method did not settle.</p>
+</li>
+<li>
+<p><strong>Quotients and exponential functions</strong> of the unknowns were slow.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="not-solved"><a class="anchor" href="#not-solved"></a>Not solved</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 14.2857%;">
+<col style="width: 28.5714%;">
+<col style="width: 57.1429%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Source</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Why not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Introduction</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wrench</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The shape exists only as a COMSOL file. Contact with the bolt is not supported either.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Introduction</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Busbar with titanium bolts, also with air flow</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Inward edges and several materials in 3D. The tutorial on the busbar has the same three kinds of physics in one curved bar.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Transport with little diffusion (stabilization)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tried with 200 times the diffusion of the manual, estimated error 27 %. The boundary values jump in two corners, and the functions for such jumps do not exist for equations with transport.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Helmholtz coil</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tried as a power series from the field on the axis. The solver finds the series but reports free coefficients, because the equation is singular on the axis.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Heat sink with air flow</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The air flow between the fins needs 3D flow around corners. The tutorial on the heat spreader replaces the air by a transfer coefficient.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Loudspeaker in a vented enclosure</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Electromagnetic, elastic and acoustic parts in 3D.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pyramidal absorber, corrugated horn, conical antenna</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vector waves between different materials in 3D are not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Perforated well</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Many small holes in 3D. There are no Laurent terms in 3D.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Blog</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wire gauze in a channel, shell-and-tube heat exchanger</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3D or turbulent flow with thin porous walls.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Blog</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vibroacoustic loudspeaker, tonpilz array, Bessel panel, driver in a baffle</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sound around bodies without spherical symmetry in unbounded 3D space.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Packed bed in two dimensions (axisymmetric)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not attempted. Its solution is that of the 1D model.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Monoliths and random foams, flow and mass transfer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hundreds of struts in 3D.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="only-named"><a class="anchor" href="#only-named"></a>Only named</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The reference manual also mentions about 70 models of COMSOL&#8217;s Application Libraries by name, without describing them.
+Some of those are in the table above, because the name says enough.
+For the others:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Models</th>
+<th class="tableblock halign-left valign-top">Here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Laser heating of a wafer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The <a href="../tutorials/laser/" class="xref page">laser tutorial</a> has a moving laser on a block.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Flow past a cylinder; flow over a step, turbulent; Ahmed body</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unsteady flow around bodies and turbulence are not possible, see <a href="../elmer/" class="xref page">Elmer</a> GUI 21 and 23. The laminar step is solved there.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thermal actuator, electric sensor, cooling flange, feeder clamp, piston, vertebra, truss bridge, impeller</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3D parts with inward edges.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Contact of a cylinder, snap hook, concrete beam</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Contact, large plastic deformation and cracks are not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Iron sphere at 20 kHz, inductor coil, radar cross section, microwave filter, second harmonic, magnetotellurics, plasma</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vector fields in 3D with jumps between materials are not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Boiler</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Radiation between surfaces is not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Batteries, fuel cells, electrodialysis, corrosion, microdisk voltammetry, steam reformer, geothermal heating, aquifer, porous absorber, piezoelectric bender, coupled vibrations, tapered cantilever and the rest</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not attempted. The manual gives a name, but no equations or dimensions.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="which-one-should-you-use"><a class="anchor" href="#which-one-should-you-use"></a>Which one should you use?</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>COMSOL, for most engineering work, for the same reasons as <a href="../elmer/#_which_one_should_you_use" class="xref page">Elmer</a>: real 3D parts, turbulence, contact, and ready-made physics.</p>
+</div>
+<div class="paragraph">
+<p>This program, if you can write down the equations and the geometry is simple, and you want a formula, a parameter as a variable, or many digits.</p>
+</div>
+<div class="paragraph">
+<p>You can repeat everything on this page with <code>python docs/tools/comsol_cases.py</code>.
+COMSOL and COMSOL Multiphysics are trademarks of COMSOL AB. This project has no connection to that company, and none of these results were computed with its software.</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../elmer/">Compared with Elmer, 42 cases</a></span>
+  <span class="next"><a href="../tutorials/first-model/">Your first model</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
+<script async src="../_/js/vendor/highlight.js"></script>
+<script src="../_/js/tabs.js"></script>
+<script src="../_/js/vendor/lunr.js"></script>
+<script src="../_/js/search-ui.js" id="search-ui-script" data-site-root-path=".." data-snippet-length="100" data-stylesheet="../_/css/search.css"></script>
+<script async src="../search-index.js"></script>
+  </body>
+</html>

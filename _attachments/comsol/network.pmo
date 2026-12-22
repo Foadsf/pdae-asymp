@@ -1,0 +1,14 @@
+model Network "Reactions in series and in parallel: A to B, B to C and back, A to D"
+  parameter Real F2 = 1 "square of the Thiele modulus of the first reaction, at the inlet";
+  domain Real r(start=0, end=1);
+  domain Real P(start=0, end=5) "Thiele modulus of the first reaction";
+  field Real a(r, P);  field Real b(r, P);  field Real c(r, P);  field Real d(r, P);
+equation
+  r*pder(a,r,2) + 2*pder(a,r) = 1.5*P^2*r*a;
+  r*pder(b,r,2) + 2*pder(b,r) = P^2*r*(0.1*b - 0.05*c - a);
+  r*pder(c,r,2) + 2*pder(c,r) = P^2*r*(0.05*c - 0.1*b);
+  r*pder(d,r,2) + 2*pder(d,r) = -0.5*P^2*r*a;
+boundary equation
+  at(r=0): pder(a,r) = 0;  at(r=0): pder(b,r) = 0;  at(r=0): pder(c,r) = 0;  at(r=0): pder(d,r) = 0;
+  at(r=1): a = 1;  at(r=1): b = 0;  at(r=1): c = 0;  at(r=1): d = 0;
+end Network;

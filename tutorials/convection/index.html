@@ -80,6 +80,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -123,10 +126,34 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
     <span class="nav-text">Plane problems</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heated-layers/">Two thin layers, one of them hot</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
@@ -166,6 +193,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../catalyst/">From one grain to a reactor</a>
   </li>
 </ul>
   </li>
@@ -294,10 +324,10 @@ Polynomials have a fourth derivative, so you can write it down and solve it.</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp convection.pmo --tol 2e-3 --eval x=0.5,y=0.5
 Status        : converged
-Est. rel. err : 5.4e-04
+Est. rel. err : 8.1e-04
 Degree        : 19
 Coefficients  : 420
-psi = -1.17450918187
+psi = -1.17464960041
 T = 0.5</code></pre>
 </div>
 </div>
@@ -320,12 +350,12 @@ T = 0.5</code></pre>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest horizontal velocity on the vertical centre line</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3.6489</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.6492</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3.649</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest vertical velocity on the horizontal centre line</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3.6969</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.6973</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3.697</p></td>
 </tr>
 <tr>

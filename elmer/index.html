@@ -6,7 +6,7 @@
     <title>The Elmer tutorials, one by one :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/elmer/">
     <link rel="prev" href="../install/">
-    <link rel="next" href="../tutorials/first-model/">
+    <link rel="next" href="../comsol/">
     <meta name="description" content="All 42 tutorials of the finite element program Elmer: which ones this program solves, how the numbers compare, and which ones it cannot do.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../_/css/site.css">
@@ -80,6 +80,9 @@
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="./">Compared with Elmer, 42 cases</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../comsol/">Examples from COMSOL documents</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -123,10 +126,34 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
     <span class="nav-text">Plane problems</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/heated-layers/">Two thin layers, one of them hot</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../tutorials/stress-concentration/">Stress around a hole</a>
@@ -166,6 +193,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/catalyst/">From one grain to a reactor</a>
   </li>
 </ul>
   </li>
@@ -806,7 +836,7 @@ Your browser does not support the video tag.
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">6: time-dependent systems</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">No time steps. Time is one more variable of the polynomial. That limits the length of a simulation of a PDE.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No time steps to choose. Time is one more variable of the polynomial, and in boxes a chain of polynomials covers longer times.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">7: eigenvalue problems</p></td>
@@ -856,7 +886,7 @@ Your browser does not support the video tag.
 </div>
 <nav class="pagination">
   <span class="prev"><a href="../install/">Install</a></span>
-  <span class="next"><a href="../tutorials/first-model/">Your first model</a></span>
+  <span class="next"><a href="../comsol/">Examples from COMSOL documents</a></span>
 </nav>
 </article>
   </div>

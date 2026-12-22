@@ -1,0 +1,27 @@
+model Layers "Two blocks with two thin layers between them; one layer is heated. Lengths in units of the block height"
+  parameter Real d = 0.02 "thickness of each layer";
+  parameter Real k = 0.02 "conductivity of the layers / that of the blocks";
+  domain geometry A = transclude("block_low.step", coords=(x, y));
+  domain geometry P = transclude("layer_cold.step", coords=(x, y));
+  domain geometry Q = transclude("layer_hot.step", coords=(x, y));
+  domain geometry B = transclude("block_high.step", coords=(x, y));
+  field Real a(A);
+  field Real p(P);
+  field Real q(Q);
+  field Real b(B);
+equation
+  pder(a,x,2) + pder(a,y,2) = 0;
+  pder(p,x,2) + pder(p,y,2) = 0;
+  k*(pder(q,x,2) + pder(q,y,2)) = -(1 + cos(pi*x))/d;
+  pder(b,x,2) + pder(b,y,2) = 0;
+boundary equation
+  on(A.south): a = 0;
+  on(B.north): b = 0;
+  on(A.east): pder(a,n) = 0;  on(A.west): pder(a,n) = 0;
+  on(P.east): pder(p,n) = 0;  on(P.west): pder(p,n) = 0;
+  on(Q.east): pder(q,n) = 0;  on(Q.west): pder(q,n) = 0;
+  on(B.east): pder(b,n) = 0;  on(B.west): pder(b,n) = 0;
+  on(A.north): a = p;  on(A.north): pder(a,n) = k*pder(p,n);
+  on(P.north): p = q;  on(P.north): pder(p,n) = pder(q,n);
+  on(Q.north): q = b;  on(Q.north): k*pder(q,n) = pder(b,n);
+end Layers;

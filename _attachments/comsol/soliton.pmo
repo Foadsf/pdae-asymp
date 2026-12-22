@@ -1,0 +1,13 @@
+model Solitons "Korteweg-de Vries equation: a fast wave overtakes a slow one"
+  domain Real x(start=-2, end=2);
+  domain Real t(start=-0.12, end=0.12);
+  field Real u(x, t);
+equation
+  pder(u,t) + 6*u*pder(u,x) + pder(u,x,3) = 0;
+initial equation
+  u(x,-0.12) = 12*(3 + 4*cosh(2*x + 8*0.12) + cosh(4*x + 64*0.12))/(3*cosh(x + 28*0.12) + cosh(3*x + 36*0.12))^2;
+boundary equation
+  u(-2,t) = 12*(3 + 4*cosh(-4 - 8*t) + cosh(-8 - 64*t))/(3*cosh(-2 - 28*t) + cosh(-6 - 36*t))^2;
+  u(2,t) = 12*(3 + 4*cosh(4 - 8*t) + cosh(8 - 64*t))/(3*cosh(2 - 28*t) + cosh(6 - 36*t))^2;
+  pder(u,x)(2,t) = 48*(2*sinh(4 - 8*t) + sinh(8 - 64*t))/(3*cosh(2 - 28*t) + cosh(6 - 36*t))^2 - 72*(3 + 4*cosh(4 - 8*t) + cosh(8 - 64*t))*(sinh(2 - 28*t) + sinh(6 - 36*t))/(3*cosh(2 - 28*t) + cosh(6 - 36*t))^3;
+end Solitons;

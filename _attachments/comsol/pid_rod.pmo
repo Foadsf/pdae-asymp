@@ -1,0 +1,17 @@
+model PidRod "A PID controller heats one end of a rod to bring the other end to temperature 1"
+  parameter Real Kp = 1.5;
+  parameter Real Ki = 1.5;
+  domain Real x(start=0, end=1);
+  domain Real t(start=0, end=4);
+  field Real T(x, t);
+  field Real I(t) "integral of the error";
+equation
+  pder(T,t) = pder(T,x,2);
+  der(I) = 1 - exp(-4*t^2) - T(1,t);
+initial equation
+  T(x,0) = 0;
+  I(0) = 0;
+boundary equation
+  pder(T,x)(0,t) = -(Kp*(1 - exp(-4*t^2) - T(1,t)) + Ki*I);
+  pder(T,x)(1,t) = -0.5*T(1,t);
+end PidRod;

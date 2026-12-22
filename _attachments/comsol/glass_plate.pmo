@@ -1,0 +1,16 @@
+model Slab "Light on a glass plate, for every angle of incidence at once"
+  parameter Real n = 1.5 "refractive index";
+  parameter Real k = 2*pi*0.4 "2 pi thickness / wavelength";
+  domain Real z(start=0, end=1);
+  domain Real C(start=0.05, end=1) "cosine of the angle of incidence";
+  field Real a(z, C);
+  field Real b(z, C);
+equation
+  pder(a,z,2) + k^2*(n^2 - 1 + C^2)*a = 0;
+  pder(b,z,2) + k^2*(n^2 - 1 + C^2)*b = 0;
+boundary equation
+  at(z=0): pder(a,z) = k*C*b;
+  at(z=0): pder(b,z) = 2*k*C - k*C*a;
+  at(z=1): pder(a,z) = -k*C*b;
+  at(z=1): pder(b,z) = k*C*a;
+end Slab;

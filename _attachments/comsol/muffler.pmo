@@ -1,0 +1,30 @@
+model Muffler "Sound in an expansion chamber, upper half; the wave enters at the left with pressure 1"
+  parameter Real k = 1.2 "wave number * half width of the chamber";
+  domain geometry In = transclude("muffler_in.step", coords=(x, y));
+  domain geometry Box = transclude("muffler_box.step", coords=(x, y));
+  domain geometry Out = transclude("muffler_out.step", coords=(x, y));
+  field Real a1(In);   field Real b1(In);
+  field Real a2(Box);  field Real b2(Box);
+  field Real a3(Out);  field Real b3(Out);
+equation
+  pder(a1,x,2) + pder(a1,y,2) + k^2*a1 = 0;
+  pder(b1,x,2) + pder(b1,y,2) + k^2*b1 = 0;
+  pder(a2,x,2) + pder(a2,y,2) + k^2*a2 = 0;
+  pder(b2,x,2) + pder(b2,y,2) + k^2*b2 = 0;
+  pder(a3,x,2) + pder(a3,y,2) + k^2*a3 = 0;
+  pder(b3,x,2) + pder(b3,y,2) + k^2*b3 = 0;
+boundary equation
+  on(In.west): pder(a1,n) = k*b1;
+  on(In.west): pder(b1,n) = 2*k - k*a1;
+  on(Out.east): pder(a3,n) = k*b3;
+  on(Out.east): pder(b3,n) = -k*a3;
+  on(In.south): pder(a1,n) = 0;   on(In.south): pder(b1,n) = 0;
+  on(In.north): pder(a1,n) = 0;   on(In.north): pder(b1,n) = 0;
+  on(Out.south): pder(a3,n) = 0;  on(Out.south): pder(b3,n) = 0;
+  on(Out.north): pder(a3,n) = 0;  on(Out.north): pder(b3,n) = 0;
+  on(Box.wall): pder(a2,n) = 0;   on(Box.wall): pder(b2,n) = 0;
+  on(In.east): a1 = a2;  on(In.east): pder(a1,n) = pder(a2,n);
+  on(In.east): b1 = b2;  on(In.east): pder(b1,n) = pder(b2,n);
+  on(Out.west): a3 = a2;  on(Out.west): pder(a3,n) = pder(a2,n);
+  on(Out.west): b3 = b2;  on(Out.west): pder(b3,n) = pder(b2,n);
+end Muffler;

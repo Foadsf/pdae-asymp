@@ -1,0 +1,9 @@
+model Poisson1D "Elmer non-GUI 9"
+  domain Real x(start=0, end=1);
+  field Real u(x);
+equation
+  -pder(u, x, 2) = 1;
+boundary equation
+  u(0) = 0;
+  u(1) = 0;
+end Poisson1D;

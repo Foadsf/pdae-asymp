@@ -50,6 +50,7 @@ class PolynomialResult:
     # Number of non-zero terms, and the expression itself, per unknown (one polynomial only).
     terms: dict[str, int] = field(default_factory=dict)
     to_sympy: Callable[[], dict[str, sp.Expr]] | None = None
+    fit: object = None  # coefficients, for integrals and derivatives of the solution
 
     @property
     def estimated_error(self) -> float:

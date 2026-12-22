@@ -24,7 +24,9 @@ from .ast_nodes import (
 from .expressions import (
     CONSTANTS,
     ArrayExpr,
+    BinExpr,
     CallExpr,
+    ComprehensionExpr,
     ExpressionLowering,
     ExpressionParser,
     IdentExpr,
@@ -34,6 +36,7 @@ from .expressions import (
     StrExpr,
     Token,
     TupleExpr,
+    UnaryExpr,
     parse_expression,
     strip_modelica_prefix,
     unquote,
@@ -61,8 +64,11 @@ _UNSUPPORTED = {
     "extends": "inheritance",
     "function": "function definitions",
     "discrete": "discrete variables",
-    "if": "if-equations (use an if-expression instead)",
 }
+
+
+class UndeclaredName(ParseError):
+    """A name that may still be declared further down."""
 
 
 def _expressions(given: Mapping[str, Any] | None) -> dict[str, sp.Expr]:
@@ -93,6 +99,8 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         self._arrays: dict[str, tuple[int, ...]] = {}
         self._bindings: list[tuple[str, Any, int]] = []
         self._implicit_time = False
+        self._segments: dict[str, str] = {}  # PDEModelica domains and their coordinates
+        self._skipping = False
 
     # ------------------------------------------------------------------ model structure
 
@@ -103,8 +111,7 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
             self.model.metadata["description"] = unquote(self.advance().value)
         self._setup_implicit_time()
 
-        while self.cur.kind != "EOF" and not self._at_section_start() and not self.at("IDENT", "end"):
-            self._parse_declaration()
+        self._parse_declarations()
         while self.cur.kind != "EOF" and not self.at("IDENT", "end"):
             self._parse_section()
 
@@ -119,7 +126,50 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
             raise ParseError(f"Unexpected trailing token {self.cur.value!r} at line {self.cur.line}")
         self._finish()
         self._extend_moving_domains()
+        self.model.metadata["reader"] = self.quantity
         return self.model
+
+    def quantity(self, text: str) -> EquationSpec:
+        """Read an expression in the unknowns, such as "on(Part.face): pder(T, n)", after the model has been parsed."""
+        ExpressionParser.__init__(self, f"{text} = 0;")
+        spec = self._parse_equation("boundary")
+        if self.cur.kind != "EOF":
+            raise ParseError(f"Unexpected {self.cur.value!r} in {text!r}.")
+        return spec
+
+    def _parse_declarations(self) -> None:
+        """Declarations may refer to later ones, as everywhere in Modelica."""
+        waiting: list[tuple[int, UndeclaredName]] = []
+
+        def attempt(start: int) -> UndeclaredName | None:
+            m = self.model
+            tables = (m.parameters, m.domains, m.fields, m.geometries, self._arrays, self._segments)
+            before, bindings = [dict(d) for d in tables], len(self._bindings)
+            self.pos = start
+            try:
+                self._parse_declaration()
+            except UndeclaredName as exc:
+                for table, old in zip(tables, before):
+                    table.clear()
+                    table.update(old)
+                del self._bindings[bindings:]
+                return exc
+            return None
+
+        while self.cur.kind != "EOF" and not self._at_section_start() and not self.at("IDENT", "end"):
+            start = self.pos
+            if exc := attempt(start):
+                waiting.append((start, exc))
+                self.pos = start
+                while self.cur.kind != "EOF" and not self.match("OP", ";"):
+                    self.advance()
+        end = self.pos
+        while waiting:
+            left = [(start, exc) for start, _ in waiting if (exc := attempt(start))]
+            if len(left) == len(waiting):
+                raise left[0][1]
+            waiting = left
+        self.pos = end
 
     def _extend_moving_domains(self) -> None:
         """The coordinates of a moving part range over all of its positions."""
@@ -136,7 +186,7 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
     def _setup_implicit_time(self) -> None:
         """Standard Modelica has no declared independent variable; provide `time`."""
         words = {t.value for t in self.tokens if t.kind == "IDENT"}
-        if "domain" in words or not words & {"der", "time"}:
+        if ("domain" in words and "DomainLineSegment1D" not in words) or not words & {"der", "time"}:
             return
         limits = {"StartTime": 0.0, "StopTime": 1.0}
         for i, tok in enumerate(self.tokens[:-3]):
@@ -190,6 +240,9 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         qualifiers: set[str] = set()
         while self.cur.kind == "IDENT" and self.cur.value in _QUALIFIERS:
             qualifiers.add(self.advance().value)
+        if self.match("IDENT", "DomainLineSegment1D"):
+            self._declare_segments()
+            return
         type_dims = self._parse_type()
 
         while True:
@@ -212,6 +265,28 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         else:
             self.expect("OP", ";")
 
+    def _declare_segments(self) -> None:
+        """`DomainLineSegment1D omega(x0 = 0, L = 1, N = 100);` of OpenModelica's PDEModelica; N has no meaning here."""
+        while True:
+            tok = self.expect("IDENT")
+            kw: dict[str, Any] = {}
+            if self.match("OP", "("):
+                _, kw = self.parse_arguments()
+                self.expect("OP", ")")
+            self._check_attributes(tok.value, tok, kw, {"x0", "L", "N"})
+            if self._segments:
+                raise ParseError(f"Only one DomainLineSegment1D per model is supported (line {tok.line}).")
+            limits = {"start": kw.get("x0", NumExpr("0"))}
+            limits["end"] = BinExpr("+", limits["start"], kw.get("L", NumExpr("1")))
+            others = dict(self.model.domains)
+            self.model.domains.clear()
+            self._declare_domain("x", tok, limits, unquote(self.advance().value) if self.cur.kind == "STRING" else "")
+            self.model.domains.update(others)
+            self._segments[tok.value] = "x"
+            if not self.match("OP", ","):
+                break
+        self.expect("OP", ";")
+
     def _parse_type(self) -> tuple[int, ...]:
         """Consume an optional type name (`Real`, `Modelica.Units.SI.Mass`, `Real[3]`)."""
         start = self.pos
@@ -223,9 +298,7 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         if self.cur.kind != "IDENT":  # that was the variable name itself
             self.pos = start
             return ()
-        if type_name not in ("Real", "Integer") and not (
-            type_name.startswith("SI.") or ".SI." in type_name or ".SIunits." in type_name
-        ):
+        if type_name not in ("Real", "Integer", "Boolean") and not {"SI", "SIunits"} & set(type_name.split(".")[:-1]):
             raise ParseError(f"Unsupported type {type_name!r} at line {tok.line}; use Real or an SI unit type.")
         return dims
 
@@ -260,12 +333,57 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         if "domain" in qualifiers or "geometry" in qualifiers:
             raise ParseError(f"A domain cannot be an array (line {tok.line}).")
         self._arrays[name] = dims
+        kw_args = {k: self._expand_array(v) for k, v in kw_args.items()}
+        assigned = self._expand_array(assigned)
         for idx in product(*(range(1, d + 1) for d in dims)):
             pick = {k: _pick_element(v, idx, name) for k, v in kw_args.items()}
             element = f"{name}[{','.join(map(str, idx))}]"
             self._declare_one(
                 element, tok, qualifiers, pos_args, pick, _pick_element(assigned, idx, name), desc
             )
+
+    def _expand_array(self, node: Any) -> Any:
+        """Write array constructors and array names as `{...}` literals; anything else is returned unchanged."""
+        if isinstance(node, IdentExpr) and node.name in self._arrays:
+
+            def items(prefix: tuple[int, ...], dims: tuple[int, ...]) -> Any:
+                if not dims:
+                    return IdentExpr(f"{node.name}[{','.join(map(str, prefix))}]")
+                return ArrayExpr([items((*prefix, k), dims[1:]) for k in range(1, dims[0] + 1)])
+
+            return items((), self._arrays[node.name])
+        if isinstance(node, ArrayExpr):
+            return ArrayExpr([self._expand_array(i) for i in node.items])
+        if isinstance(node, ComprehensionExpr):
+            out, shadowed = [], self._loop_vars.get(node.name)
+            for value in self._range(node.bounds):
+                self._loop_vars[node.name] = sp.Integer(value)
+                inner = self._expand_array(node.item)
+                out.append(inner if isinstance(inner, ArrayExpr) else self.lower(inner))
+            self._loop_vars.pop(node.name, None)
+            if shadowed is not None:
+                self._loop_vars[node.name] = shadowed
+            return ArrayExpr(out)
+        if isinstance(node, UnaryExpr):
+            inner = self._expand_array(node.operand)
+            return _elementwise(lambda v: UnaryExpr(node.op, v), inner)
+        if isinstance(node, BinExpr):
+            return _elementwise(
+                lambda a, b: BinExpr(node.op, a, b), self._expand_array(node.left), self._expand_array(node.right)
+            )
+        if isinstance(node, CallExpr) and isinstance(node.callee, IdentExpr) and not node.kwargs:
+            name, args = node.callee.name, node.args
+            if name == "array" and args:
+                return self._expand_array(args[0] if isinstance(args[0], ComprehensionExpr) else ArrayExpr(args))
+            if name == "linspace" and len(args) == 3:
+                lo, hi, n = self.lower(args[0]), self.lower(args[1]), self._lower_int(args[2], "Array size")
+                return ArrayExpr([lo + (hi - lo) * sp.Rational(k, max(n - 1, 1)) for k in range(n)])
+            if name in ("fill", "zeros", "ones") and len(args) > (name == "fill"):
+                value = args[0] if name == "fill" else NumExpr("1" if name == "ones" else "0")
+                for size in reversed(args[1:] if name == "fill" else args):
+                    value = ArrayExpr([value] * self._lower_int(size, "Array size"))
+                return value
+        return node
 
     def _declare_one(
         self,
@@ -341,17 +459,24 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         assigned: Any,
         desc: str,
     ) -> None:
-        self._check_attributes(name, tok, kw_args, {"start", "guess", "fixed"} | _IGNORED_ATTRIBUTES)
+        self._check_attributes(name, tok, kw_args, {"start", "guess", "fixed", "domain"} | _IGNORED_ATTRIBUTES)
         domain_args: list[str] = []
+        part: str | None = None
+        if "domain" in kw_args:
+            segment = kw_args["domain"].name if isinstance(kw_args["domain"], IdentExpr) else ""
+            if segment not in self._segments:
+                raise UndeclaredName(f"Field {name!r} at line {tok.line} refers to an undeclared domain {segment!r}.")
+            domain_args = [self._segments[segment], *(["time"] if self._implicit_time else [])]
         for arg in pos_args:
             if not isinstance(arg, IdentExpr):
                 raise ParseError(f"Field {name!r} at line {tok.line} has an invalid domain argument.")
             if arg.name in self.model.geometries:
+                part = arg.name
                 domain_args.extend(self.model.geometries[arg.name].coord_names)
             elif arg.name in self.model.domains:
                 domain_args.append(arg.name)
             else:
-                raise ParseError(
+                raise UndeclaredName(
                     f"Field {name!r} at line {tok.line} references undeclared domain/geometry {arg.name!r}."
                 )
         if len(set(domain_args)) != len(domain_args):
@@ -359,7 +484,7 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
 
         eigen = "eigenvalue" in qualifiers
         if not domain_args and not eigen and ("field" in qualifiers or self._implicit_time):
-            domain_args = list(self.model.domains)
+            domain_args = list(self.model.domains) if "field" in qualifiers else ["time"]
         start_ast = kw_args.get("start", kw_args.get("guess"))
         fixed = False
         if "fixed" in kw_args:
@@ -376,6 +501,7 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
             start=sp.sympify(self.lower(start_ast)) if start_ast is not None else None,
             fixed=fixed,
             is_eigenvalue=eigen,
+            geometry=part,
         )
         if assigned is not None:
             self._bindings.append((name, assigned, tok.line))
@@ -463,9 +589,12 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
             reference_values={d.symbol: d.start for d in self.model.domains.values()},
         )
         for i, (cname, csym) in enumerate(zip(coord_names, coord_syms)):
-            if cname in self.model.domains:
-                continue
             lo, hi = geom.bbox[cname]
+            if cname in self.model.domains:
+                known = self.model.domains[cname]
+                if any(cname in g.coord_names for g in self.model.geometries.values()):  # around all parts
+                    self.model.domains[cname] = replace(known, start=min(lo, known.start), end=max(hi, known.end))
+                continue
             self.model.domains[cname] = DomainDecl(
                 name=cname,
                 symbol=csym,
@@ -502,24 +631,19 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
             raise ParseError(f"Expected section header at line {line}, got {self.cur.value!r}")
         while self.cur.kind != "EOF" and not self._at_section_start() and not self.at("IDENT", "end"):
             if not self._skip_annotation():
-                target.extend(self._parse_equation_or_loop(kind))
+                for equation in self._parse_equation_or_loop(kind):
+                    (self.model.boundary_equations if equation.kind == "boundary" else target).append(equation)
 
     def _parse_equation_or_loop(self, kind: str) -> list[EquationSpec]:
+        if self.match("IDENT", "if"):
+            return self._parse_if_equation(kind)
         if not self.match("IDENT", "for"):
             self._reject_unsupported()
-            return [self._parse_equation(kind)]
-        var = self.expect("IDENT").value
-        self.expect("IDENT", "in")
-        bounds = [self._lower_int(self.parse_expr(), "Loop bound")]
-        while self.match("OP", ":"):
-            bounds.append(self._lower_int(self.parse_expr(), "Loop bound"))
+            equation = self._parse_equation(kind)
+            return [equation] if equation else []
+        var, bounds = self.parse_iterator()
         self.expect("IDENT", "loop")
-        if len(bounds) == 1:
-            bounds = [1, bounds[0]]
-        if len(bounds) > 3 or (len(bounds) == 3 and bounds[1] == 0):
-            raise ParseError(f"Invalid loop range at line {self.cur.line}.")
-        step = bounds[1] if len(bounds) == 3 else 1
-        values = range(bounds[0], bounds[-1] + (1 if step > 0 else -1), step)
+        values = self._range(bounds) if not self._skipping else range(0)
 
         body = self.pos
         out: list[EquationSpec] = []
@@ -539,6 +663,56 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         self.expect("OP", ";")
         return out
 
+    def _range(self, given: list[Any]) -> range:
+        bounds = [self._lower_int(b, "Loop bound") for b in given]
+        if len(bounds) == 1:
+            bounds = [1, bounds[0]]
+        if len(bounds) > 3 or (len(bounds) == 3 and bounds[1] == 0):
+            raise ParseError(f"Invalid loop range at line {self.cur.line}.")
+        step = bounds[1] if len(bounds) == 3 else 1
+        return range(bounds[0], bounds[-1] + (1 if step > 0 else -1), step)
+
+    def _parse_if_equation(self, kind: str) -> list[EquationSpec]:
+        """Conditions on parameters select a branch; others give equations with an if-expression."""
+        line, outer = self.cur.line, self._skipping
+        branches: list[tuple[Any, list[EquationSpec]]] = []
+        condition: Any = sp.sympify(self.lower(self.parse_expr())) if not outer else sp.false
+        self.expect("IDENT", "then")
+        while True:
+            decided = any(c == True for c, _ in branches)  # noqa: E712 - SymPy booleans
+            self._skipping = outer or decided or condition == False  # noqa: E712
+            body: list[EquationSpec] = []
+            while not (self.cur.kind == "IDENT" and self.cur.value in ("elseif", "else", "end")):
+                if self.cur.kind == "EOF":
+                    raise ParseError(f"The if-equation at line {line} is not closed.")
+                body += self._parse_equation_or_loop(kind)
+            if not self._skipping:
+                branches.append((condition, body))
+            self._skipping = outer
+            if self.match("IDENT", "elseif"):
+                condition = sp.sympify(self.lower(self.parse_expr())) if not outer else sp.false
+                self.expect("IDENT", "then")
+            elif self.match("IDENT", "else"):
+                condition = sp.true
+            else:
+                break
+        self.expect("IDENT", "end")
+        self.expect("IDENT", "if")
+        self.expect("OP", ";")
+        if outer or not branches:
+            return []
+        if branches[0][0] == True:  # noqa: E712
+            return branches[0][1]
+        if branches[-1][0] != True or len({len(b) for _, b in branches}) != 1:  # noqa: E712
+            raise ParseError(f"The if-equation at line {line} needs an else branch and equally many equations in all branches.")
+        out = []
+        for group in zip(*(b for _, b in branches)):
+            if any(e.manifold_ref for e in group):
+                raise ParseError(f"on(...) cannot be used inside the if-equation at line {line}.")
+            residual = sp.Piecewise(*((e.lhs - e.rhs, c) for e, (c, _) in zip(group, branches)))
+            out.append(EquationSpec(residual, sp.Integer(0), kind, raw_text=f"{residual} = 0", line=line))
+        return out
+
     def _skip_loop_body(self) -> None:
         depth = 0
         while self.cur.kind != "EOF":
@@ -551,8 +725,8 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
                 depth += 1
             self.advance()
 
-    def _parse_equation(self, kind: str) -> EquationSpec:
-        line = self.cur.line
+    def _parse_equation(self, kind: str) -> EquationSpec | None:
+        line, first = self.cur.line, self.pos
         at_subs: dict[sp.Symbol, sp.Expr] = {}
         manifold_ref: ManifoldRef | None = None
 
@@ -582,8 +756,20 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         lhs_ast = self.parse_expr()
         self.expect("OP", "=")
         rhs_ast = self.parse_expr()
+        if self.match("IDENT", "indomain"):
+            segment, _, region = self.parse_dotted_name().partition(".")
+            if segment not in self._segments or region not in ("", "interior", "left", "right"):
+                raise ParseError(f"Unknown region {segment}.{region} after indomain at line {line}.")
+            if region in ("left", "right"):
+                axis = self.model.domains[self._segments[segment]]
+                at_subs[axis.symbol] = sp.nsimplify(axis.start if region == "left" else axis.end, rational=True)
+                kind = "boundary"
         desc = unquote(self.advance().value) if self.cur.kind == "STRING" else ""
         self._skip_annotation() or self.expect("OP", ";")
+        if self._skipping:
+            return None
+        if any(tok.value == "extrapolateField" for tok in self.tokens[first : self.pos]):
+            return None  # only difference formulas need a value where the equation prescribes none
         try:
             lhs, rhs = sp.sympify(self.lower(lhs_ast)), sp.sympify(self.lower(rhs_ast))
         except ParseError as exc:
@@ -661,6 +847,9 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
 
     def resolve_name(self, name: str) -> sp.Expr:
         model = self.model
+        segment, _, member = name.partition(".")
+        if segment in self._segments and member == self._segments[segment]:
+            return model.domains[member].symbol
         if name in self._loop_vars:
             return self._loop_vars[name]
         if name in model.parameters:
@@ -675,13 +864,17 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
         short = strip_modelica_prefix(name)
         if short in CONSTANTS:
             return CONSTANTS[short]
+        if name in ("true", "false"):
+            return sp.true if name == "true" else sp.false
         if name in self._arrays:
             raise ParseError(f"Array {name!r} must be indexed, e.g. {name}[1].")
-        raise ParseError(f"Undeclared identifier {name!r} in model {model.name!r}")
+        raise UndeclaredName(f"Undeclared identifier {name!r} in model {model.name!r}")
 
     def lower_index(self, node: IndexExpr) -> sp.Expr:
-        if not isinstance(node.base, IdentExpr) or node.base.name not in self._arrays:
+        if not isinstance(node.base, IdentExpr):
             raise ParseError("Only declared arrays can be indexed.")
+        if node.base.name not in self._arrays:
+            raise UndeclaredName(f"{node.base.name!r} is not a declared array.")
         name, dims = node.base.name, self._arrays[node.base.name]
         idx = [self._lower_int(i, "Array index") for i in node.indices]
         if len(idx) != len(dims) or any(not 1 <= i <= d for i, d in zip(idx, dims)):
@@ -693,6 +886,12 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
             name = node.callee.name
             if name == "pder":
                 return self._lower_pder(node.args)
+            if name == "size" and node.args and isinstance(node.args[0], IdentExpr) and node.args[0].name in self._arrays:
+                dims = self._arrays[node.args[0].name]
+                axis = self._lower_int(node.args[1], "size(..., dimension)") if len(node.args) == 2 else 1
+                if not 1 <= axis <= len(dims):
+                    raise ParseError(f"{node.args[0].name!r} has {len(dims)} dimension(s).")
+                return sp.Integer(dims[axis - 1])
             if name in ("nder", "der"):
                 if len(node.args) != 1:
                     raise ParseError(f"{name}(...) takes exactly 1 argument.")
@@ -770,6 +969,16 @@ class PDEModelicaParser(ExpressionParser, ExpressionLowering):
 
 def _tuple_items(node: Any) -> list[Any]:
     return node.items if isinstance(node, TupleExpr) else [node]
+
+
+def _elementwise(combine, *nodes: Any) -> Any:
+    sizes = {len(n.items) for n in nodes if isinstance(n, ArrayExpr)}
+    if not sizes:
+        return combine(*nodes)
+    if len(sizes) > 1:
+        raise ParseError(f"Arrays of different sizes {sorted(sizes)} cannot be combined.")
+    rows = zip(*(n.items if isinstance(n, ArrayExpr) else [n] * max(sizes) for n in nodes))
+    return ArrayExpr([_elementwise(combine, *row) for row in rows])
 
 
 def _pick_element(node: Any, idx: tuple[int, ...], name: str) -> Any:

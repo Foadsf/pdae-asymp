@@ -1,0 +1,20 @@
+model PlateWithHole "Stress around a hole in a stretched plate"
+  parameter Real nu = 0.3 "Poisson's ratio";
+  domain geometry Plate = transclude("plate_with_hole.step", coords=(x, y));
+  field Real u(Plate);
+  field Real v(Plate);
+equation
+  pder(u, x, 2) + (1 - nu)/2*pder(u, y, 2) + (1 + nu)/2*pder(v, x, 1, y, 1) = 0;
+  pder(v, y, 2) + (1 - nu)/2*pder(v, x, 2) + (1 + nu)/2*pder(u, x, 1, y, 1) = 0;
+boundary equation
+  on(Plate.#21): v = 0;
+  on(Plate.#21): pder(u, y) = 0;
+  on(Plate.#76): u = 0;
+  on(Plate.#76): pder(v, x) = 0;
+  on(Plate.#44): pder(u, x) + nu*pder(v, y) = 0;
+  on(Plate.#44): pder(u, y) + pder(v, x) = 0;
+  on(Plate.#60): pder(v, y) + nu*pder(u, x) = 1 - nu^2;
+  on(Plate.#60): pder(u, y) + pder(v, x) = 0;
+  on(Plate.#92): (pder(u, x) + nu*pder(v, y))*x + (1 - nu)/2*(pder(u, y) + pder(v, x))*y = 0;
+  on(Plate.#92): (1 - nu)/2*(pder(u, y) + pder(v, x))*x + (pder(v, y) + nu*pder(u, x))*y = 0;
+end PlateWithHole;

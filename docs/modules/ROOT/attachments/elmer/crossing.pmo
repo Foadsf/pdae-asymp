@@ -1,0 +1,11 @@
+model Crossing "Elmer GUI 30: potential in the channels of a chip; the electro-osmotic flow follows its gradient"
+  domain geometry Chip = transclude("crossing.step", coords=(x, y));
+  field Real V(Chip);
+equation
+  pder(V, x, 2) + pder(V, y, 2) = 0;
+boundary equation
+  on(Chip.left): V = 1;
+  on(Chip.top): V = 0;
+  on(Chip.bottom): V = 0;
+  on(Chip.wall): pder(V, n) = 0;
+end Crossing;

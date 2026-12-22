@@ -1,0 +1,9 @@
+model DoubleWell "A particle in two wells with a barrier between them"
+  eigenvalue Real E;
+  domain Real x(start=-4, end=4);
+  field Real psi(x);
+equation
+  -0.5*pder(psi, x, 2) + 0.25*(x^2 - 4)^2*psi = E*psi;
+boundary equation
+  psi(-4) = 0; psi(4) = 0;
+end DoubleWell;

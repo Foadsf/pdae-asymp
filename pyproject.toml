@@ -61,3 +61,6 @@ select = ["E", "F", "W", "B", "UP"]
 ignore = [
     "B905", # zip() over sequences whose equal length is established nearby
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"docs/tools/*" = ["E501"] # tables of cases and plot calls

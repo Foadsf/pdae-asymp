@@ -4,6 +4,13 @@
 
 ### Added
 
+* Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped plates and for flow along walls (Stokes and Navier-Stokes in stream-function form).
+* Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`.
+* Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly, as for slender beams; also for eigenvalues.
+* Start values that jump or contradict the boundary values (heat equation in one dimension).
+* `--integral` and `--range`, `Solution.integral` and `Solution.extremes`: fluxes, forces, energies and extreme values.
+* The syntax for PDEs of OpenModelica (`DomainLineSegment1D`, `indomain`).
+* A comparison with all 42 tutorials of Elmer, `docs/tools/elmer_cases.py`.
 * Taylor polynomials over the whole domain for linear and nonlinear PDEs in any number of variables: coefficient recurrences from the equations, boundary conditions by the least boundary integral, automatic degree and an error estimate. On boxes and on STEP geometries, including parts that move or change size in time.
 * Logarithmic and negative powers for parts with holes (Laplace and Poisson equations).
 * Linear and quadratic eigenvalue problems (`eigenvalue Real k;`).
@@ -22,6 +29,9 @@
 
 ### Fixed
 
+* The result `unique` was reported for nonlinear problems with several solutions, and `start=` was ignored when an exact series existed.
+* Outward normals of thin slots could point inwards.
+* A gap in a list of eigenvalues was not always reported at coarse tolerances.
 * **Security:** formulas in STEP files and on the command line were evaluated as Python code.
 * `@param`/`@bind` formulas in STEP files were cut at the first `*`.
 * Trimmed arcs were treated as full circles, and bounding boxes of curved parts were too small.

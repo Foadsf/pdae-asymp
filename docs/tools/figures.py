@@ -34,10 +34,13 @@ OUT = ROOT / "docs/modules/ROOT/images"
 
 PAPER, INK, MUTED, GRID = "#fffefb", "#1d1c1a", "#6b675f", "#e4e0d7"
 BLUE, ORANGE, AQUA, VIOLET = "#257de0", "#f47230", "#00b894", "#6a4ce2"
-BLUES = LinearSegmentedColormap.from_list("b", ["#eaf3fe", "#9dc8f7", "#519ced", "#2370cd", "#0e3d7e"])
-HEAT = LinearSegmentedColormap.from_list("h", ["#fff3e6", "#fdc79b", "#f47230", "#b8430f", "#5c1d05"])
-DIVERGING = LinearSegmentedColormap.from_list("d", ["#0e3d7e", "#338ced", "#f1efea", "#f47230", "#7a2a08"])
-
+# Even steps in lightness, dark to bright, so that a field reads the same in print and with colour blindness:
+# glowing for temperatures, water for other magnitudes, and two hues that meet in the colour of the page for signs.
+HEAT = LinearSegmentedColormap.from_list("heat", matplotlib.colormaps["inferno"](np.linspace(0.1, 0.96, 256)))
+WATER = LinearSegmentedColormap.from_list("water", ["#0d1b3e", "#1b4b7f", "#1f7f96", "#3fb28f", "#a5d96a", "#fdf5a6"])
+SIGNED = LinearSegmentedColormap.from_list(
+    "signed", ["#08306b", "#1c64a8", "#5ba3d0", "#b7d6ea", "#faf8f3", "#fbc3a4", "#f0764b", "#c5231f", "#6d0010"]
+)
 plt.rcParams.update({
     "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "font.size": 11,
     "text.color": INK, "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
@@ -136,11 +139,11 @@ def field_on(geometry, function, n: int = 420, pad: float = 0.02, **values):
     return x, y, z, inside, path
 
 
-def paint(ax, data, cmap, vmin=None, vmax=None, levels=None, line=1.4, contour_color="#ffffffb0"):
+def paint(ax, data, cmap, vmin=None, vmax=None, levels=None, line=1.4, contour_color="#ffffff90"):
     x, y, z, inside, path = data
     vmin = np.min(z[inside]) if vmin is None else vmin
     vmax = np.max(z[inside]) if vmax is None else vmax
-    patch = PathPatch(path, facecolor="none", edgecolor=INK, linewidth=line, zorder=5)
+    patch = PathPatch(path, facecolor="none", edgecolor=INK if line else "none", linewidth=line, zorder=5)
     ax.add_patch(patch)
     extent = (x[0, 0], x[0, -1], y[0, 0], y[-1, 0])
     image = ax.imshow(np.ma.masked_invalid(z), extent=extent, origin="lower", cmap=cmap, vmin=vmin, vmax=vmax,
@@ -180,7 +183,7 @@ def annulus() -> None:
     print(f"  true error {np.max(np.abs(s(x=px, y=py)['u'] - exact)):.1e}")
     fig, (a, b) = plt.subplots(1, 2, figsize=(10, 4.3), width_ratios=(1, 1.15), layout="constrained")
     data = field_on(part, lambda x, y: at(s, x, y)["u"])
-    bar(fig, paint(a, data, BLUES, levels=np.arange(0.1, 1, 0.1)), a, "u")
+    bar(fig, paint(a, data, WATER, levels=np.arange(0.1, 1, 0.1)), a, "u")
     a.set_title("One polynomial on the CAD outline")
     d, free, e = np.array(rows).T
     b.semilogy(d, e, "o-", color=BLUE, markersize=7, markeredgecolor=PAPER)
@@ -206,7 +209,7 @@ def family() -> None:
         assert sp.expand(p.diff(x, 2) + p.diff(y, 2)) == 0
         z = sp.lambdify((x, y), p)(gx, gy) * np.ones_like(gx)
         m = np.abs(z).max()
-        ax.imshow(z, extent=(-1, 1, -1, 1), origin="lower", cmap=DIVERGING, vmin=-m, vmax=m)
+        ax.imshow(z, extent=(-1, 1, -1, 1), origin="lower", cmap=SIGNED, vmin=-m, vmax=m)
         ax.contour(gx, gy, z, levels=np.linspace(-m, m, 12), colors="#1d1c1a40", linewidths=0.6)
         ax.axis("off")
         ax.set_title(sp.latex(p, mode="inline"), fontsize=10, loc="center", fontweight="normal")
@@ -229,7 +232,7 @@ def guitar() -> None:
         size = np.max(np.abs(raw[n].real))
         data = field_on(part, lambda a, b, n=n, size=size: at(s, a, b)[n].real / size, n=300)
         modes[n] = data
-        paint(ax, data, DIVERGING, -1, 1)
+        paint(ax, data, SIGNED, -1, 1)
         ax.set_title(f"{np.sqrt(v / values[0]):.2f} f₁", loc="center", fontsize=12)
     save(fig, "guitar-modes")
 
@@ -244,7 +247,7 @@ def guitar() -> None:
             gx, gy, z, ins, _ = modes[n]
             q = np.where(ins, z, np.nan)[::4, ::4]
             h = q * np.cos(speed * phase)
-            ax.plot_surface(gx[::4, ::4], gy[::4, ::4], h, facecolors=DIVERGING(0.5 + 0.5 * h), rstride=1, cstride=1,
+            ax.plot_surface(gx[::4, ::4], gy[::4, ::4], h, facecolors=SIGNED(0.5 + 0.5 * h), rstride=1, cstride=1,
                             linewidth=0, antialiased=False, shade=False)  # fmt: skip
             edge = path.vertices[:-1]
             ax.plot(edge[:, 0], edge[:, 1], 0 * edge[:, 0], color=INK, linewidth=1.3)
@@ -305,7 +308,7 @@ def breathing() -> None:
 
 
 def flow() -> None:
-    s = load(EXAMPLES / "kovasznay.pmo")
+    s = load(EXAMPLES / "kovasznay.pmo", degree=25)
     lam = 20 - np.sqrt(400 + 4 * np.pi**2)
     x, y = np.meshgrid(np.linspace(-0.5, 1, 300), np.linspace(-0.5, 0.5, 200))
     v = s(x=x, y=y)
@@ -319,7 +322,7 @@ def flow() -> None:
     print(f"  largest divergence {np.max(np.abs(divergence)):.1e}")
     fig, ax = plt.subplots(figsize=(9.5, 5.2), layout="constrained")
     m = np.abs(curl).max()
-    image = ax.imshow(curl, extent=(-0.5, 1, -0.5, 0.5), origin="lower", cmap=DIVERGING, vmin=-m, vmax=m)
+    image = ax.imshow(curl, extent=(-0.5, 1, -0.5, 0.5), origin="lower", cmap=SIGNED, vmin=-m, vmax=m)
     ax.streamplot(x, y, v["u"], v["v"], color="#1d1c1ab0", linewidth=0.9, density=1.4, arrowsize=0.9)
     ax.set(xlim=(-0.5, 1), ylim=(-0.5, 0.5), xlabel="x", ylabel="y")
     ax.grid(False)

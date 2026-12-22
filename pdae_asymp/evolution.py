@@ -262,10 +262,10 @@ class _Expander:
         for _ in range(12):  # order 0 may be nonlinear in the leading derivatives
             matrix = self._matrix(t, a)
             if not np.all(np.isfinite(matrix)):
-                raise SolveFailure("the equations cannot be evaluated here", t)
+                raise SolveFailure(f"the equations cannot be evaluated at {self.p.time} = {t:.6g}", t)
             lu = sla.lu_factor(matrix, check_finite=False)
             if np.abs(np.diag(lu[0])).min() <= 1e-13 * np.abs(matrix).max():
-                raise SolveFailure("the leading derivatives are not determined (singular system)", t)
+                raise SolveFailure(f"the equations do not determine the solution at {self.p.time} = {t:.6g} (singular system)", t)
             rows, cols = ratio(0)
             step = -sla.lu_solve(lu, defect(0) * rows) / cols
             for j in range(n_eq):

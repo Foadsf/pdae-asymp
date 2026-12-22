@@ -1,0 +1,13 @@
+model ClampedPlate "Elmer GUI 9: L-shaped steel plate, clamped all round, under 50 kPa; deflection in m"
+  parameter Real E = 209e9;
+  parameter Real h = 0.01;
+  parameter Real nu = 0.3;
+  parameter Real D = E*h^3/(12*(1-nu^2));
+  domain geometry Plate = transclude("angle.step", coords=(x, y));
+  field Real w(Plate);
+equation
+  pder(w,x,4) + 2*pder(w,x,2,y,2) + pder(w,y,4) = 50000/D;
+boundary equation
+  on(Plate): w = 0;
+  on(Plate): pder(w, n) = 0;
+end ClampedPlate;

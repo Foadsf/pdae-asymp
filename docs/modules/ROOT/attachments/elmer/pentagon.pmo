@@ -1,0 +1,10 @@
+model Pentagon "Elmer GUI 10: vibration of a clamped plate; k = omega^2 rho h / D"
+  domain geometry Plate = transclude("pentagon.step", coords=(x, y));
+  eigenvalue Real k;
+  field Real w(Plate);
+equation
+  pder(w,x,4) + 2*pder(w,x,2,y,2) + pder(w,y,4) = k*w;
+boundary equation
+  on(Plate): w = 0;
+  on(Plate): pder(w, n) = 0;
+end Pentagon;

@@ -1,0 +1,25 @@
+model Angle3D "Elmer GUI 29: Poisson equation in four joined cubes, zero on the two end faces"
+  domain geometry A = transclude("angle_a.step", coords=(x, y, z));
+  domain geometry B = transclude("angle_b.step", coords=(x, y, z));
+  domain geometry C = transclude("angle_c.step", coords=(x, y, z));
+  domain geometry D = transclude("angle_d.step", coords=(x, y, z));
+  field Real a(A);
+  field Real b(B);
+  field Real c(C);
+  field Real d(D);
+equation
+  pder(a,x,2) + pder(a,y,2) + pder(a,z,2) = -1;
+  pder(b,x,2) + pder(b,y,2) + pder(b,z,2) = -1;
+  pder(c,x,2) + pder(c,y,2) + pder(c,z,2) = -1;
+  pder(d,x,2) + pder(d,y,2) + pder(d,z,2) = -1;
+boundary equation
+  on(A.y1): a = b;  on(A.y1): pder(a,n) = pder(b,n);
+  on(A.x1): a = c;  on(A.x1): pder(a,n) = pder(c,n);
+  on(C.z1): c = d;  on(C.z1): pder(c,n) = pder(d,n);
+  on(B.y1): b = 0;
+  on(D.z1): d = 0;
+  on(A.x0): pder(a,n) = 0;  on(A.y0): pder(a,n) = 0;  on(A.z0): pder(a,n) = 0;  on(A.z1): pder(a,n) = 0;
+  on(B.x0): pder(b,n) = 0;  on(B.x1): pder(b,n) = 0;  on(B.z0): pder(b,n) = 0;  on(B.z1): pder(b,n) = 0;
+  on(C.x1): pder(c,n) = 0;  on(C.y0): pder(c,n) = 0;  on(C.y1): pder(c,n) = 0;  on(C.z0): pder(c,n) = 0;
+  on(D.x0): pder(d,n) = 0;  on(D.x1): pder(d,n) = 0;  on(D.y0): pder(d,n) = 0;  on(D.y1): pder(d,n) = 0;
+end Angle3D;

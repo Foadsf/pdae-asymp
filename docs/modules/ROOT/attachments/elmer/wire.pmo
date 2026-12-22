@@ -1,0 +1,23 @@
+model Wire "Elmer GUI 14: copper wire of 1 mm radius under 1 V/m at 1e5 rad/s; r in mm, A in mV s/m"
+  parameter Real omega = 1e5;
+  parameter Real sigma = 59.59e6;
+  parameter Real s = 4*pi*1e-7*sigma*1e-6;
+  domain geometry Copper = transclude("wire.step", coords=(x, y));
+  domain geometry Air = transclude("air.step", coords=(x, y));
+  field Real a(Copper);
+  field Real b(Copper);
+  field Real c(Air);
+  field Real d(Air);
+equation
+  pder(a,x,2) + pder(a,y,2) = -s*omega*b - 1000*s;
+  pder(b,x,2) + pder(b,y,2) = s*omega*a;
+  pder(c,x,2) + pder(c,y,2) = 0;
+  pder(d,x,2) + pder(d,y,2) = 0;
+boundary equation
+  on(Copper.skin): a = c;
+  on(Copper.skin): b = d;
+  on(Copper.skin): pder(a,n) = pder(c,n);
+  on(Copper.skin): pder(b,n) = pder(d,n);
+  on(Air.outside): c = 0;
+  on(Air.outside): d = 0;
+end Wire;

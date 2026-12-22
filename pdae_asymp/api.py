@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 import sympy as sp
 
+from . import cli as _cli
 from .analytic import (
     SymbolicResult,
     exact,
@@ -25,7 +26,7 @@ from .results import PolynomialResult, SolveFailure, TaylorConfig
 from .solver import AsymptoticPdeSolve as _series_solve
 from .solver import SolveConfig, SolveResult
 
-METHODS = ("auto", "polynomial", "series", "taylor", "frobenius", "wkb", "exact")
+METHODS = _cli.METHODS
 EXACT_RESIDUAL = 1e-10
 
 
@@ -87,6 +88,18 @@ class Solution:
                 values[name] = np.broadcast_to(out, (size,)).copy()
         return {k: v.reshape(shape) for k, v in values.items()}
 
+    def integral(self, expression: str) -> float:
+        """Integral over a face, `on(Part.face): pder(T, n)`, or over the domain, `u^2 + v^2`."""
+        from .quantities import integral
+
+        return integral(self, expression)
+
+    def extremes(self, expression: str) -> tuple[tuple[float, dict[str, float]], tuple[float, dict[str, float]]]:
+        """Smallest and largest value of an expression over a face or the domain, each with its place."""
+        from .quantities import extremes
+
+        return extremes(self, expression)
+
     def _check_inside(self, points: Mapping[str, np.ndarray]) -> None:
         for name, values in points.items():
             dom = self.model.domains[name]
@@ -116,8 +129,15 @@ def integrate(expr: sp.Expr, limits: tuple[sp.Symbol, sp.Expr | float, sp.Expr |
             continue
         whole = base ** (exponent + 1) / (slope * (exponent + 1))
         total.append(factor * (whole.subs(x, hi) - whole.subs(x, lo)))
-    if others:
-        total.append(sp.integrate(sp.Add(*others), (x, lo, hi)))
+    rest = sp.Add(*others)
+    if rest.atoms(sp.Float) and rest.free_symbols <= {x} and sp.sympify(lo).is_number and sp.sympify(hi).is_number:
+        # Logarithms and fractional powers of holes and corners, with rounded coefficients: there is no closed form to find.
+        from scipy.integrate import quad
+
+        numeric = sp.lambdify(x, rest, "numpy")
+        total.append(sp.Float(quad(numeric, float(lo), float(hi), epsabs=1e-14, epsrel=1e-13, limit=400)[0]))
+    elif others:
+        total.append(sp.integrate(rest, (x, lo, hi)))
     return sp.Add(*total)
 
 
@@ -130,7 +150,9 @@ def _wrap(raw: SolveResult | PolynomialResult | SymbolicResult) -> Solution:
     return Solution(raw.model, "polynomial", raw.status, raw, {}, raw.estimated_error, raw.warnings)
 
 
-def _is_polynomial(model: ModelSpec) -> bool:
+def _shape(model: ModelSpec) -> tuple[bool, bool]:
+    """Whether the equations are polynomial in the coordinates and unknowns, and whether they are linear in the unknowns."""
+    linear = True
     space = JetSpace(model)
     axes = list(space.axes.values())
     try:
@@ -140,11 +162,13 @@ def _is_polynomial(model: ModelSpec) -> bool:
                     space.axes[c] for c in model.geometries[eq.manifold_ref.geometry_name].coord_names
                 )
             expr = space.lower(eq.residual)
-            if not expr.is_polynomial(*axes, *[s for s, _ in space.jets_in(expr)]):
-                return False
+            jets = [s for s, _ in space.jets_in(expr)]
+            if not expr.is_polynomial(*axes, *jets):
+                return False, False
+            linear = linear and (not jets or sp.Poly(expr, *jets).total_degree() <= 1)
     except NotApplicable:
-        return False
-    return True
+        return False, False
+    return True, linear
 
 
 def solve(
@@ -182,17 +206,23 @@ def solve(
 def _solve_auto(model: ModelSpec, series: SolveConfig, taylor: TaylorConfig | None) -> Solution:
     notes: list[str] = []
     eigen = any(f.is_eigenvalue for f in model.fields.values())
-    size = len(model.fields)
+    size = len(model.fields) ** 2  # symbolic elimination becomes slow with the number of coupled unknowns
     for d in model.domains.values():
         size *= (series.orders.get(d.name) or d.order or series.default_order) + 1
     # Exact series on spline outlines would need symbolic integrals over every knot span: slow and rarely successful.
     splines = any("SPLINE" in p.kind for g in model.geometries.values() for p in g.geometry.patches)
-    if not eigen and not splines and size <= 400 and _is_polynomial(model):
+    polynomial, linear = _shape(model) if not eigen and not splines and size <= 400 else (False, False)
+    # A nonlinear problem can have several solutions; start values choose one, and only Newton's method follows them.
+    guided = not linear and any(f.start is not None for f in model.fields.values() if f.domain_args)
+    if polynomial and not guided:
         try:
             trial = _wrap(_series_solve(model, replace(series, verify=True, solver="auto")))
             defect = trial.estimated_error
             if trial.status in ("unique", "lsq_fitted") and defect is not None and defect <= EXACT_RESIDUAL:
                 trial.notes.append("The series satisfies all equations over the whole domain.")
+                if not linear and trial.status == "unique":
+                    trial.status = "converged"
+                    trial.notes.append("The equations are nonlinear: other solutions may exist, and start= values lead to them.")
                 return trial
         except (ValueError, NotApplicable) as exc:
             notes.append(f"Exact power series not found: {exc}")

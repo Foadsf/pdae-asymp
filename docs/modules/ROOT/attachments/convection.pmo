@@ -1,0 +1,19 @@
+model Convection "Air between a warm and a cold wall"
+  parameter Real Ra = 1000 "Rayleigh number";
+  parameter Real Pr = 0.71 "Prandtl number of air";
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=1);
+  field Real psi(x, y) "stream function";
+  field Real T(x, y, start=1-x) "temperature";
+equation
+  Pr*(pder(psi, x, 4) + 2*pder(psi, x, 2, y, 2) + pder(psi, y, 4))
+    = Ra*Pr*pder(T, x)
+    + pder(psi, y)*(pder(psi, x, 3) + pder(psi, x, 1, y, 2))
+    - pder(psi, x)*(pder(psi, x, 2, y, 1) + pder(psi, y, 3));
+  pder(psi, y)*pder(T, x) - pder(psi, x)*pder(T, y) = pder(T, x, 2) + pder(T, y, 2);
+boundary equation
+  at(x=0): psi = 0;  at(x=0): pder(psi, x) = 0;  at(x=0): T = 1;
+  at(x=1): psi = 0;  at(x=1): pder(psi, x) = 0;  at(x=1): T = 0;
+  at(y=0): psi = 0;  at(y=0): pder(psi, y) = 0;  at(y=0): pder(T, y) = 0;
+  at(y=1): psi = 0;  at(y=1): pder(psi, y) = 0;  at(y=1): pder(T, y) = 0;
+end Convection;

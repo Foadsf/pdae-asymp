@@ -105,6 +105,9 @@ def _inside_loops(pts: np.ndarray, lines: list[np.ndarray], tol: float) -> np.nd
     inside = np.zeros(len(pts), dtype=bool)
     a = np.vstack([ln[:-1] for ln in lines])
     b = np.vstack([ln[1:] for ln in lines])
+    # Where two curves meet, their end points differ by rounding; a ray must not slip through between them.
+    step = 1e-12 * max(np.abs(a).max(), 1e-300)
+    a, b = np.round(a / step) * step, np.round(b / step) * step
     seg = b - a
     for start in range(0, len(pts), 2048):
         px, py = pts[start : start + 2048].T
@@ -1300,7 +1303,8 @@ class StepGeometryBuilder:
                         self._build_curve_patch(ent, label, eid, True, [])
                     )
 
-        bbox, centroid = self._compute_bbox_and_centroid(patches)
+        corners = [v for v in map(self._eval_vec_numeric, vertices) if v is not None]
+        bbox, centroid = self._compute_bbox_and_centroid(patches, corners)
         geom = StepGeometry(
             name=self.name,
             source_path=self.sf.source_path,
@@ -1315,7 +1319,7 @@ class StepGeometryBuilder:
                 "num_entities": len(self.sf.entities),
                 "length_unit": self._unit("LENGTH_UNIT")[1],
                 "num_solids": sum(1 for k in ("MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS") for _ in self._records(k)),
-                "vertices": [v for v in map(self._eval_vec_numeric, vertices) if v is not None],
+                "vertices": corners,
             },
             reference_values=self.reference_values,
         )
@@ -1335,16 +1339,18 @@ class StepGeometryBuilder:
             pts, normals = patch.evaluate(np.array([[0.5 * (lo + hi)]]), self.reference_values)
             if not np.all(np.isfinite(normals)):
                 continue
-            probe = pts + 1e-2 * scale * normals
-            back = pts - 1e-2 * scale * normals
-            tight = _inside_loops(np.vstack([probe, back]), lines, 0.0)
-            if tight[0] and not tight[1]:
+            # The step must be small against the narrowest gap and large against the error of the sampled outline.
+            for step in (1e-3, 1e-4, 1e-2, 1e-5):
+                ahead, back = _inside_loops(np.vstack([pts + step * scale * normals, pts - step * scale * normals]), lines, 0.0)
+                if ahead != back:
+                    break
+            if ahead and not back:
                 patch.unit_normal = -patch.unit_normal
                 if patch.implicit_eq is not None:
                     patch.implicit_eq = -patch.implicit_eq
 
     def _compute_bbox_and_centroid(
-        self, patches: list[ManifoldPatch]
+        self, patches: list[ManifoldPatch], corners: list[np.ndarray]
     ) -> tuple[dict[str, tuple[float, float]], dict[str, sp.Expr]]:
         samples: list[np.ndarray] = []
 
@@ -1364,6 +1370,15 @@ class StepGeometryBuilder:
             return bbox, centroid
 
         pts = np.vstack(samples)
+        faces = [p.implicit_eq for p in patches]
+        if self.ambient_dim == 3 and None not in faces:  # a face covers only part of its surface
+            size = np.ptp(pts, axis=0).max()
+            inside = np.ones(len(pts), dtype=bool)
+            for face in faces:
+                value = sp.lambdify(self.coord_symbols, face.subs(self.reference_values or {}), modules="numpy")
+                inside &= np.broadcast_to(value(*pts.T), (len(pts),)) <= 1e-6 * max(size, size**2)
+            if inside.any():
+                pts = np.vstack([pts[inside], np.reshape(corners, (-1, 3))])
         bbox = {}
         centroid = {}
         for j, cname in enumerate(self.coord_names):

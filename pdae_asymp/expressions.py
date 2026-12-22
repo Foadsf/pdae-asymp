@@ -34,6 +34,8 @@ _TOKEN_SPEC = [
     ("STEP_ID", r"#\d+"),
     # `1.` must not swallow the dot of an element-wise operator or a range.
     ("NUMBER", r"(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?"),
+    # Element-wise operators such as .+ of Modelica: fields are functions here, so the dot changes nothing.
+    ("ELEMENTWISE", r"\.(?=[+\-*/^])"),
     ("POW", r"\*\*|\^"),
     ("IDENT", r"[A-Za-z_][A-Za-z0-9_]*"),
     ("REL", r"<=|>=|<>|==|<|>"),
@@ -101,7 +103,7 @@ def tokenize(source: str) -> list[Token]:
             line += 1
             line_start = mo.end()
             continue
-        if kind in ("SKIP", "COMMENT_SL"):
+        if kind in ("SKIP", "COMMENT_SL", "ELEMENTWISE"):
             continue
         if kind == "MISMATCH":
             raise ParseError(f"Unexpected character {value!r} at line {line}, col {col}")
@@ -173,6 +175,15 @@ class IndexExpr:
 @dataclass(frozen=True)
 class ArrayExpr:
     items: list[Any]
+
+
+@dataclass(frozen=True)
+class ComprehensionExpr:
+    """`item for name in bounds`"""
+
+    item: Any
+    name: str
+    bounds: list[Any]
 
 
 @dataclass(frozen=True)
@@ -312,6 +323,10 @@ class ExpressionParser:
             return pos_args[0]
         if self.match("OP", "{"):
             items = [self.parse_expr()]
+            if self.match("IDENT", "for"):
+                loop = ComprehensionExpr(items[0], *self.parse_iterator())
+                self.expect("OP", "}")
+                return loop
             while self.match("OP", ","):
                 items.append(self.parse_expr())
             self.expect("OP", "}")
@@ -325,6 +340,15 @@ class ExpressionParser:
             self.advance()
             name += "." + self.advance().value
         return name
+
+    def parse_iterator(self) -> tuple[str, list[Any]]:
+        """`i in 1:n` or `i in 1:2:n` after `for`."""
+        name = self.expect("IDENT").value
+        self.expect("IDENT", "in")
+        bounds = [self.parse_expr()]
+        while self.match("OP", ":"):
+            bounds.append(self.parse_expr())
+        return name, bounds
 
     def parse_arguments(self) -> tuple[list[Any], dict[str, Any]]:
         pos_args: list[Any] = []
@@ -341,7 +365,8 @@ class ExpressionParser:
                     raise ParseError(f"Duplicate argument {key!r} at line {nxt.line}")
                 kw_args[key] = self.parse_expr()
             else:
-                pos_args.append(self.parse_expr())
+                item = self.parse_expr()
+                pos_args.append(ComprehensionExpr(item, *self.parse_iterator()) if self.match("IDENT", "for") else item)
             if not self.match("OP", ","):
                 return pos_args, kw_args
 
@@ -372,6 +397,8 @@ class ExpressionLowering:
         return func(*[self.lower(a) for a in node.args])
 
     def lower(self, node: Any) -> Any:
+        if isinstance(node, sp.Basic):
+            return node
         if isinstance(node, NumExpr):
             text = node.value.lower()
             if "e" in text:

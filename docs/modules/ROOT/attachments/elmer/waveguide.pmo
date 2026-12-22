@@ -1,0 +1,32 @@
+model Waveguide "Elmer GUI 18: a 2.5 GHz wave through a bend; the field does not vary over the height, unit 10 cm"
+  parameter Real k = 2*pi*2.5e9/299792458*0.1;
+  parameter Real b = sqrt(k^2 - pi^2);
+  domain geometry In = transclude("guide_in.step", coords=(x, y));
+  domain geometry Bend = transclude("guide_bend.step", coords=(x, y));
+  domain geometry Out = transclude("guide_out.step", coords=(x, y));
+  field Real u1(In);
+  field Real v1(In);
+  field Real u2(Bend);
+  field Real v2(Bend);
+  field Real u3(Out);
+  field Real v3(Out);
+equation
+  pder(u1,x,2) + pder(u1,y,2) + k^2*u1 = 0;
+  pder(v1,x,2) + pder(v1,y,2) + k^2*v1 = 0;
+  pder(u2,x,2) + pder(u2,y,2) + k^2*u2 = 0;
+  pder(v2,x,2) + pder(v2,y,2) + k^2*v2 = 0;
+  pder(u3,x,2) + pder(u3,y,2) + k^2*u3 = 0;
+  pder(v3,x,2) + pder(v3,y,2) + k^2*v3 = 0;
+boundary equation
+  on(In.east): u1 = 0;  on(In.east): v1 = 0;  on(In.west): u1 = 0;  on(In.west): v1 = 0;
+  on(Bend.outer): u2 = 0;  on(Bend.outer): v2 = 0;  on(Bend.inner): u2 = 0;  on(Bend.inner): v2 = 0;
+  on(Out.south): u3 = 0;  on(Out.south): v3 = 0;  on(Out.north): u3 = 0;  on(Out.north): v3 = 0;
+  on(In.south): pder(u1,n) = b*v1;
+  on(In.south): pder(v1,n) = -b*u1 + 2*b*sin(pi*(x - 0.2));
+  on(Out.west): pder(u3,n) = b*v3;
+  on(Out.west): pder(v3,n) = -b*u3;
+  on(In.north): u1 = u2;  on(In.north): v1 = v2;
+  on(In.north): pder(u1,n) = pder(u2,n);  on(In.north): pder(v1,n) = pder(v2,n);
+  on(Out.east): u3 = u2;  on(Out.east): v3 = v2;
+  on(Out.east): pder(u3,n) = pder(u2,n);  on(Out.east): pder(v3,n) = pder(v2,n);
+end Waveguide;

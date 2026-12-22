@@ -132,7 +132,7 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
     """Analyse `model`; `require_boundary=False` skips the boundary-condition count."""
     space = JetSpace(model)
     if len(model.geometries) > 1:
-        raise NotApplicable("Only one transcluded geometry per model is supported.")
+        raise NotApplicable("This analysis covers one part; several parts are solved with one polynomial each.")
     geometry = next(iter(model.geometries.values()), None)
     spatial = set(geometry.coord_names) if geometry else set()
 

@@ -71,6 +71,7 @@ class FieldDecl:
     start: sp.Expr | None = None
     fixed: bool = False
     is_eigenvalue: bool = False
+    geometry: str | None = None  # the transcluded part on which it is defined
 
 
 @dataclass(frozen=True)

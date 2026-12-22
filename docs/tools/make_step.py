@@ -17,12 +17,16 @@ import numpy as np
 OUT = Path(__file__).parents[1] / "modules/ROOT/attachments"
 
 
-def export(face: cq.Workplane, name: str) -> None:
+def export(face: cq.Workplane, name: str, names: tuple[str, ...] = ()) -> None:
+    """Write the STEP file; `names` label the faces of a body, or the edges of a flat part, in their order."""
     path = OUT / f"{name}.step"
     cq.exporters.export(face, str(path))
     text = path.read_text()
     # Drop the time stamp, so that an unchanged shape gives an unchanged file.
     text = re.sub(r"(FILE_NAME\('[^']*',')[^']*", r"\g<1>2026-12-21T00:00:00", text)
+    kind = "ADVANCED_FACE" if text.count("ADVANCED_FACE") > 1 else "EDGE_CURVE"
+    for label in names:
+        text = text.replace(f"{kind}('',", f"{kind}('{label}',", 1)
     path.write_text(text, newline="\n")
     print(f"{path.name}: {text.count('EDGE_CURVE')} edges, {len(text) / 1024:.0f} kB")
 
@@ -32,6 +36,70 @@ def plate(outline: np.ndarray, holes: list[tuple[float, float, float]] = ()) -> 
     wire = cq.Workplane("XY").spline([tuple(map(float, p)) for p in outline], periodic=True).wire().val()
     inner = [cq.Wire.makeCircle(r, cq.Vector(x, y, 0), cq.Vector(0, 0, 1)) for x, y, r in holes]
     return cq.Workplane(cq.Face.makeFromWires(wire, inner))
+
+
+def outline(points: list[tuple[float, float]]) -> cq.Wire:
+    return cq.Workplane("XY").polyline(points).close().wire().val()
+
+
+def rectangle(x0: float, y0: float, x1: float, y1: float) -> cq.Wire:
+    return outline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+
+
+def flat(outer: cq.Wire, *holes: cq.Wire) -> cq.Workplane:
+    return cq.Workplane(cq.Face.makeFromWires(outer, list(holes)))
+
+
+def ring(r: float) -> cq.Wire:
+    return cq.Wire.makeCircle(r, cq.Vector(0, 0, 0), cq.Vector(0, 0, 1))
+
+
+def elmer() -> None:
+    """The parts of the Elmer tutorials, with the dimensions of the manual."""
+    global OUT
+    home, OUT = OUT, OUT / "elmer"
+    OUT.mkdir(exist_ok=True)
+    sides = ("south", "east", "north", "west")
+    export(flat(outline([(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)])), "angle")
+    turn = 2 * np.pi * np.arange(5) / 5
+    export(flat(outline([(float(np.cos(a)), float(np.sin(a))) for a in turn])), "pentagon")
+    export(flat(rectangle(-5, -5, 5, 5), rectangle(-0.5, 0.1, 0.5, 0.2), rectangle(-0.5, -0.2, 0.5, -0.1)), "fringe",
+           ("wall",) * 4 + ("plate",) * 4 + ("mirror",) * 4)  # fmt: skip
+    export(flat(rectangle(0, 0, 3, 3), rectangle(1, 1, 2, 2)), "heater", ("wall",) * 4 + ("heater",) * 4)
+    export(flat(ring(1)), "wire", ("skin",))
+    export(flat(ring(5), ring(1)), "air", ("outside", "inside"))
+    # Cavity with a source on the lower part of the left wall, and its pipe.
+    export(flat(outline([(0, -0.1), (0.3, -0.1), (0.3, 0.11), (0.3, 0.19), (0.3, 0.4), (0, 0.4), (0, 0.15), (0, 0)])), "cavity",
+           ("wall", "wall", "mouth", "wall", "wall", "wall", "source", "wall"))  # fmt: skip
+    export(flat(rectangle(0.3, 0.11, 0.4, 0.19)), "pipe", sides)
+    # Waveguide of 10 cm width with a bend between radii of 2 and 12 cm (H-plane; units of 10 cm).
+    export(flat(rectangle(0.2, -1, 1.2, 0)), "guide_in", sides)
+    bend = (cq.Workplane("XY").moveTo(0.2, 0).lineTo(1.2, 0).threePointArc((1.2 * 0.5**0.5,) * 2, (0, 1.2)).lineTo(0, 0.2)
+            .threePointArc((0.2 * 0.5**0.5,) * 2, (0.2, 0)).close().wire().val())  # fmt: skip
+    export(flat(bend), "guide_bend", ("start", "outer", "end", "inner"))
+    export(flat(rectangle(-1, 0.2, 0, 1.2)), "guide_out", sides)
+    # Glacier in km; its front is a parabola.
+    front = cq.Edge.makeBezier([cq.Vector(2, 1.04, 0), cq.Vector(0, 1, 0), cq.Vector(0, 0, 0)])
+    ice = [cq.Edge.makeLine(cq.Vector(*a), cq.Vector(*b)) for a, b in (((0, 0), (7, 0.1)), ((7, 0.1), (7, 1.2)), ((7, 1.2), (2, 1.04)))]
+    export(flat(cq.Wire.assembleEdges([*ice, front])), "glacier", ("base", "end", "top", "front"))
+    export(flat(outline([(0, 0), (-2, -0.04), (-2, -2), (7, -2), (7, 0.1)])), "bedrock", ("open", "west", "deep", "east", "ice"))
+    # Channel with a step, and the square of the lid-driven cavity.
+    export(flat(outline([(-2, 1), (0, 1), (0, 0), (10, 0), (10, 2), (-2, 2)])), "step",
+           ("floor", "floor", "floor", "outlet", "roof", "inlet"))  # fmt: skip
+    export(flat(rectangle(0, 0, 1, 1)), "square", sides)
+    export(flat(outline([(0, 2), (5, 2), (5, 0), (5.5, 0), (5.5, 4.5), (5, 4.5), (5, 2.5), (0, 2.5)])), "crossing",
+           ("wall", "wall", "bottom", "wall", "top", "wall", "wall", "left"))  # fmt: skip
+    # A quarter of a unit cell of a perforated plate, in mm: gap, hole and the space above, in boxes.
+    cell = {"gap_a": (0, 0, 0, 1.5, 1.5, 1), "gap_b": (1.5, 0, 0, 5, 5, 1), "gap_c": (0, 1.5, 0, 1.5, 5, 1),
+            "hole": (0, 0, 1, 1.5, 1.5, 2.5), "top_a": (0, 0, 2.5, 1.5, 1.5, 7.5), "top_b": (1.5, 0, 2.5, 5, 5, 7.5),
+            "top_c": (0, 1.5, 2.5, 1.5, 5, 7.5)}  # fmt: skip
+    for name, (x0, y0, z0, x1, y1, z1) in cell.items():
+        box = cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
+        export(box, name, ("x0", "x1", "y0", "y1", "z0", "z1"))
+    corners = {"angle_a": (0, 0, 0), "angle_b": (0, 1, 0), "angle_c": (1, 0, 0), "angle_d": (1, 0, 1)}
+    for name, at in corners.items():
+        export(cq.Workplane("XY").box(1, 1, 1, centered=False).translate(at), name, ("x0", "x1", "y0", "y1", "z0", "z1"))
+    OUT = home
 
 
 def guitar() -> cq.Workplane:
@@ -51,7 +119,30 @@ def blade() -> cq.Workplane:
     return plate(np.column_stack([x, y]), holes)
 
 
+def plate_with_hole() -> cq.Workplane:
+    """One quarter of a 4 x 6 plate with a central hole of diameter 2; the other three are mirror images."""
+    outline = cq.Workplane("XY").moveTo(1, 0).lineTo(2, 0).lineTo(2, 3).lineTo(0, 3).lineTo(0, 1)
+    wire = outline.threePointArc((2**-0.5, 2**-0.5), (1, 0)).close().wire().val()
+    return cq.Workplane(cq.Face.makeFromWires(wire))
+
+
+def ellipse(a: float, b: float) -> cq.Workplane:
+    return cq.Workplane(cq.Face.makeFromWires(cq.Workplane("XY").ellipse(a, b).wire().val()))
+
+
+def busbar(inner: float = 15, outer: float = 25, thickness: float = 6) -> cq.Workplane:
+    """Copper elbow: a quarter of a flat ring."""
+    c = 2**-0.5
+    path = cq.Workplane("XY").moveTo(inner, 0).lineTo(outer, 0).threePointArc((outer * c, outer * c), (0, outer))
+    return path.lineTo(0, inner).threePointArc((inner * c, inner * c), (inner, 0)).close().extrude(thickness)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     export(guitar(), "guitar")
     export(blade(), "blade")
+    export(plate_with_hole(), "plate_with_hole")
+    export(ellipse(1.0, 0.8), "pool")
+    export(ellipse(1.0, 0.7), "artery")
+    export(busbar(), "busbar", ("earth", "outside", "live", "inside", "bottom", "top"))
+    elmer()

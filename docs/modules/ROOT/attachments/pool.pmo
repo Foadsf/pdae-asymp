@@ -1,0 +1,13 @@
+model Pool "A drop falls into an elliptical pool"
+  parameter Real r = 0.4 "size of the drop";
+  domain geometry Pool = transclude("pool.step", coords=(x, y));
+  domain Real t(start=0, end=2.1);
+  field Real h(Pool, t) "height of the water";
+equation
+  pder(h, t, 2) = pder(h, x, 2) + pder(h, y, 2);
+boundary equation
+  on(Pool): pder(h, n) = 0;
+initial equation
+  h(x, y, 0) = exp(-((x + 0.6)^2 + y^2)/r^2)*(1 - x^2 - (y/0.8)^2)^2/0.64^2;
+  pder(h, t)(x, y, 0) = 0;
+end Pool;

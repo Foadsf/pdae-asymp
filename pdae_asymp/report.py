@@ -21,8 +21,7 @@ def sample_grid(solution: Solution, per_axis: int) -> dict[str, np.ndarray]:
         return {}
     axes = [np.linspace(d.start, d.end, per_axis) for d in model.domains.values()]
     points = np.column_stack([m.ravel() for m in np.meshgrid(*axes, indexing="ij")])
-    for gdecl in model.geometries.values():
-        points = points[gdecl.geometry.contains({n: points[:, k] for k, n in enumerate(names)})]
+    points = points[inside_parts(model, {n: points[:, k] for k, n in enumerate(names)})]
     return {n: points[:, k] for k, n in enumerate(names)}
 
 
@@ -86,12 +85,15 @@ def text(solution: Solution, verbose: bool = False) -> str:
         lines.append(f"Est. rel. err : {solution.estimated_error:.1e}")
     info = getattr(raw, "info", {}) or {}
     labels = {
+        "principle": "Principle",
         "degree": "Degree",
         "coefficients": "Coefficients",
         "free_coefficients": "Set by BC",
         "expansions": "Expansions",
         "boundary_error": "Boundary error",
         "laurent_centres": "Laurent at",
+        "corners": "Corners",
+        "corner_terms": "Corner terms",
         "structural_index": "DAE index",
         "point": "Expanded at",
         "point_type": "Point type",
@@ -101,7 +103,7 @@ def text(solution: Solution, verbose: bool = False) -> str:
         "order": "Order",
     }
     for key, label in labels.items():
-        if key in info:
+        if key in info and not (key == "free_coefficients" and info[key] == info.get("coefficients")):
             value = info[key]
             if isinstance(value, dict):
                 value = ", ".join(f"{k}={v}" for k, v in value.items())
@@ -110,7 +112,7 @@ def text(solution: Solution, verbose: bool = False) -> str:
             elif isinstance(value, float):
                 value = f"{value:.1e}"
             elif key == "laurent_centres":
-                value = f"{value} hole(s)"
+                value = f"{value} centre(s)"
             lines.append(f"{label:<14}: {value}")
     if verbose:
         for key, value in info.items():
@@ -176,15 +178,19 @@ def export_csv(solution: Solution, path: Path, per_axis: int) -> int:
     return len(next(iter(columns.values())))
 
 
+def inside_parts(model, points: dict[str, np.ndarray]) -> np.ndarray:
+    """Mask of the points that lie in any part of the model; all of them if it has none."""
+    masks = [g.geometry.contains(points) for g in model.geometries.values()]
+    return np.any(masks, axis=0) if masks else np.ones(np.size(next(iter(points.values()), 0)), dtype=bool)
+
+
 def compare(solution: Solution, reference: dict[str, sp.Expr], n: int = 500) -> dict[str, float]:
     """Largest relative deviation from given closed forms at random points of the domain."""
     model = solution.model
     names = list(model.domains)
     rng = np.random.default_rng(3)
     points = {a: rng.uniform(d.start, d.end, n) for a, d in model.domains.items()}
-    for gdecl in model.geometries.values():
-        inside = gdecl.geometry.contains(points)
-        points = {a: v[inside] for a, v in points.items()}
+    points = {a: v[inside_parts(model, points)] for a, v in points.items()}
     values = solution(**points)
     out = {}
     for name, expr in reference.items():
@@ -239,9 +245,7 @@ def plot(solution: Solution, path: Path) -> None:
         ga, gb = np.meshgrid(np.linspace(dom[a].start, dom[a].end, n), np.linspace(dom[b].start, dom[b].end, n))
         rest = {k: np.full(ga.size, dom[k].end if k == time else 0.5 * (dom[k].start + dom[k].end)) for k in names}
         points = {**rest, a: ga.ravel(), b: gb.ravel()}
-        mask = np.ones(ga.size, dtype=bool)
-        for g in model.geometries.values():
-            mask = g.geometry.contains(points)
+        mask = inside_parts(model, points)
         values = solution(**{k: v[mask] for k, v in points.items()})
         fig, axs = plt.subplots(1, len(values), figsize=(4.6 * len(values), 4), squeeze=False)
         for ax, (f, v) in zip(axs[0], values.items()):

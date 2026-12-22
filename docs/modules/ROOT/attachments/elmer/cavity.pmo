@@ -1,0 +1,30 @@
+model Cavity "Elmer GUI 17: sound of 100 Hz in a cavity with a pipe"
+  parameter Real c = 343;
+  parameter Real k = 2*pi*100/c;
+  domain geometry Room = transclude("cavity.step", coords=(x, y));
+  domain geometry Pipe = transclude("pipe.step", coords=(x, y));
+  field Real a(Room);
+  field Real b(Room);
+  field Real p(Pipe);
+  field Real q(Pipe);
+equation
+  pder(a,x,2) + pder(a,y,2) + k^2*a = 0;
+  pder(b,x,2) + pder(b,y,2) + k^2*b = 0;
+  pder(p,x,2) + pder(p,y,2) + k^2*p = 0;
+  pder(q,x,2) + pder(q,y,2) + k^2*q = 0;
+boundary equation
+  on(Room.wall): pder(a,n) = 0;
+  on(Room.wall): pder(b,n) = 0;
+  on(Room.source): pder(a,n) = 1;
+  on(Room.source): pder(b,n) = 0;
+  on(Room.mouth): a = p;
+  on(Room.mouth): b = q;
+  on(Room.mouth): pder(a,n) = pder(p,n);
+  on(Room.mouth): pder(b,n) = pder(q,n);
+  on(Pipe.south): pder(p,n) = 0;
+  on(Pipe.south): pder(q,n) = 0;
+  on(Pipe.north): pder(p,n) = 0;
+  on(Pipe.north): pder(q,n) = 0;
+  on(Pipe.east): pder(p,n) = k*q;
+  on(Pipe.east): pder(q,n) = -k*p;
+end Cavity;

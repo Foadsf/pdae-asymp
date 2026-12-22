@@ -1823,7 +1823,9 @@ def _solve_block(s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c,
         change = max(np.max(np.abs(p @ dc + e @ dq)) / max(np.max(np.abs(p @ c + e @ q)), 1e-300) for p, e in probes)
         if change < max(1e-11, 1e-3 * cfg.tol) or (norm is not None and change < 1e-6 and change > 0.3 * norm):
             break
-        if idle >= 5 and change < 0.05 and s.pointwise:  # the least residual of this degree is reached; its size is what remains
+        # The least residual of this degree is reached, and steps of the size of the rounding errors remain. How large
+        # they are differs between machines; the comparison of two degrees shows what they cost.
+        if idle >= 5 and change < (0.05 if s.pointwise else 1e-4):
             break
         norm = change
     return c, q, matrix.shape[1], int(matrix.shape[1] - rank), iteration, defect
@@ -2148,11 +2150,16 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
     # Outlines made of lines and conics admit polynomials that vanish on them, and projection is best. On a
     # free-form outline the least error in all equations together may settle sooner. The better one counts.
     # The energy leads if the equations have one: it needs no polynomials that are free of stress on every free face.
-    methods = [
-        lambda s, a, name: energy.modes(s, a),
-        _projected_eigen,
-        lambda s, a, name: _polynomial_eigen(_pencil(s, a, name)[0]),
-    ]
+    def by_energy(s, a, name):
+        return energy.modes(s, a)
+
+    def by_powers(s, a, name):
+        return _polynomial_eigen(_pencil(s, a, name)[0])
+
+    methods = [by_energy, _projected_eigen, by_powers]
+    if dims == 1:  # the ends are points, so nothing is lost, and rounding does not grow with the degree as in projections
+        methods = [by_powers, by_energy, _projected_eigen]
+    bounds = None
     for method, degree in [(m, d) for m in methods for d in ladder]:
         if degree == ladder[0]:
             if best is not None and len(best[1]) == wanted and best[4] <= cfg.tol:
@@ -2171,6 +2178,13 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
             limit = max(1e-3, 10 * cfg.tol)
             good = np.flatnonzero(drift <= limit)[:wanted]
             worst = np.max(drift[good]) if len(good) else np.inf
+            if method is by_energy and len(good) == wanted:
+                bounds = values[good], worst
+            elif method is not by_energy and bounds is not None:
+                # A mode that the energy finds exists. A list without it may look settled, but has missed it.
+                near = [np.min(np.abs(values[good] - v), initial=np.inf) / max(abs(v), 1e-3) for v in bounds[0]]
+                if max(near) > 3 * bounds[1] + limit:
+                    good = good[:0]
             if len(good) and (best is None or (len(good), -worst) > (len(best[1]), -best[4])):
                 reach = np.max(np.abs(head[good] - target))
                 open_ = head[(drift > limit) & (drift < max(0.1, 5 * limit)) & (np.abs(head - target) < reach)]

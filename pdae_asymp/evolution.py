@@ -119,7 +119,7 @@ def consistent_start(problem: Problem, cfg: TaylorConfig) -> tuple[_DerivativeAr
                     guess[array.slots[name, 0]] = _start_value(problem, name)
             v, gap = _gauss_newton(array, t0, guess)
             if gap <= 1e-9 * max(1.0, np.max(np.abs(v))):
-                best = (array, v)
+                best = (array, _as_given(problem, array, v, [*hard, *soft] if given is not hard else hard))
                 break
         if best:
             break
@@ -140,6 +140,27 @@ def consistent_start(problem: Problem, cfg: TaylorConfig) -> tuple[_DerivativeAr
             raise IllPosed(text, "underdetermined")
         warnings.append(text + " The consistent state closest to the start values was used.")
     return array, v, warnings
+
+
+def _as_given(problem: Problem, array: _DerivativeArray, v: np.ndarray, given: list[sp.Expr]) -> np.ndarray:
+    """Put back values that the model states outright.
+
+    They were solved for together with high derivatives, which may be huge, and rounding in those leaks into them.
+    """
+    v = v.copy()
+    for e in given:
+        jets = problem.space.jets_in(e)
+        if len(jets) != 1:
+            continue
+        (symbol, jet), = jets
+        slope = sp.diff(e, symbol)
+        value = -e.subs(symbol, 0) / slope if slope.is_number and slope != 0 else None
+        slot = array.slots.get((jet.field, problem.time_order(jet)))
+        if value is None or slot is None or not value.is_real:
+            continue
+        if abs(float(value) - v[slot]) <= 1e-9 * max(1.0, float(np.max(np.abs(v)))):
+            v[slot] = float(value)
+    return v
 
 
 def _as_branches(expr: sp.Expr) -> sp.Expr:

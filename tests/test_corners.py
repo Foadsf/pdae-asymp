@@ -122,6 +122,16 @@ def test_modes_of_a_beam_from_its_energy() -> None:
     assert 0.378 < s.eigenvalues[0] < 0.38998
 
 
+def test_no_method_may_hide_a_mode_that_the_energy_found(monkeypatch) -> None:
+    """A list that lacks the lowest mode may look more settled than the right one."""
+    from pdae_asymp import polynomial
+
+    monkeypatch.setattr(polynomial, "_projected_eigen", lambda s, a, name: None)
+    monkeypatch.setattr(polynomial, "_polynomial_eigen", lambda mats: (np.array([49.7]), np.ones((mats[0].shape[1], 1))))
+    s = load("beam_modes", degree=10, n_eigenvalues=1, tol=1e-2)
+    assert s.eigenvalues[0] < 0.4
+
+
 def test_prescribed_values_may_not_reach_into_the_part() -> None:
     from pdae_asymp.energy import vanishes_inside
 

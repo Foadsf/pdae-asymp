@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 import numpy as np
 import pytest
@@ -41,6 +42,25 @@ def test_solution_singular_just_outside_the_part(examples: Path) -> None:
     s = solve(parse_modelica_source(text, base_dir=examples), taylor=TaylorConfig(degree=18))
     r, a = 1 + RNG.random(500), RNG.random(500) * np.pi / 2
     assert np.max(np.abs(s(x=r * np.cos(a), y=r * np.sin(a))["u"] - 1 / r**2)) < 1e-4
+
+
+def test_newton_stops_at_the_rounding_errors_of_any_machine(monkeypatch) -> None:
+    """Steps that stay at a few 1e-6 because of rounding are the end of the iteration, not a failure."""
+    from pdae_asymp import polynomial
+
+    exact = polynomial._least_squares
+
+    def rough(matrix, rhs):
+        x, rank = exact(matrix, rhs)
+        return x + 1e-5 * np.linalg.norm(rhs0) * RNG.standard_normal(len(x)) / np.sqrt(len(x)), rank
+
+    rhs0 = np.ones(1)
+    monkeypatch.setattr(polynomial, "_least_squares", rough)
+    text = """model M domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real u(x, y, start=0.5);
+    equation pder(u, x, 2) + pder(u, y, 2) = 4*u^2;
+    boundary equation u(0, y) = 1/(1 + y)^2; u(1, y) = 1/(2 + y)^2; u(x, 0) = 1/(1 + x)^2; u(x, 1) = 1/(2 + x)^2; end M;"""
+    s = solve(parse_modelica_source(text), taylor=TaylorConfig(degree=10))
+    assert np.isfinite(s(x=0.5, y=0.5)["u"])
 
 
 def test_thin_layer() -> None:
@@ -145,6 +165,15 @@ def test_slack_rope_is_reported() -> None:
     model = parse_modelica_file(FILES / "crane.mo", param_overrides={"T": 3})
     with pytest.raises(SolveFailure, match=r"time = 1\.3"):
         solve(model)
+
+
+def test_given_start_values_stay_exact() -> None:
+    """Near the Moon the derivatives are huge, and rounding in them must not reach the start. The orbit would amplify it."""
+    text = re.sub("StopTime *= *[0-9.]+", "StopTime = 0.01", (FILES / "moon_orbit.mo").read_text())
+    for k in range(7):
+        x = 0.994 + k * np.spacing(0.994)
+        at = solve(parse_modelica_source(text.replace("start = 0.994", f"start = {x:.20f}")))(time=0.0)
+        assert (at["x"], at["y"], at["vx"]) == (x, 0.0, 0.0)
 
 
 def test_moon_orbit_closes() -> None:

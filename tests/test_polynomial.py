@@ -321,7 +321,7 @@ def test_drum_from_step(examples) -> None:
 def test_cantilever_frequencies(examples) -> None:
     result = solve_polynomial(parse_modelica_file(examples / "cantilever_modes.pmo"), TaylorConfig(n_eigenvalues=4))
     roots = np.array([1.875104068711961, 4.694091132974175, 7.854757438237613, 10.995540734875467])
-    np.testing.assert_allclose([v.real for v in result.eigenvalues], roots**4, rtol=1e-7)
+    np.testing.assert_allclose([v.real for v in result.eigenvalues], roots**4, rtol=1e-9)
 
 
 def test_mixed_derivative_orders_converge_early() -> None:

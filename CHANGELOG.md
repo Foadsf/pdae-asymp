@@ -32,6 +32,8 @@
 * The result `unique` was reported for nonlinear problems with several solutions, and `start=` was ignored when an exact series existed.
 * Outward normals of thin slots could point inwards.
 * A gap in a list of eigenvalues was not always reported at coarse tolerances.
+* Results that depended on the rounding of the processor: frequencies of beams lost digits at high degrees, a list of eigenvalues could miss a mode that the energy had found, and Newton's method could fail although it had reached the rounding errors.
+* Given start values of ODEs and DAEs could change by up to 3e-13 when the derivatives at the start are very large; they are now kept exactly.
 * **Security:** formulas in STEP files and on the command line were evaluated as Python code.
 * `@param`/`@bind` formulas in STEP files were cut at the first `*`.
 * Trimmed arcs were treated as full circles, and bounding boxes of curved parts were too small.

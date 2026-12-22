@@ -1,0 +1,9 @@
+model GuitarModes "Vibration modes of a membrane with the outline of a guitar"
+  eigenvalue Real k2 "square of the wave number";
+  domain geometry Top = transclude("guitar.step", coords=(x, y));
+  field Real w(Top);
+equation
+  pder(w, x, 2) + pder(w, y, 2) + k2 * w = 0;
+boundary equation
+  on(Top): w = 0;
+end GuitarModes;

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>A formula in the CAD dimension :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/symbolic-radius/">
+    <link rel="prev" href="../cad-shape/">
+    <link rel="next" href="../one-family/">
+    <meta name="description" content="Keep the radius of a STEP file as a symbol and get the solution for every radius at once.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="A formula in the CAD dimension">
+    <meta property="og:description" content="Keep the radius of a STEP file as a symbol and get the solution for every radius at once.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Tutorials</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Tutorials</li>
+    <li><a href="./">A formula in the CAD dimension</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/symbolic-radius.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">A formula in the CAD dimension</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>A dimension in a STEP file can stay a symbol.
+The solution is then a formula in that dimension, and one run replaces a parameter study.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-twisted-bar"><a class="anchor" href="#a-twisted-bar"></a>A twisted bar</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Twisting a bar creates shear stress.
+It follows from a function <code>phi</code> that satisfies <code>phi_xx + phi_yy = -2</code> and is zero on the outline.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model TwistedBar "Prandtl stress function of a round bar with symbolic radius"
+  domain geometry Bar = transclude("disk_parametric.step", coords=(x, y));
+  field Real phi(Bar);
+equation
+  pder(phi, x, 2) + pder(phi, y, 2) = -2;
+boundary equation
+  on(Bar.rim): phi = 0;
+end TwistedBar;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/twisted_bar.pmo" class="xref attachment">twisted_bar.pmo</a>, <a href="../../_attachments/disk_parametric.step" class="xref attachment">disk_parametric.step</a>.</p>
+</div>
+<div class="paragraph">
+<p>The STEP file defines its radius as a parameter, in comments that CAD programs ignore:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">/* @param R = 2.5 */
+/* @bind #20.radius = R */</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>--step-param R=3</code> would set a number.
+<code>R=R</code> keeps the symbol:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp twisted_bar.pmo -m series --step-param R=R
+Status        : unique
+
+--- Asymptotic Series Solutions ---
+phi(x, y) = R**2/2 - x**2/2 - y**2/2</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="use-the-formula"><a class="anchor" href="#use-the-formula"></a>Use the formula</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The torsional stiffness is twice the integral of <code>phi</code> over the section, and the stress is the slope of <code>phi</code>.
+Both are ordinary calculus now:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">import sympy as sp
+from pdae_asymp import SolveConfig, parse_modelica_file, solve
+
+model = parse_modelica_file("twisted_bar.pmo", step_param_overrides={"R": "R"})
+phi = solve(model, "series", series=SolveConfig()).polynomials()["phi"]
+
+x, y = (model.domains[n].symbol for n in ("x", "y"))
+R = (phi.free_symbols - {x, y}).pop()
+r, a = sp.symbols("r a", positive=True)
+
+J = sp.integrate(2 * phi.subs({x: r*sp.cos(a), y: r*sp.sin(a)}) * r, (r, 0, R), (a, 0, 2*sp.pi))
+print(sp.simplify(J))                 # pi*R**4/2
+print(-phi.diff(x).subs({x: R}))      # R: the stress is largest at the rim</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>These are the textbook results, obtained from a CAD file.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+This works when the exact solution is a polynomial.
+Otherwise <code>R</code> needs a number.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../cad-shape/">A CAD shape without a mesh</a></span>
+  <span class="next"><a href="../one-family/">Solve once, reuse for any boundary</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>How it works :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/method/">
+    <link rel="prev" href="../../tutorials/python/">
+    <link rel="next" href="../language/">
+    <meta name="description" content="The method: coefficient relations, boundary integrals, holes, eigenvalues, DAEs.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="How it works">
+    <meta property="og:description" content="The method: coefficient relations, boundary integrals, holes, eigenvalues, DAEs.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../../tutorials/first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Tutorials</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Reference</li>
+    <li><a href="./">How it works</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/reference/method.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">How it works</h1>
+<div class="sect1">
+<h2 id="one-polynomial-per-unknown"><a class="anchor" href="#one-polynomial-per-unknown"></a>One polynomial per unknown</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Every unknown is written as a Taylor polynomial about the centre of the domain, in coordinates scaled so that the domain has size one:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">u(x, y, t) = sum over i + j + k &lt;= N of a[i,j,k] * X^i * Y^j * T^k</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>There is no mesh, no grid, no element and no time step. The unknowns are the numbers <code>a[i,j,k]</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-equations-relate-the-coefficients"><a class="anchor" href="#the-equations-relate-the-coefficients"></a>The equations relate the coefficients</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Inserting the polynomials into a differential equation and comparing equal powers gives algebraic relations between the coefficients. For <code>u_tt = u_xx</code> they are</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">a[i,k+2] = (i+2)(i+1) / ((k+2)(k+1)) * a[i+2,k]</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>These relations are solved first. What remains is <code>a = a0 &#43; Z q</code>: all polynomials that satisfy the equations, described by a few free numbers <code>q</code>. The boundary conditions are not involved yet, so this step is the same for every shape and every boundary value.</p>
+</div>
+<div class="paragraph">
+<p>If the equation has constant coefficients and keeps its form when the coordinates are scaled, as the Laplace, heat and wave equations do, every power is compared and the polynomial satisfies the equation identically. For other equations, such as <code>u'' &#43; u = 0</code>, no polynomial can do that. Then the powers up to <code>N</code> minus the order of the equation are matched exactly and the higher ones as well as possible.</p>
+</div>
+<div class="paragraph">
+<p>Nonlinear equations are treated the same way inside Newton&#8217;s method: products, quotients and elementary functions of truncated power series are again truncated power series (<code>tps.py</code>).</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-boundary-conditions-fix-the-rest"><a class="anchor" href="#the-boundary-conditions-fix-the-rest"></a>The boundary conditions fix the rest</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The numbers <code>q</code> minimise the boundary integral of the squared error in the conditions:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">minimise  integral over the boundary of (B u - g)^2 ds</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The integral runs over the exact boundary: the faces of a box, the curves and surfaces of a STEP file, or the surface that a moving boundary sweeps in space and time. It is evaluated with Gauss quadrature; its points are where a boundary formula is evaluated, not unknowns of the solution.</p>
+</div>
+<div class="paragraph">
+<p>The size of the boundary integral is the error indicator. For the Laplace equation the largest boundary error bounds the error everywhere.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="holes"><a class="anchor" href="#holes"></a>Holes</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A polynomial cannot represent <code>log(r)</code> or <code>1/r</code> around a hole. For the Laplace and Poisson equations in two dimensions each hole gets a centre with terms <code>log(r)</code>, <code>r^-n cos(n phi)</code> and <code>r^-n sin(n phi)</code>, which also satisfy the equation identically.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="choice-of-the-degree"><a class="anchor" href="#choice-of-the-degree"></a>Choice of the degree</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The degree grows until two successive results differ by less than <code>--tol</code> at 400 points inside the domain and the boundary error is below it too. The larger of both numbers is reported as the estimated error.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="eigenvalues"><a class="anchor" href="#eigenvalues"></a>Eigenvalues</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>With an unknown eigenvalue the relations between the coefficients and the boundary conditions form a matrix polynomial in that eigenvalue. Values that stay the same when the degree changes are reported, together with the change.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="odes-and-daes"><a class="anchor" href="#odes-and-daes"></a>ODEs and DAEs</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Without space dependence each unknown is expanded in time. The coefficients follow order by order from small linear systems. Which equation has to be differentiated how often is found with Pryce&#8217;s structural analysis, so an index-3 mechanism is solved as it is written, and its constraints hold together with their derivatives.</p>
+</div>
+<div class="paragraph">
+<p>One Taylor series is valid only up to the nearest singularity in the complex plane. The ratio of the last coefficients shows how far that is. Longer intervals are covered by expanding again about a new point (analytic continuation). At an <code>if</code>, <code>abs</code>, <code>min</code> or <code>max</code> the switching time is a root of a polynomial and the next expansion starts exactly there.</p>
+</div>
+<div class="paragraph">
+<p>A structurally singular system, or one with more index than its structure shows, is refused.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="exact-series"><a class="anchor" href="#exact-series"></a>Exact series</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>--method series</code> works in rational arithmetic, also with symbolic parameters, and prints the recurrences. The degree is weighted by the orders of the derivatives: in <code>u_t = u_xx</code> a power of <code>t</code> counts as two powers of <code>x</code>. <code>auto</code> tries this first and returns it when it satisfies everything over the whole domain.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="where-plain-taylor-polynomials-stop"><a class="anchor" href="#where-plain-taylor-polynomials-stop"></a>Where plain Taylor polynomials stop</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Convergence depends on how far the solution can be continued analytically beyond the domain. Boundary layers, corner singularities, shocks and jumps in the data are therefore out of reach or slow. For linear second-order equations with a small parameter <code>--method wkb</code> gives the exponential behaviour, <code>--method frobenius</code> handles singular points, and <code>--perturb</code> expands in the parameter itself.</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../../tutorials/python/">Working in Python</a></span>
+  <span class="next"><a href="../language/">Language</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

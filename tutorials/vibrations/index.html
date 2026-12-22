@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Vibration modes from a STEP file :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/vibrations/">
+    <link rel="prev" href="../moving-boundary/">
+    <link rel="next" href="../turbine-blade/">
+    <meta name="description" content="Eigenvalues and mode shapes of a membrane with a CAD outline, and of a beam.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Vibration modes from a STEP file">
+    <meta property="og:description" content="Eigenvalues and mode shapes of a membrane with a CAD outline, and of a beam.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Tutorials</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Tutorials</li>
+    <li><a href="./">Vibration modes from a STEP file</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/vibrations.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Vibration modes from a STEP file</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>A drum has round modes because it is round.
+What are the modes of a membrane shaped like a guitar?</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model GuitarModes "Vibration modes of a membrane with the outline of a guitar"
+  eigenvalue Real k2 "square of the wave number";
+  domain geometry Top = transclude("guitar.step", coords=(x, y));
+  field Real w(Top);
+equation
+  pder(w, x, 2) + pder(w, y, 2) + k2 * w = 0;
+boundary equation
+  on(Top): w = 0;
+end GuitarModes;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/guitar_modes.pmo" class="xref attachment">guitar_modes.pmo</a>, <a href="../../_attachments/guitar.step" class="xref attachment">guitar.step</a>.</p>
+</div>
+<div class="paragraph">
+<p>The outline is one closed spline, exported by a CAD kernel.
+<code>eigenvalue Real k2</code> makes this an eigenvalue problem.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp guitar_modes.pmo --tol 0.02
+Status        : converged
+Degree        : 22
+Coefficients  : 276
+
+--- Eigenvalues (k2) ---
+   1  6.6466462098   (change 5.4e-04)
+   2  12.181826207   (change 1.6e-02)
+   3  18.0168130181   (change 4.7e-03)
+   4  21.6094806649   (change 8.3e-03)
+   5  29.1713826312   (change 4.9e-03)
+   6  33.4473138477   (change 3.6e-03)</code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../../_images/guitar-modes.webp" alt="The first six modes with their frequencies relative to the first">
+</div>
+</div>
+<div class="videoblock">
+<div class="title">The first three modes</div>
+<div class="content">
+<video src="../../_images/guitar.mp4" poster="../../_images/guitar-still.webp" muted controls loop>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+<div class="paragraph">
+<p>The frequencies are the square roots of these values.
+The numbers in brackets show how much each value changed with the last increase of the degree.
+Only values that settle are listed.
+If others lie between them, a warning tells you.</p>
+</div>
+<div class="paragraph">
+<p>This outline converges slowly, to about 1 %, because a CAD spline is smooth only up to its second derivative.
+Lines and circles are far more accurate: <code>examples/drum.pmo</code>, a round membrane, gives its first six eigenvalues to 3e-7.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-beam"><a class="anchor" href="#a-beam"></a>A beam</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The same works for ordinary differential equations of any order.
+This is a beam that is clamped on the left and free on the right:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model CantileverModes "Natural frequencies of a clamped-free beam: k = 12.362, 485.52, 3806.5, ..."
+  eigenvalue Real k;
+  domain Real x(start=0, end=1);
+  field Real w(x);
+equation
+  pder(w, x, 4) = k * w;
+boundary equation
+  w(0) = 0;
+  pder(w, x)(0) = 0;
+  pder(w, x, 2)(1) = 0;
+  pder(w, x, 3)(1) = 0;
+end CantileverModes;</code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../../_images/cantilever.webp" alt="The first four mode shapes of a cantilever">
+</div>
+</div>
+<div class="paragraph">
+<p>The exact values are the fourth powers of the roots of <code>cos(b) cosh(b) = -1</code>.
+The solver agrees with them to better than 1e-7.</p>
+</div>
+<div class="paragraph">
+<p>Use <code>--eigenvalues 10</code> for more modes, and <code>--near 500</code> for the ones closest to a value.</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../moving-boundary/">A part that changes size</a></span>
+  <span class="next"><a href="../turbine-blade/">Cooling a turbine blade</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

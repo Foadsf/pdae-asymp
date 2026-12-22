@@ -1,0 +1,16 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('Parametric 2D disk boundary (ISO 10303-108)'),'2;1');
+FILE_NAME('disk_parametric.step','2026-11-21T07:00:00',('Author'),('Org'),'','pdae-asymp','');
+FILE_SCHEMA(('AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF'));
+ENDSEC;
+DATA;
+#10 = CARTESIAN_POINT('origin', (0.0, 0.0, 0.0));
+#11 = DIRECTION('z_axis', (0.0, 0.0, 1.0));
+#12 = DIRECTION('x_axis', (1.0, 0.0, 0.0));
+#13 = AXIS2_PLACEMENT_3D('disk_frame', #10, #11, #12);
+#20 = CIRCLE('rim', #13, 1.0);
+#30 = BOUND_VARIATIONAL_PARAMETER('R', 'Disk radius', 1.0, 'm');
+#31 = INSTANCE_ATTRIBUTE_REFERENCE(#20, 'radius', #30);
+ENDSEC;
+END-ISO-10303-21;

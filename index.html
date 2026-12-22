@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>pdae-asymp :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/">
+    <link rel="next" href="install/">
+    <meta name="description" content="Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, no grid, domains straight from CAD files.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="./_/css/site.css">
+    <link rel="stylesheet" href="./_/css/tabs.css">
+    <link rel="stylesheet" href="./_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="pdae-asymp">
+    <meta property="og:description" content="Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, no grid, domains straight from CAD files.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="./_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article home">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="./_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation" autofocus>
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="install/">Install</a>
+        <a class="navbar-item" href="tutorials/first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="./">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="install/">Install</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Tutorials</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="./">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="./" class="home-link is-current"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="./">pdae-asymp</a></li>
+    <li><a href="./">Overview</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/index.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">pdae-asymp</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="openblock hero">
+<div class="content">
+<div class="paragraph lead">
+<p>Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials.
+No mesh, no grid, no discretisation: you get a formula.</p>
+</div>
+<div class="paragraph hero-actions">
+<p><a href="tutorials/first-model/" class="xref page button primary">Start with the tutorial</a>
+<a href="install/" class="xref page button">Install</a>
+<a href="https://github.com/Foadsf/pdae-asymp" class="button">Source on GitHub</a></p>
+</div>
+</div>
+</div>
+<div class="videoblock">
+<div class="title">Vibration modes computed directly on the outline in a STEP file. Each mode is one polynomial in x and y.</div>
+<div class="content">
+<video src="_images/guitar.mp4" poster="_images/guitar-still.webp" autoplay muted controls loop>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+<div class="openblock features">
+<div class="content">
+<div class="sidebarblock card">
+<div class="content">
+<div class="title">The answer is a polynomial</div>
+<div class="paragraph">
+<p>Evaluate it anywhere, differentiate it, integrate it, export it to LaTeX or Python.
+Nothing is interpolated.</p>
+</div>
+</div>
+</div>
+<div class="sidebarblock card">
+<div class="content">
+<div class="title">CAD in, no mesh</div>
+<div class="paragraph">
+<p>The domain is the STEP file.
+Boundary conditions are integrated along its exact lines, arcs and splines.</p>
+</div>
+</div>
+</div>
+<div class="sidebarblock card">
+<div class="content">
+<div class="title">Boundaries that move</div>
+<div class="paragraph">
+<p>Make a CAD dimension a function of time.
+There is nothing to remesh.</p>
+</div>
+</div>
+</div>
+<div class="sidebarblock card">
+<div class="content">
+<div class="title">Exact when possible</div>
+<div class="paragraph">
+<p>If a power series solves the problem exactly, you get it with fractions and symbols, even with the radius of the part as a symbol.</p>
+</div>
+</div>
+</div>
+<div class="sidebarblock card">
+<div class="content">
+<div class="title">DAEs of any index</div>
+<div class="paragraph">
+<p>Write a mechanism with its constraints, as in a textbook.
+No index reduction by hand.</p>
+</div>
+</div>
+</div>
+<div class="sidebarblock card">
+<div class="content">
+<div class="title">Honest about errors</div>
+<div class="paragraph">
+<p>Every result has an error estimate.
+If the tolerance is missed, the program says so and returns a different exit code.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-it-can-do"><a class="anchor" href="#what-it-can-do"></a>What it can do</h2>
+<div class="sectionbody">
+<div class="openblock gallery">
+<div class="content">
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/cad-shape/"><img src="_images/annulus.webp" alt="Laplace equation on a quarter annulus and its error"></a>
+</div>
+<div class="title">65 numbers describe the field on a CAD part, with an error of 1e-8</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/moving-boundary/"><img src="_images/breathing-disk-still.webp" alt="Heat conduction in a disk that changes size"></a>
+</div>
+<div class="title">One polynomial in x, y and t on a part that moves</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/turbine-blade/"><img src="_images/blade.webp" alt="Temperature in a turbine blade with four cooling channels"></a>
+</div>
+<div class="title">A spline outline with four cooling channels</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/pendulum/"><img src="_images/triple-pendulum-still.webp" alt="Triple pendulum with the path of the last mass"></a>
+</div>
+<div class="title">A triple pendulum, written with Newton and Pythagoras only</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/navier-stokes/"><img src="_images/kovasznay.webp" alt="Streamlines and vorticity of Kovasznay flow"></a>
+</div>
+<div class="title">Navier-Stokes; the vorticity is an exact derivative</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/thin-layers/"><img src="_images/limits.webp" alt="Error of a boundary layer and of WKB approximations"></a>
+</div>
+<div class="title">A layer of 1/100 of the domain, to machine precision</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-complete-example"><a class="anchor" href="#a-complete-example"></a>A complete example</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A round bar is twisted.
+The STEP file contains the circle, with its radius as a parameter <code>R</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model TwistedBar "Prandtl stress function of a round bar with symbolic radius"
+  domain geometry Bar = transclude("disk_parametric.step", coords=(x, y));
+  field Real phi(Bar);
+equation
+  pder(phi, x, 2) + pder(phi, y, 2) = -2;
+boundary equation
+  on(Bar.rim): phi = 0;
+end TwistedBar;</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp twisted_bar.pmo -m series --step-param R=R
+phi(x, y) = R**2/2 - x**2/2 - y**2/2</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>This is the exact solution, for every radius.
+<a href="tutorials/symbolic-radius/" class="xref page">The tutorial</a> turns it into the stiffness and the largest stress of the bar.</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="next"><a href="install/">Install</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="./_/js/site.js" data-ui-root-path="./_"></script>
+<script async src="./_/js/vendor/highlight.js"></script>
+<script src="./_/js/tabs.js"></script>
+<script src="./_/js/vendor/lunr.js"></script>
+<script src="./_/js/search-ui.js" id="search-ui-script" data-site-root-path="." data-snippet-length="100" data-stylesheet="./_/css/search.css"></script>
+<script async src="./search-index.js"></script>
+  </body>
+</html>

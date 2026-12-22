@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Thin layers, singular points, small parameters :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/thin-layers/">
+    <link rel="prev" href="../navier-stokes/">
+    <link rel="next" href="../python/">
+    <meta name="description" content="How far one Taylor polynomial reaches, and what to use beyond: WKB, Frobenius and perturbation series.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Thin layers, singular points, small parameters">
+    <meta property="og:description" content="How far one Taylor polynomial reaches, and what to use beyond: WKB, Frobenius and perturbation series.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Tutorials</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Tutorials</li>
+    <li><a href="./">Thin layers, singular points, small parameters</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/thin-layers.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Thin layers, singular points, small parameters</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>A Taylor polynomial needs a smooth solution.
+This page shows how far that goes and what the program offers when it ends.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-boundary-layer"><a class="anchor" href="#a-boundary-layer"></a>A boundary layer</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model BoundaryLayer
+  parameter Real eps = 0.05;
+  domain Real x(start=0, end=1);
+  field Real u(x);
+equation
+  eps * pder(u, x, 2) + pder(u, x) = 0;
+boundary equation
+  u(0) = 0;
+  u(1) = 1;
+end BoundaryLayer;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The solution rises from 0 to 1 within a distance of about <code>eps</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/boundary_layer.pmo -p eps=0.01 --compare "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
+Status        : converged
+Degree        : 130
+Coefficients  : 131
+Set by BC     : 2
+
+--- Deviation from the given reference (relative) ---
+  u: 5.55e-16</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>One polynomial of degree 130 represents a layer of 1/100 of the domain to machine precision:</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../../_images/limits.webp" alt="Left: the error for three layer widths against the degree. Right: the error of WKB approximations of the Airy function">
+</div>
+</div>
+<div class="paragraph">
+<p>The left picture also shows the price.
+Nothing useful happens until the degree is high enough, and that degree grows as <code>1/eps</code>.
+Below <code>eps = 0.005</code> or so, the status is <code>not_converged</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="wkb-exponentials-instead-of-powers"><a class="anchor" href="#wkb-exponentials-instead-of-powers"></a>WKB: exponentials instead of powers</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>For linear second-order equations, <code>-m wkb</code> describes the fast part by an exponential.
+The Airy equation <code>y'' = x y</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/airy.pmo -m wkb -n 3
+--- Independent solutions ---
+  y1 = exp(2*x**(3/2)/3)*exp(5/(64*x**3) + 5/(48*x**(3/2)))/x**(1/4)
+  y2 = exp(-2*x**(3/2)/3)*exp(5/(64*x**3) - 5/(48*x**(3/2)))/x**(1/4)</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>At <code>x = 10</code> the second formula agrees with the Airy function to 3.5e-6 (right picture).
+Near <code>x = 1</code> it is good to only 4 %, whatever the order: these series are for large <code>x</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="frobenius-series-at-a-singular-point"><a class="anchor" href="#frobenius-series-at-a-singular-point"></a>Frobenius: series at a singular point</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>At <code>x = 0</code> the Bessel equation divides by zero, and one of its solutions has a logarithm.
+<code>-m frobenius</code> finds both:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/bessel.pmo -m frobenius -c 0
+Point type    : regular singular
+Indicial roots: 0, 0
+
+--- Independent solutions ---
+  y1 = -x**6/2304 + x**4/64 - x**2/4 + 1
+  y2 = -x**6*log(x)/2304 + 11*x**6/13824 + x**4*log(x)/64 - 3*x**4/128 - x**2*log(x)/4 + x**2/4 + log(x)</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>-c inf</code> expands at infinity.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="when-an-expansion-would-be-wrong"><a class="anchor" href="#when-an-expansion-would-be-wrong"></a>When an expansion would be wrong</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Expanding the boundary layer in powers of <code>eps</code> looks tempting and is wrong, because at <code>eps = 0</code> the second derivative disappears and one boundary condition too many remains.
+The program notices:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/boundary_layer.pmo --perturb eps=2
+Error: Singular perturbation: at eps = 0 the equations lose the highest x-derivative of u, so a
+regular expansion cannot meet all conditions. Use --method wkb (linear, second order).</code></pre>
+</div>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../navier-stokes/">Navier-Stokes to 14 digits</a></span>
+  <span class="next"><a href="../python/">Working in Python</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

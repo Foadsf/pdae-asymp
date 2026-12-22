@@ -1,0 +1,15 @@
+model BladeCooling "Turbine blade section: hot gas outside, air in four channels"
+  parameter Real k = 1.0 "conductivity";
+  parameter Real h_gas = 6.0;
+  parameter Real h_air = 12.0;
+  domain geometry Blade = transclude("blade.step", coords=(x, y));
+  field Real T(Blade) "0 = cooling air, 1 = hot gas";
+equation
+  pder(T, x, 2) + pder(T, y, 2) = 0;
+boundary equation
+  on(Blade.#21):  -k * nder(T) = h_gas * (T - 1);
+  on(Blade.#124): -k * nder(T) = h_air * T;
+  on(Blade.#143): -k * nder(T) = h_air * T;
+  on(Blade.#162): -k * nder(T) = h_air * T;
+  on(Blade.#181): -k * nder(T) = h_air * T;
+end BladeCooling;

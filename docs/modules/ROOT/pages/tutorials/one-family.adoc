@@ -1,0 +1,61 @@
+= Solve once, reuse for any boundary
+:description: The general polynomial solution of a differential equation, before any boundary condition is applied.
+
+Boundary conditions come last in this method.
+You can stop before them and keep the general solution.
+
+== The general solution
+
+[source,python]
+----
+import sympy as sp
+from pdae_asymp import AsymptoticPdeSolve
+
+x, y = sp.symbols("x y", real=True)
+u = sp.Function("u")(x, y)
+
+general = AsymptoticPdeSolve([sp.Eq(u.diff(x, 2) + u.diff(y, 2), 0)], [u], [x, y], (4, 4))[u]
+print(general)
+----
+
+The result contains the coefficients that the Laplace equation leaves free, such as `a[1, 0]` and `a[2, 0]`.
+Each of them multiplies a polynomial that satisfies the equation by itself:
+
+image::family.webp[Eight harmonic polynomials: y, x, xy, x²−y² and four of higher degree]
+
+== Apply conditions later
+
+A boundary condition is now a small algebra problem.
+Require `u = x² - y² + 3x` on the unit circle:
+
+[source,python]
+----
+angle = sp.symbols("angle", real=True)
+circle = {x: sp.cos(angle), y: sp.sin(angle)}
+free = sorted(general.atoms(sp.Indexed), key=str)
+
+mismatch = (general - (x**2 - y**2 + 3*x)).subs(circle)
+gradient = [sp.integrate(sp.expand(mismatch * general.coeff(c).subs(circle)), (angle, 0, 2*sp.pi)) for c in free]
+print(general.subs(sp.solve(gradient, free)))      # x**2 + 3*x - y**2
+----
+
+The integral is the squared error along the boundary, and its minimum gives the coefficients.
+A different shape or a different condition changes only this last step.
+
+The solver does the same with numbers instead of symbols, for higher degrees and for STEP outlines.
+
+== A nonlinear equation with a small parameter
+
+`--perturb` expands in a parameter in the same spirit: solve once, insert values later.
+
+[source,console]
+----
+$ pdae-asymp examples/weakly_nonlinear.pmo --perturb eps=2 -m exact
+--- Solution ---
+y__0(x) = exp(-x)
+y__1(x) = (exp(x) - 1)*exp(-2*x)
+y__2(x) = (exp(2*x) - 2*exp(x) + 1)*exp(-3*x)
+----
+
+The model is `y' = -y + eps y²`.
+The three terms belong to the powers 0, 1 and 2 of `eps`.

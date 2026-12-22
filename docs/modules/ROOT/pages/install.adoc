@@ -1,0 +1,35 @@
+= Install
+:description: Install pdae-asymp with pip, or run it without installing.
+
+You need Python 3.10 or newer.
+
+[source,console]
+----
+$ pip install "pdae-asymp[plot] @ git+https://github.com/Foadsf/pdae-asymp"
+----
+
+It uses NumPy, SciPy and SymPy.
+The `[plot]` part adds matplotlib for `--plot`; leave it out if you do not need pictures.
+
+Check that it works:
+
+[source,console]
+----
+$ pdae-asymp --version
+pdae-asymp 0.2.0
+----
+
+If the command is not found, use `python -m pdae_asymp` instead.
+
+== The example files
+
+Most tutorials use files from the {repo-url}/tree/main/examples[examples] folder:
+
+[source,console]
+----
+$ git clone https://github.com/Foadsf/pdae-asymp
+$ cd pdae-asymp
+----
+
+The other files can be downloaded from the page that uses them.
+Put a model and its STEP file in the same folder.

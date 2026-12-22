@@ -1,0 +1,64 @@
+= A formula in the CAD dimension
+:description: Keep the radius of a STEP file as a symbol and get the solution for every radius at once.
+
+A dimension in a STEP file can stay a symbol.
+The solution is then a formula in that dimension, and one run replaces a parameter study.
+
+== A twisted bar
+
+Twisting a bar creates shear stress.
+It follows from a function `phi` that satisfies `phi_xx + phi_yy = -2` and is zero on the outline.
+
+[source,modelica]
+----
+include::attachment$twisted_bar.pmo[]
+----
+
+Download: xref:attachment$twisted_bar.pmo[twisted_bar.pmo], xref:attachment$disk_parametric.step[disk_parametric.step].
+
+The STEP file defines its radius as a parameter, in comments that CAD programs ignore:
+
+[source,text]
+----
+/* @param R = 2.5 */
+/* @bind #20.radius = R */
+----
+
+`--step-param R=3` would set a number.
+`R=R` keeps the symbol:
+
+[source,console]
+----
+$ pdae-asymp twisted_bar.pmo -m series --step-param R=R
+Status        : unique
+
+--- Asymptotic Series Solutions ---
+phi(x, y) = R**2/2 - x**2/2 - y**2/2
+----
+
+== Use the formula
+
+The torsional stiffness is twice the integral of `phi` over the section, and the stress is the slope of `phi`.
+Both are ordinary calculus now:
+
+[source,python]
+----
+import sympy as sp
+from pdae_asymp import SolveConfig, parse_modelica_file, solve
+
+model = parse_modelica_file("twisted_bar.pmo", step_param_overrides={"R": "R"})
+phi = solve(model, "series", series=SolveConfig()).polynomials()["phi"]
+
+x, y = (model.domains[n].symbol for n in ("x", "y"))
+R = (phi.free_symbols - {x, y}).pop()
+r, a = sp.symbols("r a", positive=True)
+
+J = sp.integrate(2 * phi.subs({x: r*sp.cos(a), y: r*sp.sin(a)}) * r, (r, 0, R), (a, 0, 2*sp.pi))
+print(sp.simplify(J))                 # pi*R**4/2
+print(-phi.diff(x).subs({x: R}))      # R: the stress is largest at the rim
+----
+
+These are the textbook results, obtained from a CAD file.
+
+NOTE: This works when the exact solution is a polynomial.
+Otherwise `R` needs a number.

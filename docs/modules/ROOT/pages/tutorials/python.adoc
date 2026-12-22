@@ -1,0 +1,59 @@
+= Working in Python
+:description: Solve models from Python, start from SymPy equations, and use the resulting polynomial.
+
+== Solve a model file
+
+[source,python]
+----
+from pdae_asymp import TaylorConfig, parse_modelica_file, solve
+
+solution = solve(parse_modelica_file("examples/annulus.pmo"), taylor=TaylorConfig(tol=1e-6))
+print(solution.status, solution.estimated_error)
+
+values = solution(x=[0.0, 1.0], y=[1.5, 1.0])["u"]     # NumPy array: 0.585, 0.5
+----
+
+Always check `status`.
+`converged` and `unique` are good; `not_converged` returns the best polynomial found together with its estimated error.
+
+== Use the polynomial
+
+[source,python]
+----
+from pdae_asymp import integrate
+
+u = solution.polynomials()["u"]                        # SymPy expression
+x, y = (solution.model.domains[n].symbol for n in ("x", "y"))
+
+flux = u.diff(x)                                       # exact derivative
+print(float(flux.subs({x: 1, y: 1})))                  # 0.7213... = 1/(2 log 2)
+print(float(integrate(u.subs(y, 0), (x, 1, 2))))       # 0.5573... = 2 - 1/log 2
+----
+
+`integrate` does the same as SymPy's function of that name, but knows the form of these polynomials and is much faster for high degrees.
+
+A solution of an ODE over a long interval consists of several polynomials.
+Evaluate it by calling `solution(time=...)`.
+
+== Start from SymPy
+
+[source,python]
+----
+import sympy as sp
+from pdae_asymp import model_from_sympy, solve
+
+s = sp.symbols("s")
+w = sp.Function("w")
+beam = [
+    sp.Eq(w(s).diff(s, 4), 24),
+    sp.Eq(w(0), 0), sp.Eq(w(1), 0),
+    sp.Eq(w(s).diff(s).subs(s, 0), 0), sp.Eq(w(s).diff(s).subs(s, 1), 0),
+]
+solution = solve(model_from_sympy(beam, [w(s)], [(s, 0, 1)]))
+print(sp.factor(solution.polynomials()["w"]))          # s**2*(s - 1)**2
+----
+
+This is a beam clamped at both ends under a uniform load, and the result is exact.
+
+`AsymptoticPdeSolve(equations, unknowns, variables, orders)` does the same without a model and returns a dictionary.
+xref:tutorials/one-family.adoc[Solve once, reuse for any boundary] uses it.

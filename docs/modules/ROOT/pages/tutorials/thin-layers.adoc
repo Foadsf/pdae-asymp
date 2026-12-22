@@ -1,0 +1,89 @@
+= Thin layers, singular points, small parameters
+:description: How far one Taylor polynomial reaches, and what to use beyond: WKB, Frobenius and perturbation series.
+
+A Taylor polynomial needs a smooth solution.
+This page shows how far that goes and what the program offers when it ends.
+
+== A boundary layer
+
+[source,modelica]
+----
+model BoundaryLayer
+  parameter Real eps = 0.05;
+  domain Real x(start=0, end=1);
+  field Real u(x);
+equation
+  eps * pder(u, x, 2) + pder(u, x) = 0;
+boundary equation
+  u(0) = 0;
+  u(1) = 1;
+end BoundaryLayer;
+----
+
+The solution rises from 0 to 1 within a distance of about `eps`.
+
+[source,console]
+----
+$ pdae-asymp examples/boundary_layer.pmo -p eps=0.01 --compare "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
+Status        : converged
+Degree        : 130
+Coefficients  : 131
+Set by BC     : 2
+
+--- Deviation from the given reference (relative) ---
+  u: 5.55e-16
+----
+
+One polynomial of degree 130 represents a layer of 1/100 of the domain to machine precision:
+
+image::limits.webp[Left: the error for three layer widths against the degree. Right: the error of WKB approximations of the Airy function]
+
+The left picture also shows the price.
+Nothing useful happens until the degree is high enough, and that degree grows as `1/eps`.
+Below `eps = 0.005` or so, the status is `not_converged`.
+
+== WKB: exponentials instead of powers
+
+For linear second-order equations, `-m wkb` describes the fast part by an exponential.
+The Airy equation `y'' = x y`:
+
+[source,console]
+----
+$ pdae-asymp examples/airy.pmo -m wkb -n 3
+--- Independent solutions ---
+  y1 = exp(2*x**(3/2)/3)*exp(5/(64*x**3) + 5/(48*x**(3/2)))/x**(1/4)
+  y2 = exp(-2*x**(3/2)/3)*exp(5/(64*x**3) - 5/(48*x**(3/2)))/x**(1/4)
+----
+
+At `x = 10` the second formula agrees with the Airy function to 3.5e-6 (right picture).
+Near `x = 1` it is good to only 4 %, whatever the order: these series are for large `x`.
+
+== Frobenius: series at a singular point
+
+At `x = 0` the Bessel equation divides by zero, and one of its solutions has a logarithm.
+`-m frobenius` finds both:
+
+[source,console]
+----
+$ pdae-asymp examples/bessel.pmo -m frobenius -c 0
+Point type    : regular singular
+Indicial roots: 0, 0
+
+--- Independent solutions ---
+  y1 = -x**6/2304 + x**4/64 - x**2/4 + 1
+  y2 = -x**6*log(x)/2304 + 11*x**6/13824 + x**4*log(x)/64 - 3*x**4/128 - x**2*log(x)/4 + x**2/4 + log(x)
+----
+
+`-c inf` expands at infinity.
+
+== When an expansion would be wrong
+
+Expanding the boundary layer in powers of `eps` looks tempting and is wrong, because at `eps = 0` the second derivative disappears and one boundary condition too many remains.
+The program notices:
+
+[source,console]
+----
+$ pdae-asymp examples/boundary_layer.pmo --perturb eps=2
+Error: Singular perturbation: at eps = 0 the equations lose the highest x-derivative of u, so a
+regular expansion cannot meet all conditions. Use --method wkb (linear, second order).
+----

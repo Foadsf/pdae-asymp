@@ -1,0 +1,71 @@
+= Vibration modes from a STEP file
+:description: Eigenvalues and mode shapes of a membrane with a CAD outline, and of a beam.
+
+A drum has round modes because it is round.
+What are the modes of a membrane shaped like a guitar?
+
+[source,modelica]
+----
+include::attachment$guitar_modes.pmo[]
+----
+
+Download: xref:attachment$guitar_modes.pmo[guitar_modes.pmo], xref:attachment$guitar.step[guitar.step].
+
+The outline is one closed spline, exported by a CAD kernel.
+`eigenvalue Real k2` makes this an eigenvalue problem.
+
+[source,console]
+----
+$ pdae-asymp guitar_modes.pmo --tol 0.02
+Status        : converged
+Degree        : 22
+Coefficients  : 276
+
+--- Eigenvalues (k2) ---
+   1  6.6466462098   (change 5.4e-04)
+   2  12.181826207   (change 1.6e-02)
+   3  18.0168130181   (change 4.7e-03)
+   4  21.6094806649   (change 8.3e-03)
+   5  29.1713826312   (change 4.9e-03)
+   6  33.4473138477   (change 3.6e-03)
+----
+
+image::guitar-modes.webp[The first six modes with their frequencies relative to the first]
+
+video::guitar.mp4[poster=guitar-still.webp,opts="loop,muted",title="The first three modes"]
+
+The frequencies are the square roots of these values.
+The numbers in brackets show how much each value changed with the last increase of the degree.
+Only values that settle are listed.
+If others lie between them, a warning tells you.
+
+This outline converges slowly, to about 1 %, because a CAD spline is smooth only up to its second derivative.
+Lines and circles are far more accurate: `examples/drum.pmo`, a round membrane, gives its first six eigenvalues to 3e-7.
+
+== A beam
+
+The same works for ordinary differential equations of any order.
+This is a beam that is clamped on the left and free on the right:
+
+[source,modelica]
+----
+model CantileverModes "Natural frequencies of a clamped-free beam: k = 12.362, 485.52, 3806.5, ..."
+  eigenvalue Real k;
+  domain Real x(start=0, end=1);
+  field Real w(x);
+equation
+  pder(w, x, 4) = k * w;
+boundary equation
+  w(0) = 0;
+  pder(w, x)(0) = 0;
+  pder(w, x, 2)(1) = 0;
+  pder(w, x, 3)(1) = 0;
+end CantileverModes;
+----
+
+image::cantilever.webp[The first four mode shapes of a cantilever]
+
+The exact values are the fourth powers of the roots of `cos(b) cosh(b) = -1`.
+The solver agrees with them to better than 1e-7.
+
+Use `--eigenvalues 10` for more modes, and `--near 500` for the ones closest to a value.

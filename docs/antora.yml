@@ -1,0 +1,10 @@
+name: ROOT
+title: pdae-asymp
+version: ~
+start_page: index.adoc
+nav:
+  - modules/ROOT/nav.adoc
+asciidoc:
+  attributes:
+    repo-url: https://github.com/Foadsf/pdae-asymp
+    examples-url: https://github.com/Foadsf/pdae-asymp/blob/main/examples

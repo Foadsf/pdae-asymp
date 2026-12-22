@@ -1,0 +1,54 @@
+= Navier-Stokes to 14 digits
+:description: Kovasznay flow as three polynomials, with the vorticity as an exact derivative.
+
+Kovasznay flow is the steady flow behind a row of bars.
+It is one of the few exact solutions of the Navier-Stokes equations, which makes it a good test.
+
+The model contains the momentum equations, continuity, the velocities on the four sides, and the pressure at one point:
+
+[source,modelica]
+----
+equation
+  u*pder(u,x) + v*pder(u,y) = -pder(p,x) + (pder(u,x,2) + pder(u,y,2)) / Re;
+  u*pder(v,x) + v*pder(v,y) = -pder(p,y) + (pder(v,x,2) + pder(v,y,2)) / Re;
+  pder(u,x) + pder(v,y) = 0;
+----
+
+The complete file is {examples-url}/kovasznay.pmo[kovasznay.pmo].
+
+[source,console]
+----
+$ pdae-asymp examples/kovasznay.pmo
+Status        : converged
+Est. rel. err : 2.9e-09
+Degree        : 25
+Coefficients  : 1053
+Set by BC     : 128
+----
+
+The estimate is careful.
+Compared with the exact solution, the error of the velocity is 1.3e-14.
+
+== Derivatives without loss
+
+A computed velocity is rarely the end.
+You also want the vorticity or the wall stress, which are derivatives, and derivatives of interpolated results lose accuracy.
+A polynomial can be differentiated exactly:
+
+[source,python]
+----
+from pdae_asymp import parse_modelica_file, solve
+
+solution = solve(parse_modelica_file("examples/kovasznay.pmo"))
+flow = solution.polynomials()
+x, y = (solution.model.domains[n].symbol for n in ("x", "y"))
+vorticity = flow["v"].diff(x) - flow["u"].diff(y)
+----
+
+image::kovasznay.webp[Streamlines with two vortices on the left, coloured by vorticity]
+
+The error of the vorticity is 6e-14, relative to its largest value.
+The divergence of the velocity, which should be zero, is at most 2e-14.
+
+NOTE: This is a smooth flow at a low Reynolds number.
+Turbulence, boundary layers at high Reynolds number and flow around corners are not problems for this method.

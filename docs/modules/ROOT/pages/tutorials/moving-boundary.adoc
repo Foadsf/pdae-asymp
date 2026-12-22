@@ -1,0 +1,46 @@
+= A part that changes size
+:description: Heat conduction in a disk whose radius oscillates, solved as one polynomial in space and time.
+
+Make a CAD dimension a function of time, and the boundary moves.
+With a mesh you would now have to deform or rebuild it in every step.
+Here the boundary is a surface in space and time, and the same integral runs over it.
+
+[source,modelica]
+----
+model BreathingDisk "Heat conduction in a disk whose radius oscillates; exact: exp(-2 t) cos(x) cos(y)"
+  domain Real t(start=0, end=1);
+  domain geometry Disk = transclude("disk_parametric.step", coords=(x, y), params=(R = 1 + 0.3*sin(2*t)));
+  field Real u(Disk, t);
+equation
+  pder(u, t) = pder(u, x, 2) + pder(u, y, 2);
+boundary equation
+  on(Disk.rim): u = exp(-2*t) * cos(x) * cos(y);
+initial equation
+  u(x, y, 0) = cos(x) * cos(y);
+end BreathingDisk;
+----
+
+The only sign of the motion is `R = 1 + 0.3*sin(2*t)`.
+
+[source,console]
+----
+$ pdae-asymp examples/breathing_disk.pmo
+Status        : converged
+Est. rel. err : 9.3e-08
+Degree        : 21
+Coefficients  : 2024
+Set by BC     : 253
+----
+
+video::breathing-disk.mp4[poster=breathing-disk-still.webp,opts="autoplay,loop,muted",title="The solution on the moving disk, and along its diameter"]
+
+The result is one polynomial in `x`, `y` and `t`.
+There are no time steps: you can evaluate it at `t = 0.123` as easily as at the end, and differentiate it with respect to time.
+
+This example has a known solution, so the error can be measured.
+At 5000 random points in the moving disk it is at most 1.2e-9.
+
+== Tips
+
+* The initial and boundary values should agree where they meet, at the rim at the start. If they do not, the true solution has a kink there and the polynomial converges slowly.
+* Long time intervals need a high degree. Split them if the tolerance is not reached.

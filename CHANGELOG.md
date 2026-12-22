@@ -10,7 +10,7 @@
 * ODEs and DAEs of any structural index by Taylor series, solved order by order without index reduction, with automatic re-expansion and exact switching of `if` branches.
 * `--method auto|polynomial|series|taylor|frobenius|wkb|exact`, `--perturb`, `--check`, `--compare`, `--plot`, `-p/--param`, repeated `--eval`, and exit codes that distinguish invalid input, ill-posed models and missed tolerances.
 * Ordinary Modelica models: implicit `time`, `start`/`fixed`, binding equations, arrays, `for` loops, `if` expressions, SI types, `annotation(experiment(...))`.
-* Python: `solve`, `Solution`, `model_from_sympy`, and `AsymptoticPdeSolve(eqns, fs, vars, D)` for SymPy equations.
+* Python: `solve`, `Solution`, `model_from_sympy`, `integrate`, and `AsymptoticPdeSolve(eqns, fs, vars, D)` for SymPy equations.
 
 ### Changed
 

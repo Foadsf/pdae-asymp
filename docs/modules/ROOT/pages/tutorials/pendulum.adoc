@@ -1,0 +1,73 @@
+= Mechanisms as they are written
+:description: Index-3 differential-algebraic equations without index reduction: a pendulum and a triple pendulum.
+
+A pendulum is a mass on a rod.
+Newton's law and the length of the rod describe it completely:
+
+[source,modelica]
+----
+model Pendulum "Index-3 DAE: Cartesian pendulum with rod force"
+  parameter Real g = 9.81;
+  parameter Real L = 1.0;
+  Real x(start=1), y(start=0);
+  Real vx(start=0), vy(start=0);
+  Real lam "rod force per unit mass and length";
+equation
+  der(x) = vx;
+  der(y) = vy;
+  der(vx) = -lam * x;
+  der(vy) = -lam * y - g;
+  x^2 + y^2 = L^2;
+  annotation(experiment(StopTime=3));
+end Pendulum;
+----
+
+There is no equation for the force `lam`.
+It has to be whatever keeps the rod length constant.
+Such systems are called differential-algebraic equations (DAEs) of index 3, and most ODE solvers cannot start with them: you would first differentiate the length twice by hand.
+
+Here the unknowns are Taylor series, and all their derivatives are available anyway.
+
+[source,console]
+----
+$ pdae-asymp examples/pendulum.mo --eval time=3
+Status        : converged
+Est. rel. err : 5.4e-10
+Degree        : 16
+Expansions    : 29
+DAE index     : 3
+
+--- Evaluation at time=3 ---
+  x = -0.176651789923
+  y = -0.984273409738
+----
+
+29 Taylor polynomials of degree 16 cover the three seconds.
+Where one series would stop converging, the next one starts.
+
+== Three rods
+
+With arrays and a loop, the triple pendulum is not much longer:
+
+[source,modelica]
+----
+include::attachment$triple_pendulum.mo[]
+----
+
+Download: xref:attachment$triple_pendulum.mo[triple_pendulum.mo].
+
+video::triple-pendulum.mp4[poster=triple-pendulum-still.webp,opts="autoplay,loop,muted",title="Triple pendulum released from the horizontal"]
+
+The force in the first rod has a short peak of about 60 times the weight of one mass.
+
+The model never mentions energy, so energy is an independent check.
+Over eight seconds it changes by at most 3e-11, and the rod lengths by 4e-15.
+
+NOTE: The motion is chaotic.
+Good conservation does not mean that the path would be the same with slightly different initial values.
+
+== Also possible
+
+* `if` expressions, `abs`, `min` and `max`. The switching time is found as a root of the polynomial, and a new expansion starts exactly there.
+* Solutions that become infinite, such as `der(y) = 1 + y^2`. The program stops and reports the time at which this happens.
+* `--check` prints the index and the number of free initial values without solving.

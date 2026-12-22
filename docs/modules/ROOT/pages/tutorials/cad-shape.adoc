@@ -1,0 +1,63 @@
+= A CAD shape without a mesh
+:description: Solve the Laplace equation on a STEP outline with 65 numbers and a true error of 1e-8.
+
+The usual way to solve a field equation on a CAD part is to cut the part into thousands of small elements.
+Here the part stays whole, and one polynomial covers it.
+
+== The model
+
+The STEP file contains a quarter of a ring with four named edges.
+
+[source,modelica]
+----
+model Annulus "Laplace equation on a quarter annulus, exact: log(r)/log(2)"
+  domain geometry Omega = transclude("quarter_annulus.step", coords=(x, y));
+  field Real u(Omega);
+equation
+  pder(u, x, 2) + pder(u, y, 2) = 0;
+boundary equation
+  on(Omega.inner): u = 0;
+  on(Omega.outer): u = 1;
+  on(Omega.bottom): nder(u) = 0;
+  on(Omega.left): nder(u) = 0;
+end Annulus;
+----
+
+`on(Omega.inner)` selects an edge by its name in the CAD file, and `nder` is the derivative along the outward normal.
+Edges without a name are selected by their number, `on(Omega.#42)`.
+`--inspect-step` lists them all.
+
+[source,console]
+----
+$ pdae-asymp examples/annulus.pmo --eval x=1,y=1 --compare "u=log(sqrt(x^2+y^2))/log(2)"
+Status        : converged
+Est. rel. err : 8.7e-07
+Degree        : 32
+Coefficients  : 561
+Set by BC     : 65
+
+--- Evaluation at x=1, y=1 ---
+  u = 0.500000000196
+
+--- Deviation from the given reference (relative) ---
+  u: 1.17e-08
+----
+
+image::annulus.webp[The field on the quarter annulus; the true error falls from 0.07 to 7e-9 when the degree rises from 4 to 34]
+
+== What happened
+
+The Laplace equation relates the 561 coefficients to each other and leaves 65 of them free.
+Whatever values these 65 numbers have, the polynomial satisfies the equation everywhere, exactly.
+They are chosen so that the boundary conditions hold as well as possible, by integrating the squared error along the arcs and lines of the STEP file.
+
+There are two practical consequences:
+
+* The error is a *boundary* error. For the Laplace equation with given boundary values, the largest error on the boundary is the largest error anywhere.
+* More accuracy costs little. From degree 14 to degree 34, the number of free coefficients goes from 29 to 69 and the error drops from 3e-4 to 7e-9.
+
+== Try it
+
+* Ask for less: `--tol 1e-3` stops at a lower degree.
+* Draw it: `--plot annulus.png`.
+* Get the polynomial: `--format python` or `--format latex`.

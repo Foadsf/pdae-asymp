@@ -1,0 +1,57 @@
+= Cooling a turbine blade
+:description: Heat conduction in a spline outline with four holes, using logarithms and negative powers.
+
+A turbine blade sits in gas that is hotter than its material can stand.
+Air flows through channels inside it.
+How hot does the metal get?
+
+[source,modelica]
+----
+include::attachment$blade_cooling.pmo[]
+----
+
+Download: xref:attachment$blade_cooling.pmo[blade_cooling.pmo], xref:attachment$blade.step[blade.step].
+
+The outline is one spline and the channels are four circles.
+Heat enters and leaves in proportion to the temperature difference.
+The numbers after `#` are the edge numbers in the STEP file, listed by `--inspect-step`:
+
+[source,console]
+----
+$ pdae-asymp blade_cooling.pmo --inspect-step
+  Manifolds   : 44 boundary patch(es)
+    - Blade.edge_21 (#21, B_SPLINE_CURVE_WITH_KNOTS, dim=1): 40 piece(s)
+    - Blade.edge_124 (#124, CIRCLE, dim=1): r(_s,) = [3*cos(_s)/50 + 17/100, 3*sin(_s)/50 + 9/100]
+    ...
+----
+
+[source,console]
+----
+$ pdae-asymp blade_cooling.pmo --tol 5e-3 --eval x=0.95,y=0
+Status        : converged
+Est. rel. err : 3.3e-03
+Degree        : 19
+Coefficients  : 210
+Set by BC     : 195
+Laurent at    : 4 hole(s)
+
+--- Evaluation at x=0.95, y=0 ---
+  T = 0.91069971874
+----
+
+image::blade.webp[Temperature between 0.22 at the channels and 0.94 at the trailing edge]
+
+The front and the middle are cooled well.
+The thin trailing edge reaches 94 % of the gas temperature, because no channel fits there.
+
+== Holes
+
+A polynomial is smooth everywhere, also inside a hole.
+It cannot describe heat that disappears into a channel.
+The solver therefore adds, for each hole, the terms `log(r)`, `cos(n phi)/r^n` and `sin(n phi)/r^n` around its centre.
+They satisfy the Laplace equation exactly too, so the only error is again on the boundary.
+You do not have to ask for this.
+
+The whole temperature field is described by 195 numbers.
+
+NOTE: Holes are supported for the Laplace and Poisson equations in two dimensions.

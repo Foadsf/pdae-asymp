@@ -1,0 +1,67 @@
+= Limits, and when to use something else
+:description: What Taylor polynomials do not do well, and which kind of tool does.
+
+Taylor polynomials are very good at smooth problems and poor at others.
+The program tells you when it fails.
+This page helps you to know in advance.
+
+== Problems that suit it
+
+* Smooth solutions on boxes and on parts made of lines, circles and other analytic curves.
+* Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.
+* Parts whose dimensions change with time.
+* Mechanisms and circuits with constraints, of any index.
+* Reference solutions for testing other programs.
+
+== Problems that do not
+
+[cols="2,3,2"]
+|===
+|Problem |What happens here |Better choice
+
+|Boundary layers thinner than about 1/200 of the domain
+|`not_converged`; for linear second-order equations try `-m wkb`
+|Finite elements or volumes with a refined mesh
+
+|Very stiff ODEs, with rates that differ by more than about 10,000
+|Stops with a message
+|An implicit integrator, such as Radau or BDF in SciPy
+
+|Shocks, and materials that change abruptly
+|Slow convergence or refusal
+|Finite volumes; finite elements
+
+|Re-entrant corners, or initial and boundary values that contradict each other
+|Slow convergence, errors of 1e-2 to 1e-4
+|Finite elements with local refinement
+
+|Free-form CAD splines
+|Works, to about 1 % or better
+|Finite elements, if you need more
+
+|Holes, except for the Laplace and Poisson equations in two dimensions
+|Refused or `not_converged`
+|Finite elements
+
+|3D bodies with re-entrant shapes, and assemblies
+|Refused
+|Finite elements
+
+|Strongly nonlinear flow and turbulence
+|Newton's method does not converge
+|A CFD program
+
+|Large Modelica models with libraries, `connect` and events
+|The language subset does not cover them
+|OpenModelica
+|===
+
+Delay, integral and stochastic equations and unbounded domains are not supported.
+
+== What the error estimate means
+
+The estimate is the larger of two numbers: the change between the last two degrees, and the error in the boundary conditions at points that were not used to compute the coefficients.
+It is not a proven bound.
+In the tutorials with a known solution it is larger than the true error.
+
+For the Laplace equation with given boundary values the boundary error *is* a bound, by the maximum principle.

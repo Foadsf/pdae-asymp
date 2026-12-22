@@ -6,6 +6,8 @@ You write the equations in a Modelica-like language, or in SymPy. The answer is 
 
 **[Tutorials and documentation](https://foadsf.github.io/pdae-asymp/)**
 
+![Vibration modes of a guitar-shaped membrane, computed on the outline in its STEP file](docs/modules/ROOT/images/guitar.gif)
+
 ```bash
 pip install "pdae-asymp[plot] @ git+https://github.com/Foadsf/pdae-asymp"
 ```
@@ -64,6 +66,7 @@ The degree grows until the requested tolerance is met. ODEs and DAEs are solved 
 | Laplace on a quarter annulus from a STEP file | `annulus.pmo` | 65 coefficients set by the boundary, true error 1e-8 |
 | Steady Navier-Stokes (Kovasznay flow) | `kovasznay.pmo` | degree 25, true error 2e-14 |
 | Vibration modes of a STEP disk | `drum.pmo` | six eigenvalues to 3e-7 |
+| Boundary layer of 1/100 of the domain | `boundary_layer.pmo -p eps=0.01` | degree 130, true error 6e-16 |
 | Heat conduction on a part that changes size | `breathing_disk.pmo` | one polynomial in x, y and t |
 | Pendulum as an index-3 DAE | `pendulum.mo` | 29 expansions, true error below 1e-9 |
 | Beam frequencies, heat, wave, Burgers, coupled PDE-ODE | `examples/` | |
@@ -107,7 +110,7 @@ from pdae_asymp import TaylorConfig, parse_modelica_file, solve
 
 sol = solve(parse_modelica_file("examples/annulus.pmo"), taylor=TaylorConfig(tol=1e-6))
 sol(x=[0.0, 1.0], y=[1.5, 1.0])["u"]    # NumPy array
-u = sol.polynomials()["u"]              # SymPy expression: differentiate or integrate it
+u = sol.polynomials()["u"]              # SymPy expression; u.diff(...) is exact, and see pdae_asymp.integrate
 sol.status, sol.estimated_error
 ```
 
@@ -131,13 +134,17 @@ AsymptoticPdeSolve(eqs, [u(x, t)], [x, t], (4, 4))   # {u(x, t): t**2 + 2*t*x + 
 
 A Taylor polynomial is excellent for smooth (analytic) solutions and poor for others. The program reports this instead of guessing:
 
-* Boundary layers and very stiff systems: `exp(-100 x)` is out of reach of one polynomial. Use `-m wkb`, `--perturb`, or another tool.
+* Boundary layers thinner than about 1/200 of the domain, and stiff systems whose rates differ by more than about 10,000. Use `-m wkb`, `--perturb`, or another tool.
 * Corners with singular solutions, incompatible initial and boundary data, spline outlines that are only twice differentiable: convergence is slow, typically 1e-2 to 1e-4.
 * Holes: supported for the Laplace and Poisson equations in two dimensions, by adding logarithmic and negative powers. Not for other equations, eigenvalue problems or 3D.
 * Shocks, and coefficients that jump in space.
 * Strongly nonlinear PDEs: Newton's method may not converge from a poor `start` value.
 * 3D STEP bodies must be intersections of planar, cylindrical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
 * Delay, integro-differential and stochastic equations, `when`, `connect`, `algorithm`, inheritance, unbounded domains.
+
+## Documentation
+
+The [site](https://foadsf.github.io/pdae-asymp/) has eleven tutorials and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; `docs/tools/figures.py` solves the models and draws every figure.
 
 ## Development
 

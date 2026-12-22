@@ -1,0 +1,79 @@
+= Command line
+:description: Options and exit codes of the pdae-asymp command.
+
+[source,console]
+----
+$ pdae-asymp MODEL [options]
+----
+
+`pdae-asymp --help` prints all options.
+These are the ones you will need most.
+
+== Method
+
+[cols="1,3"]
+|===
+|`-m auto` |An exact power series if there is one, otherwise Taylor polynomials to the requested tolerance (default).
+|`-m polynomial` |Taylor polynomials over the whole domain, with an error estimate.
+|`-m series` |Exact power series about a point, also with symbols.
+|`-m taylor` |Expansion in time, with exact functions of space as coefficients.
+|`-m frobenius` |All solutions at an ordinary or regular singular point.
+|`-m wkb` |Exponential approximation for linear second-order equations.
+|`-m exact` |Closed form from SymPy, checked by substitution.
+|`--perturb eps=2` |Expansion in the parameter `eps` up to the second power, with any method.
+|===
+
+== Model
+
+[cols="1,3"]
+|===
+|`--check` |Print unknowns, DAE index and conditions, and stop.
+|`-p k=3` |Change a parameter. Repeat for more.
+|`--inspect-step` |List edges, faces, names and units of the STEP file.
+|`--step-param R=2` |Change a dimension in the STEP file. `R=R` keeps it as a symbol.
+|===
+
+== Accuracy
+
+[cols="1,3"]
+|===
+|`--tol 1e-8` |Relative tolerance (default 1e-6).
+|`--degree 20` |Use this degree instead of increasing it automatically.
+|`--max-time 60` |Stop after this many seconds (default 300) and return the best result.
+|`--guess 1` |Start value for nonlinear problems without `start=`.
+|`--eigenvalues 10` |Number of eigenvalues (default 6).
+|`--near 500` |Eigenvalues closest to this value.
+|===
+
+== Series
+
+[cols="1,3"]
+|===
+|`-n 8`, `-n x=6,t=4` |Order of the expansion.
+|`-c 0`, `-c inf` |Point of the expansion.
+|`--show-recurrence` |Print the rule for the coefficients.
+|`--pade 4,4` |Turn a series in one variable into a fraction.
+|`--verify` |Check the residual and estimate the radius of convergence.
+|===
+
+== Output
+
+[cols="1,3"]
+|===
+|`--eval x=1,t=0.5` |Value at a point. Repeat for more.
+|`--compare "u=sin(x)"` |Largest deviation from a known solution.
+|`--plot file.png` |Draw the solution.
+|`--export-csv file.csv` |Values on a regular set of points (`--grid-points` per axis).
+|`--format latex` |Also `python` and `json`.
+|`-o file` |Write the report to a file.
+|===
+
+== Exit codes
+
+[cols="1,6"]
+|===
+|0 |Solved.
+|1 |The input is invalid or not supported.
+|2 |The model is ill-posed: conditions are missing or contradict each other.
+|3 |Solved, but not to the requested accuracy.
+|===

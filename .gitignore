@@ -8,3 +8,5 @@ dist/
 out/
 .ruff_cache/
 .venv/
+node_modules/
+docs/build/

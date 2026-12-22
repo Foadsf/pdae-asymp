@@ -1,5 +1,5 @@
 = How it works
-:description: The method: coefficient relations, boundary integrals, holes, eigenvalues, DAEs.
+:description: The method: coefficient relations, boundary integrals, holes, corners, several parts, energy, eigenvalues, DAEs.
 
 == One polynomial per unknown
 
@@ -44,9 +44,25 @@ The size of the boundary integral is the error indicator. For the Laplace equati
 
 A polynomial cannot represent `log(r)` or `1/r` around a hole. For the Laplace and Poisson equations in two dimensions each hole gets a centre with terms `log(r)`, `r^-n cos(n phi)` and `r^-n sin(n phi)`, which also satisfy the equation identically.
 
+== Corners
+
+In an inward corner the slope of the solution is infinite, and no polynomial can follow it. How the solution behaves there is known. For the Laplace, Poisson and Helmholtz equations it consists of the powers `r^p`, with `p` a multiple of `pi / angle`, and of logarithms if `p` is a whole number or if the prescribed values jump. The program reads the angle from the outline, picks the powers that fit the conditions on both sides, and adds these functions to the polynomial. They satisfy the equation, so again only the boundary has to be fitted.
+
+Clamped plates and flow along walls have their own corner functions, with complex powers `p` from `sin(p angle)^2 = p^2 sin(angle)^2`. For the Navier-Stokes equations, written with the stream function, they describe the leading behaviour. The equation is then satisfied in the mean, tested with every function of the solution (Galerkin's method), and the inertia of the fluid is brought in step by step.
+
+In one dimension, a jump between start and boundary values of the heat equation, or within the start values, is handled in the same way with repeated integrals of the error function.
+
+== Several parts
+
+Each part has its own polynomial. Conditions such as `on(A.face): T1 = T2` join them, for values and for fluxes, so materials may differ abruptly. Where parts meet in a corner, the powers follow from both materials.
+
+== Energy
+
+The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz's method), and the report says `Principle`. Eigenvalues are found in this way first.
+
 == Choice of the degree
 
-The degree grows until two successive results differ by less than `--tol` at 400 points inside the domain and the boundary error is below it too. The larger of both numbers is reported as the estimated error.
+The degree grows until two successive results differ by less than `--tol` at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error.
 
 == Eigenvalues
 
@@ -66,4 +82,4 @@ A structurally singular system, or one with more index than its structure shows,
 
 == Where plain Taylor polynomials stop
 
-Convergence depends on how far the solution can be continued analytically beyond the domain. Boundary layers, corner singularities, shocks and jumps in the data are therefore out of reach or slow. For linear second-order equations with a small parameter `--method wkb` gives the exponential behaviour, `--method frobenius` handles singular points, and `--perturb` expands in the parameter itself.
+Convergence depends on how far the solution can be continued analytically beyond the domain. Thin layers, shocks, and edges and corners for which there are no special functions (see above) are therefore slow or out of reach. For linear second-order equations with a small parameter `--method wkb` gives the exponential behaviour, `--method frobenius` handles singular points, and `--perturb` expands in the parameter itself.

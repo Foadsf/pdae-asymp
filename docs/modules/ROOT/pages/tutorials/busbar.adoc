@@ -1,0 +1,70 @@
+= Current, heat and expansion of a busbar
+:description: Joule heating and thermal expansion of a 3D copper part from a STEP file, five coupled unknowns, checked against an exact law.
+
+A busbar is a thick copper conductor in a switch cabinet.
+Current heats it, the heat raises its resistance, and the warm copper expands.
+Three kinds of physics, one 3D part, five unknown functions.
+
+video::busbar.mp4[poster=busbar-still.webp,opts="autoplay,loop,muted",title="Temperature and expansion at 0.1 V. The displacement is drawn 60 times larger."]
+
+== The model
+
+The part is a quarter of a flat ring, 6 mm thick, with radii of 15 and 25 mm.
+Its faces have names in the STEP file, so the conditions read like a description:
+
+[source,modelica]
+----
+include::attachment$busbar.pmo[]
+----
+
+Download: xref:attachment$busbar.pmo[busbar.pmo], xref:attachment$busbar.step[busbar.step].
+
+The unknowns are scaled to a size of about one:
+
+* `V` is the share of the applied voltage `U`.
+* `T` is the temperature rise in units of `s0 U^2 / (8 k)`. For copper at 0.1 V that is 186 K.
+* `u`, `v`, `w` are the displacements in units of 1 mm times the thermal strain, here 0.0032.
+
+== Solve it
+
+[source,console]
+----
+$ pdae-asymp busbar.pmo --degree 12 --tol 2e-2 --eval x=14.142,y=14.142,z=3
+Status        : converged
+Est. rel. err : 1.7e-02
+Degree        : 12
+Coefficients  : 2275
+----
+
+This takes one to two minutes.
+The answer is five polynomials in x, y and z.
+
+The voltage and the temperature depend on each other, but not on the displacement.
+The program notices this, solves for `V` and `T` first and for the displacement afterwards.
+
+== Is it right?
+
+There is an exact law for such parts, found by Kohlrausch in 1900.
+If no heat leaves through the sides, the highest temperature depends on the voltage and the material only, not on the shape:
+
+[source,text]
+----
+T + b T^2 / 2 = 1      so      T = 0.7797 for b = 0.725
+----
+
+[cols="2,1,1",options="header"]
+|===
+|Highest temperature |computed |exact
+|along the inner radius |0.7791 |0.7797
+|along the middle |0.7790 |0.7797
+|along the outer radius |0.7791 |0.7797
+|===
+
+That is 145 K above the terminals, and the error is 0.1 K.
+The part grows by up to 0.048 mm.
+The displacement is less accurate than the temperature: it still changes by 2 % between the last two degrees.
+
+== What to try
+
+* Change `b` to 0 with `-p b=0`: a resistance that does not depend on temperature. The exact highest temperature is then 1.
+* `pdae-asymp busbar.step --inspect-step` lists the faces of a part before you write a model for it.

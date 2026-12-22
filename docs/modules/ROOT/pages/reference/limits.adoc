@@ -5,9 +5,12 @@ Taylor polynomials are very good at smooth problems and poor at others.
 The program tells you when it fails.
 This page helps you to know in advance.
 
+The page about the xref:elmer.adoc[Elmer tutorials] shows it on 42 cases that somebody else chose.
+
 == Problems that suit it
 
 * Smooth solutions on boxes and on parts made of lines, circles and other analytic curves.
+* Flat parts with inward corners, for heat conduction, potentials, waves, clamped plates and moderate flow; with several materials, for the first three.
 * Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.
 * Parts whose dimensions change with time.
 * Mechanisms and circuits with constraints, of any index.
@@ -19,7 +22,7 @@ This page helps you to know in advance.
 |===
 |Problem |What happens here |Better choice
 
-|Boundary layers thinner than about 1/200 of the domain
+|Boundary layers thinner than about 1/1000 of the domain; in two or three dimensions much earlier
 |`not_converged`; for linear second-order equations try `-m wkb`
 |Finite elements or volumes with a refined mesh
 
@@ -27,29 +30,41 @@ This page helps you to know in advance.
 |Stops with a message
 |An implicit integrator, such as Radau or BDF in SciPy
 
-|Shocks, and materials that change abruptly
+|Shocks
 |Slow convergence or refusal
-|Finite volumes; finite elements
+|Finite volumes
 
-|Re-entrant corners, or initial and boundary values that contradict each other
-|Slow convergence, errors of 1e-2 to 1e-4
+|3D bodies with inward edges
+|Refused as one part. Cut into boxes that are joined by conditions, errors of 1e-2
+|Finite elements
+
+|Edges in 3D between different conditions or materials
+|Slow convergence, errors of 1e-2 to 1e-3
 |Finite elements with local refinement
+
+|Corners in plane elasticity and in equations with variable coefficients
+|Slow convergence: there are no corner functions for them
+|Finite elements with local refinement
+
+|Contradicting start and boundary values, except for the heat equation in one dimension
+|Slow convergence, errors of 1e-2 to 1e-4
+|Finite elements or volumes
 
 |Free-form CAD splines
 |Works, to about 1 % or better
 |Finite elements, if you need more
 
 |Holes, except for the Laplace and Poisson equations in two dimensions
-|Refused or `not_converged`
+|Works if the solution is smooth enough, otherwise `not_converged`. Eigenvalue problems are refused
 |Finite elements
 
-|3D bodies with re-entrant shapes, and assemblies
-|Refused
-|Finite elements
-
-|Strongly nonlinear flow and turbulence
+|Fast flow and turbulence
 |Newton's method does not converge
 |A CFD program
+
+|Contact, large displacements in 3D, free surfaces, radiation between surfaces
+|Not supported
+|A finite element program
 
 |Large Modelica models with libraries, `connect` and events
 |The language subset does not cover them
@@ -60,8 +75,9 @@ Delay, integral and stochastic equations and unbounded domains are not supported
 
 == What the error estimate means
 
-The estimate is the larger of two numbers: the change between the last two degrees, and the error in the boundary conditions at points that were not used to compute the coefficients.
+The estimate is the larger of two numbers: the change between the last two degrees, and the error in the boundary conditions at points that were not used to compute the coefficients. With corners, where the error of a slope can be large in one point, the mean square on the boundary counts.
 It is not a proven bound.
 In the tutorials with a known solution it is larger than the true error.
+Quantities that depend on a slope next to a corner, such as a total heat flow, can be less accurate than the field.
 
 For the Laplace equation with given boundary values the boundary error *is* a bound, by the maximum principle.

@@ -1,0 +1,46 @@
+= The pulse in an artery
+:description: Periodic flow in a vessel with an elliptical cross-section, solved without waiting for the start-up to fade.
+
+The heart pushes blood in pulses.
+Close to the wall friction holds the blood back; in the middle its inertia keeps it going.
+So the flow lags behind the pressure, and for a moment it runs backwards at the wall while the middle still moves forwards.
+
+video::artery.mp4[poster=artery-still.webp,opts="autoplay,loop,muted",title="Velocity across the vessel during one heartbeat. Blue parts move backwards."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$artery.pmo[]
+----
+
+Download: xref:attachment$artery.pmo[artery.pmo], xref:attachment$artery.step[artery.step].
+
+The last condition is the interesting one: `w(x, y, 0) = w(x, y, 2*pi)`.
+Usually you start from rest and simulate many heartbeats until they look alike.
+Here you ask for the state that repeats, and get it at once.
+
+[source,console]
+----
+$ pdae-asymp artery.pmo --eval x=0,y=0,t=1.2
+Status        : converged
+Est. rel. err : 3.2e-07
+Degree        : 32
+Coefficients  : 6545
+Set by BC     : 561
+----
+
+== What it shows
+
+* The mean velocity reaches its maximum 70 degrees after the pressure, about a fifth of a heartbeat.
+* During 22 % of the cycle some blood flows backwards.
+
+== Is it right?
+
+For a round vessel Womersley found the exact solution in 1955, with Bessel functions.
+The same model on a circle, with `--tol 1e-5`, agrees with it to 9e-9.
+For the ellipse the program needs nothing new: only the STEP file changes.
+
+== What to try
+
+`-p W=2` is a small vessel, where friction wins and the flow follows the pressure.

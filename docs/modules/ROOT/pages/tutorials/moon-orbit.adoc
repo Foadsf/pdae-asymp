@@ -1,0 +1,36 @@
+= A periodic orbit around the Moon
+:description: The Arenstorf orbit, computed with Taylor series until it closes to ten digits.
+
+In 1963 Richard Arenstorf found paths that pass the Earth and the Moon again and again without fuel.
+They later helped to plan the way of the Apollo flights.
+The path is very sensitive: a small error near the Moon and the spacecraft never comes back.
+
+video::moon-orbit.mp4[poster=moon-orbit-still.webp,opts="autoplay,loop,muted",title="One period of about 74 days"]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$moon_orbit.mo[]
+----
+
+Download: xref:attachment$moon_orbit.mo[moon_orbit.mo].
+
+[source,console]
+----
+$ pdae-asymp moon_orbit.mo --tol 1e-10 --eval time=17.0652165601579625588917206249
+Status        : converged
+Est. rel. err : 3.4e-11
+Degree        : 24
+Expansions    : 128
+  x = 0.993999999951
+----
+
+128 Taylor polynomials follow one another.
+Far away one of them covers days; close to the Moon they become short by themselves.
+
+== Is it right?
+
+* After 74 days the path misses its starting point by 1.7e-10. That is 7 cm in the real system.
+* The energy in the rotating frame (the Jacobi constant) should not change. It changes by 1.3e-14.
+* The closest approach is 2413 km from the centre of the Moon, about 680 km above its surface.

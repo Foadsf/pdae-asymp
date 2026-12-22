@@ -1,0 +1,45 @@
+= When does a pan of water start to move?
+:description: The critical Rayleigh number of a fluid layer heated from below, as an eigenvalue problem.
+
+Heat a flat layer of water from below.
+At first nothing moves, and the heat just passes through.
+At a certain temperature difference the layer suddenly forms rolls.
+Which difference?
+
+image::onset.webp[Above: the limit between rest and motion over the wave number. Below: rolls of warm rising and cold sinking fluid]
+
+== The model
+
+Disturb the resting layer a little and ask when the disturbance neither grows nor fades.
+That gives an eigenvalue problem for the Rayleigh number `Ra`, which measures the temperature difference:
+
+[source,modelica]
+----
+include::attachment$onset.pmo[]
+----
+
+Download: xref:attachment$onset.pmo[onset.pmo].
+
+[source,console]
+----
+$ pdae-asymp onset.pmo
+Status        : converged
+   1  1707.76189277
+   2  24982.0763112
+----
+
+Textbooks give 1707.762.
+For other widths of the rolls, change `a`:
+
+[source,console]
+----
+$ pdae-asymp onset.pmo -p a=3.2
+   1  1709.50006212
+----
+
+The lowest value belongs to `a = 3.116`: rolls that are about as wide as the layer is high.
+
+== What it means
+
+For a layer of water 5 mm high, `Ra = 1708` is a difference of about one degree.
+A pan on a stove is far beyond that within seconds.

@@ -26,21 +26,21 @@ The solution rises from 0 to 1 within a distance of about `eps`.
 ----
 $ pdae-asymp examples/boundary_layer.pmo -p eps=0.01 --compare "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
 Status        : converged
-Degree        : 130
-Coefficients  : 131
-Set by BC     : 2
+Degree        : 50
+Coefficients  : 51
 
 --- Deviation from the given reference (relative) ---
-  u: 5.55e-16
+  u: 7.67e-10
 ----
 
-One polynomial of degree 130 represents a layer of 1/100 of the domain to machine precision:
+One polynomial of degree 50 represents a layer of 1/100 of the domain.
+With `--degree 75` the error is at machine precision, 4e-15:
 
 image::limits.webp[Left: the error for three layer widths against the degree. Right: the error of WKB approximations of the Airy function]
 
 The left picture also shows the price.
-Nothing useful happens until the degree is high enough, and that degree grows as `1/eps`.
-Below `eps = 0.005` or so, the status is `not_converged`.
+Nothing useful happens until the degree is high enough, and that degree grows as the layer gets thinner.
+For `eps = 0.001` it takes 500.
 
 == WKB: exponentials instead of powers
 

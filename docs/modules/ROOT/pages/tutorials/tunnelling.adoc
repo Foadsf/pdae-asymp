@@ -1,0 +1,50 @@
+= Through the wall
+:description: A quantum particle in a double well: energy levels to ten digits and the slow swing from one side to the other.
+
+A ball in a valley stays in its valley.
+A quantum particle does not: it appears on the other side of the hill, although it never has the energy to climb it.
+How fast this happens depends on the tiny difference between two energy levels, so these must be very accurate.
+
+video::tunnelling.mp4[poster=tunnelling-still.webp,opts="autoplay,loop,muted",title="Probability of finding the particle. It starts on the left and moves to the right through the barrier."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$double_well.pmo[]
+----
+
+Download: xref:attachment$double_well.pmo[double_well.pmo].
+
+[source,console]
+----
+$ pdae-asymp double_well.pmo
+Status        : converged
+Est. rel. err : 3.7e-07
+Degree        : 40
+   1  1.33855281899
+   2  1.348269175
+   3  3.48971098732
+   4  3.81921822812
+----
+
+The hill has the height 4.
+All four levels are below it.
+
+The first two levels differ by only 0.0097.
+The time for one swing there and back is `2 pi / 0.0097 = 647`.
+
+== Animate it without a time integration
+
+Each level turns with its own frequency.
+Two polynomials and two cosines are the complete film:
+
+[source,python]
+----
+import numpy as np
+from pdae_asymp import parse_modelica_file, solve
+
+levels = solve(parse_modelica_file("double_well.pmo")).eigenvalues
+period = 2 * np.pi / (levels[1] - levels[0])
+print(round(period))      # 647
+----

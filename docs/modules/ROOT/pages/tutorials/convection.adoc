@@ -1,0 +1,74 @@
+= Warm air rises, in 2D and in 3D
+:description: Natural convection between a warm and a cold wall, a standard test for flow programs, in a square and in a cube.
+
+Air between a warm and a cold wall starts to circulate.
+This happens in double glazing, in walls and in electronics housings.
+Flow and temperature drive each other, so both have to be found together.
+The case is a well-known test, with published numbers to compare with.
+
+video::convection.mp4[poster=convection-still.webp,opts="autoplay,loop,muted",title="Dots move with the air. Right: heat flux along the two walls."]
+
+== In two dimensions
+
+[source,modelica]
+----
+include::attachment$convection.pmo[]
+----
+
+Download: xref:attachment$convection.pmo[convection.pmo].
+
+The stream function `psi` replaces both velocities and the pressure.
+The price is a fourth-order equation, which most programs do not accept as it is.
+Polynomials have a fourth derivative, so you can write it down and solve it.
+
+[source,console]
+----
+$ pdae-asymp convection.pmo --tol 2e-3 --eval x=0.5,y=0.5
+Status        : converged
+Est. rel. err : 5.4e-04
+Degree        : 19
+Coefficients  : 420
+psi = -1.17450918187
+T = 0.5
+----
+
+420 numbers describe the flow and the temperature.
+
+[cols="3,1,1",options="header"]
+|===
+|Ra = 1000 |here |de Vahl Davis (1983)
+|largest horizontal velocity on the vertical centre line |3.6489 |3.649
+|largest vertical velocity on the horizontal centre line |3.6969 |3.697
+|heat transfer compared with air at rest (Nusselt number) |1.1178 |1.118
+|===
+
+== In three dimensions
+
+In a cube there is no stream function.
+The model has five unknowns: three velocities, the pressure and the temperature.
+
+video::cube-convection.mp4[poster=cube-convection-still.webp,opts="autoplay,loop,muted",title="Air in a cube. The transparent surfaces have the temperatures 0.25, 0.5 and 0.75."]
+
+[source,modelica]
+----
+include::attachment$cube_convection.pmo[]
+----
+
+Download: xref:attachment$cube_convection.pmo[cube_convection.pmo].
+
+[source,console]
+----
+$ pdae-asymp cube_convection.pmo --degree 12 --tol 3e-2
+Status        : not_converged
+Degree        : 12
+Coefficients  : 2275
+----
+
+This is the edge of what the method can do in a few minutes, and the program says so.
+The small sideways velocity `v` still changes by 18 % between the degrees 10 and 12.
+The large quantities are much better.
+The heat through the cube is between 1.054 and 1.088, depending on where you measure it; https://arxiv.org/pdf/1809.02502[published values] are 1.070 and 1.085.
+
+NOTE: Stronger convection has thin layers of air at the walls.
+At `Ra = 10000` the 2D model stops at an estimated error of 5 %.
+For more, use a flow program.

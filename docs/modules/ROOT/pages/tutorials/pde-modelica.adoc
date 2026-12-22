@@ -1,0 +1,67 @@
+= PDEs in OpenModelica's syntax
+:description: Models written for OpenModelica's PDE extension run unchanged, without a grid.
+
+Modelica itself has no partial differential equations.
+OpenModelica has an experimental extension for them, and it replaces the rod by a row of points.
+The program reads the same syntax and solves the equation itself.
+
+== A heated rod
+
+[source,modelica]
+----
+include::attachment$heat_diffusion.mo[]
+----
+
+Download: xref:attachment$heat_diffusion.mo[heat_diffusion.mo].
+The model is example E007 of https://github.com/Foadsf/ModelicaPDE[ModelicaPDE].
+
+[source,console]
+----
+$ pdae-asymp heat_diffusion.mo --eval x=1,time=0.05
+Status        : converged
+Est. rel. err : 5.7e-08
+Degree        : 10
+Coefficients  : 66
+Corner terms  : 7
+  u = 312.229342485
+----
+
+`N = 50` asks for 50 points.
+It has no meaning here and is ignored.
+
+== Start and boundary contradict each other
+
+A rod at 30 degrees is clamped between 100 and 0 degrees.
+At the ends the temperature has two values at the same moment.
+
+[source,modelica]
+----
+include::attachment$hot_and_cold.pmo[]
+----
+
+Download: xref:attachment$hot_and_cold.pmo[hot_and_cold.pmo].
+
+No polynomial can jump.
+But how heat spreads from such a jump is known exactly, so the program adds these functions, the _corner terms_, and the polynomial describes the smooth rest:
+
+[source,console]
+----
+$ pdae-asymp hot_and_cold.pmo --eval x=0.5,t=0.01
+Status        : converged
+Degree        : 10
+Corner terms  : 8
+  T = 30.0162780807
+----
+
+The error is about 1e-12 everywhere, also immediately after the start.
+
+image::hot-and-cold.webp[Temperature along the rod at five moments; dots of a model with ten segments lie beside the exact curves at first]
+
+The dots divide the rod into ten segments, as you would by hand in Modelica.
+Shortly after the start they are wrong by up to 3.6 degrees.
+
+== What is accepted
+
+* `DomainLineSegment1D`, `field Real u(domain = ...)`, `indomain`, `.left`, `.right`, `pder(u, x, x)`.
+* Equations with `extrapolateField` only serve the grid and are skipped.
+* Corner terms exist for the heat equation in one dimension with constant coefficients. Other contradictions still converge slowly.

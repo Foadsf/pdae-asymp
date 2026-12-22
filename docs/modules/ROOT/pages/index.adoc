@@ -14,7 +14,7 @@ xref:install.adoc[Install,role=button]
 {repo-url}[Source on GitHub,role=button]
 --
 
-video::guitar.mp4[poster=guitar-still.webp,opts="autoplay,loop,muted",title="Vibration modes computed directly on the outline in a STEP file. Each mode is one polynomial in x and y."]
+video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted",title="A laser moves over steel. The temperature in the whole block is one polynomial in x, y and z that travels with the laser."]
 
 [.features]
 --
@@ -64,18 +64,33 @@ If the tolerance is missed, the program says so and returns a different exit cod
 
 [.gallery]
 --
-image::annulus.webp[Laplace equation on a quarter annulus and its error,link=tutorials/cad-shape/,title="65 numbers describe the field on a CAD part, with an error of 1e-8"]
+image::busbar-still.webp[Temperature and expansion of a copper elbow,link=tutorials/busbar/,title="Current heats a copper elbow, and it expands"]
 
-image::breathing-disk-still.webp[Heat conduction in a disk that changes size,link=tutorials/moving-boundary/,title="One polynomial in x, y and t on a part that moves"]
+image::cube-convection-still.webp[Streamlines of warm air in a cube,link=tutorials/convection/,title="Warm air rises in a cube, in 3D"]
+
+image::step-flow-still.webp[Particles in the flow over a step,link=elmer/,title="Flow over a step, one of 42 cases compared with Elmer"]
+
+image::pool-still.webp[Waves in an elliptical pool,link=tutorials/elliptical-pool/,title="A drop in an elliptical pool, one polynomial for the whole film"]
+
+image::artery-still.webp[Velocity profile in an artery,link=tutorials/pulsating-flow/,title="The pulse in an artery, without simulating the start"]
+
+image::room-still.webp[Sound pressure in a room,link=tutorials/room/,title="Where the bass is loud in a room"]
+
+image::heat-spreader.webp[Temperature for every thickness and cooler,link=tutorials/heat-spreader/,title="One solution for every design, with sliders"]
+
+image::plate-with-hole.webp[Stress in a plate with a hole,link=tutorials/stress-concentration/,title="Stress around a hole"]
 
 image::blade.webp[Temperature in a turbine blade with four cooling channels,link=tutorials/turbine-blade/,title="A spline outline with four cooling channels"]
 
-image::triple-pendulum-still.webp[Triple pendulum with the path of the last mass,link=tutorials/pendulum/,title="A triple pendulum, written with Newton and Pythagoras only"]
+image::moon-orbit-still.webp[A periodic orbit around the Earth and the Moon,link=tutorials/moon-orbit/,title="An orbit that closes after 74 days, to ten digits"]
 
-image::kovasznay.webp[Streamlines and vorticity of Kovasznay flow,link=tutorials/navier-stokes/,title="Navier-Stokes; the vorticity is an exact derivative"]
+image::tunnelling-still.webp[Probability density of a particle in two wells,link=tutorials/tunnelling/,title="A particle tunnels through a wall"]
 
-image::limits.webp[Error of a boundary layer and of WKB approximations,link=tutorials/thin-layers/,title="A layer of 1/100 of the domain, to machine precision"]
+image::crane-still.webp[A crane and the path of its load,link=tutorials/crane/,title="Which forces move this load? A DAE of index 5"]
 --
+
+These are examples that suit the method.
+For a selection that somebody else made, see xref:elmer.adoc[the 42 tutorials of Elmer], with every result and every failure.
 
 == A complete example
 

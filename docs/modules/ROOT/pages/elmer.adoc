@@ -1,0 +1,93 @@
+= The Elmer tutorials, one by one
+:description: All 42 tutorials of the finite element program Elmer: which ones this program solves, how the numbers compare, and which ones it cannot do.
+:page-role: wide
+
+Examples that an author picks for a program show its good side.
+So here is a list that somebody else made: the 31 GUI tutorials and the 11 non-GUI tutorials of https://www.elmerfem.org/[Elmer], a finite element program for all kinds of physics.
+Every one of them is on this page, also those that fail.
+
+* 24 of the 42 are solved, some of them in part.
+The remarks say which part.
+* 18 are not. The second table gives the reason for each.
+
+image::elmer-cases.webp[Six of the cases: a heated plate, a mode of a pentagon, the field of a capacitor, sound in a cavity, the driven cavity and a glacier on rock]
+
+== Solved
+
+Every name is a link to the model.
+"Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.
+
+[.scroll]
+--
+include::partial$elmer-solved.adoc[]
+--
+
+video::step-flow.mp4[poster=step-flow-still.webp,opts="autoplay,loop,muted",title="GUI 19: the flow separates at the step and touches the floor again 4.94 step heights later. White dots drift with the computed velocity; the marker is a computed value too."]
+
+=== Where the numbers differ
+
+* *Pentagon, silicon beam and perforated plate.* Elmer's values come from one mesh each.
+For the plate two different methods of this program approach the ratio from below (0.9761) and from above (0.9769).
+For the beam the values can only be too high, in both programs, and the ones here are lower.
+* *Waveguide.* The reflection here is a third of Elmer's.
+The model loses no power, and a separate finite difference calculation gives 0.0126, 0.0105 and 0.0099 on finer and finer grids.
+* *Rayleigh-Bénard cells.* The two numbers describe different things, see the remark.
+
+video::waveguide.mp4[poster=waveguide-still.webp,opts="autoplay,loop,muted",title="GUI 18: a wave of 2.5 GHz in a bent waveguide, computed as three polynomials that join smoothly"]
+
+== Not solved
+
+include::partial$elmer-open.adoc[]
+
+== The solver manual
+
+ElmerSolver's manual has 19 chapters. Most of them are about work that does not exist without a mesh.
+
+[cols="2,4",options="header"]
+|===
+|Chapters |Here
+
+|1, 2: input file
+|A model file with equations, see xref:reference/language.adoc[Language]. There are no ready-made solvers per physics; you write the equations.
+
+|3: restart
+|Missing. A solution can be saved as Python or JSON, but not continued.
+
+|4: linear systems, 17: parallel runs
+|No choice of methods. Matrices are small and dense. There is no parallel run, and the degree stops growing at 5000 to 10,000 coefficients.
+
+|5: nonlinear systems
+|Newton's method with automatic step length. It can fail, and `start=` helps.
+
+|6: time-dependent systems
+|No time steps. Time is one more variable of the polynomial. That limits the length of a simulation of a PDE.
+
+|7: eigenvalue problems
+|Yes, also with damping and complex values. Not on parts with holes.
+
+|8, 9: Dirichlet conditions, limiters, periodic and mortar conditions
+|Values, fluxes, periodic conditions and conditions between parts: yes. Limiters (contact): no.
+
+|10, 11: constraints and constraint modes
+|Extra unknown numbers with extra conditions: yes. Automatic constraint modes: no.
+
+|12, 13: nodal loads and utilities
+|There are no nodes. Point loads are not supported. Integrals and extreme values: `--integral` and `--range`.
+
+|14: coupled solvers
+|Equations of one model are solved together, or one after the other where that is possible.
+
+|15, 16: mesh tools, adaptivity
+|There is no mesh. The degree of the polynomials grows instead.
+
+|18, 19: compiling, writing solvers
+|Not needed: equations are typed, not programmed.
+|===
+
+== Which one should you use?
+
+Elmer, for most engineering work: complicated 3D parts, turbulence, contact, eddy currents, and everything that is large.
+
+This program, when the geometry is simple enough for the list above and you want one of these: a formula instead of a table of values, exact derivatives, a parameter as a variable, or many digits.
+
+You can repeat the comparison with `python docs/tools/elmer_cases.py`.

@@ -94,6 +94,27 @@ boundary equation
 
 `coords` with two names uses the edges in the drawing plane, with three names the faces of a body. Select boundary parts by STEP name, by id (`on(Omega.++#++42)`), or all of them with `on(Omega)`. `--inspect-step` lists what is available.
 
+=== Several parts
+
+Give every part its own geometry and its own unknowns, and join them where they touch:
+
+[source,modelica]
+----
+domain geometry Copper = transclude("wire.step", coords=(x, y));
+domain geometry Air = transclude("air.step", coords=(x, y));
+field Real a(Copper);
+field Real b(Air);
+equation
+  pder(a, x, 2) + pder(a, y, 2) = -1;
+  pder(b, x, 2) + pder(b, y, 2) = 0;
+boundary equation
+  on(Copper.skin): a = b;
+  on(Copper.skin): pder(a, n) = pder(b, n);
+  on(Air.outside): b = 0;
+----
+
+The normal `n` belongs to the part named in `on(...)`, for both sides of the condition. Outside its part an unknown has no value (`nan`).
+
 Supported curves are lines, circles, ellipses and splines (B-spline, Bézier, uniform, rational), also through `SURFACE++_++CURVE` and `TRIMMED++_++CURVE`; supported surfaces are planes, cylinders, cones, spheres, tori and splines. A B-spline becomes one patch per knot span; its name or id selects all of them.
 
 Coordinates are the numbers written in the file, in its own length unit; `--inspect-step` prints that unit, so choose material constants to match. Angles given in degrees are converted. Assemblies with placed components are refused: export a single part.

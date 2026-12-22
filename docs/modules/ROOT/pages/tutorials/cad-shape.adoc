@@ -1,8 +1,8 @@
 = A CAD shape without a mesh
-:description: Solve the Laplace equation on a STEP outline with 65 numbers and a true error of 1e-8.
+:description: Solve the Laplace equation on a STEP outline with 87 numbers and a true error of 5e-8.
 
 The usual way to solve a field equation on a CAD part is to cut the part into thousands of small elements.
-Here the part stays whole, and one polynomial covers it.
+Here the part stays whole, and one formula covers it.
 
 == The model
 
@@ -31,30 +31,31 @@ Edges without a name are selected by their number, `on(Omega.#42)`.
 ----
 $ pdae-asymp examples/annulus.pmo --eval x=1,y=1 --compare "u=log(sqrt(x^2+y^2))/log(2)"
 Status        : converged
-Est. rel. err : 8.7e-07
-Degree        : 32
-Coefficients  : 561
-Set by BC     : 65
+Est. rel. err : 8.1e-08
+Degree        : 19
+Coefficients  : 210
+Set by BC     : 87
 
 --- Evaluation at x=1, y=1 ---
-  u = 0.500000000196
+  u = 0.500000000315
 
 --- Deviation from the given reference (relative) ---
-  u: 1.17e-08
+  u: 2.58e-08
 ----
 
-image::annulus.webp[The field on the quarter annulus; the true error falls from 0.07 to 7e-9 when the degree rises from 4 to 34]
+image::annulus.webp[The field on the quarter annulus; the true error falls from 4e-3 to 2e-10 when the degree rises from 4 to 34]
 
 == What happened
 
-The Laplace equation relates the 561 coefficients to each other and leaves 65 of them free.
-Whatever values these 65 numbers have, the polynomial satisfies the equation everywhere, exactly.
+The Laplace equation relates the 210 coefficients of the polynomial to each other and leaves 39 of them free.
+The four corners add 48 functions with logarithms, which describe what can happen where two edges meet.
+Whatever values these 87 numbers have, the result satisfies the equation everywhere, exactly.
 They are chosen so that the boundary conditions hold as well as possible, by integrating the squared error along the arcs and lines of the STEP file.
 
 There are two practical consequences:
 
 * The error is a *boundary* error. For the Laplace equation with given boundary values, the largest error on the boundary is the largest error anywhere.
-* More accuracy costs little. From degree 14 to degree 34, the number of free coefficients goes from 29 to 69 and the error drops from 3e-4 to 7e-9.
+* More accuracy costs little. From degree 14 to degree 34, the number of free coefficients goes from 69 to 125 and the error drops from 1e-7 to 2e-10.
 
 == Try it
 

@@ -1,0 +1,52 @@
+= Stress around a hole
+:description: Plane elasticity on a STEP part: the stress concentration at a hole in a finite plate.
+
+A hole weakens a plate by more than the missing material.
+The stress crowds at its edge, and cracks start there.
+How much it rises is the classical question of strength of materials.
+
+image::plate-with-hole.webp[Stress in the whole plate, highest beside the hole, and the stress along the ligament]
+
+== The model
+
+The plate is 4 wide and 6 high, with a hole of diameter 2, and it is pulled upwards.
+One quarter is enough; the other three are mirror images.
+
+[source,modelica]
+----
+include::attachment$plate_with_hole.pmo[]
+----
+
+Download: xref:attachment$plate_with_hole.pmo[plate_with_hole.pmo], xref:attachment$plate_with_hole.step[plate_with_hole.step].
+
+[source,console]
+----
+$ pdae-asymp plate_with_hole.pmo --tol 1e-4
+Status        : converged
+Est. rel. err : 3.7e-05
+Degree        : 50
+Coefficients  : 2652
+Set by BC     : 202
+----
+
+Two polynomials, 202 numbers that depend on the shape and the load.
+
+== The result
+
+Stress contains derivatives of the displacement.
+Derivatives of a polynomial are exact, so the stress is as smooth as the displacement, also at the edge of the hole, where you need it.
+
+[cols="3,1",options="header"]
+|===
+|Quantity, relative to the pull at the end |value
+|highest stress, at the side of the hole |4.617
+|the same from an independent finite-element calculation |4.617
+|stress at the top of the hole (compression) |-2.145
+|force through the narrowest section, should be 2 |2.00002
+|===
+
+An infinitely wide plate would have 3 at the side of the hole and -1 at its top.
+Here the hole takes half of the width.
+
+NOTE: The corner next to the hole is a corner of the _quarter_, not of the plate.
+A sharp notch would be different: the stress there is infinite, and the polynomial converges slowly.

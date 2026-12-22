@@ -1,0 +1,22 @@
+[cols="1,2,4",options="header"]
+|===
+|Elmer |Case |Why not
+
+|GUI 1 |Heat equation in a pump carter |Inward edges in 3D. There are no functions for them, so the result would settle slowly.
+|GUI 4 |Radiation between surfaces |View factors are not supported.
+|GUI 5 |Active and passive elements |Regions that switch on and off during a run are not supported.
+|GUI 8 |Bending with large displacements, 3D |Large displacements of 3D bodies are not supported.
+|GUI 12 |Capacitance of two balls |Not attempted. The field around two balls needs Laurent terms in 3D, which do not exist here.
+|GUI 15 |Horseshoe magnet |Not attempted. Elmer prints no number to compare with.
+|GUI 16, non-GUI 4 |Induction heating of a crucible |Not attempted. The functions for corners between materials exist for plane problems only, and this one is axisymmetric.
+|GUI 21 |Turbulent flow over a step |There are no turbulence models.
+|GUI 22 |Compressible flow over a step |Not attempted. The functions for flow round a corner exist for one incompressible fluid only.
+|GUI 23 |Vortex shedding |Not attempted. Unsteady flow around a body needs a higher degree than memory allows.
+|GUI 24 |Heat transfer in a curved pipe |Not attempted. 3D flow in a curved part needs more coefficients than memory allows.
+|GUI 25 |Flow that bends an obstacle |The shape of the fluid part would be an unknown, which is not supported.
+|GUI 31 |Eddy currents, TEAM problem 7 |3D vector fields with jumps between materials are not supported.
+|non-GUI 2 |Slow flow through a hole, 3D |Inward edges in 3D, as in GUI 1.
+|non-GUI 5 |Thermal actuator |Inward edges in 3D, as in GUI 1.
+|non-GUI 6 |Coating of a fibre |A free surface as unknown is not supported.
+|non-GUI 7 |Pulse in an artery |Flow and wall in one 2D model are not supported. The tutorial on arteries solves the 1D version.
+|===

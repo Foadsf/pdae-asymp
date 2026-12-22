@@ -1,0 +1,77 @@
+= Every design at once
+:description: A polynomial that contains the design parameters as variables, evaluated live in the page with two sliders.
+
+A chip sits on a copper plate, and the plate sits on a cooler.
+How thick should the plate be?
+A thin one does not spread the heat, a thick one is itself a resistance.
+Usually you solve the problem again for every design.
+
+Here the thickness `H` and the resistance `R` of the cooler are coordinates, like x and z.
+One solution covers all designs.
+Move the sliders:
+
+++++
+<div id="spreader" data-url="../../_attachments/heat_spreader.json">
+<div class="controls">
+<label>Thickness of the plate H = <b data-part="H-text">0.300</b><input type="range" data-part="H" min="0.1" max="0.6" step="0.005" value="0.3"></label>
+<label>Resistance of the cooler R = <b data-part="R-text">1.20</b><input type="range" data-part="R" min="0.4" max="2" step="0.01" value="1.2"></label>
+</div>
+<canvas data-part="field" role="img" aria-label="Cross-section of the plate, coloured by temperature"></canvas>
+<output>Temperature under the chip: <b data-part="peak">1.880</b>. Lowest possible with this cooler: <b data-part="best-peak">1.844</b>, at H = <b data-part="best">0.195</b> <button type="button" data-part="jump">Go there</button></output>
+<canvas data-part="curve" role="img" aria-label="Temperature under the chip for every thickness"></canvas>
+</div>
+<noscript><p>The sliders need JavaScript. The picture below shows the same results.</p></noscript>
+<script src="../../_attachments/heat_spreader.js" defer></script>
+++++
+
+There is no solver in this page and no server behind it.
+It loads 15 kB of coefficients and evaluates a polynomial.
+
+== The model
+
+[source,modelica]
+----
+include::attachment$heat_spreader.pmo[]
+----
+
+Download: xref:attachment$heat_spreader.pmo[heat_spreader.pmo].
+
+`z` is the height divided by the thickness.
+This keeps the domain a box, and `H` moves into the equation.
+
+[source,console]
+----
+$ pdae-asymp heat_spreader.pmo --tol 2e-3 --eval x=0,z=0,H=0.2,R=1.2
+Status        : converged
+Est. rel. err : 1.9e-03
+Degree        : 11
+Coefficients  : 1365
+T = 1.84435495703
+----
+
+This problem has an exact solution.
+The polynomial of degree 13 in the page differs from it by at most 6e-5, over all positions and all designs.
+
+== The best design
+
+image::heat-spreader.webp[Left: temperature under the chip against the thickness for three coolers, dots at the best thickness. Right: the same over all designs]
+
+The best thickness is where the derivative with respect to `H` is zero.
+You have that derivative too:
+
+[source,python]
+----
+import sympy as sp
+from pdae_asymp import TaylorConfig, parse_modelica_file, solve
+
+solution = solve(parse_modelica_file("heat_spreader.pmo"), taylor=TaylorConfig(tol=1e-2))
+x, z, H, R = (solution.model.domains[n].symbol for n in ("x", "z", "H", "R"))
+chip = solution.polynomials()["T"].subs({x: 0, z: 0, R: 1.2})
+best = [float(h) for h in sp.Poly(chip.diff(H), H).nroots() if h.is_real and 0.1 < h < 0.6]
+print(round(best[0], 2))      # 0.19
+----
+
+A better cooler (a smaller `R`) wants a thinner plate.
+
+NOTE: Every parameter is one more dimension, and the number of coefficients grows quickly with it.
+Two space coordinates and two parameters are comfortable; five or six are not.

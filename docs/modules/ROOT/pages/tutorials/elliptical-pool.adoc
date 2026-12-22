@@ -1,0 +1,46 @@
+= A drop in an elliptical pool
+:description: Waves on water in an ellipse from a STEP file: a pulse that starts at one focus meets again at the other.
+
+An ellipse has two foci.
+Everything that starts at one focus and is reflected by the wall passes through the other one.
+Let a drop fall into an elliptical pool, and the wave comes back together at a place where nothing happened before.
+
+video::pool.mp4[poster=pool-still.webp,opts="autoplay,loop,muted",title="The two poles mark the foci. The height is drawn half as large."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$pool.pmo[]
+----
+
+Download: xref:attachment$pool.pmo[pool.pmo], xref:attachment$pool.step[pool.step].
+
+[source,console]
+----
+$ pdae-asymp pool.pmo --tol 2e-2 --eval x=0.6,y=0,t=1.73
+Status        : converged
+Est. rel. err : 1.6e-02
+Degree        : 32
+Coefficients  : 6545
+Set by BC     : 1089
+----
+
+The whole film is one polynomial in x, y and t.
+There are no time steps: you can ask for `t = 1.73` directly.
+
+The wave equation fixes 5456 of the 6545 coefficients before the shape of the pool matters.
+The remaining 1089 come from the drop and the wall.
+
+== What it shows
+
+The drop starts with height 1.
+At the other focus the water rises to 0.90, at `t = 1.73`.
+
+== Is it right?
+
+Water waves without friction keep their energy.
+The model does not mention energy, so this is an independent check: over the whole time it changes by 0.03 %.
+
+NOTE: A narrower drop makes shorter waves, and these need a higher degree.
+With `-p r=0.25` the program reports `not_converged`.

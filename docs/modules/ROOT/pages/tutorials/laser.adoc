@@ -1,0 +1,60 @@
+= A laser moves over steel
+:description: The temperature around a moving laser spot in 3D, with the size of the molten pool.
+
+In laser welding and 3D printing of metal, the question is how large the molten pool is.
+A moving heat source is hard for a grid: the hot spot is small, and it moves.
+Here you travel with the laser, and the plate runs past below you.
+The picture then stands still.
+
+video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted",title="The plate is cut open along the track. Inside the white line the steel is molten."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$laser.pmo[]
+----
+
+Download: xref:attachment$laser.pmo[laser.pmo].
+
+`-Pe*pder(T, x)` is the heat that the moving plate carries along.
+Both sides of the track are alike, so half of the plate is enough.
+
+[source,console]
+----
+$ pdae-asymp laser.pmo --tol 5e-3 --eval x=0,y=0,z=0
+Status        : converged
+Est. rel. err : 2.1e-03
+Degree        : 26
+Coefficients  : 3654
+----
+
+One polynomial of degree 26 in three variables describes the plate, the hot spot and its tail.
+
+== In millimetres
+
+Say the length unit is 5 mm, the plate is 1.5 mm thick, and 350 W reach the steel.
+`Pe = 6` is then a speed of about 7 mm/s, and one unit of `T` is about 2300 K.
+Steel melts near `T = 0.6`.
+
+[cols="2,1",options="header"]
+|===
+|Molten pool |size
+|length |2.6 mm
+|width |2.3 mm
+|depth |0.5 mm
+|===
+
+The hottest point is not under the laser but 0.3 mm behind it.
+
+== Is it right?
+
+All the heat that enters must leave.
+The laser supplies 0.5 units to this half of the plate.
+The moving plate carries 0.49278 out at the back, and 0.00722 flows out at the front.
+The sum is 0.50000.
+
+== What to try
+
+* `-p Pe=3` halves the speed: the pool grows longer and deeper.
+* A smaller spot, such as `-p r=0.15`, needs a higher degree and more time. Below that the status is `not_converged`: a very sharp spot is not a good problem for one polynomial.

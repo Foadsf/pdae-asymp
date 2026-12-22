@@ -1,18 +1,40 @@
 * xref:index.adoc[Overview]
 * xref:install.adoc[Install]
+* xref:elmer.adoc[Compared with Elmer, 42 cases]
 
-.Tutorials
-* xref:tutorials/first-model.adoc[Your first model]
-* xref:tutorials/cad-shape.adoc[A CAD shape without a mesh]
-* xref:tutorials/symbolic-radius.adoc[A formula in the CAD dimension]
-* xref:tutorials/one-family.adoc[Solve once, reuse for any boundary]
-* xref:tutorials/moving-boundary.adoc[A part that changes size]
-* xref:tutorials/vibrations.adoc[Vibration modes from a STEP file]
-* xref:tutorials/turbine-blade.adoc[Cooling a turbine blade]
-* xref:tutorials/pendulum.adoc[Mechanisms as they are written]
-* xref:tutorials/navier-stokes.adoc[Navier-Stokes to 14 digits]
-* xref:tutorials/thin-layers.adoc[Thin layers, singular points, small parameters]
-* xref:tutorials/python.adoc[Working in Python]
+.First steps
+* xref:tutorials/first-model.adoc[]
+* xref:tutorials/cad-shape.adoc[]
+* xref:tutorials/python.adoc[]
+
+.Heat, flow and stress in 3D
+* xref:tutorials/laser.adoc[]
+* xref:tutorials/busbar.adoc[]
+* xref:tutorials/convection.adoc[]
+* xref:tutorials/room.adoc[]
+* xref:tutorials/elliptical-pool.adoc[]
+* xref:tutorials/pulsating-flow.adoc[]
+
+.Plane problems
+* xref:tutorials/heat-spreader.adoc[]
+* xref:tutorials/stress-concentration.adoc[]
+* xref:tutorials/turbine-blade.adoc[]
+* xref:tutorials/moving-boundary.adoc[]
+* xref:tutorials/vibrations.adoc[]
+* xref:tutorials/navier-stokes.adoc[]
+* xref:tutorials/onset.adoc[]
+
+.Mechanics and one dimension
+* xref:tutorials/crane.adoc[]
+* xref:tutorials/pendulum.adoc[]
+* xref:tutorials/moon-orbit.adoc[]
+* xref:tutorials/tunnelling.adoc[]
+* xref:tutorials/thin-layers.adoc[]
+
+.Formulas and other languages
+* xref:tutorials/symbolic-radius.adoc[]
+* xref:tutorials/one-family.adoc[]
+* xref:tutorials/pde-modelica.adoc[]
 
 .Reference
 * xref:reference/method.adoc[How it works]

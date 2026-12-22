@@ -4,7 +4,7 @@ Solve systems of partial, ordinary and algebraic differential equations with **m
 
 You write the equations in a Modelica-like language, or in SymPy. The answer is a polynomial (or a few of them) that you can evaluate anywhere, differentiate and integrate exactly. Domains come straight from STEP files. If an exact solution in powers exists, you get it with rational coefficients.
 
-**[Tutorials and documentation](https://foadsf.github.io/pdae-asymp/)**
+**[Tutorials and documentation](https://foadsf.github.io/pdae-asymp/)** · [Compared with Elmer on all 42 of its tutorials](https://foadsf.github.io/pdae-asymp/elmer/)
 
 ![Vibration modes of a guitar-shaped membrane, computed on the outline in its STEP file](docs/modules/ROOT/images/guitar.gif)
 
@@ -57,16 +57,20 @@ The index-3 constraint needs no manual reformulation: `pdae-asymp examples/pendu
 2. The differential equations, compared power by power, become relations between the coefficients. Solving them leaves the family of polynomials that satisfy the equations. This family does not depend on the boundary conditions, and with constant coefficients it satisfies them identically.
 3. The remaining coefficients minimise the integral of (boundary condition)² over the exact boundary, whether that is the edge of a box, a CAD curve or a surface that moves in time.
 
+Holes, corners and jumps in the data get extra functions that no polynomial can replace (logarithms, fractional powers, error functions); parts of different materials get one polynomial each; and where an energy exists and helps, the program minimises that instead of the boundary error.
+
 The degree grows until the requested tolerance is met. ODEs and DAEs are solved order by order (Pryce's method), directly at any index; long intervals are covered by successive expansions.
 
 ## What it solves
 
 | Problem | Example | Result |
 |---|---|---|
-| Laplace on a quarter annulus from a STEP file | `annulus.pmo` | 65 coefficients set by the boundary, true error 1e-8 |
-| Steady Navier-Stokes (Kovasznay flow) | `kovasznay.pmo` | degree 25, true error 2e-14 |
+| Laplace on a quarter annulus from a STEP file | `annulus.pmo` | 87 coefficients set by the boundary, true error 5e-8 |
+| Steady Navier-Stokes (Kovasznay flow) | `kovasznay.pmo --degree 25` | true error 1e-14 |
+| Heated L-shaped plate, with its inward corner | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | estimated error 3e-7 |
+| Copper wire with alternating current, in air | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | true error below 1e-9 |
 | Vibration modes of a STEP disk | `drum.pmo` | six eigenvalues to 3e-7 |
-| Boundary layer of 1/100 of the domain | `boundary_layer.pmo -p eps=0.01` | degree 130, true error 6e-16 |
+| Boundary layer of 1/100 of the domain | `boundary_layer.pmo -p eps=0.01` | degree 50, true error 8e-10; 4e-15 at degree 75 |
 | Heat conduction on a part that changes size | `breathing_disk.pmo` | one polynomial in x, y and t |
 | Pendulum as an index-3 DAE | `pendulum.mo` | 29 expansions, true error below 1e-9 |
 | Beam frequencies, heat, wave, Burgers, coupled PDE-ODE | `examples/` | |
@@ -112,6 +116,8 @@ sol = solve(parse_modelica_file("examples/annulus.pmo"), taylor=TaylorConfig(tol
 sol(x=[0.0, 1.0], y=[1.5, 1.0])["u"]    # NumPy array
 u = sol.polynomials()["u"]              # SymPy expression; u.diff(...) is exact, and see pdae_asymp.integrate
 sol.status, sol.estimated_error
+sol.integral("on(Omega.inner): pder(u, n)")   # total flux through an edge
+sol.extremes("u")                           # smallest and largest value, with places
 ```
 
 Straight from SymPy, with the truncation order per variable:
@@ -134,17 +140,18 @@ AsymptoticPdeSolve(eqs, [u(x, t)], [x, t], (4, 4))   # {u(x, t): t**2 + 2*t*x + 
 
 A Taylor polynomial is excellent for smooth (analytic) solutions and poor for others. The program reports this instead of guessing:
 
-* Boundary layers thinner than about 1/200 of the domain, and stiff systems whose rates differ by more than about 10,000. Use `-m wkb`, `--perturb`, or another tool.
-* Corners with singular solutions, incompatible initial and boundary data, spline outlines that are only twice differentiable: convergence is slow, typically 1e-2 to 1e-4.
-* Holes: supported for the Laplace and Poisson equations in two dimensions, by adding logarithmic and negative powers. Not for other equations, eigenvalue problems or 3D.
-* Shocks, and coefficients that jump in space.
+* Boundary layers thinner than about 1/1000 of the domain (in 2D and 3D much earlier), and stiff systems whose rates differ by more than about 10,000. Use `-m wkb`, `--perturb`, or another tool.
+* Inward corners in two dimensions: supported for potentials, heat conduction, waves, clamped plates and incompressible flow. Abrupt changes of material: one part per material, for potentials, heat conduction and waves. Both are slow (1e-2 to 1e-3) in 3D, in plane elasticity and for variable coefficients. 3D bodies with inward edges are refused as one part.
+* Contradicting start and boundary values: exact treatment for the heat equation in one dimension, slow otherwise.
+* Holes: logarithmic and negative powers for the Laplace and Poisson equations in two dimensions; eigenvalue problems on parts with holes are refused.
+* Shocks, turbulence, contact, free surfaces and radiation between surfaces are out of reach.
 * Strongly nonlinear PDEs: Newton's method may not converge from a poor `start` value.
 * 3D STEP bodies must be intersections of planar, cylindrical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
 * Delay, integro-differential and stochastic equations, `when`, `connect`, `algorithm`, inheritance, unbounded domains.
 
 ## Documentation
 
-The [site](https://foadsf.github.io/pdae-asymp/) has eleven tutorials and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; `docs/tools/figures.py` solves the models and draws every figure.
+The [site](https://foadsf.github.io/pdae-asymp/) has 24 tutorials, the comparison with Elmer, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
 
 ## Development
 

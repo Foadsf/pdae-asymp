@@ -26,7 +26,7 @@ The only sign of the motion is `R = 1 + 0.3*sin(2*t)`.
 ----
 $ pdae-asymp examples/breathing_disk.pmo
 Status        : converged
-Est. rel. err : 9.3e-08
+Est. rel. err : 9.4e-08
 Degree        : 21
 Coefficients  : 2024
 Set by BC     : 253

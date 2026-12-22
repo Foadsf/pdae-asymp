@@ -18,15 +18,14 @@ The complete file is {examples-url}/kovasznay.pmo[kovasznay.pmo].
 
 [source,console]
 ----
-$ pdae-asymp examples/kovasznay.pmo
+$ pdae-asymp examples/kovasznay.pmo --degree 25
 Status        : converged
-Est. rel. err : 2.9e-09
+Est. rel. err : 7.7e-14
 Degree        : 25
 Coefficients  : 1053
-Set by BC     : 128
 ----
 
-The estimate is careful.
+Without `--degree` the program stops at 19, which is enough for its default tolerance.
 Compared with the exact solution, the error of the velocity is 1.3e-14.
 
 == Derivatives without loss
@@ -51,4 +50,5 @@ The error of the vorticity is 6e-14, relative to its largest value.
 The divergence of the velocity, which should be zero, is at most 2e-14.
 
 NOTE: This is a smooth flow at a low Reynolds number.
-Turbulence, boundary layers at high Reynolds number and flow around corners are not problems for this method.
+xref:elmer.adoc[Flow over a step and in a driven cavity] also work, with errors of about 1e-3.
+Turbulence and thin boundary layers are not problems for this method.

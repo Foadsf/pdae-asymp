@@ -1,0 +1,58 @@
+= Which forces move this load?
+:description: Inverse dynamics of an overhead crane as an index-5 DAE: the path is given, the forces are the result.
+
+A crane has to lift a load over an obstacle and put it down without swinging.
+You know the path you want.
+You look for the force on the trolley and the torque of the winch.
+
+video::crane.mp4[poster=crane-still.webp,opts="autoplay,loop,muted",title="The path is given, the forces are the result."]
+
+== The model
+
+Write down the path and Newton's laws, and leave the forces unknown:
+
+[source,modelica]
+----
+include::attachment$crane.mo[]
+----
+
+Download: xref:attachment$crane.mo[crane.mo].
+
+The force depends on the _fourth_ derivative of the path.
+Such a system has index 5.
+Ordinary DAE solvers stop at index 1 to 3, and Modelica tools first differentiate the equations symbolically.
+A Taylor series contains all derivatives, so nothing has to be prepared:
+
+[source,console]
+----
+$ pdae-asymp crane.mo --eval time=1.5
+Status        : converged
+Est. rel. err : 5.6e-10
+Degree        : 16
+Expansions    : 24
+DAE index     : 5
+  F = 120.831884168
+  M = 111.216418757
+----
+
+The trolley needs at most 137 N to move 100 kg, first forwards and then backwards.
+At the end everything is at rest.
+
+== Is it right?
+
+Put the computed forces into a normal simulation, with the path removed from the model.
+The load follows the wanted path.
+
+== Too fast
+
+The same move in three seconds:
+
+[source,console]
+----
+$ pdae-asymp crane.mo -p T=3
+Not solved: the equations do not determine the solution at time = 1.38696 (singular system)
+----
+
+The load would have to fall faster than gravity pulls it.
+At that moment the rope is slack, and no force in the world makes a rope push.
+The model has found a real limit of the crane.

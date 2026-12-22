@@ -62,6 +62,13 @@ class Series:
         a, b = self.c, other.c
         if np.count_nonzero(a) > np.count_nonzero(b):
             a, b = b, a
+        if a.ndim == 2 and np.count_nonzero(a) > 12:
+            # With rows padded to twice their length nothing runs over into the next row, and one sum does it all.
+            size, width = self.n + 1, 2 * self.n + 1
+            flat = [np.pad(v, ((0, 0), (0, self.n))).ravel() for v in (a, b)]
+            out = np.convolve(*flat)[: size * width].reshape(size, width)[:, :size].copy()
+            out[total_degree(2, self.n) > self.n] = 0.0
+            return Series(out, self.n)
         out = np.zeros_like(b)
         for m in zip(*np.nonzero(a)):
             out[tuple(slice(k, None) for k in m)] += a[m] * b[tuple(slice(0, b.shape[0] - k) for k in m)]
@@ -103,9 +110,26 @@ class Series:
         """f(self) from the Taylor coefficients of f at the constant term."""
         delta = self._shifted(-self.base)
         delta.c[(0,) * delta.c.ndim] = 0.0
-        out = Series.constant(taylor[-1], self.c.ndim, self.n)
-        for value in reversed(taylor[:-1]):
-            out = (out * delta)._shifted(value)
+        # The sum of the sizes of the coefficients bounds every power, and thus the terms that rounding would hide.
+        bound, last = float(np.abs(delta.c).sum()), len(taylor)
+        with np.errstate(all="ignore"):
+            sizes = np.abs(taylor) * bound ** np.arange(len(taylor), dtype=float)
+            tails = np.cumsum(sizes[::-1])[::-1]
+        largest = float(np.abs(taylor[0])) or float(np.max(np.abs(taylor)))
+        if np.all(np.isfinite(tails)):
+            last = max(1, int(np.count_nonzero(tails > 1e-17 * largest)))
+        taylor = taylor[:last]
+        # A polynomial of degree m needs about 2 sqrt(m) products instead of m if some powers are kept.
+        width = max(1, int(np.sqrt(len(taylor))))
+        powers = [None, delta]
+        while len(powers) <= width:
+            powers.append(powers[-1] * delta)
+        out = None
+        for start in range((len(taylor) - 1) // width * width, -1, -width):
+            block = Series.constant(taylor[start], self.c.ndim, self.n)
+            for k, value in enumerate(taylor[start + 1 : start + width], 1):
+                block = block + powers[k] * value
+            out = block if out is None else out * powers[width] + block
         return out
 
 

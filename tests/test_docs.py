@@ -23,7 +23,7 @@ def blocks(page: str, language: str) -> list[str]:
     return re.findall(rf"\[source,{language}\]\n----\n(.*?)\n----", text, re.S)
 
 
-@pytest.mark.parametrize("path", sorted([*FILES.glob("*.pmo"), *FILES.glob("*.mo")]), ids=lambda p: p.name)
+@pytest.mark.parametrize("path", sorted([*FILES.rglob("*.pmo"), *FILES.rglob("*.mo")]), ids=lambda p: p.name)
 def test_downloads_parse(path: Path) -> None:
     assert parse_modelica_file(path).equations
 
@@ -43,7 +43,7 @@ def test_models_and_commands(page: str, examples: Path) -> None:
                 continue
             args = parser.parse_args(shlex.split(line)[2:])
             name = str(args.file)
-            assert name == "wave.pmo" or (ROOT / name).exists() or (FILES / name).exists(), line
+            assert name == "wave.pmo" or (ROOT / name).exists() or any(FILES.rglob(name)), line
 
 
 @pytest.mark.parametrize("page", [p for p in PAGE_IDS if blocks(p, "python") and "navier" not in p])

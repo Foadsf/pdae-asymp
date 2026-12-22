@@ -1,5 +1,5 @@
 """One multivariate Taylor polynomial per unknown for boundary value, initial-boundary value and
-eigenvalue problems, on boxes and on STEP geometries. There is no mesh and no grid.
+eigenvalue problems, on boxes and on STEP geometries. There is no mesh.
 
 1. Every unknown is a polynomial with undetermined coefficients about the centre of the domain.
 2. Inserting it in the differential equations and comparing powers gives linear relations
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import dataclasses
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from functools import lru_cache
 from itertools import combinations, product
@@ -66,7 +66,33 @@ def solve_polynomial(model: ModelSpec, config: TaylorConfig | None = None) -> Po
         return solve_evolution(problem, cfg) if problem.time else solve_algebraic(problem, cfg)
     if any(f.is_eigenvalue for f in model.fields.values()):
         return _solve_eigen(model, cfg)
-    return _increase_degree(model, problem, cfg)
+    # Chains in time are for boxes; on a drawn shape one polynomial gets all the time.
+    marching = problem and problem.time and problem.axes and not cfg.degree and not model.geometries
+    first = replace(cfg, max_seconds=min(0.3 * cfg.max_seconds, 30.0)) if marching else cfg
+    start, out, failure = clock.monotonic(), None, None
+    try:
+        out = _increase_degree(model, problem, first, impatient=bool(marching))
+    except SolveFailure as exc:
+        if not marching:
+            raise
+        failure = exc
+    if marching and (out is None or out.status == "not_converged"):
+        from .marching import march
+
+        size = {n: float(np.max(np.abs(v))) for n, v in out.fit.at_probes().items()} if out and out.fit else None
+        chain = march(model, problem, cfg, start + cfg.max_seconds, size)
+        if chain and (out is None or chain.estimated_error < out.estimated_error):
+            out = chain
+        left = start + cfg.max_seconds - clock.monotonic()
+        if not chain and left > first.max_seconds:  # one polynomial is all there is, so it gets the remaining time
+            try:
+                again = _increase_degree(model, problem, replace(cfg, max_seconds=left))
+                out = again if out is None or again.estimated_error < out.estimated_error else out
+            except SolveFailure as exc:
+                failure = exc
+    if out is None:
+        raise failure
+    return out
 
 
 # ------------------------------------------------------------------------------ the ansatz
@@ -126,6 +152,7 @@ class _Setup:
         self.linear = all(e.linear for e in (*self.interior, *self.conditions))
         self.holes = self._holes()
         self.pointwise = False
+        self.cost = np.ones(len(self.names))  # a power of coordinate k counts cost[k] times towards the degree
         self.corners = self._outline_corners()
         self.layers = self._corner_layers()
         self.linear_conditions = all(e.linear for e in self.conditions)
@@ -783,7 +810,7 @@ class _Ansatz:
         for f, name in enumerate(setup.fields):
             args = setup.model.fields[name].domain_args
             ranges = [range(degree + 1) if n in args else range(1) for n in setup.names]
-            here = [e for e in product(*ranges) if sum(e) <= degree]
+            here = [e for e in product(*ranges) if np.dot(e, setup.cost) <= degree]
             here.sort(key=lambda e: (sum(e), e))
             self.start[name] = len(exps)
             exps += here
@@ -883,7 +910,7 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray, block: _Block, raw: list |
                 continue
             powers = np.argwhere(np.abs(g) > 1e-17 * big)
             rows, orders = a.members(jet.field), np.array(a.full_orders(jet))
-            scale += big / np.prod(s.half**orders)
+            scale += _largest_value(g) / np.prod(s.half**orders)
             e = a.exps[rows]
             factor = np.ones(len(rows))
             for k, o in enumerate(orders):
@@ -903,7 +930,7 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray, block: _Block, raw: list |
         if raw is not None:
             raw.append((matrix[degree <= n], n, value[degree <= n]))
             continue
-        if eq.constant and block.linear and block.homogeneous and not s.eigen:
+        if eq.constant and block.linear and block.homogeneous and not s.eigen and np.all(s.cost == 1):
             exact.append((matrix[at], -value[at]))
         elif by_power:
             low = degree <= n - eq.order
@@ -920,6 +947,14 @@ def _stack(parts: list, n: int) -> _Relations:
         return _Relations(sparse.csr_matrix((0, n)), np.zeros(0))
     matrix = sparse.csr_matrix(sparse.vstack([sparse.csr_matrix(m) for m, _ in parts]))
     return _Relations(matrix, np.concatenate([v for _, v in parts]))
+
+
+def _largest_value(coefficients: np.ndarray) -> float:
+    """Largest size of a power series on [-1, 1]^d; its coefficients alone can be much larger than its values."""
+    x = np.cos(np.pi * np.arange(9) / 8)
+    for _ in range(coefficients.ndim):
+        coefficients = np.tensordot(coefficients, np.vander(x, coefficients.shape[0], increasing=True), axes=(0, 1))
+    return float(np.max(np.abs(coefficients)))
 
 
 @lru_cache(maxsize=32)
@@ -1518,6 +1553,13 @@ def _condition_rows(
 ):
     """Linearised condition at the quadrature points: matrices for both parts, and -F. Other `fields` count as known."""
     s = a.s
+
+    def unit(j: Jet) -> float:
+        """Size of the domain to the power of the derivative; the sides of a box can differ by orders of magnitude."""
+        if s.parts or s.geometry is not None:
+            return np.min(s.half) ** sum(j.orders)
+        return np.prod(s.half ** np.array(a.full_orders(j)))
+
     jets = list(b.eq.jets.values())
     if b.basis is None or b.basis[0] is not a:  # the same for every step of Newton's method
         b.basis = a, [a.jet_matrix(j, b.x) for j in jets], [extra.matrix(j, b.x) for j in jets] if extra.n else []
@@ -1531,9 +1573,8 @@ def _condition_rows(
         raise SolveFailure(f"The condition {b.eq.spec.raw_text!r} cannot be evaluated.")
     scale = 1.0
     if normalise:
-        length = np.min(s.half)
         scale = sum(
-            np.max(np.abs(g)) / length ** sum(j.orders)
+            np.max(np.abs(g)) / unit(j)
             for g, j in zip(partials, jets)
             # In a corner the factors of the lower derivatives may be infinite; the leading ones set the scale.
             if (fields is None or j.field in fields) and not (b.inside and sum(j.orders) < b.eq.order)
@@ -1706,7 +1747,7 @@ def _project_block(s: _Setup, a: _Ansatz, extra, boundary: list, c, q, cfg: Tayl
     last, step = None, np.zeros(len(y))
     # Without a start, the nonlinear terms come in step by step, which amounts to raising the Reynolds number.
     shares, rest = [1.0], None
-    if start is None:
+    if start is None and not s.linear:
         shares = [0.1, 0.3, 0.6, 1.0]
         main, side, f = _condition_rows(b, a, extra, np.zeros(a.n), np.zeros(extra.n), normalise=False)
         rest = np.hstack([main, side]), f
@@ -1825,7 +1866,7 @@ def _solve_block(s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c,
             break
         # The least residual of this degree is reached, and steps of the size of the rounding errors remain. How large
         # they are differs between machines; the comparison of two degrees shows what they cost.
-        if idle >= 5 and change < (0.05 if s.pointwise else 1e-4):
+        if idle >= 5 and change < (0.05 if s.pointwise else 1e-4) or idle >= 2 and change < 0.1 * cfg.tol:
             break
         norm = change
     return c, q, matrix.shape[1], int(matrix.shape[1] - rank), iteration, defect
@@ -1875,7 +1916,8 @@ def _finish(s: _Setup, fit: _Fit, degree: int) -> _Fit:
     return fit
 
 
-def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig) -> PolynomialResult:
+def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bool = False) -> PolynomialResult:
+    """One polynomial per unknown for the whole domain. `impatient` gives up as soon as the last degree looks too low."""
     s = _Regions(model) if len(model.geometries) > 1 else _Setup(model)
     s.probes = {f: x for p in s.parts or [s] for x in [_inside_points(p, 400)] for f in p.fields}
     if not s.conditions:
@@ -1923,6 +1965,10 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig) -> Polynomial
             if len(history) >= 4 and min(history[-2:]) > 0.8 * min(history[:-2]) and worst < 1e-3:
                 break  # rounding or limited smoothness dominates
             slow = len(history) >= 2 and worst > 0.1 * history[-2] and worst > 10 * cfg.tol
+            if impatient and len(history) >= 3:
+                left = len(ladder) - 1 - len(history)
+                if worst * (worst / history[-3]) ** (0.5 * left) > cfg.tol:
+                    break
             if slow and not balanced and not cfg.degree:
                 balanced = True
                 found = _by_energy(s, cfg, deadline)

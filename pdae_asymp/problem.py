@@ -110,12 +110,12 @@ def _is_start(model: ModelSpec, axis: str, value: sp.Expr) -> bool:
 
 def _pick_time(model: ModelSpec, space: JetSpace, rows: list[Row], spatial: set[str]) -> str | None:
     """The axis on which every condition sits at the start value is integrated forward."""
-    interior = [r for r in rows if r.spec.kind == "equation" and not r.fixed]
     candidates = []
     for axis in model.domains:
         if axis in spatial:
             continue
-        orders = max_orders(space, [r.expr for r in interior], axis)
+        # A balance on part of the domain may contain values at its ends, such as the flux out of a particle.
+        orders = max_orders(space, [r.expr for r in rows if r.spec.kind == "equation" and axis not in r.fixed], axis)
         total = sum(orders.values())
         values = [(v, r) for r in rows for v in r.fixed.get(axis, [])]
         if total == 0 or any(not _is_start(model, axis, v) for v, _ in values):
@@ -227,7 +227,8 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
             }
             r.side = sides.pop() if len(sides) == 1 else "both"
             boundary[axis].append(r)
-        needed = sum(o for o in capacity.values() if o >= 2)
+        singular = _singular_ends(space, exprs, axis, capacity)
+        needed = sum(max(0, o - singular.get(n, 0)) for n, o in capacity.items() if o >= 2)
         if require_boundary and not geometry and len(rows_here) < needed:
             text = (
                 f"{needed} boundary condition(s) along {axis!r} are needed for the second- and "
@@ -279,6 +280,24 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
         structure=structure,
         warnings=warnings,
     )
+
+
+def _singular_ends(space: JetSpace, exprs: list[sp.Expr], axis: str, orders: dict[str, int]) -> dict[str, int]:
+    """For every unknown, the number of ends at which its highest derivative along `axis` drops out of the equations.
+
+    There the equation itself selects the regular solutions, which are the only ones a polynomial can describe:
+    on the axis of a cylinder, at the poles of a sphere, or infinitely far away in the variable 1/r.
+    """
+    out: dict[str, int] = {}
+    domain = space.model.domains[axis]
+    for name, order in orders.items():
+        tops = [(e, s) for e in exprs for s, j in space.jets_in(e) if j.field == name and space.order_along(j, axis) == order]
+        leads = [sp.diff(e, s) for e, s in tops]
+        for end in (domain.start, domain.end):
+            place = {space.axes[axis]: sp.nsimplify(end, rational=True)}
+            if order >= 2 and leads and all(sp.simplify(c.subs(place)) == 0 for c in leads):
+                out[name] = out.get(name, 0) + 1
+    return out
 
 
 def _time_structure(space: JetSpace, time: str | None, unknowns: list[str], interior: list[Row]) -> DaeStructure:

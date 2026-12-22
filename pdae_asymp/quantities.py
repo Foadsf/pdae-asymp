@@ -12,15 +12,35 @@ from .problem import _classify
 from .results import PolynomialResult
 
 
-def _prepare(solution, text: str):
-    """The expression as an equation of the part to which it belongs, and points with weights where it is wanted."""
+def _fits(solution) -> list:
+    """The polynomials of the solution: one set, or one for every stretch of time."""
     if not isinstance(solution.raw, PolynomialResult) and solution.model.domains:  # an exact series was found instead
         solution.raw = solve_polynomial(solution.model)
-    fit = getattr(solution.raw, "fit", None)
-    reader = solution.model.metadata.get("reader")
-    if fit is None or reader is None:
-        raise NotApplicable("Integrals and ranges need a solution that is one polynomial per unknown.")
-    spec = reader(text)
+    raw = solution.raw
+    fits = getattr(raw, "chain", None) or [f for f in (getattr(raw, "fit", None),) if f is not None]
+    if not fits or solution.model.metadata.get("reader") is None:
+        raise NotApplicable("Integrals and ranges are not available for this solution.")
+    return fits
+
+
+def _pieces(solution, text: str):
+    """What `_prepare` returns for every stretch that the expression touches."""
+    fits, out = _fits(solution), []
+    for k, fit in enumerate(fits):
+        found = _prepare(solution, fit, text)
+        if len(fits) > 1:
+            s, fixed = fit.ansatz.s, found[1].row.fixed
+            time = solution.raw.problem.time
+            i = s.names.index(time)
+            if any(not s.lo[i] <= float(v) <= s.hi[i] or float(v) == s.hi[i] and k + 1 < len(fits) for v in fixed.get(time, [])):
+                continue
+        out.append(found)
+    return out
+
+
+def _prepare(solution, fit, text: str):
+    """The expression as an equation of the part to which it belongs, and points with weights where it is wanted."""
+    spec = solution.model.metadata["reader"](text)
     whole = fit.ansatz.s
     row = _classify(whole.space, spec)
     home = whole
@@ -54,15 +74,18 @@ def _values(fit, eq: _Equation, x: np.ndarray, normals: np.ndarray) -> np.ndarra
 
 def integral(solution, text: str) -> float:
     """Integral of an expression, such as "on(Plate.hole): pder(T, n)" or "0.5*(u^2 + v^2)"."""
-    fit, eq, pieces = _prepare(solution, text)
-    return float(sum(b.w @ _values(fit, eq, b.x, b.normals) for b in pieces))
+    return float(sum(b.w @ _values(fit, eq, b.x, b.normals) for fit, eq, pieces in _pieces(solution, text) for b in pieces))
 
 
 def extremes(solution, text: str) -> tuple[tuple[float, dict[str, float]], tuple[float, dict[str, float]]]:
     """Smallest and largest value of an expression, each with its place."""
+    found = [_extremes(*piece) for piece in _pieces(solution, text)]
+    return min((low for low, _ in found), key=lambda e: e[0]), max((high for _, high in found), key=lambda e: e[0])
+
+
+def _extremes(fit, eq: _Equation, pieces: list) -> tuple[tuple[float, dict[str, float]], tuple[float, dict[str, float]]]:
     from scipy.optimize import minimize
 
-    fit, eq, pieces = _prepare(solution, text)
     s = fit.ansatz.s
     home = next((p for p in s.parts if any(e in p.fields for e in {j.field for j in eq.jets.values()})), s)
     surface = eq.spec.manifold_ref is not None
@@ -79,6 +102,7 @@ def extremes(solution, text: str) -> tuple[tuple[float, dict[str, float]], tuple
             corners = np.array(np.meshgrid(*([a, 0.5 * (a + b), b] for a, b in zip(s.lo, s.hi)))).reshape(len(s.names), -1).T
             x, normals = np.vstack([x, corners]), np.vstack([normals, np.zeros((len(corners), 3))])
     values = _values(fit, eq, x, normals)
+    spread = float(np.nanmax(values) - np.nanmin(values))
     out = []
     for sign in (1.0, -1.0):
         best = int(np.nanargmin(sign * values))
@@ -97,7 +121,8 @@ def extremes(solution, text: str) -> tuple[tuple[float, dict[str, float]], tuple
             step = 0.02 * home.half
             simplex = np.vstack([at, at + np.diag(np.where(at + step < home.hi, step, -step))])
             found = minimize(cost, at, method="Nelder-Mead", options={"initial_simplex": simplex, "xatol": 1e-9, "fatol": 1e-13})
-            if found.fun < sign * value:
+            if found.fun < sign * value - 1e-11 * spread:  # rounding must not move an extreme away from its place
                 value, at = sign * float(found.fun), found.x
-        out.append((value, dict(zip(s.names, map(float, at)))))
+        place = dict(zip(s.names, map(float, at)))
+        out.append((value, place | {n: float(v[0]) for n, v in eq.row.fixed.items() if len(v) == 1}))
     return out[0], out[1]

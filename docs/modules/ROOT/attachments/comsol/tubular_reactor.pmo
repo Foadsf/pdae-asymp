@@ -1,0 +1,22 @@
+model TubularReactor "Exothermic reaction in a tube with a cooled wall"
+  parameter Real a = 0.15 "radial diffusion: D L / (u R^2)";
+  parameter Real Da = 1.2 "reaction rate: k L / u";
+  parameter Real B = 0.3 "adiabatic temperature rise / inlet temperature";
+  parameter Real G = 10 "activation energy / (R T)";
+  parameter Real Bi = 2 "cooling of the wall";
+  domain Real z(start=0, end=1);
+  domain Real r(start=0, end=1);
+  field Real c(z, r, start=1);
+  field Real T(z, r, start=1);
+equation
+  r*pder(c,z) = a*(r*pder(c,r,2) + pder(c,r)) - Da*r*c*exp(G*(1 - 1/T));
+  r*pder(T,z) = a*(r*pder(T,r,2) + pder(T,r)) + B*Da*r*c*exp(G*(1 - 1/T));
+initial equation
+  c(0,r) = 1;
+  T(0,r) = 1;
+boundary equation
+  at(r=0): pder(c,r) = 0;
+  at(r=0): pder(T,r) = 0;
+  at(r=1): pder(c,r) = 0;
+  at(r=1): pder(T,r) = -Bi*(T - 1);
+end TubularReactor;

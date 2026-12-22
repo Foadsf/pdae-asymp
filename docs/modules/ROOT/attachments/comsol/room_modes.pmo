@@ -1,0 +1,14 @@
+model RoomModes "Sound in a closed room of 5 x 4 x 2.6 m"
+  parameter Real c = 343;
+  eigenvalue Real W "(2 pi frequency / c)^2";
+  domain Real x(start=0, end=5);
+  domain Real y(start=0, end=4);
+  domain Real z(start=0, end=2.6);
+  field Real p(x, y, z);
+equation
+  -(pder(p,x,2) + pder(p,y,2) + pder(p,z,2)) = W*p;
+boundary equation
+  pder(p,x)(0,y,z) = 0;  pder(p,x)(5,y,z) = 0;
+  pder(p,y)(x,0,z) = 0;  pder(p,y)(x,4,z) = 0;
+  pder(p,z)(x,y,0) = 0;  pder(p,z)(x,y,2.6) = 0;
+end RoomModes;

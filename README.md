@@ -1,10 +1,10 @@
 # pdae-asymp
 
-Solve systems of partial, ordinary and algebraic differential equations with **multivariate Taylor polynomials. No mesh, no grid, no discretisation.**
+Solve systems of partial, ordinary and algebraic differential equations with **multivariate Taylor polynomials. No mesh: the unknowns are the coefficients, and the result is a formula.**
 
 You write the equations in a Modelica-like language, or in SymPy. The answer is a polynomial (or a few of them) that you can evaluate anywhere, differentiate and integrate exactly. Domains come straight from STEP files. If an exact solution in powers exists, you get it with rational coefficients.
 
-**[Tutorials and documentation](https://foadsf.github.io/pdae-asymp/)** · [Compared with Elmer on all 42 of its tutorials](https://foadsf.github.io/pdae-asymp/elmer/)
+**[Tutorials and documentation](https://foadsf.github.io/pdae-asymp/)** · [Compared with Elmer on all 42 of its tutorials](https://foadsf.github.io/pdae-asymp/elmer/) · [Examples from COMSOL documents](https://foadsf.github.io/pdae-asymp/comsol/)
 
 ![Vibration modes of a guitar-shaped membrane, computed on the outline in its STEP file](docs/modules/ROOT/images/guitar.gif)
 
@@ -54,12 +54,12 @@ The index-3 constraint needs no manual reformulation: `pdae-asymp examples/pendu
 ## How it works
 
 1. Every unknown is a polynomial with undetermined coefficients, `u = sum a[i,j] x^i y^j`.
-2. The differential equations, compared power by power, become relations between the coefficients. Solving them leaves the family of polynomials that satisfy the equations. This family does not depend on the boundary conditions, and with constant coefficients it satisfies them identically.
+2. The differential equations, compared power by power, become relations between the coefficients. Solving them leaves the family of polynomials that satisfy the equations. This family does not depend on the boundary conditions, and for equations such as the heat or wave equation it satisfies them identically. For others, the mean square of what remains is minimised too. Nonlinear equations give nonlinear relations, solved by Newton's method.
 3. The remaining coefficients minimise the integral of (boundary condition)² over the exact boundary, whether that is the edge of a box, a CAD curve or a surface that moves in time.
 
 Holes, corners and jumps in the data get extra functions that no polynomial can replace (logarithms, fractional powers, error functions); parts of different materials get one polynomial each; and where an energy exists and helps, the program minimises that instead of the boundary error.
 
-The degree grows until the requested tolerance is met. ODEs and DAEs are solved order by order (Pryce's method), directly at any index; long intervals are covered by successive expansions.
+The degree grows until the requested tolerance is met. ODEs and DAEs are solved order by order (Pryce's method), directly at any index; long intervals, also of PDEs in boxes, are covered by successive expansions. [What exactly is divided or sampled](https://foadsf.github.io/pdae-asymp/reference/method/) is listed on the site.
 
 ## What it solves
 
@@ -147,11 +147,11 @@ A Taylor polynomial is excellent for smooth (analytic) solutions and poor for ot
 * Shocks, turbulence, contact, free surfaces and radiation between surfaces are out of reach.
 * Strongly nonlinear PDEs: Newton's method may not converge from a poor `start` value.
 * 3D STEP bodies must be intersections of planar, cylindrical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
-* Delay, integro-differential and stochastic equations, `when`, `connect`, `algorithm`, inheritance, unbounded domains.
+* Delay, integro-differential and stochastic equations, `when`, `connect`, `algorithm`, inheritance. Unbounded domains need a coordinate such as `1/r`.
 
 ## Documentation
 
-The [site](https://foadsf.github.io/pdae-asymp/) has 24 tutorials, the comparison with Elmer, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
+The [site](https://foadsf.github.io/pdae-asymp/) has 31 tutorials, comparisons with Elmer and COMSOL examples, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
 
 ## Development
 

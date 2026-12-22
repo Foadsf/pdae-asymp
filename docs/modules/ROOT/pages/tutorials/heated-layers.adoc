@@ -1,0 +1,59 @@
+= Two thin layers, one of them hot
+:description: A sandwich of two blocks and two thin layers, first with every layer resolved, then with a jump condition.
+
+Glue two blocks together, with a heating foil in the glue.
+The layers are fifty times thinner than the blocks and conduct heat fifty times worse.
+
+There are two ways to compute this: give each layer its own part, or leave the layers out and say how much the temperature jumps from one block to the other.
+Let us do both.
+
+image::thin-layers-heated.webp[Temperature in the sandwich and along its left side,title="Left: the temperature, with both layers as parts. Right: along the left side. The dotted curve comes from the model without layers."]
+
+== Four parts
+
+[source,modelica]
+----
+include::attachment$comsol/layers.pmo[]
+----
+
+Download: xref:attachment$comsol/layers.pmo[layers.pmo] and its parts xref:attachment$comsol/block_low.step[block_low.step], xref:attachment$comsol/layer_cold.step[layer_cold.step], xref:attachment$comsol/layer_hot.step[layer_hot.step], xref:attachment$comsol/block_high.step[block_high.step].
+
+[source,console]
+----
+$ pdae-asymp layers.pmo --tol 1e-4 --range q
+Status        : converged
+Est. rel. err : 3.3e-05
+Degree        : 14
+Coefficients  : 480
+----
+
+A thin part is no harder than a thick one, because each part has its own polynomial, scaled to its own size.
+The hottest place, 1.2749, lies inside the heated layer.
+
+== Two parts and a jump
+
+Heat flows through a thin layer straight to the other side.
+So the layers can be replaced by two conditions between the blocks:
+
+[source,modelica]
+----
+include::attachment$comsol/layers_jump.pmo[]
+----
+
+Download: xref:attachment$comsol/layers_jump.pmo[layers_jump.pmo], xref:attachment$comsol/block_high0.step[block_high0.step].
+
+[source,console]
+----
+$ pdae-asymp layers_jump.pmo --tol 1e-6
+Status        : converged
+Est. rel. err : 6.6e-09
+Coefficients  : 240
+----
+
+== Which one is right?
+
+Under the layers, at `x = 0`, the first model gives 0.47300 and the second 0.47337.
+The difference is 0.08 %: that is what the short cut costs.
+You lose the temperature inside the layers, and you gain a smaller model.
+
+The idea for this example comes from a post in the COMSOL blog about thin structures. See xref:comsol.adoc[all examples of that collection].

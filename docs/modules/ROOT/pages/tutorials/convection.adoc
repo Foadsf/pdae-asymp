@@ -25,10 +25,10 @@ Polynomials have a fourth derivative, so you can write it down and solve it.
 ----
 $ pdae-asymp convection.pmo --tol 2e-3 --eval x=0.5,y=0.5
 Status        : converged
-Est. rel. err : 5.4e-04
+Est. rel. err : 8.1e-04
 Degree        : 19
 Coefficients  : 420
-psi = -1.17450918187
+psi = -1.17464960041
 T = 0.5
 ----
 
@@ -37,8 +37,8 @@ T = 0.5
 [cols="3,1,1",options="header"]
 |===
 |Ra = 1000 |here |de Vahl Davis (1983)
-|largest horizontal velocity on the vertical centre line |3.6489 |3.649
-|largest vertical velocity on the horizontal centre line |3.6969 |3.697
+|largest horizontal velocity on the vertical centre line |3.6492 |3.649
+|largest vertical velocity on the horizontal centre line |3.6973 |3.697
 |heat transfer compared with air at rest (Nusselt number) |1.1178 |1.118
 |===
 

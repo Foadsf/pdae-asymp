@@ -5,13 +5,14 @@ Taylor polynomials are very good at smooth problems and poor at others.
 The program tells you when it fails.
 This page helps you to know in advance.
 
-The page about the xref:elmer.adoc[Elmer tutorials] shows it on 42 cases that somebody else chose.
+The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on cases that somebody else chose.
 
 == Problems that suit it
 
 * Smooth solutions on boxes and on parts made of lines, circles and other analytic curves.
 * Flat parts with inward corners, for heat conduction, potentials, waves, clamped plates and moderate flow; with several materials, for the first three.
 * Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.
+* Waves and other processes that take long compared with the time they need to cross the domain, in boxes.
 * Parts whose dimensions change with time.
 * Mechanisms and circuits with constraints, of any index.
 * Reference solutions for testing other programs.
@@ -42,13 +43,17 @@ The page about the xref:elmer.adoc[Elmer tutorials] shows it on 42 cases that so
 |Slow convergence, errors of 1e-2 to 1e-3
 |Finite elements with local refinement
 
-|Corners in plane elasticity and in equations with variable coefficients
-|Slow convergence: there are no corner functions for them
+|Corners in plane elasticity and in equations with variable coefficients or transport (first derivatives)
+|Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows
 |Finite elements with local refinement
 
 |Contradicting start and boundary values, except for the heat equation in one dimension
 |Slow convergence, errors of 1e-2 to 1e-4
 |Finite elements or volumes
+
+|Narrow pulses and steep fronts that move through a long domain
+|Many short polynomials in time and a high degree in space; above degree 34 rounding errors win
+|Finite elements or volumes, spectral methods
 
 |Free-form CAD splines
 |Works, to about 1 % or better
@@ -71,7 +76,10 @@ The page about the xref:elmer.adoc[Elmer tutorials] shows it on 42 cases that so
 |OpenModelica
 |===
 
-Delay, integral and stochastic equations and unbounded domains are not supported.
+Delay, integral and stochastic equations are not supported.
+An unbounded domain works if you write the equations in a coordinate such as `s = 1/r`, see xref:tutorials/sphere-scatter.adoc[the sound around a ball].
+
+A solution that is a chain of polynomials can be evaluated, integrated and plotted, but not exported as one formula.
 
 == What the error estimate means
 

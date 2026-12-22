@@ -1,0 +1,45 @@
+= Light on glass, at every angle
+:description: Reflection of light by a glass plate with the angle of incidence as a coordinate.
+
+A window reflects more when you look at it from the side.
+How much passes depends on the angle, and in a thin plate also on the interference of the reflections inside.
+
+Instead of one calculation per angle, make the angle a coordinate.
+
+image::glass-plate.webp[Field in the glass and transmitted light over the angle,title="One solution for all angles from 0 to 87 degrees. The plate is 0.4 wavelengths thick."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$comsol/glass_plate.pmo[]
+----
+
+Download: xref:attachment$comsol/glass_plate.pmo[glass_plate.pmo].
+
+`C` is the cosine of the angle. There is no derivative with respect to `C`, so every angle is a problem of its own, and the polynomial solves them all.
+On both sides the air continues without end. The conditions say what waves can do there: come in and return at `z = 0`, and leave at `z = 1`.
+
+[source,console]
+----
+$ pdae-asymp glass_plate.pmo --eval z=1,C=1
+Status        : converged
+Est. rel. err : 6.0e-08
+Degree        : 32
+
+--- Evaluation at z=1, C=1 ---
+  a = -0.763237142381
+  b = -0.600734596412
+----
+
+The light that passes is `a^2 + b^2`, here 0.943 for light that comes in straight.
+
+== Is it right?
+
+The formulas of Fresnel, with Airy's sum for the reflections inside, give the exact answer.
+The largest difference in 200 angles is 4e-10.
+
+== What to try
+
+* `-p k=pi/1.5` makes the plate half a wavelength thick, measured inside the glass. For straight light nothing is reflected.
+* `-p n=2.4` turns the glass into diamond.

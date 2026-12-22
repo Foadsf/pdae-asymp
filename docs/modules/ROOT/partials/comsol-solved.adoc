@@ -1,0 +1,193 @@
+[cols="1,3,3,2,2,1,1",options="header"]
+|===
+|Source |Case |Quantity |Reference |Here |Estimated error |Time (s)
+
+|Blog
+|xref:attachment$comsol/sphere_scatter.pmo[Spherical scatterer in unbounded space] + 
+One wavelength is 3.1 times the radius.
+|largest deviation
+|0 (exact solution)
+|1e-10
+|3e-07
+|1
+
+|Blog
+|xref:attachment$comsol/layers.pmo[Two blocks and two thin layers, one of them heated] + 
+Every layer is a part of its own.
+|temperature under the layers at x = 0
+|
+|0.47300
+|3e-05
+|9
+
+|Blog
+|xref:attachment$comsol/layers_jump.pmo[The same layers as a jump of the temperature]
+|temperature under the layers at x = 0
+|
+|0.47337
+|7e-09
+|4
+
+|Manual
+|xref:attachment$comsol/flux.pmo[Heat flux through a square]
+|heat that leaves (W/m)
+|1 (exact; 0.986 in the manual without its remedy)
+|0.9999997
+|7e-10
+|3
+
+|Manual
+|xref:attachment$comsol/soliton.pmo[Overtaking solitons (KdV equation)]
+|largest deviation
+|0 (exact solution)
+|7e-05
+|4e-04
+|55
+
+.2+|Manual
+.2+|xref:attachment$comsol/tubular_reactor.pmo[Tubular reactor with a cooled wall] + 
+Plug flow. With no flow at the wall itself, as in a parabolic profile, the solution is singular there.
+|error of the heat balance
+|0 (exact balance)
+|7e-10
+.2+|2e-05
+.2+|62
+|highest temperature / inlet
+|
+|1.2931
+
+|Manual
+|xref:attachment$comsol/diffusivity.pmo[Effective diffusivity of a porous material]
+|diffusivity / that of the fluid
+|0.558485 (formula of Rayleigh and Perrins)
+|0.558485
+|1e-08
+|9
+
+|Manual
+|xref:attachment$comsol/coax.pmo[Coaxial cable, transient]
+|largest deviation
+|0 (exact solution)
+|4e-05
+|2e-04
+|20
+
+|Manual
+|xref:attachment$comsol/glass_plate.pmo[Fresnel equations] + 
+The angle is a coordinate: one solution holds for all angles up to 87 degrees.
+|largest deviation of the transmission
+|0 (exact, Fresnel and Airy)
+|4e-10
+|6e-08
+|9
+
+|Manual
+|xref:attachment$comsol/room_modes.pmo[Eigenmodes of a room] + 
+Room of 5 x 4 x 2.6 m.
+|largest error of ten frequencies (Hz)
+|0 (exact formula)
+|3e-05
+|7e-07
+|5
+
+|Manual
+|xref:attachment$comsol/muffler.pmo[Muffler] + 
+Plane model, one expansion chamber.
+|transmission loss (dB)
+|0.406424 (separate calculation with modes)
+|0.406
+|7e-05
+|11
+
+|Manual
+|xref:attachment$comsol/pid_rod.pmo[PID control] + 
+Proportional and integral part.
+|controlled temperature at the end
+|
+|1.0497
+|2e-06
+|12
+
+|Handbook
+|xref:attachment$comsol/pulley.pmo[Stresses in a pulley] + 
+A plain ring; belt pressure and rotation.
+|force on the hub / that of the belt
+|1 (balance of forces)
+|1.0000000
+|3e-06
+|2
+
+|Handbook
+|xref:attachment$comsol/shallow_water.pmo[Shallow water] + 
+One horizontal dimension, small viscosity.
+|water lost
+|0 (exact balance)
+|2e-07
+|4e-04
+|51
+
+|Handbook
+|xref:attachment$comsol/rotor.pmo[Geared rotors, whirling speeds] + 
+One shaft with gyroscopic moments, no gears.
+|largest error of four frequencies
+|0 (exact formula)
+|3e-13
+|2e-09
+|0
+
+|Thesis
+|xref:attachment$comsol/pellet.pmo[Catalyst sphere, Thiele modulus 0 to 10] + 
+The modulus is a coordinate: one solution for all values.
+|largest deviation
+|0 (exact solution)
+|9e-11
+|7e-09
+|1
+
+|Thesis
+|xref:attachment$comsol/packed_bed.pmo[Packed bed, irreversible reaction]
+|largest deviation
+|0 (exact solution)
+|3e-10
+|2e-07
+|3
+
+|Thesis
+|xref:attachment$comsol/packed_reversible.pmo[Packed bed, reversible reaction]
+|largest deviation
+|0 (exact solution)
+|3e-10
+|3e-07
+|8
+
+|Thesis
+|xref:attachment$comsol/network.pmo[Reaction network] + 
+Inside a sphere; the modulus is a coordinate.
+|largest deviation, substance A and sum
+|0 (exact)
+|1e-10
+|3e-08
+|3
+
+|Thesis
+|xref:attachment$comsol/surface_kinetics.pmo[Langmuir-Hinshelwood kinetics] + 
+Constants chosen for this page.
+|height that belongs to the final value
+|1 (separate integration)
+|1.0000000000
+|3e-14
+|0
+
+.2+|Thesis
+.2+|xref:attachment$comsol/residence.pmo[Residence time distribution] + 
+Axial dispersion with a Peclet number of 20, not the real packing.
+|mean time
+|1 (exact, closed vessel)
+|1.0000
+.2+|8e-06
+.2+|8
+|variance
+|0.095 (exact, closed vessel)
+|0.09500
+
+|===

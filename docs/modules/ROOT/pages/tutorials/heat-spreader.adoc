@@ -43,10 +43,10 @@ This keeps the domain a box, and `H` moves into the equation.
 ----
 $ pdae-asymp heat_spreader.pmo --tol 2e-3 --eval x=0,z=0,H=0.2,R=1.2
 Status        : converged
-Est. rel. err : 1.9e-03
+Est. rel. err : 1.7e-03
 Degree        : 11
 Coefficients  : 1365
-T = 1.84435495703
+T = 1.84435970226
 ----
 
 This problem has an exact solution.

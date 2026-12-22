@@ -1,0 +1,59 @@
+= How much does a muffler muffle?
+:description: Sound in an expansion chamber: a 2D wave model with corner functions compared with the textbook formula.
+
+A muffler can be as simple as a wide piece in a pipe.
+Where the pipe widens, a part of the sound turns back. Textbooks have a formula for it.
+Is the formula any good?
+
+video::muffler.mp4[poster=muffler-still.webp,opts="autoplay,loop,muted",title="Sound pressure in the pipe, the chamber and the outlet. The wave comes from the left."]
+
+== The model
+
+The upper half is enough, because the lower half mirrors it.
+The three parts are three STEP files, each with its own polynomials, joined where they touch:
+
+[source,modelica]
+----
+include::attachment$comsol/muffler.pmo[]
+----
+
+Download: xref:attachment$comsol/muffler.pmo[muffler.pmo], xref:attachment$comsol/muffler_in.step[muffler_in.step], xref:attachment$comsol/muffler_box.step[muffler_box.step], xref:attachment$comsol/muffler_out.step[muffler_out.step].
+
+`a` and `b` are the parts of the pressure that follow the cosine and the sine of the time.
+At the inlet, a wave of pressure 1 comes in and the echo leaves. At the outlet, the wave leaves.
+
+The air flows sharply around the inward corners where the pipe meets the chamber.
+The program finds these corners in the outline and adds the right functions for them.
+
+== Solve it
+
+[source,console]
+----
+$ pdae-asymp muffler.pmo --tol 1e-3 --integral "on(Out.east): a3" --integral "on(Out.east): b3"
+Status        : converged
+Est. rel. err : 7.0e-05
+Degree        : 10
+Coefficients  : 396
+Corners       : 6
+
+--- Integrals ---
+  on(Out.east): a3 = -0.3095950251
+  on(Out.east): b3 = -0.2232866348
+----
+
+Divide both by the height of the outlet, 0.4. The size of the wave that leaves is `sqrt(0.7740^2 + 0.5582^2) = 0.954`.
+The transmission loss is `-20*log10(0.954) = 0.41 dB`.
+
+== Is it right?
+
+The textbook formula gives 0.85 dB, twice as much.
+So one of them is wrong here. A third calculation, with 280 cosine waves that are matched at the openings, gives 0.4064 dB, the same as the model.
+
+image::muffler-loss.webp[Transmission loss over the wave number,title="The textbook formula treats sound as one-dimensional. That is fine for low tones and gets worse for higher ones."]
+
+The formula assumes plane waves everywhere. In the drawing you see that they are bent near the openings, which makes the chamber act as if it had another length.
+
+== What to try
+
+* `-p k=0.52` is the first tone that this muffler damps well.
+* Above `k = 3.14` waves fit across the chamber, and the formula loses its meaning.

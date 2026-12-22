@@ -1,0 +1,60 @@
+= Sound that hits a ball, out to infinity
+:description: Scattering of sound by a hard sphere in unbounded space, solved with a coordinate that reaches infinity.
+
+A sound wave meets a hard ball. The ball sends a part of it back in all directions, and that echo travels away forever.
+How do you compute something that has no end?
+
+video::sphere-scatter.mp4[poster=sphere-scatter-still.webp,opts="autoplay,loop,muted",title="Sound from the left meets a hard ball. The wavelength is 1.26 times the radius."]
+
+== The trick
+
+Use the coordinate `s = radius / distance`.
+It is 1 on the ball and 0 infinitely far away, so all of space fits between 0 and 1.
+
+The echo also becomes smooth in this coordinate, once the wave that runs outwards, `exp(i k r)/r`, is divided out.
+What remains is a slowly varying factor `a + i b`:
+
+[source,modelica]
+----
+include::attachment$comsol/sphere_scatter.pmo[]
+----
+
+Download: xref:attachment$comsol/sphere_scatter.pmo[sphere_scatter.pmo].
+
+Look at what is missing: a condition at `s = 0`.
+The highest derivative has the factor `s^2` and vanishes there, so the equation itself selects the wave that runs outwards.
+The program notices this and asks for no condition.
+The same holds at the poles, where `1 - m^2` is zero.
+
+== Solve it
+
+The value at `s = 0`, `m = -1` tells how loud the echo is far away, in the direction of the source:
+
+[source,console]
+----
+$ pdae-asymp sphere_scatter.pmo --eval s=0,m=-1
+Status        : converged
+Est. rel. err : 2.5e-07
+Degree        : 19
+Coefficients  : 420
+
+--- Evaluation at s=0, m=-1 ---
+  a = -0.360675126874
+  b = -0.12238406465
+----
+
+Its size is 0.3809. Two polynomials with 210 coefficients each describe the sound in all of space.
+
+image::sphere-direction.webp[Polar diagram of the echo for three wave numbers,title="Strength of the echo infinitely far away, read off at s = 0. The wave travels towards 0 degrees. Low tones go back; high tones mostly go forward, where they cancel the wave and make the shadow."]
+
+== Is it right?
+
+There is an exact solution, an infinite sum of Bessel functions.
+The largest difference, on 3660 points between the ball and 20 times its radius, is 2e-10.
+
+This example is inspired by a post in the COMSOL blog, where it is a benchmark for the boundary element method. See xref:comsol.adoc[all examples of that collection].
+
+== What to try
+
+* `-p ka=5` makes the wave shorter. This is the animation above.
+* `-p ka=15` still works, with an estimated error of 1e-7. Shorter waves need higher degrees, until rounding errors take over.

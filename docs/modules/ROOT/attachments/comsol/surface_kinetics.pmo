@@ -1,0 +1,14 @@
+model SurfaceKinetics "Reaction on the surface of a packing, with a rate that levels off (Langmuir-Hinshelwood)"
+  parameter Real g = 5 "gas dissolves: transfer coefficient * area * height / velocity";
+  parameter Real a = 8 "liquid to surface: transfer coefficient * area * height / velocity";
+  parameter Real R = 6 "reaction rate at a low concentration, in the same units";
+  parameter Real K = 4 "adsorption constant * saturation concentration";
+  domain Real x(start=0, end=1);
+  field Real l(x) "concentration in the liquid / saturation";
+  field Real s(x) "concentration at the surface / saturation";
+equation
+  pder(l,x) = g*(1 - l) - a*(l - s);
+  a*(l - s) = R*s/(1 + K*s);
+initial equation
+  l(0) = 0;
+end SurfaceKinetics;

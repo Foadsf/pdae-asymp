@@ -1,0 +1,72 @@
+= From one grain to a reactor
+:description: Diffusion and reaction in catalyst spheres and in a packed bed, compared with exact solutions.
+
+A chemical reactor is full of small porous spheres.
+The liquid flows past them, the substance creeps in, and it reacts inside.
+If the reaction is fast, it is used up before it reaches the centre, and most of the expensive catalyst does nothing.
+
+image::catalyst.webp[Concentration in three spheres, share of the catalyst that works, and concentration along the reactor,title="Left: three spheres, cut open. Yellow is full, dark is empty. Middle: the share of the sphere that works. Right: the first 1.2 mm of the reactor."]
+
+== One sphere, every reaction rate
+
+One number decides: the Thiele modulus, which compares reaction and diffusion.
+Make it a coordinate, and one solution covers all values from 0 to 10:
+
+[source,modelica]
+----
+include::attachment$comsol/pellet.pmo[]
+----
+
+Download: xref:attachment$comsol/pellet.pmo[pellet.pmo].
+
+[source,console]
+----
+$ pdae-asymp pellet.pmo --tol 1e-8 --eval r=0,P=3
+Status        : converged
+Est. rel. err : 7.3e-09
+Degree        : 32
+Coefficients  : 561
+
+--- Evaluation at r=0, P=3 ---
+  c = 0.299464708988
+----
+
+The exact value is `3/sinh(3) = 0.299464709...`.
+Over all radii and moduli the largest error is 9e-11.
+
+== The whole reactor
+
+Now the liquid. It takes up gas on its way and loses it to the spheres.
+At every height `x` there is a sphere with its own radius `r`, so the concentration in the spheres depends on both:
+
+[source,modelica]
+----
+include::attachment$comsol/packed_bed.pmo[]
+----
+
+Download: xref:attachment$comsol/packed_bed.pmo[packed_bed.pmo].
+
+[source,console]
+----
+$ pdae-asymp packed_bed.pmo --tol 1e-5 --eval x=1,r=0 --eval x=1,r=1
+Status        : converged
+Est. rel. err : 1.8e-07
+Degree        : 22
+Expansions    : 7
+----
+
+The height acts like time here: what happens at the inlet decides everything above it.
+The liquid is nearly saturated after 0.4 mm of the 10 mm, so the program uses short polynomials at the inlet and long ones after it.
+
+== Is it right?
+
+Both have exact solutions. For the reactor, the liquid follows a simple exponential function once the uptake of one sphere is known.
+The largest difference is 3e-10.
+
+The equations and constants are those of the xref:comsol.adoc[master's thesis of K.F.A. van Balkom], who solved them with COMSOL.
+That page also has the reversible reaction, a network of three reactions, and a rate that levels off.
+
+== What to try
+
+* `-p kv=10` makes the reaction faster. Watch the centre of the spheres run empty.
+* `-p kls=1e-5` puts a thicker film of liquid around the spheres.

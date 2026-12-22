@@ -1,12 +1,12 @@
 = pdae-asymp
-:description: Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, no grid, domains straight from CAD files.
+:description: Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, domains straight from CAD files.
 :page-role: home
 
 [.hero]
 --
 [.lead]
 Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials.
-No mesh, no grid, no discretisation: you get a formula.
+No mesh: the unknowns are the coefficients, and the result is a formula.
 
 [.hero-actions]
 xref:tutorials/first-model.adoc[Start with the tutorial,role=button primary]
@@ -66,6 +66,14 @@ If the tolerance is missed, the program says so and returns a different exit cod
 --
 image::busbar-still.webp[Temperature and expansion of a copper elbow,link=tutorials/busbar/,title="Current heats a copper elbow, and it expands"]
 
+image::sphere-scatter-still.webp[Sound around a ball,link=tutorials/sphere-scatter/,title="Sound hits a ball, solved out to infinity"]
+
+image::solitons-still.webp[Two solitons,link=tutorials/solitons/,title="One wave overtakes another"]
+
+image::muffler-still.webp[Sound in a muffler,link=tutorials/muffler/,title="A muffler, and why the textbook formula is off"]
+
+image::catalyst.webp[Catalyst spheres and a reactor,link=tutorials/catalyst/,title="From one catalyst grain to a reactor"]
+
 image::cube-convection-still.webp[Streamlines of warm air in a cube,link=tutorials/convection/,title="Warm air rises in a cube, in 3D"]
 
 image::step-flow-still.webp[Particles in the flow over a step,link=elmer/,title="Flow over a step, one of 42 cases compared with Elmer"]
@@ -90,7 +98,7 @@ image::crane-still.webp[A crane and the path of its load,link=tutorials/crane/,t
 --
 
 These are examples that suit the method.
-For a selection that somebody else made, see xref:elmer.adoc[the 42 tutorials of Elmer], with every result and every failure.
+For selections that somebody else made, see xref:elmer.adoc[the 42 tutorials of Elmer] and xref:comsol.adoc[the examples in a collection of COMSOL documents], with every result and every failure.
 
 == A complete example
 

@@ -1,0 +1,83 @@
+= The examples of a COMSOL collection, one by one
+:description: Every example in a set of COMSOL documents: which ones this program solves, how the results compare, and which ones it cannot do.
+:page-role: wide
+
+xref:elmer.adoc[The page about Elmer] takes on the tutorials of one program.
+This one does the same with seven documents about another, COMSOL Multiphysics:
+
+* _Introduction to COMSOL Multiphysics_, the _Reference Manual_ and the handbook _Essentials of Postprocessing and Visualization_;
+* the page about the parametric solver, which has no example;
+* two posts of the https://www.comsol.com/blogs[COMSOL Blog], about thin structures and about the boundary element method in acoustics;
+* the master's thesis of K.F.A. van Balkom, _COMSOL as tool for modelling liquid-solid mass transfer and hydrodynamics in structured packed beds_, Eindhoven University of Technology, in the public repository of that university.
+
+Most of these documents show an example in a picture and do not give its numbers.
+So these are not copies. Each model here has the same physics with my own dimensions, and the reference is an exact solution or a balance wherever there is one.
+
+image::comsol-cases.webp[Six of the cases: a pulley, diffusion around a grain, heat through a square, a tubular reactor, a pulse in a cable and a residence time]
+
+== Solved
+
+Every name is a link to the model.
+"Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.
+For a deviation, the reference is 0.
+
+[.scroll]
+--
+include::partial$comsol-solved.adoc[]
+--
+
+Seven of them have a tutorial: xref:tutorials/sphere-scatter.adoc[the sphere], xref:tutorials/solitons.adoc[the solitons], xref:tutorials/muffler.adoc[the muffler], xref:tutorials/sloshing.adoc[the water], xref:tutorials/catalyst.adoc[the catalyst], xref:tutorials/heated-layers.adoc[the layers] and xref:tutorials/glass-plate.adoc[the glass plate].
+
+=== What the program had to learn
+
+Several of these did not work at first. The reasons were in the solver, and they are fixed there:
+
+* *Long times.* One polynomial for all times was not enough for waves that run to and fro. Now a chain of polynomials follows them.
+* *Infinity, poles and axes.* The program asked for a boundary condition where none is possible.
+* *Nonlinear equations.* The equations had too little weight against the boundary conditions, so Newton's method did not settle.
+* *Quotients and exponential functions* of the unknowns were slow.
+
+== Not solved
+
+include::partial$comsol-open.adoc[]
+
+== Only named
+
+The reference manual also mentions about 70 models of COMSOL's Application Libraries by name, without describing them.
+Some of those are in the table above, because the name says enough.
+For the others:
+
+[cols="2,4",options="header"]
+|===
+|Models |Here
+
+|Laser heating of a wafer
+|The xref:tutorials/laser.adoc[laser tutorial] has a moving laser on a block.
+
+|Flow past a cylinder; flow over a step, turbulent; Ahmed body
+|Unsteady flow around bodies and turbulence are not possible, see xref:elmer.adoc[Elmer] GUI 21 and 23. The laminar step is solved there.
+
+|Thermal actuator, electric sensor, cooling flange, feeder clamp, piston, vertebra, truss bridge, impeller
+|3D parts with inward edges.
+
+|Contact of a cylinder, snap hook, concrete beam
+|Contact, large plastic deformation and cracks are not supported.
+
+|Iron sphere at 20 kHz, inductor coil, radar cross section, microwave filter, second harmonic, magnetotellurics, plasma
+|Vector fields in 3D with jumps between materials are not supported.
+
+|Boiler
+|Radiation between surfaces is not supported.
+
+|Batteries, fuel cells, electrodialysis, corrosion, microdisk voltammetry, steam reformer, geothermal heating, aquifer, porous absorber, piezoelectric bender, coupled vibrations, tapered cantilever and the rest
+|Not attempted. The manual gives a name, but no equations or dimensions.
+|===
+
+== Which one should you use?
+
+COMSOL, for most engineering work, for the same reasons as xref:elmer.adoc#_which_one_should_you_use[Elmer]: real 3D parts, turbulence, contact, and ready-made physics.
+
+This program, if you can write down the equations and the geometry is simple, and you want a formula, a parameter as a variable, or many digits.
+
+You can repeat everything on this page with `python docs/tools/comsol_cases.py`.
+COMSOL and COMSOL Multiphysics are trademarks of COMSOL AB. This project has no connection to that company, and none of these results were computed with its software.

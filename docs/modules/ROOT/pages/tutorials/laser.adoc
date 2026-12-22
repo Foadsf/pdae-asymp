@@ -24,7 +24,7 @@ Both sides of the track are alike, so half of the plate is enough.
 ----
 $ pdae-asymp laser.pmo --tol 5e-3 --eval x=0,y=0,z=0
 Status        : converged
-Est. rel. err : 2.1e-03
+Est. rel. err : 2.7e-03
 Degree        : 26
 Coefficients  : 3654
 ----

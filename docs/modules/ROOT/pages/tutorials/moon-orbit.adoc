@@ -20,7 +20,7 @@ Download: xref:attachment$moon_orbit.mo[moon_orbit.mo].
 ----
 $ pdae-asymp moon_orbit.mo --tol 1e-10 --eval time=17.0652165601579625588917206249
 Status        : converged
-Est. rel. err : 2.2e-11
+Est. rel. err : 3.4e-11
 Degree        : 28
 Expansions    : 104
   x = 0.994

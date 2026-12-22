@@ -1,0 +1,214 @@
+{
+ "sphere_scatter": {
+  "status": "converged",
+  "error": 2.5276735910989586e-07,
+  "seconds": 1.199455976486206,
+  "degree": 19,
+  "expansions": 1,
+  "values": [
+   1.4983276131968504e-10
+  ]
+ },
+ "layers": {
+  "status": "converged",
+  "error": 3.32175256836304e-05,
+  "seconds": 8.585358619689941,
+  "degree": 14,
+  "expansions": 1,
+  "values": [
+   0.47300199783009345
+  ]
+ },
+ "layers_jump": {
+  "status": "converged",
+  "error": 6.5762520931174526e-09,
+  "seconds": 4.226373910903931,
+  "degree": 14,
+  "expansions": 1,
+  "values": [
+   0.4733692231558721
+  ]
+ },
+ "flux": {
+  "status": "converged",
+  "error": 7.451751386630219e-10,
+  "seconds": 3.1980767250061035,
+  "degree": 14,
+  "expansions": 1,
+  "values": [
+   0.9999996856211417
+  ]
+ },
+ "soliton": {
+  "status": "converged",
+  "error": 0.0004064964595115699,
+  "seconds": 55.290706396102905,
+  "degree": 34,
+  "expansions": 17,
+  "values": [
+   7.071808855563244e-05
+  ]
+ },
+ "tubular_reactor": {
+  "status": "converged",
+  "error": 2.431083668954326e-05,
+  "seconds": 61.5948166847229,
+  "degree": 22,
+  "expansions": 8,
+  "values": [
+   7.089907849627483e-10,
+   1.2931118719346264
+  ]
+ },
+ "diffusivity": {
+  "status": "converged",
+  "error": 1.4976928653383374e-08,
+  "seconds": 8.704754829406738,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   0.5584853859343014
+  ]
+ },
+ "coax": {
+  "status": "converged",
+  "error": 0.000238404365002666,
+  "seconds": 19.81072187423706,
+  "degree": 34,
+  "expansions": 17,
+  "values": [
+   3.538657978507942e-05
+  ]
+ },
+ "glass_plate": {
+  "status": "converged",
+  "error": 5.956291994420615e-08,
+  "seconds": 8.768549680709839,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   4.379741569415785e-10
+  ]
+ },
+ "room_modes": {
+  "status": "converged",
+  "error": 7.098013799121139e-07,
+  "seconds": 4.7558300495147705,
+  "degree": 12,
+  "expansions": 1,
+  "values": [
+   2.5547897218630993e-05
+  ]
+ },
+ "muffler": {
+  "status": "converged",
+  "error": 7.017107245670301e-05,
+  "seconds": 10.732659578323364,
+  "degree": 10,
+  "expansions": 1,
+  "values": [
+   0.4064254437045884
+  ]
+ },
+ "pid_rod": {
+  "status": "converged",
+  "error": 1.8528414331112024e-06,
+  "seconds": 11.550328254699707,
+  "degree": 22,
+  "expansions": 7,
+  "values": [
+   1.049671163854326
+  ]
+ },
+ "pulley": {
+  "status": "converged",
+  "error": 2.5205373246531095e-06,
+  "seconds": 1.7703757286071777,
+  "degree": 25,
+  "expansions": 1,
+  "values": [
+   0.9999999957363194
+  ]
+ },
+ "shallow_water": {
+  "status": "converged",
+  "error": 0.00044761974727874497,
+  "seconds": 51.40525031089783,
+  "degree": 22,
+  "expansions": 13,
+  "values": [
+   1.5833942209027544e-07
+  ]
+ },
+ "rotor": {
+  "status": "converged",
+  "error": 2.4338743850989974e-09,
+  "seconds": 0.2413318157196045,
+  "degree": 20,
+  "expansions": 1,
+  "values": [
+   3.2307490016592055e-13
+  ]
+ },
+ "pellet": {
+  "status": "converged",
+  "error": 7.260403182780791e-09,
+  "seconds": 0.7100789546966553,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   9.151479574143195e-11
+  ]
+ },
+ "packed_bed": {
+  "status": "converged",
+  "error": 1.8348903903200802e-07,
+  "seconds": 3.315786600112915,
+  "degree": 22,
+  "expansions": 7,
+  "values": [
+   2.552360545138299e-10
+  ]
+ },
+ "packed_reversible": {
+  "status": "converged",
+  "error": 3.064011911678133e-07,
+  "seconds": 7.957344055175781,
+  "degree": 22,
+  "expansions": 7,
+  "values": [
+   2.525085696092333e-10
+  ]
+ },
+ "network": {
+  "status": "converged",
+  "error": 2.9332267326477355e-08,
+  "seconds": 2.8603622913360596,
+  "degree": 25,
+  "expansions": 1,
+  "values": [
+   1.2982726005361656e-10
+  ]
+ },
+ "surface_kinetics": {
+  "status": "converged",
+  "error": 3.441102285644583e-14,
+  "seconds": 0.4020357131958008,
+  "degree": 21,
+  "expansions": 14,
+  "values": [
+   0.999999999999996
+  ]
+ },
+ "residence": {
+  "status": "converged",
+  "error": 8.144363401783666e-06,
+  "seconds": 7.726823568344116,
+  "degree": 30,
+  "expansions": 11,
+  "values": [
+   0.9999999456946977,
+   0.09499975593585479
+  ]
+ }
+}

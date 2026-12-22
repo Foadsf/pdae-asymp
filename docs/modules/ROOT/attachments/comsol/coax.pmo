@@ -1,0 +1,13 @@
+model Coax "A pulse in a coaxial cable with an open end"
+  domain Real x(start=0, end=1);
+  domain Real t(start=0, end=2.4);
+  field Real V(x, t);
+equation
+  pder(V,t,2) = pder(V,x,2);
+initial equation
+  V(x,0) = 0;
+  pder(V,t)(x,0) = 0;
+boundary equation
+  pder(V,x)(0,t) = pder(V,t)(0,t) - 2*(-80*(t - 0.6))*exp(-40*(t - 0.6)^2);
+  pder(V,x)(1,t) = 0;
+end Coax;

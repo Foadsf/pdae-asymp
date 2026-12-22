@@ -1,6 +1,7 @@
 * xref:index.adoc[Overview]
 * xref:install.adoc[Install]
 * xref:elmer.adoc[Compared with Elmer, 42 cases]
+* xref:comsol.adoc[Examples from COMSOL documents]
 
 .First steps
 * xref:tutorials/first-model.adoc[]
@@ -15,8 +16,16 @@
 * xref:tutorials/elliptical-pool.adoc[]
 * xref:tutorials/pulsating-flow.adoc[]
 
+.Waves
+* xref:tutorials/sphere-scatter.adoc[]
+* xref:tutorials/muffler.adoc[]
+* xref:tutorials/solitons.adoc[]
+* xref:tutorials/sloshing.adoc[]
+* xref:tutorials/glass-plate.adoc[]
+
 .Plane problems
 * xref:tutorials/heat-spreader.adoc[]
+* xref:tutorials/heated-layers.adoc[]
 * xref:tutorials/stress-concentration.adoc[]
 * xref:tutorials/turbine-blade.adoc[]
 * xref:tutorials/moving-boundary.adoc[]
@@ -30,6 +39,7 @@
 * xref:tutorials/moon-orbit.adoc[]
 * xref:tutorials/tunnelling.adoc[]
 * xref:tutorials/thin-layers.adoc[]
+* xref:tutorials/catalyst.adoc[]
 
 .Formulas and other languages
 * xref:tutorials/symbolic-radius.adoc[]

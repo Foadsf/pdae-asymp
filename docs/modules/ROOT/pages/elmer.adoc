@@ -60,7 +60,7 @@ ElmerSolver's manual has 19 chapters. Most of them are about work that does not 
 |Newton's method with automatic step length. It can fail, and `start=` helps.
 
 |6: time-dependent systems
-|No time steps. Time is one more variable of the polynomial. That limits the length of a simulation of a PDE.
+|No time steps to choose. Time is one more variable of the polynomial, and in boxes a chain of polynomials covers longer times.
 
 |7: eigenvalue problems
 |Yes, also with damping and complex values. Not on parts with holes.

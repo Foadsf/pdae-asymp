@@ -102,6 +102,27 @@ def elmer() -> None:
     OUT = home
 
 
+def comsol() -> None:
+    """The parts of the cases on the COMSOL page."""
+    global OUT
+    home, OUT = OUT, OUT / "comsol"
+    OUT.mkdir(exist_ok=True)
+    sides = ("south", "east", "north", "west")
+    d = 0.02  # thickness of each thin layer
+    export(flat(rectangle(0, 0, 1, 1)), "block_low", sides)
+    export(flat(rectangle(0, 1, 1, 1 + d)), "layer_cold", sides)
+    export(flat(rectangle(0, 1 + d, 1, 1 + 2 * d)), "layer_hot", sides)
+    export(flat(rectangle(0, 1 + 2 * d, 1, 2 + 2 * d)), "block_high", sides)
+    export(flat(rectangle(0, 1, 1, 2)), "block_high0", sides)
+    export(flat(rectangle(-0.5, -0.5, 0.5, 0.5), ring(0.3)), "cell", (*sides, "solid"))
+    export(flat(rectangle(-2, 0, 0, 0.4)), "muffler_in", sides)
+    export(flat(rectangle(3, 0, 5, 0.4)), "muffler_out", sides)
+    export(flat(outline([(0, 0), (3, 0), (3, 0.4), (3, 1), (0, 1), (0, 0.4)])), "muffler_box",
+           ("wall", "mouth_out", "wall", "wall", "wall", "mouth_in"))  # fmt: skip
+    export(flat(rectangle(0, 0, 1, 1)), "square", sides)
+    OUT = home
+
+
 def guitar() -> cq.Workplane:
     half = [(0.0, 0.0), (0.45, 0.02), (0.80, 0.22), (0.95, 0.62), (0.82, 1.02), (0.60, 1.32), (0.62, 1.62),
             (0.70, 1.88), (0.60, 2.16), (0.32, 2.30), (0.0, 2.33)]  # fmt: skip
@@ -146,3 +167,4 @@ if __name__ == "__main__":
     export(ellipse(1.0, 0.7), "artery")
     export(busbar(), "busbar", ("earth", "outside", "live", "inside", "bottom", "top"))
     elmer()
+    comsol()

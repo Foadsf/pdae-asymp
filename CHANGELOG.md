@@ -9,8 +9,11 @@
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly, as for slender beams; also for eigenvalues.
 * Start values that jump or contradict the boundary values (heat equation in one dimension).
 * `--integral` and `--range`, `Solution.integral` and `Solution.extremes`: fluxes, forces, energies and extreme values.
+* PDEs over long times: a chain of polynomials follows the solution when one is not enough. Integrals and extreme values work for chains too.
+* No boundary condition is demanded where the highest derivative drops out: on axes, at poles, and infinitely far away in a coordinate such as `1/r`.
+* Coordinates other than time can play its part, also if only an unknown on a part of the coordinates changes along them, as in a packed bed.
 * The syntax for PDEs of OpenModelica (`DomainLineSegment1D`, `indomain`).
-* A comparison with all 42 tutorials of Elmer, `docs/tools/elmer_cases.py`.
+* Comparisons with all 42 tutorials of Elmer and with the examples of a collection of COMSOL documents (`docs/tools/elmer_cases.py`, `docs/tools/comsol_cases.py`).
 * Taylor polynomials over the whole domain for linear and nonlinear PDEs in any number of variables: coefficient recurrences from the equations, boundary conditions by the least boundary integral, automatic degree and an error estimate. On boxes and on STEP geometries, including parts that move or change size in time.
 * Logarithmic and negative powers for parts with holes (Laplace and Poisson equations).
 * Linear and quadratic eigenvalue problems (`eigenvalue Real k;`).
@@ -35,6 +38,9 @@
 * Results that depended on the rounding of the processor: frequencies of beams lost digits at high degrees, a list of eigenvalues could miss a mode that the energy had found, and Newton's method could fail although it had reached the rounding errors.
 * Given start values of ODEs and DAEs could change by up to 3e-13 when the derivatives at the start are very large; they are now kept exactly.
 * The error estimate of ODEs and DAEs could be exactly 0 at fine tolerances, because a run was compared with itself.
+* In nonlinear equations with large coefficients of the series, the differential equation had far too little weight against the boundary conditions, and Newton's method did not settle.
+* Boundary conditions with derivatives had too little weight in boxes with very different sides.
+* Quotients and elementary functions of the unknowns need far fewer products of series.
 * The energy method refused many one-dimensional eigenvalue problems at higher degrees.
 * **Security:** formulas in STEP files and on the command line were evaluated as Python code.
 * `@param`/`@bind` formulas in STEP files were cut at the first `*`.

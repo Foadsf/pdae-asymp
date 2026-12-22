@@ -1,0 +1,49 @@
+= One wave overtakes another
+:description: Two solitons of the Korteweg-de Vries equation, solved with a chain of polynomials in time.
+
+A tall wave in a shallow canal runs faster than a low one.
+What happens when it catches up?
+They do not simply add up, and yet both continue afterwards as if nothing had happened.
+
+video::solitons.mp4[poster=solitons-still.webp,opts="autoplay,loop,muted",title="Above: the water surface. Below: the same in space and time. The short white marks on the left show where a new polynomial starts."]
+
+When they meet, the wave is only 6 high, lower than the 8 of the tall wave alone.
+
+== The model
+
+This is the Korteweg-de Vries equation. Its term `6*u*pder(u,x)` is nonlinear, and it has a third derivative:
+
+[source,modelica]
+----
+include::attachment$comsol/soliton.pmo[]
+----
+
+Download: xref:attachment$comsol/soliton.pmo[soliton.pmo].
+
+The long formulas are the known solution for two waves. They say what enters on the left and leaves on the right, so that we only need to compute a window of the canal.
+
+== A chain of polynomials
+
+[source,console]
+----
+$ pdae-asymp soliton.pmo --tol 1e-3 --range "u(0,t)"
+Status        : converged
+Degree        : 34
+Expansions    : 17
+----
+
+One polynomial for the whole time would need a very high degree.
+So the program expands the solution again when a stretch of time is over: the values at its end are the start of the next polynomial.
+It has used 17 here and made them short where the waves meet.
+
+Each stretch is still a polynomial in `x` and `t`. There is no table of values in space.
+
+== Is it right?
+
+Two chains of different degree run side by side, and their difference is the error estimate, 4e-4 of the height.
+Compared with the exact solution on 4941 points, the true error is 7e-5.
+
+== What to try
+
+* Change the start and end of `t` to follow the waves for longer. Every wave length costs more stretches.
+* For one wave alone, use `u = 2/cosh(x - 4*t)^2` for the start and boundary values.

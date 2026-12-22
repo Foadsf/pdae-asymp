@@ -1,0 +1,10 @@
+model Pellet "Reaction and diffusion in a porous catalyst sphere, for every Thiele modulus from 0 to 10"
+  domain Real r(start=0, end=1) "distance from the centre / radius";
+  domain Real P(start=0, end=10) "Thiele modulus";
+  field Real c(r, P) "concentration / concentration at the surface";
+equation
+  r*pder(c,r,2) + 2*pder(c,r) = P^2*r*c;
+boundary equation
+  at(r=0): pder(c,r) = 0;
+  at(r=1): c = 1;
+end Pellet;

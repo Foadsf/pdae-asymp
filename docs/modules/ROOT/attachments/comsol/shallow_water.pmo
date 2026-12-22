@@ -1,0 +1,16 @@
+model ShallowWater "Water sloshes in a basin whose bed rises to the right"
+  parameter Real nu = 0.01 "viscosity";
+  domain Real x(start=-1, end=1);
+  domain Real t(start=0, end=3);
+  field Real h(x, t) "height of the surface above rest";
+  field Real v(x, t) "velocity";
+equation
+  pder(h,t) + pder((1 - 0.6*x + h)*v, x) = 0;
+  pder(v,t) + v*pder(v,x) + pder(h,x) = nu*pder(v,x,2);
+initial equation
+  h(x,0) = -0.1*sin(pi*x/2);
+  v(x,0) = 0;
+boundary equation
+  v(-1,t) = 0;
+  v(1,t) = 0;
+end ShallowWater;

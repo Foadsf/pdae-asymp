@@ -1,0 +1,45 @@
+= Water on a sloping bed
+:description: Nonlinear shallow water equations in a closed basin with a sloping bed, checked by the volume of the water.
+
+Tilt a basin with water, put it back, and the water runs to and fro.
+On the shallow side it climbs higher than it fell on the deep side.
+
+video::sloshing.mp4[poster=sloshing-still.webp,opts="autoplay,loop,muted",title="The bed rises to the right; the deepest part on the left is cut off. In the still picture the dashed line is the start."]
+
+== The model
+
+Two equations: water is neither made nor lost, and it accelerates where the surface slopes.
+Both contain products of the unknowns.
+
+[source,modelica]
+----
+include::attachment$comsol/shallow_water.pmo[]
+----
+
+Download: xref:attachment$comsol/shallow_water.pmo[shallow_water.pmo].
+
+[source,console]
+----
+$ pdae-asymp shallow_water.pmo --tol 1e-3 --range "h(1,t)"
+Status        : converged
+Est. rel. err : 4.5e-04
+Degree        : 22
+Expansions    : 13
+
+--- Smallest and largest values ---
+  min h(1,t) = -0.1000000517 at x=1, t=0
+  max h(1,t) = 0.1310739707 at x=1, t=1.9128
+----
+
+The water rises to 0.131 at the shallow end, although it stood only 0.1 high at the deep end.
+
+== Is it right?
+
+There is no formula for this one, but the volume of the water must stay the same.
+At 31 moments it differs by at most 2e-7 of the first wave.
+This was not prescribed: only the differential equations and the walls were.
+
+== What to try
+
+* A higher first wave, such as 0.2, gets steeper on the slope and needs more and shorter polynomials. Breaking waves are out of reach.
+* The walls need start values that fit. Here the slope of the surface is zero at both walls at the start, as it must be where the water stands still.

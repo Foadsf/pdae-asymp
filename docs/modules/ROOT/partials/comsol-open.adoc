@@ -1,0 +1,17 @@
+[cols="1,2,4",options="header"]
+|===
+|Source |Case |Why not
+
+|Introduction |Wrench |The shape exists only as a COMSOL file. Contact with the bolt is not supported either.
+|Introduction |Busbar with titanium bolts, also with air flow |Inward edges and several materials in 3D. The tutorial on the busbar has the same three kinds of physics in one curved bar.
+|Manual |Transport with little diffusion (stabilization) |Tried with 200 times the diffusion of the manual, estimated error 27 %. The boundary values jump in two corners, and the functions for such jumps do not exist for equations with transport.
+|Handbook |Helmholtz coil |Tried as a power series from the field on the axis. The solver finds the series but reports free coefficients, because the equation is singular on the axis.
+|Handbook |Heat sink with air flow |The air flow between the fins needs 3D flow around corners. The tutorial on the heat spreader replaces the air by a transfer coefficient.
+|Handbook |Loudspeaker in a vented enclosure |Electromagnetic, elastic and acoustic parts in 3D.
+|Handbook |Pyramidal absorber, corrugated horn, conical antenna |Vector waves between different materials in 3D are not supported.
+|Handbook |Perforated well |Many small holes in 3D. There are no Laurent terms in 3D.
+|Blog |Wire gauze in a channel, shell-and-tube heat exchanger |3D or turbulent flow with thin porous walls.
+|Blog |Vibroacoustic loudspeaker, tonpilz array, Bessel panel, driver in a baffle |Sound around bodies without spherical symmetry in unbounded 3D space.
+|Thesis |Packed bed in two dimensions (axisymmetric) |Not attempted. Its solution is that of the 1D model.
+|Thesis |Monoliths and random foams, flow and mass transfer |Hundreds of struts in 3D.
+|===

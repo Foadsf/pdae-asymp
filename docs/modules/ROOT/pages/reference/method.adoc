@@ -10,7 +10,7 @@ Every unknown is written as a Taylor polynomial about the centre of the domain, 
 u(x, y, t) = sum over i + j + k <= N of a[i,j,k] * X^i * Y^j * T^k
 ----
 
-There is no mesh, no grid, no element and no time step. The unknowns are the numbers `a++[++i,j,k++]++`.
+There is no mesh. The unknowns are the numbers `a++[++i,j,k++]++`, not values at points.
 
 == The equations relate the coefficients
 
@@ -23,9 +23,9 @@ a[i,k+2] = (i+2)(i+1) / ((k+2)(k+1)) * a[i+2,k]
 
 These relations are solved first. What remains is `a = a0 {plus} Z q`: all polynomials that satisfy the equations, described by a few free numbers `q`. The boundary conditions are not involved yet, so this step is the same for every shape and every boundary value.
 
-If the equation has constant coefficients and keeps its form when the coordinates are scaled, as the Laplace, heat and wave equations do, every power is compared and the polynomial satisfies the equation identically. For other equations, such as `u'' {plus} u = 0`, no polynomial can do that. Then the powers up to `N` minus the order of the equation are matched exactly and the higher ones as well as possible.
+If the equation has constant coefficients and keeps its form when the coordinates are scaled, as the Laplace, heat and wave equations do, every power is compared and the polynomial satisfies the equation identically. For other equations, such as `u'' {plus} u = 0`, no polynomial can do that. Then the powers cannot all cancel, and the coefficients make the mean square of what remains as small as possible, together with the error in the boundary conditions. In a box that mean square follows from the powers alone; for a STEP part it is integrated over the part.
 
-Nonlinear equations are treated the same way inside Newton's method: products, quotients and elementary functions of truncated power series are again truncated power series (`tps.py`).
+If a differential equation is nonlinear, the relations between the coefficients are nonlinear too: `u*u'` contains products such as `a++[++0++]++*a++[++1++]++`. Newton's method turns them into a sequence of linear problems. Products, quotients and elementary functions of truncated power series are again truncated power series (`tps.py`).
 
 == The boundary conditions fix the rest
 
@@ -39,6 +39,16 @@ minimise  integral over the boundary of (B u - g)^2 ds
 The integral runs over the exact boundary: the faces of a box, the curves and surfaces of a STEP file, or the surface that a moving boundary sweeps in space and time. It is evaluated with Gauss quadrature; its points are where a boundary formula is evaluated, not unknowns of the solution.
 
 The size of the boundary integral is the error indicator. For the Laplace equation the largest boundary error bounds the error everywhere.
+
+== Long times
+
+A wave that runs to and fro for a long time needs a very high degree. If one polynomial does not reach the tolerance, the program follows the solution with a chain of them, for problems in boxes: the values at the end of one stretch of time are the start of the next polynomial. This is the same idea as for ordinary differential equations below. The report shows the number of `Expansions`.
+
+Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered.
+
+== Ends without a condition
+
+Where the factor of the highest derivative is zero, no boundary condition is needed or possible: on the axis of a cylinder, at the poles of a sphere, or infinitely far away in the variable `1/r`. The equation itself selects the solution there, and a polynomial can only describe the regular one.
 
 == Holes
 
@@ -59,6 +69,19 @@ Each part has its own polynomial. Conditions such as `on(A.face): T1 = T2` join 
 == Energy
 
 The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz's method), and the report says `Principle`. Eigenvalues are found in this way first.
+
+== What is divided and what is sampled
+
+"No mesh" does not mean that nothing is ever divided or evaluated at points. To be exact:
+
+* *Time* is divided into stretches for ODEs, DAEs, and PDEs with long times. Each has its own polynomial.
+* *Parts* have one polynomial each if a model consists of several. For a few of the xref:elmer.adoc[Elmer cases] a body was cut into boxes by hand, which is close to using a few very large elements.
+* *Boundary conditions* are integrated with Gauss quadrature on lines and faces.
+* *Energies*, the mean square on STEP parts, and the equation itself where the corner functions satisfy only a part of it (clamped plates with further terms, Navier-Stokes), are integrated with quadrature points inside the part.
+* *Weights* of the equations come from the largest of nine values per coordinate of each factor.
+* *Error estimates* compare values at 400 points.
+
+In all of these the unknowns are the coefficients of the polynomials. Points serve to compute integrals, weights and error estimates.
 
 == Choice of the degree
 

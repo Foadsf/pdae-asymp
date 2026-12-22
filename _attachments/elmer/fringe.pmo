@@ -1,0 +1,10 @@
+model Fringe "Elmer GUI 11: capacitor plate above ground; the ground is a plane of symmetry between plate and mirror image"
+  domain geometry Air = transclude("fringe.step", coords=(x, y));
+  field Real V(Air);
+equation
+  pder(V, x, 2) + pder(V, y, 2) = 0;
+boundary equation
+  on(Air.plate): V = 1;
+  on(Air.mirror): V = -1;
+  on(Air.wall): pder(V, n) = 0;
+end Fringe;

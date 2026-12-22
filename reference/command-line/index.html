@@ -77,11 +77,14 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../install/">Install</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">Tutorials</span>
+    <span class="nav-text">First steps</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/first-model/">Your first model</a>
@@ -90,10 +93,46 @@
     <a class="nav-link" href="../../tutorials/cad-shape/">A CAD shape without a mesh</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+    <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/laser/">A laser moves over steel</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/one-family/">Solve once, reuse for any boundary</a>
+    <a class="nav-link" href="../../tutorials/busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/moving-boundary/">A part that changes size</a>
@@ -102,19 +141,46 @@
     <a class="nav-link" href="../../tutorials/vibrations/">Vibration modes from a STEP file</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
+    <a class="nav-link" href="../../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/crane/">Which forces move this load?</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/pendulum/">Mechanisms as they are written</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+    <a class="nav-link" href="../../tutorials/moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/tunnelling/">Through the wall</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
   </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+    <a class="nav-link" href="../../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
   </li>
 </ul>
   </li>
@@ -341,6 +407,14 @@ These are the ones you will need most.</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--eval x=1,t=0.5</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Value at a point. Repeat for more.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--integral "on(Part.hot): pder(T,n)"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Integral over a face, here the heat flow. Without <code>on(&#8230;&#8203;)</code>, over the whole domain: <code>--integral "u^2"</code>. Repeat for more.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--range "sqrt(u<sup>2+v</sup>2)"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Smallest and largest value, and where. If the expression starts with a minus sign, write <code>--range=-T</code>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--compare "u=sin(x)"</code></p></td>

@@ -1,0 +1,42 @@
+model Busbar "Current, heat and expansion of a copper elbow"
+  parameter Real b = 0.725 "rise of the resistance at T = 1";
+  parameter Real nu = 0.34 "Poisson's ratio";
+  domain geometry Bar = transclude("busbar.step", coords=(x, y, z));
+  field Real V(Bar, start=0.5) "voltage";
+  field Real T(Bar) "temperature";
+  field Real u(Bar) "displacement in x";
+  field Real v(Bar) "displacement in y";
+  field Real w(Bar) "displacement in z";
+equation
+  // current, with a resistance that grows with the temperature
+  (1 + b*T)*(pder(V,x,2) + pder(V,y,2) + pder(V,z,2)) = b*(pder(V,x)*pder(T,x) + pder(V,y)*pder(T,y) + pder(V,z)*pder(T,z));
+  // heat from that current
+  (1 + b*T)*(pder(T,x,2) + pder(T,y,2) + pder(T,z,2)) + 8*(pder(V,x)^2 + pder(V,y)^2 + pder(V,z)^2) = 0;
+  // expansion by that heat
+  (1 - 2*nu)*(pder(u,x,2) + pder(u,y,2) + pder(u,z,2)) + pder(pder(u,x) + pder(v,y) + pder(w,z), x) = 2*(1 + nu)*pder(T,x);
+  (1 - 2*nu)*(pder(v,x,2) + pder(v,y,2) + pder(v,z,2)) + pder(pder(u,x) + pder(v,y) + pder(w,z), y) = 2*(1 + nu)*pder(T,y);
+  (1 - 2*nu)*(pder(w,x,2) + pder(w,y,2) + pder(w,z,2)) + pder(pder(u,x) + pder(v,y) + pder(w,z), z) = 2*(1 + nu)*pder(T,z);
+boundary equation
+  // the terminals keep their voltage and temperature
+  on(Bar.earth): V = 0;  on(Bar.earth): T = 0;
+  on(Bar.live):  V = 1;  on(Bar.live):  T = 0;
+  // no current and no heat leaves through the other faces
+  on(Bar.inside): pder(V,n) = 0;   on(Bar.inside): pder(T,n) = 0;
+  on(Bar.outside): pder(V,n) = 0;  on(Bar.outside): pder(T,n) = 0;
+  on(Bar.bottom): pder(V,n) = 0;   on(Bar.bottom): pder(T,n) = 0;
+  on(Bar.top): pder(V,n) = 0;      on(Bar.top): pder(T,n) = 0;
+  // the terminals and the base slide on their planes
+  on(Bar.earth): v = 0;   on(Bar.earth): pder(u,y) + pder(v,x) = 0;   on(Bar.earth): pder(w,y) + pder(v,z) = 0;
+  on(Bar.live): u = 0;    on(Bar.live): pder(u,y) + pder(v,x) = 0;    on(Bar.live): pder(w,x) + pder(u,z) = 0;
+  on(Bar.bottom): w = 0;  on(Bar.bottom): pder(u,z) + pder(w,x) = 0;  on(Bar.bottom): pder(v,z) + pder(w,y) = 0;
+  // no force acts on the top and on the curved faces
+  on(Bar.top): pder(u,z) + pder(w,x) = 0;
+  on(Bar.top): pder(v,z) + pder(w,y) = 0;
+  on(Bar.top): (1 - nu)*pder(w,z) + nu*(pder(u,x) + pder(v,y)) = (1 + nu)*T;
+  on(Bar.inside): ((1 - nu)*pder(u,x) + nu*(pder(v,y) + pder(w,z)) - (1 + nu)*T)*x + (0.5 - nu)*(pder(u,y) + pder(v,x))*y = 0;
+  on(Bar.inside): ((1 - nu)*pder(v,y) + nu*(pder(u,x) + pder(w,z)) - (1 + nu)*T)*y + (0.5 - nu)*(pder(u,y) + pder(v,x))*x = 0;
+  on(Bar.inside): (pder(u,z) + pder(w,x))*x + (pder(v,z) + pder(w,y))*y = 0;
+  on(Bar.outside): ((1 - nu)*pder(u,x) + nu*(pder(v,y) + pder(w,z)) - (1 + nu)*T)*x + (0.5 - nu)*(pder(u,y) + pder(v,x))*y = 0;
+  on(Bar.outside): ((1 - nu)*pder(v,y) + nu*(pder(u,x) + pder(w,z)) - (1 + nu)*T)*y + (0.5 - nu)*(pder(u,y) + pder(v,x))*x = 0;
+  on(Bar.outside): (pder(u,z) + pder(w,x))*x + (pder(v,z) + pder(w,y))*y = 0;
+end Busbar;

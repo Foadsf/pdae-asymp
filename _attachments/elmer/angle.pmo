@@ -1,0 +1,8 @@
+model Angle "Elmer GUI 2: L-shaped plate with a heat source"
+  domain geometry Plate = transclude("angle.step", coords=(x, y));
+  field Real T(Plate);
+equation
+  pder(T, x, 2) + pder(T, y, 2) = -1;
+boundary equation
+  on(Plate): T = 0;
+end Angle;

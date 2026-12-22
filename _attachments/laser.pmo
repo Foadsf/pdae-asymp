@@ -1,0 +1,17 @@
+model Laser "A laser moves over a steel plate; x is measured from the laser"
+  parameter Real Pe = 6 "speed * length / diffusivity";
+  parameter Real r = 0.25 "radius of the spot";
+  domain Real x(start=-1.6, end=0.8) "the laser moves towards positive x";
+  domain Real y(start=0, end=1) "distance from the track";
+  domain Real z(start=-0.3, end=0) "the surface is at z = 0";
+  field Real T(x, y, z);
+equation
+  -Pe*pder(T, x) = pder(T, x, 2) + pder(T, y, 2) + pder(T, z, 2);
+boundary equation
+  at(z=0): pder(T, z) = exp(-(x^2 + y^2)/r^2)/(pi*r^2);
+  at(z=-0.3): pder(T, z) = 0;
+  at(y=0): pder(T, y) = 0;
+  at(y=1): pder(T, y) = 0;
+  at(x=0.8): T = 0;
+  at(x=-1.6): pder(T, x) = 0;
+end Laser;

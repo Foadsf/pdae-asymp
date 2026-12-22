@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Warm air rises, in 2D and in 3D :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/convection/">
+    <link rel="prev" href="../busbar/">
+    <link rel="next" href="../room/">
+    <meta name="description" content="Natural convection between a warm and a cold wall, a standard test for flow programs, in a square and in a cube.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Warm air rises, in 2D and in 3D">
+    <meta property="og:description" content="Natural convection between a warm and a cold wall, a standard test for flow programs, in a square and in a cube.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Heat, flow and stress in 3D</li>
+    <li><a href="./">Warm air rises, in 2D and in 3D</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/convection.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Warm air rises, in 2D and in 3D</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Air between a warm and a cold wall starts to circulate.
+This happens in double glazing, in walls and in electronics housings.
+Flow and temperature drive each other, so both have to be found together.
+The case is a well-known test, with published numbers to compare with.</p>
+</div>
+<div class="videoblock">
+<div class="title">Dots move with the air. Right: heat flux along the two walls.</div>
+<div class="content">
+<video src="../../_images/convection.mp4" poster="../../_images/convection-still.webp" autoplay muted controls loop>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="in-two-dimensions"><a class="anchor" href="#in-two-dimensions"></a>In two dimensions</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model Convection "Air between a warm and a cold wall"
+  parameter Real Ra = 1000 "Rayleigh number";
+  parameter Real Pr = 0.71 "Prandtl number of air";
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=1);
+  field Real psi(x, y) "stream function";
+  field Real T(x, y, start=1-x) "temperature";
+equation
+  Pr*(pder(psi, x, 4) + 2*pder(psi, x, 2, y, 2) + pder(psi, y, 4))
+    = Ra*Pr*pder(T, x)
+    + pder(psi, y)*(pder(psi, x, 3) + pder(psi, x, 1, y, 2))
+    - pder(psi, x)*(pder(psi, x, 2, y, 1) + pder(psi, y, 3));
+  pder(psi, y)*pder(T, x) - pder(psi, x)*pder(T, y) = pder(T, x, 2) + pder(T, y, 2);
+boundary equation
+  at(x=0): psi = 0;  at(x=0): pder(psi, x) = 0;  at(x=0): T = 1;
+  at(x=1): psi = 0;  at(x=1): pder(psi, x) = 0;  at(x=1): T = 0;
+  at(y=0): psi = 0;  at(y=0): pder(psi, y) = 0;  at(y=0): pder(T, y) = 0;
+  at(y=1): psi = 0;  at(y=1): pder(psi, y) = 0;  at(y=1): pder(T, y) = 0;
+end Convection;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/convection.pmo" class="xref attachment">convection.pmo</a>.</p>
+</div>
+<div class="paragraph">
+<p>The stream function <code>psi</code> replaces both velocities and the pressure.
+The price is a fourth-order equation, which most programs do not accept as it is.
+Polynomials have a fourth derivative, so you can write it down and solve it.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp convection.pmo --tol 2e-3 --eval x=0.5,y=0.5
+Status        : converged
+Est. rel. err : 5.4e-04
+Degree        : 19
+Coefficients  : 420
+psi = -1.17450918187
+T = 0.5</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>420 numbers describe the flow and the temperature.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 60%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Ra = 1000</th>
+<th class="tableblock halign-left valign-top">here</th>
+<th class="tableblock halign-left valign-top">de Vahl Davis (1983)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest horizontal velocity on the vertical centre line</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.6489</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.649</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest vertical velocity on the horizontal centre line</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.6969</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.697</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">heat transfer compared with air at rest (Nusselt number)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.1178</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.118</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="in-three-dimensions"><a class="anchor" href="#in-three-dimensions"></a>In three dimensions</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>In a cube there is no stream function.
+The model has five unknowns: three velocities, the pressure and the temperature.</p>
+</div>
+<div class="videoblock">
+<div class="title">Air in a cube. The transparent surfaces have the temperatures 0.25, 0.5 and 0.75.</div>
+<div class="content">
+<video src="../../_images/cube-convection.mp4" poster="../../_images/cube-convection-still.webp" autoplay muted controls loop>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model CubeConvection "Air in a cube with a warm and a cold wall; half of it, because both halves are alike"
+  parameter Real Ra = 1000;
+  parameter Real Pr = 0.71;
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=0.5);
+  domain Real z(start=0, end=1);
+  field Real u(x, y, z);
+  field Real v(x, y, z);
+  field Real w(x, y, z);
+  field Real p(x, y, z);
+  field Real T(x, y, z, start=1-x);
+equation
+  u*pder(u,x) + v*pder(u,y) + w*pder(u,z) = -pder(p,x) + Pr*(pder(u,x,2) + pder(u,y,2) + pder(u,z,2));
+  u*pder(v,x) + v*pder(v,y) + w*pder(v,z) = -pder(p,y) + Pr*(pder(v,x,2) + pder(v,y,2) + pder(v,z,2));
+  u*pder(w,x) + v*pder(w,y) + w*pder(w,z) = -pder(p,z) + Pr*(pder(w,x,2) + pder(w,y,2) + pder(w,z,2)) + Ra*Pr*(T - 0.5);
+  pder(u,x) + pder(v,y) + pder(w,z) = 0;
+  u*pder(T,x) + v*pder(T,y) + w*pder(T,z) = pder(T,x,2) + pder(T,y,2) + pder(T,z,2);
+boundary equation
+  at(x=0): u = 0; at(x=0): v = 0; at(x=0): w = 0; at(x=0): T = 1;
+  at(x=1): u = 0; at(x=1): v = 0; at(x=1): w = 0; at(x=1): T = 0;
+  at(y=0): u = 0; at(y=0): v = 0; at(y=0): w = 0; at(y=0): pder(T,y) = 0;
+  at(y=0.5): pder(u,y) = 0; at(y=0.5): v = 0; at(y=0.5): pder(w,y) = 0; at(y=0.5): pder(T,y) = 0;
+  at(z=0): u = 0; at(z=0): v = 0; at(z=0): w = 0; at(z=0): pder(T,z) = 0;
+  at(z=1): u = 0; at(z=1): v = 0; at(z=1): w = 0; at(z=1): pder(T,z) = 0;
+  p(0.5, 0.25, 0.5) = 0;
+end CubeConvection;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/cube_convection.pmo" class="xref attachment">cube_convection.pmo</a>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp cube_convection.pmo --degree 12 --tol 3e-2
+Status        : not_converged
+Degree        : 12
+Coefficients  : 2275</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>This is the edge of what the method can do in a few minutes, and the program says so.
+The small sideways velocity <code>v</code> still changes by 18 % between the degrees 10 and 12.
+The large quantities are much better.
+The heat through the cube is between 1.054 and 1.088, depending on where you measure it; <a href="https://arxiv.org/pdf/1809.02502">published values</a> are 1.070 and 1.085.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Stronger convection has thin layers of air at the walls.
+At <code>Ra = 10000</code> the 2D model stops at an estimated error of 5 %.
+For more, use a flow program.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../busbar/">Current, heat and expansion of a busbar</a></span>
+  <span class="next"><a href="../room/">Where the bass is loud</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

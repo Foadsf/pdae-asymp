@@ -1,0 +1,17 @@
+model Step "Elmer GUI 19 and non-GUI 11: flow over a step, viscosity 0.01, mean velocity 1; f is the stream function"
+  parameter Real nu = 0.01;
+  domain geometry Channel = transclude("step.step", coords=(x, y));
+  field Real f(Channel);
+equation
+  nu*(pder(f,x,4) + 2*pder(f,x,2,y,2) + pder(f,y,4))
+    = pder(f,y)*(pder(f,x,3) + pder(f,x,1,y,2)) - pder(f,x)*(pder(f,x,2,y,1) + pder(f,y,3));
+boundary equation
+  on(Channel.inlet): f = 3*(y - 1)^2 - 2*(y - 1)^3;
+  on(Channel.inlet): pder(f,n) = 0;
+  on(Channel.floor): f = 0;
+  on(Channel.floor): pder(f,n) = 0;
+  on(Channel.roof): f = 1;
+  on(Channel.roof): pder(f,n) = 0;
+  on(Channel.outlet): pder(f,x) = 0;
+  on(Channel.outlet): pder(f,x,3) = 0;
+end Step;

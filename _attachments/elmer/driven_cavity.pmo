@@ -1,0 +1,14 @@
+model DrivenCavity "Elmer GUI 20: lid-driven cavity at Reynolds number 400; f is the stream function"
+  parameter Real Re = 400;
+  domain geometry Box = transclude("square.step", coords=(x, y));
+  field Real f(Box);
+equation
+  (pder(f,x,4) + 2*pder(f,x,2,y,2) + pder(f,y,4))/Re
+    = pder(f,y)*(pder(f,x,3) + pder(f,x,1,y,2)) - pder(f,x)*(pder(f,x,2,y,1) + pder(f,y,3));
+boundary equation
+  on(Box): f = 0;
+  on(Box.north): pder(f,n) = 1;
+  on(Box.south): pder(f,n) = 0;
+  on(Box.east): pder(f,n) = 0;
+  on(Box.west): pder(f,n) = 0;
+end DrivenCavity;

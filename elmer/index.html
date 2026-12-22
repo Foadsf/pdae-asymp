@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>The Elmer tutorials, one by one :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/elmer/">
+    <link rel="prev" href="../install/">
+    <link rel="next" href="../tutorials/first-model/">
+    <meta name="description" content="All 42 tutorials of the finite element program Elmer: which ones this program solves, how the numbers compare, and which ones it cannot do.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../_/css/site.css">
+    <link rel="stylesheet" href="../_/css/tabs.css">
+    <link rel="stylesheet" href="../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="The Elmer tutorials, one by one">
+    <meta property="og:description" content="All 42 tutorials of the finite element program Elmer: which ones this program solves, how the numbers compare, and which ones it cannot do.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article wide">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../install/">Install</a>
+        <a class="navbar-item" href="../tutorials/first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../install/">Install</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Compared with Elmer, 42 cases</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../">pdae-asymp</a></li>
+    <li><a href="./">Compared with Elmer, 42 cases</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/elmer.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">The Elmer tutorials, one by one</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Examples that an author picks for a program show its good side.
+So here is a list that somebody else made: the 31 GUI tutorials and the 11 non-GUI tutorials of <a href="https://www.elmerfem.org/">Elmer</a>, a finite element program for all kinds of physics.
+Every one of them is on this page, also those that fail.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>24 of the 42 are solved, some of them in part.
+The remarks say which part.</p>
+</li>
+<li>
+<p>18 are not. The second table gives the reason for each.</p>
+</li>
+</ul>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../_images/elmer-cases.webp" alt="Six of the cases: a heated plate" width="a mode of a pentagon" height="the field of a capacitor">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="solved"><a class="anchor" href="#solved"></a>Solved</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Every name is a link to the model.
+"Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.</p>
+</div>
+<div class="openblock scroll">
+<div class="content">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 13.3333%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 13.3333%;">
+<col style="width: 13.3333%;">
+<col style="width: 6.6666%;">
+<col style="width: 6.6666%;">
+<col style="width: 6.6669%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Elmer</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Quantity</th>
+<th class="tableblock halign-left valign-top">Elmer&#8217;s value</th>
+<th class="tableblock halign-left valign-top">Here</th>
+<th class="tableblock halign-left valign-top">Difference</th>
+<th class="tableblock halign-left valign-top">Estimated error</th>
+<th class="tableblock halign-left valign-top">Time (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/angle.pmo" class="xref attachment">L-shaped plate with a heat source</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest T</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.14925</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.14941</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+0.1 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/intrusion.pmo" class="xref attachment">Geological intrusion</a><br>
+Elmer prints no number.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation from the Fourier series (K)</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-13</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/beam2d.pmo" class="xref attachment">Loaded beam, 2D</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest displacement (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">57.55</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">57.55</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.0 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/beam3d.pmo" class="xref attachment">Loaded beam, 3D</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest displacement (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">63.6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">63.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.3 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">87</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/plate.pmo" class="xref attachment">Clamped L-shaped plate</a><br>
+Elmer prints no number. It uses Reissner-Mindlin elements, this model is a thin plate.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deflection (mm)</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9.927</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">13</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="6"><p class="tableblock">GUI 10</p></td>
+<td class="tableblock halign-left valign-top" rowspan="6"><p class="tableblock"><a href="../_attachments/elmer/pentagon.pmo" class="xref attachment">Modes of a pentagon</a><br>
+Elmer&#8217;s plate elements on one mesh; the higher the mode, the coarser that mesh.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 1 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">18.9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">18.77</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.7 %</p></td>
+<td class="tableblock halign-left valign-top" rowspan="6"><p class="tableblock">6e-05</p></td>
+<td class="tableblock halign-left valign-top" rowspan="6"><p class="tableblock">10</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 2 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">81.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">80.07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-1.5 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 4 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">214.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">209.25</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-2.4 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 6 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">281.1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">273.87</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-2.6 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 7 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">472.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">456.13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-3.5 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 9 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">621</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">598.42</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-3.6 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/fringe.pmo" class="xref attachment">Fringe field of a capacitor</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">capacitance</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">13.697</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">13.676</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.2 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">58</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 13, non-GUI 3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/perforated.pmo" class="xref attachment">Perforated capacitor plate</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">capacitance / that of a full plate</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.965</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.976</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+1.1 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">45</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 14</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/wire.pmo" class="xref attachment">Wire with alternating current</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest real part of B (mT)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.112</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+0.2 %</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4e-11</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">30</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest imaginary part (mT)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.22</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.291</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+1.4 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 17</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/cavity.pmo" class="xref attachment">Sound in a cavity</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest pressure</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.32</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.3244</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+1.4 %</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-08</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">33</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">smallest pressure</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.21</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.2111</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+0.5 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 18</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/waveguide.pmo" class="xref attachment">Bent waveguide</a><br>
+The values differ. The power balance of this solution closes, and finite differences on a fine grid give 0.0099.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">size of the reflection</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.0326</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.0097</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-70.2 %</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">15</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">power out / power in</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.99997</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">GUI 19, non-GUI 11</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/elmer/step.pmo" class="xref attachment">Flow over a step</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">smallest velocity</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.1666</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.1648</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-1.1 %</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">9e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">434</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest velocity</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.500</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.0 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">reattachment behind the step</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.94</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-1.2 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">GUI 20</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/elmer/driven_cavity.pmo" class="xref attachment">Lid-driven cavity</a><br>
+Elmer compares with these values of Ghia, Ghia and Shin (1982).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">smallest u on x = 0.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.32726</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.3279</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+0.2 %</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">1e-03</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">127</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">smallest v on y = 0.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.44993</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.4537</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+0.8 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest v on y = 0.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.30203</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.3026</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+0.2 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 26</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/benard.pmo" class="xref attachment">Rayleigh-Bénard cells</a><br>
+Not the same quantity: one steady roll here, the unsteady start of a whole tank there.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest velocity (mm/s)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.516</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.353</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-31.5 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 27</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/glacier.pmo" class="xref attachment">Temperature of a glacier</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest T (°C)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.11166</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.11153</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.1 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 28</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/bedrock.pmo" class="xref attachment">Glacier on bedrock</a><br>
+Temperature only; the ice flow follows a power law and is not solved.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest T (°C)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12.955</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12.972</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+0.1 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">22</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 29</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/angle3d.pmo" class="xref attachment">Equation in four joined cubes</a><br>
+Elmer prints no number.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest value</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.957</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">50</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 30</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/crossing.pmo" class="xref attachment">Channels of a chip</a><br>
+Potential only; Elmer prints no number. The transport of the species is not solved: its front is far thinner than the channel.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current through the left inlet</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.08116</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">non-GUI 1</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock"><a href="../_attachments/elmer/beam_modes.pmo" class="xref attachment">Modes of a silicon beam</a><br>
+With a stationary energy the lower value is the better one.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 1 (10⁶/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16.738</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16.34</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-2.4 %</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">7e-03</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">130</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 2 (10⁶/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">48.176</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">47.83</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.7 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 3 (10⁶/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">99.675</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">98.23</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-1.5 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 4 (10⁶/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">110.393</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">107.49</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-2.6 %</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">non-GUI 8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/heater.pmo" class="xref attachment">Heater in a box</a><br>
+Elmer prints no number.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest T</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.69656</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">non-GUI 9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/poisson1d.pmo" class="xref attachment">Poisson equation on a line</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest value (exact 1/8)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.125</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.125000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.0 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">non-GUI 10</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/volume_flow.pmo" class="xref attachment">Given volume flow in a channel</a><br>
+Elmer prints no number. The flow runs in both directions at times, as in Elmer&#8217;s figure.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">smallest velocity</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-11.85</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4e-03</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest velocity</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11.91</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="videoblock">
+<div class="title">GUI 19: the flow separates at the step and touches the floor again 4.94 step heights later. White dots drift with the computed velocity; the marker is a computed value too.</div>
+<div class="content">
+<video src="../_images/step-flow.mp4" poster="../_images/step-flow-still.webp" autoplay muted controls loop>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+<div class="sect2">
+<h3 id="where-the-numbers-differ"><a class="anchor" href="#where-the-numbers-differ"></a>Where the numbers differ</h3>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Pentagon, silicon beam and perforated plate.</strong> Elmer&#8217;s values come from one mesh each.
+For the plate two different methods of this program approach the ratio from below (0.9761) and from above (0.9769).
+For the beam the values can only be too high, in both programs, and the ones here are lower.</p>
+</li>
+<li>
+<p><strong>Waveguide.</strong> The reflection here is a third of Elmer&#8217;s.
+The model loses no power, and a separate finite difference calculation gives 0.0126, 0.0105 and 0.0099 on finer and finer grids.</p>
+</li>
+<li>
+<p><strong>Rayleigh-Bénard cells.</strong> The two numbers describe different things, see the remark.</p>
+</li>
+</ul>
+</div>
+<div class="videoblock">
+<div class="title">GUI 18: a wave of 2.5 GHz in a bent waveguide, computed as three polynomials that join smoothly</div>
+<div class="content">
+<video src="../_images/waveguide.mp4" poster="../_images/waveguide-still.webp" autoplay muted controls loop>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="not-solved"><a class="anchor" href="#not-solved"></a>Not solved</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 14.2857%;">
+<col style="width: 28.5714%;">
+<col style="width: 57.1429%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Elmer</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Why not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Heat equation in a pump carter</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Inward edges in 3D. There are no functions for them, so the result would settle slowly.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Radiation between surfaces</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">View factors are not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Active and passive elements</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Regions that switch on and off during a run are not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bending with large displacements, 3D</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Large displacements of 3D bodies are not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Capacitance of two balls</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not attempted. The field around two balls needs Laurent terms in 3D, which do not exist here.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Horseshoe magnet</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not attempted. Elmer prints no number to compare with.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 16, non-GUI 4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Induction heating of a crucible</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not attempted. The functions for corners between materials exist for plane problems only, and this one is axisymmetric.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 21</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Turbulent flow over a step</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">There are no turbulence models.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 22</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compressible flow over a step</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not attempted. The functions for flow round a corner exist for one incompressible fluid only.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 23</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vortex shedding</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not attempted. Unsteady flow around a body needs a higher degree than memory allows.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 24</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Heat transfer in a curved pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not attempted. 3D flow in a curved part needs more coefficients than memory allows.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 25</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Flow that bends an obstacle</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The shape of the fluid part would be an unknown, which is not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GUI 31</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Eddy currents, TEAM problem 7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3D vector fields with jumps between materials are not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">non-GUI 2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Slow flow through a hole, 3D</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Inward edges in 3D, as in GUI 1.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">non-GUI 5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thermal actuator</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Inward edges in 3D, as in GUI 1.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">non-GUI 6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Coating of a fibre</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A free surface as unknown is not supported.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">non-GUI 7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pulse in an artery</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Flow and wall in one 2D model are not supported. The tutorial on arteries solves the 1D version.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-solver-manual"><a class="anchor" href="#the-solver-manual"></a>The solver manual</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>ElmerSolver&#8217;s manual has 19 chapters. Most of them are about work that does not exist without a mesh.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Chapters</th>
+<th class="tableblock halign-left valign-top">Here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1, 2: input file</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A model file with equations, see <a href="../reference/language/" class="xref page">Language</a>. There are no ready-made solvers per physics; you write the equations.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3: restart</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Missing. A solution can be saved as Python or JSON, but not continued.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4: linear systems, 17: parallel runs</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No choice of methods. Matrices are small and dense. There is no parallel run, and the degree stops growing at 5000 to 10,000 coefficients.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5: nonlinear systems</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Newton&#8217;s method with automatic step length. It can fail, and <code>start=</code> helps.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6: time-dependent systems</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No time steps. Time is one more variable of the polynomial. That limits the length of a simulation of a PDE.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7: eigenvalue problems</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes, also with damping and complex values. Not on parts with holes.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8, 9: Dirichlet conditions, limiters, periodic and mortar conditions</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Values, fluxes, periodic conditions and conditions between parts: yes. Limiters (contact): no.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10, 11: constraints and constraint modes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Extra unknown numbers with extra conditions: yes. Automatic constraint modes: no.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12, 13: nodal loads and utilities</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">There are no nodes. Point loads are not supported. Integrals and extreme values: <code>--integral</code> and <code>--range</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14: coupled solvers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Equations of one model are solved together, or one after the other where that is possible.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">15, 16: mesh tools, adaptivity</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">There is no mesh. The degree of the polynomials grows instead.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">18, 19: compiling, writing solvers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not needed: equations are typed, not programmed.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="which-one-should-you-use"><a class="anchor" href="#which-one-should-you-use"></a>Which one should you use?</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Elmer, for most engineering work: complicated 3D parts, turbulence, contact, eddy currents, and everything that is large.</p>
+</div>
+<div class="paragraph">
+<p>This program, when the geometry is simple enough for the list above and you want one of these: a formula instead of a table of values, exact derivatives, a parameter as a variable, or many digits.</p>
+</div>
+<div class="paragraph">
+<p>You can repeat the comparison with <code>python docs/tools/elmer_cases.py</code>.</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../install/">Install</a></span>
+  <span class="next"><a href="../tutorials/first-model/">Your first model</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
+<script async src="../_/js/vendor/highlight.js"></script>
+<script src="../_/js/tabs.js"></script>
+<script src="../_/js/vendor/lunr.js"></script>
+<script src="../_/js/search-ui.js" id="search-ui-script" data-site-root-path=".." data-snippet-length="100" data-stylesheet="../_/css/search.css"></script>
+<script async src="../search-index.js"></script>
+  </body>
+</html>

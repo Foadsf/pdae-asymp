@@ -77,11 +77,14 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../install/">Install</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">Tutorials</span>
+    <span class="nav-text">First steps</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/first-model/">Your first model</a>
@@ -90,10 +93,46 @@
     <a class="nav-link" href="../../tutorials/cad-shape/">A CAD shape without a mesh</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+    <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/laser/">A laser moves over steel</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/one-family/">Solve once, reuse for any boundary</a>
+    <a class="nav-link" href="../../tutorials/busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/moving-boundary/">A part that changes size</a>
@@ -102,19 +141,46 @@
     <a class="nav-link" href="../../tutorials/vibrations/">Vibration modes from a STEP file</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
+    <a class="nav-link" href="../../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/crane/">Which forces move this load?</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/pendulum/">Mechanisms as they are written</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+    <a class="nav-link" href="../../tutorials/moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/tunnelling/">Through the wall</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
   </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+    <a class="nav-link" href="../../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
   </li>
 </ul>
   </li>
@@ -360,6 +426,29 @@ boundary equation
 <div class="paragraph">
 <p><code>coords</code> with two names uses the edges in the drawing plane, with three names the faces of a body. Select boundary parts by STEP name, by id (<code>on(Omega.#42)</code>), or all of them with <code>on(Omega)</code>. <code>--inspect-step</code> lists what is available.</p>
 </div>
+<div class="sect2">
+<h3 id="several-parts"><a class="anchor" href="#several-parts"></a>Several parts</h3>
+<div class="paragraph">
+<p>Give every part its own geometry and its own unknowns, and join them where they touch:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">domain geometry Copper = transclude("wire.step", coords=(x, y));
+domain geometry Air = transclude("air.step", coords=(x, y));
+field Real a(Copper);
+field Real b(Air);
+equation
+  pder(a, x, 2) + pder(a, y, 2) = -1;
+  pder(b, x, 2) + pder(b, y, 2) = 0;
+boundary equation
+  on(Copper.skin): a = b;
+  on(Copper.skin): pder(a, n) = pder(b, n);
+  on(Air.outside): b = 0;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The normal <code>n</code> belongs to the part named in <code>on(&#8230;&#8203;)</code>, for both sides of the condition. Outside its part an unknown has no value (<code>nan</code>).</p>
+</div>
 <div class="paragraph">
 <p>Supported curves are lines, circles, ellipses and splines (B-spline, Bézier, uniform, rational), also through <code>SURFACE_CURVE</code> and <code>TRIMMED_CURVE</code>; supported surfaces are planes, cylinders, cones, spheres, tori and splines. A B-spline becomes one patch per knot span; its name or id selects all of them.</p>
 </div>
@@ -377,6 +466,7 @@ boundary equation
 </div>
 <div class="paragraph">
 <p>Formulas in STEP files use the expression syntax above and are never executed as code.</p>
+</div>
 </div>
 </div>
 </div>

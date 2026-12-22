@@ -121,6 +121,11 @@ html, body, .nav, .toolbar, .toc, #search-input { font-family: var(--mbx-font-ui
 /* ------------------------------------------------------------ tables */
 .doc table.tableblock { border-radius: 8px; overflow: hidden; }
 .doc table.tableblock th { background: var(--mbx-fafafa); }
+/* wide tables: the whole width for the text, and scrolling inside the table on small screens */
+body.wide aside.toc.sidebar { display: none; }
+body.wide .doc { max-width: 60rem; }
+.doc .scroll { overflow-x: auto; }
+.doc .scroll table.tableblock { font-size: .8rem; min-width: 38rem; }
 
 @media print {
   .navbar, .nav-container, .toolbar, .toc, footer.footer { display: none !important; }
@@ -138,3 +143,16 @@ html, body, .nav, .toolbar, .toc, #search-input { font-family: var(--mbx-font-ui
 .doc .gallery .imageblock { margin: 0; }
 .doc .gallery .imageblock img { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: #fffefb; }
 .doc .gallery .imageblock .title { color: var(--mbx-333); font-size: .95rem; }
+
+/* ------------------------------------------------------------ heat spreader with sliders */
+#spreader { border: 1px solid var(--mbx-e1e1e1); border-radius: 12px; box-shadow: var(--mbx-shadow); background: var(--mbx-fafafa); color: var(--mbx-333); padding: 1.1rem 1.2rem; margin: 1.5rem 0; font-family: var(--mbx-font-ui); }
+#spreader canvas { width: 100%; display: block; }
+#spreader canvas[data-part=field] { height: 13rem; }
+#spreader canvas[data-part=curve] { height: 11rem; }
+#spreader .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .8rem 1.6rem; margin-bottom: .6rem; }
+#spreader label { display: block; font-size: .92rem; }
+#spreader label b, #spreader output b { font-variant-numeric: tabular-nums; }
+#spreader input[type=range] { width: 100%; accent-color: var(--mbx-accent); margin: .5rem 0 0; min-height: 1.5rem; }
+#spreader output { display: block; font-size: .95rem; margin: .8rem 0 .2rem; line-height: 1.6; }
+#spreader button { font: inherit; font-size: .9rem; font-weight: 600; padding: .4rem .8rem; border-radius: 8px; border: 1px solid var(--mbx-accent); background: transparent; color: var(--mbx-accent); cursor: pointer; margin-left: .5rem; }
+#spreader button:hover, #spreader button:focus-visible { background: var(--mbx-accent); color: var(--mbx-accent-ink); }

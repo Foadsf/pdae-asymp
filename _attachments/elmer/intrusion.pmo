@@ -1,0 +1,16 @@
+model Intrusion "Elmer GUI 3: magma between 5.5 and 6.5 km depth; km and 1000 years"
+  parameter Real k = 2.5;
+  parameter Real rho = 2800;
+  parameter Real cp = 1250;
+  parameter Real a = k/(rho*cp) * 3.15576e10/1e6;
+  domain Real x(start=-8, end=-4);
+  domain Real t(start=0, end=200);
+  field Real T(x, t);
+equation
+  pder(T, t) = a * pder(T, x, 2);
+boundary equation
+  T(-8, t) = 320;
+  T(-4, t) = 160;
+initial equation
+  T(x, 0) = if x < -6.5 then 320 - 40*(x + 8) elseif x < -5.5 then 900 else 220 - 40*(x + 5.5);
+end Intrusion;

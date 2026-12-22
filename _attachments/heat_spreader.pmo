@@ -1,0 +1,14 @@
+model HeatSpreader "Every thickness H and every cooler resistance R in one solution"
+  domain Real x(start=0, end=1) "from the centre of the chip to the edge of the plate";
+  domain Real z(start=0, end=1) "height divided by the thickness";
+  domain Real H(start=0.1, end=0.6) "thickness of the plate";
+  domain Real R(start=0.4, end=2) "thermal resistance of the cooler";
+  field Real T(x, z, H, R);
+equation
+  H^2*pder(T, x, 2) + pder(T, z, 2) = 0;
+boundary equation
+  at(x=0): pder(T, x) = 0;
+  at(x=1): pder(T, x) = 0;
+  at(z=0): pder(T, z) = -H*(1 + cos(pi*x));
+  at(z=1): R*pder(T, z) = -H*T;
+end HeatSpreader;

@@ -1,0 +1,22 @@
+model Room "A loudspeaker in a room; the sound pressure is p*cos(2*pi*f*t) - q*sin(2*pi*f*t)"
+  parameter Real f = 150 "frequency in Hz";
+  parameter Real k = 2*pi*f/343 "wave number in 1/m";
+  parameter Real b = 0.1 "admittance of the walls: 0 is a hard wall, 1 lets a frontal wave out";
+  parameter Real r = 0.4 "size of the loudspeaker in m";
+  domain Real x(start=0, end=3);
+  domain Real y(start=0, end=2.4);
+  domain Real z(start=0, end=2);
+  field Real p(x, y, z);
+  field Real q(x, y, z);
+equation
+  pder(p, x, 2) + pder(p, y, 2) + pder(p, z, 2) + k^2*p = 0;
+  pder(q, x, 2) + pder(q, y, 2) + pder(q, z, 2) + k^2*q = 0;
+boundary equation
+  at(x=0): pder(p, x) = -k*b*q;
+  at(x=0): pder(q, x) = k*b*p - 10*exp(-((y - 0.8)^2 + (z - 0.8)^2)/r^2);
+  at(x=3): pder(p, x) = k*b*q;     at(x=3): pder(q, x) = -k*b*p;
+  at(y=0): pder(p, y) = -k*b*q;    at(y=0): pder(q, y) = k*b*p;
+  at(y=2.4): pder(p, y) = k*b*q;   at(y=2.4): pder(q, y) = -k*b*p;
+  at(z=0): pder(p, z) = -k*b*q;    at(z=0): pder(q, z) = k*b*p;
+  at(z=2): pder(p, z) = k*b*q;     at(z=2): pder(q, z) = -k*b*p;
+end Room;

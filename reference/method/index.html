@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>How it works :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/method/">
-    <link rel="prev" href="../../tutorials/python/">
+    <link rel="prev" href="../../tutorials/pde-modelica/">
     <link rel="next" href="../language/">
-    <meta name="description" content="The method: coefficient relations, boundary integrals, holes, eigenvalues, DAEs.">
+    <meta name="description" content="The method: coefficient relations, boundary integrals, holes, corners, several parts, energy, eigenvalues, DAEs.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
     <link rel="stylesheet" href="../../_/css/tabs.css">
@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#1d1c1a">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="How it works">
-    <meta property="og:description" content="The method: coefficient relations, boundary integrals, holes, eigenvalues, DAEs.">
+    <meta property="og:description" content="The method: coefficient relations, boundary integrals, holes, corners, several parts, energy, eigenvalues, DAEs.">
     <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
     <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
   </head>
@@ -77,11 +77,14 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../install/">Install</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">Tutorials</span>
+    <span class="nav-text">First steps</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/first-model/">Your first model</a>
@@ -90,10 +93,46 @@
     <a class="nav-link" href="../../tutorials/cad-shape/">A CAD shape without a mesh</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+    <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/laser/">A laser moves over steel</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/one-family/">Solve once, reuse for any boundary</a>
+    <a class="nav-link" href="../../tutorials/busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/moving-boundary/">A part that changes size</a>
@@ -102,19 +141,46 @@
     <a class="nav-link" href="../../tutorials/vibrations/">Vibration modes from a STEP file</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
+    <a class="nav-link" href="../../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/crane/">Which forces move this load?</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/pendulum/">Mechanisms as they are written</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+    <a class="nav-link" href="../../tutorials/moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/tunnelling/">Through the wall</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
   </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+    <a class="nav-link" href="../../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
   </li>
 </ul>
   </li>
@@ -238,10 +304,40 @@
 </div>
 </div>
 <div class="sect1">
+<h2 id="corners"><a class="anchor" href="#corners"></a>Corners</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>In an inward corner the slope of the solution is infinite, and no polynomial can follow it. How the solution behaves there is known. For the Laplace, Poisson and Helmholtz equations it consists of the powers <code>r^p</code>, with <code>p</code> a multiple of <code>pi / angle</code>, and of logarithms if <code>p</code> is a whole number or if the prescribed values jump. The program reads the angle from the outline, picks the powers that fit the conditions on both sides, and adds these functions to the polynomial. They satisfy the equation, so again only the boundary has to be fitted.</p>
+</div>
+<div class="paragraph">
+<p>Clamped plates and flow along walls have their own corner functions, with complex powers <code>p</code> from <code>sin(p angle)^2 = p^2 sin(angle)^2</code>. For the Navier-Stokes equations, written with the stream function, they describe the leading behaviour. The equation is then satisfied in the mean, tested with every function of the solution (Galerkin&#8217;s method), and the inertia of the fluid is brought in step by step.</p>
+</div>
+<div class="paragraph">
+<p>In one dimension, a jump between start and boundary values of the heat equation, or within the start values, is handled in the same way with repeated integrals of the error function.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="several-parts"><a class="anchor" href="#several-parts"></a>Several parts</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Each part has its own polynomial. Conditions such as <code>on(A.face): T1 = T2</code> join them, for values and for fluxes, so materials may differ abruptly. Where parts meet in a corner, the powers follow from both materials.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="energy"><a class="anchor" href="#energy"></a>Energy</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz&#8217;s method), and the report says <code>Principle</code>. Eigenvalues are found in this way first.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="choice-of-the-degree"><a class="anchor" href="#choice-of-the-degree"></a>Choice of the degree</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The degree grows until two successive results differ by less than <code>--tol</code> at 400 points inside the domain and the boundary error is below it too. The larger of both numbers is reported as the estimated error.</p>
+<p>The degree grows until two successive results differ by less than <code>--tol</code> at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error.</p>
 </div>
 </div>
 </div>
@@ -279,12 +375,12 @@
 <h2 id="where-plain-taylor-polynomials-stop"><a class="anchor" href="#where-plain-taylor-polynomials-stop"></a>Where plain Taylor polynomials stop</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Convergence depends on how far the solution can be continued analytically beyond the domain. Boundary layers, corner singularities, shocks and jumps in the data are therefore out of reach or slow. For linear second-order equations with a small parameter <code>--method wkb</code> gives the exponential behaviour, <code>--method frobenius</code> handles singular points, and <code>--perturb</code> expands in the parameter itself.</p>
+<p>Convergence depends on how far the solution can be continued analytically beyond the domain. Thin layers, shocks, and edges and corners for which there are no special functions (see above) are therefore slow or out of reach. For linear second-order equations with a small parameter <code>--method wkb</code> gives the exponential behaviour, <code>--method frobenius</code> handles singular points, and <code>--perturb</code> expands in the parameter itself.</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="../../tutorials/python/">Working in Python</a></span>
+  <span class="prev"><a href="../../tutorials/pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a></span>
   <span class="next"><a href="../language/">Language</a></span>
 </nav>
 </article>

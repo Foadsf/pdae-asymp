@@ -17,7 +17,7 @@ image::comsol-cases.webp[Six of the cases: a pulley, diffusion around a grain, h
 
 == Solved
 
-Every name is a link to the model.
+Every name is a link to the model. If it uses STEP files, put them in the same folder; they are {repo-url}/tree/main/docs/modules/ROOT/attachments/comsol[all together on GitHub].
 "Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.
 For a deviation, the reference is 0.
 
@@ -75,7 +75,7 @@ For the others:
 
 == Which one should you use?
 
-COMSOL, for most engineering work, for the same reasons as xref:elmer.adoc#_which_one_should_you_use[Elmer]: real 3D parts, turbulence, contact, and ready-made physics.
+COMSOL, for most engineering work, for the same reasons as xref:elmer.adoc#which-one-should-you-use[Elmer]: real 3D parts, turbulence, contact, and ready-made physics.
 
 This program, if you can write down the equations and the geometry is simple, and you want a formula, a parameter as a variable, or many digits.
 

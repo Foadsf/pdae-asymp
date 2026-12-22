@@ -43,4 +43,4 @@ At 5000 random points in the moving disk it is at most 1.2e-9.
 == Tips
 
 * The initial and boundary values should agree where they meet, at the rim at the start. If they do not, the true solution has a kink there and the polynomial converges slowly.
-* Long time intervals need a high degree. Split them if the tolerance is not reached.
+* Long time intervals need a high degree. On a STEP part the program does not split the time by itself, so do it by hand if the tolerance is not reached.

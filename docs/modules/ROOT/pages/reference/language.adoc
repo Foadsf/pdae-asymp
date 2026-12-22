@@ -65,11 +65,11 @@ at(x = 1): pder(u, x) = -2 * u;
 * *Free scalars*: one extra condition per scalar unknown determines it, for example an unknown rate `Real k;` in a boundary value problem.
 * *Coupling*: a field of `t` only can appear in the boundary conditions of a PDE and have its own `der` equation.
 
-Each coordinate needs as many conditions as the order of the equations in it, counting both ends. Run `--check` to see how conditions were assigned.
+Each coordinate needs as many conditions as the order of the equations in it, counting both ends. An end where the factor of the highest derivative is zero needs none: the axis of a cylinder, the pole of a sphere, or infinity in a coordinate such as `1/r`. See xref:reference/method.adoc#ends-without-a-condition[Ends without a condition]. Run `--check` to see how conditions were assigned.
 
 == Which coordinate is time?
 
-The coordinate named `t` or `time`, or the one used in `initial equation`, provided every condition on it sits at its start value. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in `t` work.
+The coordinate named `t` or `time`, the one used in `initial equation` (such as the height in a xref:tutorials/catalyst.adoc[packed bed]), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a xref:reference/method.adoc#long-times[chain of polynomials]. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in `t` work.
 
 == Loops
 

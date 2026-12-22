@@ -38,7 +38,7 @@ Set by BC     : 561
 == Is it right?
 
 For a round vessel Womersley found the exact solution in 1955, with Bessel functions.
-The same model on a circle, with `--tol 1e-5`, agrees with it to 9e-9.
+The same model on a circle, with `--tol 1e-5`, agrees with it to 2e-8 of the largest velocity.
 For the ellipse the program needs nothing new: only the STEP file changes.
 
 == What to try

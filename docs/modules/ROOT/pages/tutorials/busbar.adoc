@@ -55,7 +55,7 @@ T + b T^2 / 2 = 1      so      T = 0.7797 for b = 0.725
 [cols="2,1,1",options="header"]
 |===
 |Highest temperature |computed |exact
-|along the inner radius |0.7791 |0.7797
+|along the inner radius |0.7790 |0.7797
 |along the middle |0.7790 |0.7797
 |along the outer radius |0.7791 |0.7797
 |===

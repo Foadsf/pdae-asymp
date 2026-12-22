@@ -41,8 +41,8 @@ Both are integrals of the polynomials over the walls:
 [cols="2,1",options="header"]
 |===
 |Power |value
-|sent out by the loudspeaker |4.64526
-|absorbed by the six walls |4.64523
+|sent out by the loudspeaker |4.64528
+|absorbed by the six walls |4.64524
 |===
 
 == What to try

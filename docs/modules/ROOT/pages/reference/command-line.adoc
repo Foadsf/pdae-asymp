@@ -38,7 +38,7 @@ These are the ones you will need most.
 [cols="1,3"]
 |===
 |`--tol 1e-8` |Relative tolerance (default 1e-6).
-|`--degree 20` |Use this degree instead of increasing it automatically.
+|`--degree 20` |Use this degree instead of increasing it automatically. A PDE then gets one polynomial for all times, never a chain.
 |`--max-time 60` |Stop after this many seconds (default 300) and return the best result.
 |`--guess 1` |Start value for nonlinear problems without `start=`.
 |`--eigenvalues 10` |Number of eigenvalues (default 6).

@@ -65,10 +65,11 @@ Coefficients  : 2275
 ----
 
 This is the edge of what the method can do in a few minutes, and the program says so.
-The small sideways velocity `v` still changes by 18 % between the degrees 10 and 12.
+The small sideways velocity `v` still changes by 19 % between the degrees 10 and 12.
 The large quantities are much better.
-The heat through the cube is between 1.054 and 1.088, depending on where you measure it; https://arxiv.org/pdf/1809.02502[published values] are 1.070 and 1.085.
+The heat through the cube is between 1.062 and 1.078, depending on where you measure it; https://arxiv.org/pdf/1809.02502[published values] are 1.070 and 1.085.
 
 NOTE: Stronger convection has thin layers of air at the walls.
-At `Ra = 10000` the 2D model stops at an estimated error of 5 %.
+At `Ra = 10000` the 2D model still converges, with degree 32 and an estimated error of 1e-4.
+At `Ra = 100000` it stops at 5 %.
 For more, use a flow program.

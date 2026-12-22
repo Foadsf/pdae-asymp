@@ -32,8 +32,8 @@ print(float(integrate(u.subs(y, 0), (x, 1, 2))))       # 0.5573... = 2 - 1/log 2
 
 `integrate` does the same as SymPy's function of that name, but knows the form of these polynomials and is much faster for high degrees.
 
-A solution of an ODE over a long interval consists of several polynomials.
-Evaluate it by calling `solution(time=...)`.
+A solution over a long time can consist of several polynomials, for ODEs and also for PDEs in boxes.
+Then `polynomials()` stops with an error. Evaluate the solution by calling it, for example `solution(time=...)`.
 
 == Start from SymPy
 

@@ -218,7 +218,8 @@ def tables(results: dict) -> None:
             lines += [f"|{quantity}", f"|{given}", f"|{ours:{form}}", f"|{difference(theirs, ours)}"]
             if k == 0:
                 error = r["error"]
-                lines += [f"{span}|{'exact' if error is None or error < 1e-13 else format(error, '.0e')}", f"{span}|{r['seconds']:.0f}"]
+                mark = ", tolerance not reached" if r["status"] == "not_converged" else ""
+                lines += [f"{span}|{'exact' if error is None or error < 1e-13 else format(error, '.0e')}{mark}", f"{span}|{r['seconds']:.0f}"]
         lines.append("")
     (TABLES / "elmer-solved.adoc").write_text("\n".join([*lines, "|===", ""]), encoding="utf-8")
     lines = ['[cols="1,2,4",options="header"]', "|===", "|Elmer |Case |Why not", ""]

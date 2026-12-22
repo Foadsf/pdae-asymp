@@ -14,8 +14,8 @@ image::elmer-cases.webp[Six of the cases: a heated plate, a mode of a pentagon, 
 
 == Solved
 
-Every name is a link to the model.
-"Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.
+Every name is a link to the model. If it uses STEP files, put them in the same folder; they are {repo-url}/tree/main/docs/modules/ROOT/attachments/elmer[all together on GitHub].
+"Estimated error" is what the program itself reports, and the table says where it did not reach the tolerance set for the case; "time" is for a laptop with four cases running at once.
 
 [.scroll]
 --

@@ -36,7 +36,7 @@ Elmer prints no number.
 |63.6
 |63.4
 |-0.3 %
-|7e-02
+|7e-02, tolerance not reached
 |87
 
 |GUI 9
@@ -94,7 +94,7 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |0.965
 |0.976
 |+1.1 %
-|7e-02
+|7e-02, tolerance not reached
 |45
 
 .2+|GUI 14
@@ -116,8 +116,8 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |0.32
 |0.3244
 |+1.4 %
-.2+|8e-08
-.2+|33
+.2+|6e-08
+.2+|22
 |smallest pressure
 |0.21
 |0.2111
@@ -161,7 +161,7 @@ Elmer compares with these values of Ghia, Ghia and Shin (1982).
 |-0.32726
 |-0.3279
 |+0.2 %
-.3+|1e-03
+.3+|1e-03, tolerance not reached
 .3+|127
 |smallest v on y = 0.5
 |-0.44993
@@ -177,10 +177,10 @@ Elmer compares with these values of Ghia, Ghia and Shin (1982).
 Not the same quantity: one steady roll here, the unsteady start of a whole tank there.
 |largest velocity (mm/s)
 |0.516
-|0.353
+|0.354
 |-31.5 %
-|1e-03
-|5
+|4e-04, tolerance not reached
+|2
 
 |GUI 27
 |xref:attachment$elmer/glacier.pmo[Temperature of a glacier]
@@ -196,10 +196,10 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 Temperature only; the ice flow follows a power law and is not solved.
 |largest T (°C)
 |12.955
-|12.972
+|12.973
 |+0.1 %
-|1e-03
-|22
+|3e-03, tolerance not reached
+|13
 
 |GUI 29
 |xref:attachment$elmer/angle3d.pmo[Equation in four joined cubes] + 
@@ -208,7 +208,7 @@ Elmer prints no number.
 |
 |1.957
 |
-|2e-02
+|2e-02, tolerance not reached
 |50
 
 |GUI 30
@@ -228,7 +228,7 @@ With a stationary energy the lower value is the better one.
 |16.738
 |16.34
 |-2.4 %
-.4+|7e-03
+.4+|7e-03, tolerance not reached
 .4+|130
 |ω² of mode 2 (10⁶/s²)
 |48.176
@@ -267,10 +267,10 @@ Elmer prints no number.
 Elmer prints no number. The flow runs in both directions at times, as in Elmer's figure.
 |smallest velocity
 |
-|-11.85
+|-11.96
 |
-.2+|4e-03
-.2+|1
+.2+|4e-04
+.2+|3
 |largest velocity
 |
 |11.91

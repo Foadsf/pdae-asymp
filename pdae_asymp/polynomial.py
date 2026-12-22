@@ -2158,7 +2158,7 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
 
     methods = [by_energy, _projected_eigen, by_powers]
     if dims == 1:  # the ends are points, so nothing is lost, and rounding does not grow with the degree as in projections
-        methods = [by_powers, by_energy, _projected_eigen]
+        methods = [by_energy, by_powers, _projected_eigen]
     bounds = None
     for method, degree in [(m, d) for m in methods for d in ladder]:
         if degree == ladder[0]:

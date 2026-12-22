@@ -1,5 +1,5 @@
 = Through the wall
-:description: A quantum particle in a double well: energy levels to ten digits and the slow swing from one side to the other.
+:description: A quantum particle in a double well: energy levels to seven digits and the slow swing from one side to the other.
 
 A ball in a valley stays in its valley.
 A quantum particle does not: it appears on the other side of the hill, although it never has the energy to climb it.
@@ -22,10 +22,10 @@ $ pdae-asymp double_well.pmo
 Status        : converged
 Est. rel. err : 3.7e-07
 Degree        : 40
-   1  1.33855281899
-   2  1.348269175
-   3  3.48971098732
-   4  3.81921822812
+   1  1.33855281987
+   2  1.34826917443
+   3  3.489710982
+   4  3.81921823288
 ----
 
 The hill has the height 4.

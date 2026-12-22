@@ -416,9 +416,16 @@ def solve_evolution(problem: Problem, cfg: TaylorConfig) -> PolynomialResult:
     deadline = clock.monotonic() + cfg.max_seconds
     grid = {problem.time: np.linspace(problem.t0, problem.t1, 401)}
     previous, errors, pieces = None, {}, []
+    rtol = order = None
     for shrink in (1e-2, 1e-4, 1e-6, 1e-8):
+        last = rtol
         rtol = max(cfg.tol * shrink, 1e-16)
-        order = cfg.degree or int(np.clip(4 - 0.55 * math.log(rtol), 10, 30))
+        if rtol == last and cfg.degree:  # the same run again would agree with itself and prove nothing
+            rtol *= 1e-2
+        elif rtol == last:
+            order += 4
+        else:
+            order = cfg.degree or int(np.clip(4 - 0.55 * math.log(rtol), 10, 30))
         pieces = _cover(problem, expander, start, hidden, order, rtol, cfg, deadline)
         values = _evaluator(problem, pieces)(grid)
         if previous is not None:

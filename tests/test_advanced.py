@@ -176,8 +176,18 @@ def test_given_start_values_stay_exact() -> None:
         assert (at["x"], at["y"], at["vx"]) == (x, 0.0, 0.0)
 
 
+@pytest.mark.parametrize("degree", [None, 24])
+def test_error_estimate_compares_different_runs(degree) -> None:
+    """At the finest tolerance the same run was repeated, and its perfect agreement was reported as an error of 0."""
+    text = """model M Real x(start=1); Real y(start=0); equation der(x) = y; der(y) = -sin(x);
+    annotation(experiment(StopTime=200)); end M;"""
+    s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-13, degree=degree))
+    assert s.estimated_error > 0
+
+
 def test_moon_orbit_closes() -> None:
     s = load("moon_orbit.mo", tol=1e-10)
+    assert s.estimated_error > 1e-14
     end = s(time=s.model.domains["time"].end)
     assert abs(end["x"] - 0.994) < 1e-10 and abs(end["y"]) < 1e-10
 

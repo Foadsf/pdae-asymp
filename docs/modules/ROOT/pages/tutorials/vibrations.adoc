@@ -22,12 +22,12 @@ Degree        : 22
 Coefficients  : 276
 
 --- Eigenvalues (k2) ---
-   1  6.64664620981   (change 5.4e-04)
+   1  6.64664620979   (change 5.4e-04)
    2  12.181826207   (change 1.6e-02)
    3  18.0168130181   (change 4.7e-03)
    4  21.6094806649   (change 8.3e-03)
    5  29.1713826312   (change 4.9e-03)
-   6  33.4473138476   (change 3.6e-03)
+   6  33.4473138477   (change 3.6e-03)
 ----
 
 image::guitar-modes.webp[The first six modes with their frequencies relative to the first]

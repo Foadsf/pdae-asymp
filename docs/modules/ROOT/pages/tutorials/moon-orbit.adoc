@@ -20,17 +20,17 @@ Download: xref:attachment$moon_orbit.mo[moon_orbit.mo].
 ----
 $ pdae-asymp moon_orbit.mo --tol 1e-10 --eval time=17.0652165601579625588917206249
 Status        : converged
-Est. rel. err : 3.4e-11
-Degree        : 24
-Expansions    : 128
-  x = 0.993999999951
+Est. rel. err : 2.2e-11
+Degree        : 28
+Expansions    : 104
+  x = 0.994
 ----
 
-128 Taylor polynomials follow one another.
+104 Taylor polynomials follow one another.
 Far away one of them covers days; close to the Moon they become short by themselves.
 
 == Is it right?
 
-* After 74 days the path misses its starting point by 1.7e-10. That is 7 cm in the real system.
-* The energy in the rotating frame (the Jacobi constant) should not change. It changes by 1.3e-14.
+* After 74 days the path misses its starting point by less than 1e-12. That is less than a millimetre in the real system.
+* The energy in the rotating frame (the Jacobi constant) should not change. It changes by less than 1e-13.
 * The closest approach is 2413 km from the centre of the Moon, about 680 km above its surface.

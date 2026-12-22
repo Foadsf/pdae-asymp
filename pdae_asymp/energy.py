@@ -147,15 +147,23 @@ def modes(s, a) -> tuple[np.ndarray, np.ndarray] | None:
     """Eigenvalues for which the energy is stationary, with the coefficients of the modes as columns."""
     if any(j.field in s.eigen for e in s.conditions for j in e.jets.values()) or len(s.blocks) != 1:
         return None
-    found = []
-    for value in (0.0, 1.0, -1.0):
+
+    def at(value: float):
         s.eigenvalue = value
-        found.append(system(s, a, s.blocks[0], np.zeros(a.n)))
-        if found[-1] is None:
-            return None
-    space, _, stiff, _ = found[0]
-    mass, bend = 0.5 * (found[2][2] - found[1][2]), 0.5 * (found[1][2] + found[2][2]) - stiff
-    if np.linalg.norm(bend) > 1e-9 * np.linalg.norm(mass):
+        return system(s, a, s.blocks[0], np.zeros(a.n))
+
+    start, one = at(0.0), at(1.0)
+    if start is None or one is None:
+        return None
+    space, _, stiff, _ = start
+    # The mass follows from differences. With a value that makes it as large as the stiffness, rounding does not hide it.
+    size = np.linalg.norm(stiff) / max(np.linalg.norm(one[2] - stiff), 1e-300)
+    size = float(np.clip(size, 1.0, 1e12))
+    plus, minus = at(size), at(-size)
+    if plus is None or minus is None:
+        return None
+    mass, bend = (minus[2] - plus[2]) / (2 * size), (0.5 * (plus[2] + minus[2]) - stiff) / size
+    if np.linalg.norm(bend) > 1e-6 * np.linalg.norm(mass):
         return None  # not linear in the eigenvalue
     sizes, vectors = np.linalg.eigh(mass)
     if sizes[-1] <= 0:

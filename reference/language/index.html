@@ -416,7 +416,7 @@ at(x = 1): pder(u, x) = -2 * u;</code></pre>
 </ul>
 </div>
 <div class="paragraph">
-<p>Each coordinate needs as many conditions as the order of the equations in it, counting both ends. Run <code>--check</code> to see how conditions were assigned.</p>
+<p>Each coordinate needs as many conditions as the order of the equations in it, counting both ends. An end where the factor of the highest derivative is zero needs none: the axis of a cylinder, the pole of a sphere, or infinity in a coordinate such as <code>1/r</code>. See <a href="../method/#ends-without-a-condition" class="xref page">Ends without a condition</a>. Run <code>--check</code> to see how conditions were assigned.</p>
 </div>
 </div>
 </div>
@@ -424,7 +424,7 @@ at(x = 1): pder(u, x) = -2 * u;</code></pre>
 <h2 id="which-coordinate-is-time"><a class="anchor" href="#which-coordinate-is-time"></a>Which coordinate is time?</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The coordinate named <code>t</code> or <code>time</code>, or the one used in <code>initial equation</code>, provided every condition on it sits at its start value. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in <code>t</code> work.</p>
+<p>The coordinate named <code>t</code> or <code>time</code>, the one used in <code>initial equation</code> (such as the height in a <a href="../../tutorials/catalyst/" class="xref page">packed bed</a>), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a <a href="../method/#long-times" class="xref page">chain of polynomials</a>. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in <code>t</code> work.</p>
 </div>
 </div>
 </div>

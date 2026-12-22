@@ -306,8 +306,8 @@ print(float(integrate(u.subs(y, 0), (x, 1, 2))))       # 0.5573... = 2 - 1/log 2
 <p><code>integrate</code> does the same as SymPy&#8217;s function of that name, but knows the form of these polynomials and is much faster for high degrees.</p>
 </div>
 <div class="paragraph">
-<p>A solution of an ODE over a long interval consists of several polynomials.
-Evaluate it by calling <code>solution(time=&#8230;&#8203;)</code>.</p>
+<p>A solution over a long time can consist of several polynomials, for ODEs and also for PDEs in boxes.
+Then <code>polynomials()</code> stops with an error. Evaluate the solution by calling it, for example <code>solution(time=&#8230;&#8203;)</code>.</p>
 </div>
 </div>
 </div>

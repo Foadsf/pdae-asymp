@@ -296,8 +296,8 @@ The remarks say which part.</p>
 <h2 id="solved"><a class="anchor" href="#solved"></a>Solved</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Every name is a link to the model.
-"Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.</p>
+<p>Every name is a link to the model. If it uses STEP files, put them in the same folder; they are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/modules/ROOT/attachments/elmer">all together on GitHub</a>.
+"Estimated error" is what the program itself reports, and the table says where it did not reach the tolerance set for the case; "time" is for a laptop with four cases running at once.</p>
 </div>
 <div class="openblock scroll">
 <div class="content">
@@ -363,7 +363,7 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">63.6</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">63.4</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.3 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02, tolerance not reached</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">87</p></td>
 </tr>
 <tr>
@@ -435,7 +435,7 @@ Elmer&#8217;s plate elements on one mesh; the higher the mode, the coarser that 
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.965</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.976</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+1.1 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02, tolerance not reached</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">45</p></td>
 </tr>
 <tr>
@@ -461,8 +461,8 @@ Elmer&#8217;s plate elements on one mesh; the higher the mode, the coarser that 
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.32</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.3244</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+1.4 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-08</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">33</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">6e-08</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">22</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">smallest pressure</p></td>
@@ -517,7 +517,7 @@ Elmer compares with these values of Ghia, Ghia and Shin (1982).</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.32726</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.3279</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.2 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">1e-03</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">1e-03, tolerance not reached</p></td>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">127</p></td>
 </tr>
 <tr>
@@ -538,10 +538,10 @@ Elmer compares with these values of Ghia, Ghia and Shin (1982).</p></td>
 Not the same quantity: one steady roll here, the unsteady start of a whole tank there.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest velocity (mm/s)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.516</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.353</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.354</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-31.5 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-03</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-04, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 27</p></td>
@@ -559,10 +559,10 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 Temperature only; the ice flow follows a power law and is not solved.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest T (°C)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">12.955</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">12.972</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12.973</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.1 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-03</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">22</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-03, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">13</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 29</p></td>
@@ -572,7 +572,7 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.957</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02, tolerance not reached</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">50</p></td>
 </tr>
 <tr>
@@ -594,7 +594,7 @@ With a stationary energy the lower value is the better one.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">16.738</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">16.34</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-2.4 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">7e-03</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">7e-03, tolerance not reached</p></td>
 <td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">130</p></td>
 </tr>
 <tr>
@@ -642,10 +642,10 @@ Elmer prints no number.</p></td>
 Elmer prints no number. The flow runs in both directions at times, as in Elmer&#8217;s figure.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">smallest velocity</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">-11.85</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-11.96</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4e-03</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest velocity</p></td>

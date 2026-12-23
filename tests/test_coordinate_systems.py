@@ -294,3 +294,97 @@ def test_command_line(tmp_path, capsys):
     assert main([str(file), "--basis", "phi=fourier", "--plot", str(picture), "--integral", "T", "--range", "T"]) == 0
     out = capsys.readouterr().out
     assert picture.stat().st_size and "3.14159" in out and "2.71828" in out
+
+
+# --------------------------------------------------------------------------------- STEP parts
+
+
+def flat_part(tmp_path, points: dict, edges: list[str], name: str = "part.step") -> None:
+    """A flat part from points and edges such as "rim: a b circle 2 0 0" (radius and centre) or "side: b c"."""
+    lines, places = [], {}
+    for k, (label, (x, y)) in enumerate(points.items(), start=1):
+        lines += [f"#{k}=CARTESIAN_POINT('',({float(x)!r},{float(y)!r},0.));", f"#{100 + k}=VERTEX_POINT('',#{k});"]
+        places[label] = k, np.array([x, y], dtype=float)
+    for k, text in enumerate(edges, start=1):
+        label, _, rest = text.partition(": ")
+        a, b, *shape = rest.split()
+        n, (ia, pa), (ib, pb) = 200 + 10 * k, places[a], places[b]
+        if shape:
+            radius, *centre = map(float, shape[1:])
+            lines += [f"#{n + 1}=CARTESIAN_POINT('',({centre[0]},{centre[1]},0.));"]
+            lines += [f"#{n + 2}=AXIS2_PLACEMENT_3D('',#{n + 1},$,$);", f"#{n + 3}=CIRCLE('',#{n + 2},{radius});"]
+        else:
+            d = (pb - pa) / np.linalg.norm(pb - pa)
+            lines += [f"#{n + 1}=DIRECTION('',({float(d[0])!r},{float(d[1])!r},0.));", f"#{n + 2}=VECTOR('',#{n + 1},1.);"]
+            lines += [f"#{n + 3}=LINE('',#{ia},#{n + 2});"]
+        lines.append(f"#{n}=EDGE_CURVE('{label}',#{100 + ia},#{100 + ib},#{n + 3},.T.);")
+    (tmp_path / name).write_text("ISO-10303-21;DATA;" + "".join(lines) + "ENDSEC;END-ISO-10303-21;")
+
+
+PART = """model Part geometry P = transclude("part.step", coords=(x, y)); {more} field Real T(P); equation laplacian(T) = 0;
+  boundary equation {conditions} end Part;"""
+POLAR = "coordinates (x, y) = polar(r, phi);"
+
+
+def turned(radius: float, degrees: float) -> tuple[float, float]:
+    return radius * np.cos(np.radians(degrees)), radius * np.sin(np.radians(degrees))
+
+
+SECTOR = {"a": turned(1, -30), "b": turned(2, -30), "c": turned(2, 60), "d": turned(1, 60)}
+SIDES = ["low: a b", "outer: b c circle 2 0 0", "high: d c", "inner: a d circle 1 0 0"]
+
+
+@pytest.mark.parametrize("more", ["", POLAR])
+def test_the_same_model_in_both_coordinates(tmp_path, more):
+    """A sector across the line phi = 0, where the angle would jump back."""
+    flat_part(tmp_path, SECTOR, SIDES)
+    conditions = "on(P.inner): T = 0; on(P.outer): T = 1; on(P.low): pder(T, n) = 0; on(P.high): nder(T) = 0;"
+    s = run(parse(PART.format(more=more, conditions=conditions), base_dir=tmp_path))
+    x, y = np.array([1.2, 1.5]), np.array([-0.5, 0.9])
+    np.testing.assert_allclose(s(x=x, y=y)["T"], np.log(np.hypot(x, y)) / np.log(2), atol=1e-6)
+    assert s.integral("1") == pytest.approx(3 * PI / 4) and s.integral("on(P.outer): 1") == pytest.approx(PI)
+    assert s.integral("on(P.outer): pder(T, n)") == pytest.approx(0.5 * PI / np.log(2), rel=1e-5)
+    if more:
+        r, phi = (s.model.domains[n] for n in ("r", "phi"))
+        assert (r.start, r.end) == pytest.approx((1, 2)) and (phi.start, phi.end) == pytest.approx((-PI / 6, PI / 3))
+        assert "part" in s.model.metadata and not s.model.geometries
+
+
+def test_what_is_no_box_is_refused(tmp_path):
+    def read(conditions="on(P): T = 1;", more=POLAR):
+        return parse(PART.format(more=more, conditions=conditions), base_dir=tmp_path)
+
+    flat_part(tmp_path, {"a": (0, 0), "b": (1, 0), "c": (1, 1), "d": (0, 1)}, ["s1: a b", "s2: b c", "s3: c d", "s4: d a"])
+    with pytest.raises(NotApplicable, match="P.s2.* is no surface on which one of the coordinates r, phi is"):
+        read()
+    step = {"a": turned(1, 0), "b": turned(3, 0), "c": turned(3, 40), "d": turned(2, 40), "e": turned(2, 80), "f": turned(1, 80)}
+    notch = ["s1: a b", "s2: b c circle 3 0 0", "s3: d c", "s4: d e circle 2 0 0", "s5: f e", "s6: a f circle 1 0 0"]
+    flat_part(tmp_path, step, notch)
+    with pytest.raises(NotApplicable, match="no box in the coordinates"):
+        read()
+    flat_part(tmp_path, {"a": (1, 0), "b": (-1, 0)}, ["up: a b circle 1 0 0", "down: b a circle 1 0 0"])
+    with pytest.raises(NotApplicable, match="P.up is only a part of the surface r = 1"):
+        read("on(P.up): T = 1; on(P.down): T = 0;")
+    assert len(read().boundary_equations) == 3  # both halves together are the whole rim; the seam adds two
+    flat_part(tmp_path, {"a": (3, 0), "b": (1, 0)}, ["up: a b circle 1 2 0", "down: b a circle 1 2 0"])
+    with pytest.raises(NotApplicable, match="is no surface"):
+        read()
+    ends = "domain Real r(start=0, end=2); domain Real phi(start=0, end=2*pi);"
+    shifted = read(more=ends + "coordinates (x, y) = (2 + r*cos(phi), r*sin(phi));")
+    assert (shifted.domains["r"].start, shifted.domains["r"].end) == pytest.approx((0, 1))
+
+
+def test_hollow_ball(tmp_path):
+    """The solution 2 - 2/r is singular inside the void: out of reach for powers of x, y and z."""
+    (tmp_path / "part.step").write_text(
+        "ISO-10303-21;DATA;#1=CARTESIAN_POINT('',(0.,0.,0.));#2=AXIS2_PLACEMENT_3D('',#1,$,$);#3=SPHERICAL_SURFACE('',#2,2.);"
+        "#4=SPHERICAL_SURFACE('',#2,1.);#5=ADVANCED_FACE('outer',(),#3,.T.);#6=ADVANCED_FACE('inner',(),#4,.T.);"
+        "#7=CLOSED_SHELL('',(#5));#8=CLOSED_SHELL('',(#6));#9=ORIENTED_CLOSED_SHELL('',*,#8,.F.);"
+        "#10=BREP_WITH_VOIDS('',#7,(#9));ENDSEC;END-ISO-10303-21;"
+    )
+    text = """model Ball geometry P = transclude("part.step"); {} coordinates (x, y, z) = spherical(r, th, phi); field Real T({});
+      equation laplacian(T) = 0; boundary equation on(P.outer): T = 1; on(P.inner): T = 0; end Ball;"""
+    s = run(parse(text.format("domain Real r;", "r"), base_dir=tmp_path))
+    assert error(s, lambda r: 2 - 2 / r) < 1e-7 and s.integral("on(P.outer): pder(T, n)") == pytest.approx(8 * PI)
+    whole = parse(text.format("", "P"), base_dir=tmp_path)
+    assert list(whole.domains) == ["r", "th", "phi"] and whole.fields["T"].domain_args == ("r", "th", "phi")

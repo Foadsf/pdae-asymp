@@ -125,6 +125,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         self._system: CoordinateSystem | None = None
         self._system_text: tuple[tuple[str, ...], Any, int] | None = None  # names, map and line, before it is needed
         self._as_is = False  # an expression to evaluate, not an equation
+        self._box: tuple[Any, Any] | None = None  # a STEP part that is a box in these coordinates, and its faces
         self._connections: list[tuple[str, str, str, int]] = []
         # State of a running algorithm, see AlgorithmReader.
         self._assigned: dict[Any, Any] = {}
@@ -462,6 +463,9 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
 
     def _read_system(self, names: tuple[str, ...], given: Any, line: int) -> CoordinateSystem:
         domains, saved = self.model.domains, self._system_text
+        part = next(iter(self.model.geometries.values()), None)
+        if part and (len(self.model.geometries) > 1 or part.coord_names != names):
+            raise ParseError(f"Other coordinates need one part, with the coordinates {', '.join(names)} (line {line}).")
         self._system_text = None  # x is no name of a coordinate in its own definition
         try:
             if isinstance(given, TupleExpr):
@@ -477,6 +481,9 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                     more = " and a length" * further
                     raise ParseError(f"{kind}(...) takes the names of {size} coordinates{more} (line {line}).")
                 own = [a.name for a in given.args[:size]]
+                if part and not set(own) & (set(domains) - set(names)):  # the part has them all
+                    for n in own:
+                        domains.setdefault(n, DomainDecl(n, sp.Symbol(n, real=True)))
                 hidden = {n: ranges[k] for k, n in enumerate(own) if n not in domains and k in ranges}
                 missing = [n for n in own if n not in domains and n not in hidden]
                 if missing or len(hidden) == size:
@@ -491,12 +498,39 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         finally:
             self._system_text = saved
         for name, value in zip(names, place):
-            if name in domains and value != domains[name].symbol:
+            if not part and name in domains and value != domains[name].symbol:
                 raise ParseError(f"{name!r} is a domain and a Cartesian coordinate with another meaning (line {line}).")
         symbols = tuple(domains[n].symbol if n in domains else sp.Symbol(n, real=True) for n in own)
         ends = [(domains[n].start, domains[n].end) if n in domains else hidden[n] for n in own]
+        if part:
+            from .systems_step import NATURAL, whole_range
+
+            ends = whole_range(kind, part.geometry) if kind in NATURAL else ends
         lo, hi = zip(*ends) if ends else ((), ())
-        return CoordinateSystem(kind, names, tuple(own), symbols, tuple(place), lo, hi, frozenset(hidden))
+        system = CoordinateSystem(kind, names, tuple(own), symbols, tuple(place), lo, hi, frozenset(hidden))
+        return self._part_as_box(part, system) if part else system
+
+    def _part_as_box(self, part: GeometryDecl, system: CoordinateSystem) -> CoordinateSystem:
+        """A STEP part gives the ends of the coordinates and is not needed any more."""
+        from .systems_step import as_box
+
+        model, box = self.model, as_box(part.geometry, system)
+        self._box, system = (part, box), box.system
+        model.metadata["part"] = part
+        for n in system.cartesian:
+            if n not in system.names:
+                model.domains.pop(n, None)
+        for n, lo, hi in zip(system.names, system.lo, system.hi):
+            if n not in system.hidden:
+                middle = sp.Integer(0) if lo <= 0 <= hi else sp.nsimplify(0.5 * (lo + hi), rational=True)
+                model.domains[n] = replace(model.domains[n], start=lo, end=hi, center=middle)
+        own = tuple(n for n in system.names if n not in system.hidden)
+        for name, f in model.fields.items():
+            if f.geometry == part.name:
+                rest = [n for n in f.domain_args if n not in part.coord_names]
+                model.fields[name] = replace(f, domain_args=(*own, *rest), geometry=None)
+        model.geometries.clear()
+        return system
 
     def _operator(self, name: str, args: list[Any]) -> Any:
         """grad, div, curl and laplacian of a value or an array, in the coordinates of the model."""
@@ -1091,11 +1125,12 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                         break
             else:
                 name = self.parse_dotted_name()
-                part, selector = self._find(name), "boundary"
-                if part not in self.model.geometries and "." in name:
+                parts = {self._box[0].name: self._box[0]} if self._box else self.model.geometries
+                part, selector = name if self._box else self._find(name), "boundary"
+                if part not in parts and "." in name:
                     name, _, selector = name.rpartition(".")
-                    part = self._find(name)
-                if part not in self.model.geometries:
+                    part = name if self._box else self._find(name)
+                if part not in parts:
                     raise ParseError(f"Unknown transcluded geometry {name!r} in on(...) at line {line}")
                 if self.match("OP", "."):
                     selector = self.expect("STEP_ID").value
@@ -1138,6 +1173,10 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             return []  # only difference formulas need a value where the equation prescribes none
         ref = place.manifold
         where = f"on({ref.geometry_name}.{ref.selector}): " if ref else ""
+        ends: list[dict[sp.Symbol, sp.Expr]] = [{}]
+        if ref and self._box:  # the faces are ends of the coordinates
+            found = self._box[1].places(self._box[0].geometry, ref.selector)
+            ends, ref = [{self._domain(n): sp.Integer(int(v)) if v == int(v) else sp.Float(v, 17)} for n, v in found], None
         out = []
         try:
             fixed |= {self._domain(n): self.lower(v) for n, v in place.fixed}
@@ -1146,13 +1185,16 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                 pairs = [p for t, v in zip(lhs_ast.items, values) for p in self._pairs(t, v, line)]
             else:
                 pairs = equation_pairs(self._expand(lhs_ast), self._expand(rhs_ast), line)
-            for left, right in pairs:
+            given = fixed
+            for (left, right), end in product(pairs, ends):
+                fixed = given | end
                 lhs, rhs = sp.sympify(self.lower(left)), sp.sympify(self.lower(right))
                 if is_truth(lhs) or is_truth(rhs):
                     lhs, rhs = self._without_truth(lhs), self._without_truth(rhs)
                 if ref is None and (lhs.has(NormalDerivative) or rhs.has(NormalDerivative)):
                     lhs, rhs = self._without_normals(lhs, fixed, line), self._without_normals(rhs, fixed, line)
-                text = f"{where}{readable(place_at(lhs, fixed))} = {readable(place_at(rhs, fixed))}"
+                inside = {} if self._box and where else fixed
+                text = f"{where}{readable(place_at(lhs, inside))} = {readable(place_at(rhs, inside))}"
                 if self._system_text and not self._as_is:
                     lhs, rhs = cleared(lhs - rhs, self.system), sp.Integer(0)
                 out.append(EquationSpec(place_at(lhs, fixed), place_at(rhs, fixed), kind, ref, text, desc, line))
@@ -1270,7 +1312,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             if unknown:
                 known = ", ".join(model.parameters) or "none"
                 raise ParseError(f"Unknown {what}(s) {unknown}; the model declares: {known}")
-        if self.step_param_overrides and not model.geometries:
+        if self.step_param_overrides and not model.geometries and not self._box:
             raise ParseError("STEP parameters were given but the model transcludes no geometry.")
         if not model.fields:
             raise ParseError(f"Model {model.name!r} declares no unknowns.")

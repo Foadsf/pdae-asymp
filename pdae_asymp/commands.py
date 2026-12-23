@@ -91,10 +91,12 @@ def _parse_pade(raw: str | None) -> tuple[int, int] | None:
 
 
 def _format_step_inspection(model) -> str:
-    if not model.geometries:
+    part = getattr(model, "metadata", {}).get("part")  # one that is a box in other coordinates
+    geometries = {part.name: part} if part else model.geometries
+    if not geometries:
         return "No transcluded STEP geometries declared in this model."
     lines = [f"=== Transcluded STEP Geometries in Model '{model.name}' ==="]
-    for gname, gdecl in model.geometries.items():
+    for gname, gdecl in geometries.items():
         sg: StepGeometry = gdecl.geometry
         lines.append(f"\nGeometry '{gname}' <- {gdecl.resolved_path}")
         lines.append(f"  Coordinates : {sg.coord_names}")

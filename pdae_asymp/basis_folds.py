@@ -12,8 +12,8 @@ from __future__ import annotations
 from itertools import product
 
 import numpy as np
-import sympy as sp
 
+from .lambdas import lambdify
 from .systems import CoordinateSystem, Fold
 
 
@@ -108,7 +108,7 @@ def find_folds(s, make, sizes: dict[str, int]) -> None:
         for e in (*s.interior, *s.conditions):
             if not moved & set(e.row.fixed):
                 jets = list(e.jets)
-                f = sp.lambdify([*s.symbols, *jets], e.row.expr, modules=["numpy", "scipy"])
+                f = lambdify([*s.symbols, *jets], e.row.expr, modules=["numpy", "scipy"])
                 equations.append((f, list(e.jets.values())))
         hint = {f: int(np.prod([fold.turns[i] for i in known[f]])) for f in s.fields if f in known}
         open_ = [f for f in s.fields if f not in hint]

@@ -308,6 +308,15 @@ class CoordinateSystem:
 
         return of
 
+    def size(self, fixed: Mapping[str, float]) -> float:
+        """Length, area or volume of the domain, or of the place where some coordinates are fixed."""
+        free = [i for i, n in enumerate(self.names) if n not in fixed and n not in self.hidden]
+        x, w = np.polynomial.legendre.leggauss(40)
+        grids = np.meshgrid(*(0.5 * (self.hi[i] - self.lo[i]) * (x + 1) + self.lo[i] for i in free), indexing="ij")
+        weights = np.prod(np.meshgrid(*(0.5 * (self.hi[i] - self.lo[i]) * w for i in free), indexing="ij"), axis=0)
+        points = {self.names[i]: g.ravel() for i, g in zip(free, grids)} | {n: np.full(weights.size, v) for n, v in fixed.items()}
+        return float(np.ravel(weights) @ self.element(set(fixed))(points))
+
     # --------------------------------------------------------------------- places in space
 
     def to_cartesian(self, points: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:

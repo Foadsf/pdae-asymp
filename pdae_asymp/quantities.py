@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from types import SimpleNamespace
 
 import numpy as np
+import sympy as sp
 
 from .jets import Jet, JetSpace, NotApplicable
 from .lambdas import lambdify
@@ -78,7 +79,7 @@ def _prepare(solution, fit, text: str):
 
 
 def _row(space: JetSpace, spec):
-    """The expression with its place, also if it contains no unknown, such as the length t(x = 0): 1."""
+    """The expression with its place, also if it contains no unknown, such as the length at(x = 0): 1."""
     row, names = _classify(space, spec), {x: n for n, x in space.axes.items()}
     for part in spec.residual.atoms(sp.Subs):
         for x, value in zip(part.variables, part.point):
@@ -117,6 +118,13 @@ def _values(fit, eq: _Equation, x: np.ndarray, normals: np.ndarray) -> np.ndarra
 def evaluate(solution, text: str, coordinates: Mapping[str, np.ndarray]) -> np.ndarray:
     """Values of an expression, which may contain derivatives and values at fixed places, at many points."""
     model = solution.model
+    system = model.metadata.get("system")
+    if system and set(system.cartesian) <= set(coordinates) and not set(system.cartesian) <= set(model.domains):
+        arrays = dict(zip(coordinates, np.broadcast_arrays(*(np.asarray(v, dtype=float) for v in coordinates.values()))))
+        found = system.from_cartesian({n: arrays[n] for n in system.cartesian})
+        shape = next(iter(arrays.values())).shape
+        coordinates = {n: v for n, v in arrays.items() if n not in system.cartesian}
+        coordinates |= {n: v.reshape(shape) for n, v in found.items() if n not in system.hidden}
     if model.metadata.get("reader") is None:
         raise NotApplicable("Expressions can be evaluated for models that were read from text.")
     if unknown := sorted(set(coordinates) - set(model.domains)):

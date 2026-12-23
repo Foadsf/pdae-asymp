@@ -88,6 +88,15 @@ def test_expression_on_a_drawn_part() -> None:
         s.evaluate("on(P.outer): pder(u,n)", x=r, y=0)
 
 
+def test_expressions_and_integral_conditions_in_polar_coordinates() -> None:
+    """The mean of `integral(...)` is over true lengths and areas; places can be given as x, y or r, phi."""
+    s = run("""domain Real r(start=0,end=2); domain Real phi(start=0,end=2*pi); coordinates (x, y) = polar(r, phi);
+      field Real u(r, phi); equation laplacian(u) = 4; boundary equation at(r=2): pder(u,n) = 4; at(r=2): integral(u) = 4*pi;""",
+      method="polynomial", tol=1e-8)  # fmt: skip
+    assert s.evaluate("u", r=2, phi=1.0) == pytest.approx(1) and s.evaluate("u", x=0.6, y=0.8) == pytest.approx(-2, abs=1e-6)
+    assert s.evaluate("pder(u, r)", x=0.6, y=0.8) == pytest.approx(2, abs=1e-6)
+
+
 # ------------------------------------------------------------------------- progress and time limits
 
 # The solution has a singular corner function at (0, 0), which powers follow slowly.

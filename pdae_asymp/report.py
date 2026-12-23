@@ -374,9 +374,9 @@ def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: 
                 if shape is not None:
                     ax.add_patch(PathPatch(shape.outside, facecolor=ax.get_facecolor(), edgecolor="none", zorder=1.5))
                     for ring in shape.rings:
-                        ax.plot(*ring.T, color="black", linewidth=1.2, clip_on=False)
+                        ax.plot(*ring.T, color="black", linewidth=1.2, solid_capstyle="round", clip_on=False)
                 for line in edges:
-                    ax.plot(*line, color="black", linewidth=1.2, clip_on=False)
+                    ax.plot(*line, color="black", linewidth=1.2, solid_capstyle="round", clip_on=False)
                 fig.colorbar(image, ax=ax)
                 ax.set(xlabel=a, ylabel=b, aspect="equal" if 0.1 <= ratio <= 10 else "auto")
                 ax.set_title(f"{title}\n{place}" if place else title, fontsize="medium", wrap=True)

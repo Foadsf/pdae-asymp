@@ -18,6 +18,7 @@ import sympy as sp
 
 from .ast_nodes import EquationSpec, ModelSpec, NormalDerivative
 from .jets import NotApplicable, max_orders
+from .lambdas import lambdify
 
 FULL = (0.0, 2 * np.pi)
 
@@ -135,7 +136,7 @@ class CoordinateSystem:
         if not e.free_symbols:
             return sp.nsimplify(e) if e.is_Rational else e
         some = np.random.default_rng(1).random((7, len(self.lo))) * np.subtract(self.hi, self.lo) + self.lo
-        terms = sp.lambdify(self.symbols, list(sp.Add.make_args(e)), "numpy")(*some.T)
+        terms = lambdify(self.symbols, list(sp.Add.make_args(e)), "numpy")(*some.T)
         terms = np.array([np.broadcast_to(np.asarray(v, dtype=float), (7,)) for v in terms])
         if np.all(np.abs(terms.sum(axis=0)) <= 1e-13 * np.abs(terms).max()):
             return sp.Integer(0)
@@ -162,7 +163,7 @@ class CoordinateSystem:
     def _sign(self, f: sp.Expr) -> int:
         """1 or -1 if an expression has this sign everywhere inside the domain."""
         some = np.random.default_rng(1).random((60, len(self.lo))) * np.subtract(self.hi, self.lo) + self.lo
-        value = np.broadcast_to(sp.lambdify(self.symbols, f, "numpy")(*some.T), (60,))
+        value = np.broadcast_to(lambdify(self.symbols, f, "numpy")(*some.T), (60,))
         return int(np.sign(value[0])) if np.all(value > 0) or np.all(value < 0) else 0
     @cached_property
     def jacobian(self) -> sp.Matrix:
@@ -290,7 +291,7 @@ class CoordinateSystem:
         if not free:
             return lambda points: np.ones(np.size(next(iter(points.values()), 0)))
         part = self.metric.extract(free, free).det()
-        f = sp.lambdify(self.symbols, part, "numpy")
+        f = lambdify(self.symbols, part, "numpy")
         own = [i for i in free if self.names[i] in self.hidden]
         grids = [np.polynomial.legendre.leggauss(24) for _ in own]
         rules = [(0.5 * (self.hi[i] - self.lo[i]) * (x + 1) + self.lo[i], 0.5 * (self.hi[i] - self.lo[i]) * w)
@@ -322,7 +323,7 @@ class CoordinateSystem:
     def to_cartesian(self, points: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
         size = max(np.size(v) for v in points.values())
         q = [np.asarray(points.get(n, self.lo[i]), dtype=float) for i, n in enumerate(self.names)]
-        found = sp.lambdify(self.symbols, self.place, "numpy")(*q)
+        found = lambdify(self.symbols, self.place, "numpy")(*q)
         return {n: np.broadcast_to(np.asarray(v, dtype=float), (size,)) for n, v in zip(self.cartesian, found)}
 
     def from_cartesian(self, points: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
@@ -332,8 +333,8 @@ class CoordinateSystem:
         count = {1: 400, 2: 60}.get(dims, 24)
         axes = [a + (b - a) * (np.arange(count) + 0.5) / count for a, b in zip(lo, hi)]
         grid = np.column_stack([g.ravel() for g in np.meshgrid(*axes, indexing="ij")])
-        place = sp.lambdify(self.symbols, self.place, "numpy")
-        slope = sp.lambdify(self.symbols, list(self.jacobian), "numpy")
+        place = lambdify(self.symbols, self.place, "numpy")
+        slope = lambdify(self.symbols, list(self.jacobian), "numpy")
 
         def at(f, q: np.ndarray, m: int) -> np.ndarray:
             return np.column_stack([np.broadcast_to(np.asarray(v, dtype=float), (len(q),)) for v in f(*q.T)]).reshape(len(q), m)
@@ -383,12 +384,12 @@ class CoordinateSystem:
 
     @cached_property
     def _place(self):
-        return sp.lambdify(self.symbols, self.place, "numpy")
+        return lambdify(self.symbols, self.place, "numpy")
 
     @cached_property
     def _directions(self):
         """The frame as a formula that also holds beyond the ends of the domain, where a radius is negative."""
-        return sp.lambdify(self.symbols, list(self.frame), "numpy")
+        return lambdify(self.symbols, list(self.frame), "numpy")
 
     @cached_property
     def periodic(self) -> frozenset[str]:
@@ -427,7 +428,7 @@ class CoordinateSystem:
 
         The equation does not degenerate there as it does on an axis, and yet there is no boundary.
         """
-        out, f = {}, sp.lambdify(self.symbols, self.metric.det(), "numpy")
+        out, f = {}, lambdify(self.symbols, self.metric.det(), "numpy")
         for fold in self.folds:
             for i, name in enumerate(self.names):
                 about = 0.5 * fold.shift[i]

@@ -27,6 +27,8 @@ If the equation has constant coefficients and keeps its form when the coordinate
 
 If a differential equation is nonlinear, the relations between the coefficients are nonlinear too: `u*u'` contains products such as `a++[++0++]++*a++[++1++]++`. Newton's method turns them into a sequence of linear problems. Products, quotients and elementary functions of truncated power series are again truncated power series (`tps.py`).
 
+At high degrees the coefficients of the powers are far larger than the polynomial itself, and rounding would spoil such products. With one or two coordinates, products of unknowns are therefore formed from the same polynomials written as sums of Chebyshev polynomials. The unknowns remain the coefficients of the powers.
+
 == The boundary conditions fix the rest
 
 The numbers `q` minimise the boundary integral of the squared error in the conditions:

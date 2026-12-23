@@ -44,6 +44,7 @@
 * Outward normals of thin slots could point inwards.
 * A gap in a list of eigenvalues was not always reported at coarse tolerances.
 * Results that depended on the rounding of the processor: frequencies of beams lost digits at high degrees, a list of eigenvalues could miss a mode that the energy had found, and Newton's method could fail although it had reached the rounding errors.
+* Nonlinear problems at high degrees lost their digits in products of unknowns, and nonlinear conditions at corners between two parts gave results that changed by 1e-3 with the number of processor threads.
 * Given start values of ODEs and DAEs could change by up to 3e-13 when the derivatives at the start are very large; they are now kept exactly.
 * The error estimate of ODEs and DAEs could be exactly 0 at fine tolerances, because a run was compared with itself.
 * In nonlinear equations with large coefficients of the series, the differential equation had far too little weight against the boundary conditions, and Newton's method did not settle.

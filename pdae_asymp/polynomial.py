@@ -1086,6 +1086,7 @@ def _times(g: np.ndarray, rows: np.ndarray, columns: np.ndarray) -> np.ndarray:
         out = out + np.take(mirrored, start[:, None] - (columns * signs) @ strides)
     return out * 2.0 ** (np.count_nonzero(rows, axis=1) - dims)[:, None]
 
+
 @lru_cache(maxsize=16)
 def _chebyshev(n: int) -> tuple[np.ndarray, np.ndarray]:
     """Matrices whose column k holds x^k in Chebyshev polynomials, and T_k in orthonormal Legendre polynomials."""

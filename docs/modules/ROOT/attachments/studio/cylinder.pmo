@@ -1,0 +1,21 @@
+model FlowPastCylinder "Water past a cylinder of 10 mm in a channel of 41 mm, even inflow of 2 mm/s; lengths in diameters, f is the stream function"
+  parameter Real Re = 20 "mean velocity * diameter / viscosity";
+  domain geometry C = transclude("cylinder.step", coords=(x, y));
+  field Real f(C);
+equation
+  (pder(f,x,4) + 2*pder(f,x,2,y,2) + pder(f,y,4))/Re
+    = pder(f,y)*(pder(f,x,3) + pder(f,x,1,y,2)) - pder(f,x)*(pder(f,x,2,y,1) + pder(f,y,3));
+boundary equation
+  on(C.inlet): f = y;
+  on(C.inlet): pder(f,n) = 0;
+  on(C.floor): f = 0;
+  on(C.floor): pder(f,n) = 0;
+  on(C.roof): f = 4.1;
+  on(C.roof): pder(f,n) = 0;
+  on(C.outlet): pder(f,x) = 0;
+  on(C.outlet): pder(f,x,3) = 0;
+  on(C.cylinder): pder(f,x) = 0;
+  on(C.cylinder): pder(f,y) = 0;
+  // the pressure has the same value after one turn around the cylinder
+  on(C.cylinder): integral(pder(pder(f,x,2) + pder(f,y,2), n)) = 0;
+end FlowPastCylinder;

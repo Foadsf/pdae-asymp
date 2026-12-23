@@ -265,6 +265,7 @@ def plot(solution: Solution, path: Path) -> None:
         time = raw.problem.time
     middle = _some_place(model)
     panels = []  # draws itself on given axes
+    results = list(solution(**middle))  # each eigenfunction has a name of its own, as u#1
     for used, fields in _own_coordinates(model).items():
         used = used or tuple(dom)[:1]
         space = [n for n in used if n != time]
@@ -274,7 +275,7 @@ def plot(solution: Solution, path: Path) -> None:
             found = _curves(solution, middle, used[0] if len(used) == 1 else space[0], time if len(used) > 1 else None)
         else:
             found = _maps(solution, middle, space, time if time in used else None)
-        panels += [(names, draw) for names, draw in found(fields)]
+        panels += [(names, draw) for names, draw in found([r for r in results if r.split("#")[0] in fields])]
     flat = all(draw.__name__ == "curves" for _, draw in panels)
     if len(panels) <= 4:
         rows, columns = (len(panels), 1) if flat else (1, len(panels))

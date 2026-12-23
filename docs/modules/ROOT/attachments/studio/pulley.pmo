@@ -1,0 +1,17 @@
+model Pulley "Spinning pulley with six openings, held at its hub, plane stress; lengths in units of the radius of 60 mm"
+  parameter Real nu = 0.33;
+  domain geometry P = transclude("pulley.step", coords=(x, y));
+  field Real u(P) "displacement * E / (rho Omega^2 R^3)";
+  field Real v(P);
+equation
+  pder(u,x,2) + (1-nu)/2*pder(u,y,2) + (1+nu)/2*pder(v,x,1,y,1) = -(1-nu^2)*x;
+  pder(v,y,2) + (1-nu)/2*pder(v,x,2) + (1+nu)/2*pder(u,x,1,y,1) = -(1-nu^2)*y;
+boundary equation
+  on(P.hub): u = 0;
+  on(P.hub): v = 0;
+  // pder(x,n) and pder(y,n) are the components of the outward normal
+  on(P.rim): (pder(u,x) + nu*pder(v,y))*pder(x,n) + (1-nu)/2*(pder(u,y) + pder(v,x))*pder(y,n) = 0;
+  on(P.rim): (pder(v,y) + nu*pder(u,x))*pder(y,n) + (1-nu)/2*(pder(u,y) + pder(v,x))*pder(x,n) = 0;
+  on(P.opening): (pder(u,x) + nu*pder(v,y))*pder(x,n) + (1-nu)/2*(pder(u,y) + pder(v,x))*pder(y,n) = 0;
+  on(P.opening): (pder(v,y) + nu*pder(u,x))*pder(y,n) + (1-nu)/2*(pder(u,y) + pder(v,x))*pder(x,n) = 0;
+end Pulley;

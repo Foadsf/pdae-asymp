@@ -13,7 +13,9 @@ import math
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import sympy as sp
+from sympy.core.function import AppliedUndef
 
 from .algorithms import AlgorithmReader, Assign, Place, as_number, is_truth, place_at
 from .arrays import ArrayReader, UndeclaredName, equation_pairs
@@ -55,6 +57,7 @@ from .systems import KNOWN, CoordinateSystem, cartesian, cleared, seams, without
 
 __all__ = ["PDEModelicaParser", "ParseError", "parse_modelica_file", "parse_modelica_source"]
 
+INTEGRAL = sp.Function("integral")  # stands in a condition until `_mean` replaces it
 _QUALIFIERS = {
     "parameter",
     "constant",
@@ -241,6 +244,8 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             raise ParseError(f"Unexpected {self.cur.value!r} in {text!r}.")
         if len(found) != 1:
             raise ParseError(f"{text!r} is not a single value.")
+        if found[0].whole:
+            raise ParseError("integral(...) stands in conditions only; ask for the integral of an expression with --integral.")
         return found[0]
 
     def _parse_declarations(self, stop: int) -> None:
@@ -1193,6 +1198,12 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                     lhs, rhs = self._without_truth(lhs), self._without_truth(rhs)
                 if ref is None and (lhs.has(NormalDerivative) or rhs.has(NormalDerivative)):
                     lhs, rhs = self._without_normals(lhs, fixed, line), self._without_normals(rhs, fixed, line)
+                if whole := bool((lhs - rhs).atoms(INTEGRAL)):
+                    at = ", ".join(f"{v} = {readable(p)}" for v, p in fixed.items())
+                    text = f"{where}{f'at({at}): ' if at else ''}{readable(lhs)} = {readable(rhs)}"
+                    lhs, rhs = place_at(self._mean(lhs - rhs, fixed, ref), fixed), sp.Integer(0)
+                    out.append(EquationSpec(lhs, rhs, kind, ref, text, desc, line, whole))
+                    continue
                 inside = {} if self._box and where else fixed
                 text = f"{where}{readable(place_at(lhs, inside))} = {readable(place_at(rhs, inside))}"
                 if self._system_text and not self._as_is:
@@ -1212,6 +1223,34 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         if min(abs(place - d.start), abs(place - d.end)) > 1e-9 * (d.end - d.start):
             raise ParseError(f"{d.name} = {place:g} at line {line} is no end of the domain, so it has no outward normal.")
         return without_normals(value, self.system, d.name, 1 if abs(place - d.end) < abs(place - d.start) else -1)
+
+    def _mean(self, residual: sp.Expr, fixed: Mapping[sp.Symbol, sp.Expr], ref: ManifoldRef | None) -> sp.Expr:
+        """What has the mean zero over the place of a condition such as `integral(e) = Q`: e - Q / size of the place."""
+        calls = sorted(residual.atoms(INTEGRAL), key=str)
+        names = {c: sp.Dummy() for c in calls}
+        plain = sp.expand(residual.subs(names))
+        factors = [plain.diff(s) for s in names.values()]
+        rest = plain.subs({s: 0 for s in names.values()})
+        axes = {d.symbol for d in self.model.domains.values()}
+        if any(f.free_symbols & {*names.values(), *axes} or f.atoms(AppliedUndef) for f in factors):
+            raise ParseError("integral(...) can only be multiplied by numbers.")
+        if rest.free_symbols & axes or rest.atoms(AppliedUndef):
+            raise ParseError("Next to integral(...) only numbers and unknowns without coordinates may stand.")
+        inside = [c.args[0] for c in calls]
+        used = set().union(*(e.free_symbols & axes for e in inside)) - set(fixed)
+        geometry = self.model.geometries[ref.geometry_name] if ref else None
+        if geometry is None:
+            geometry = next((g for g in self.model.geometries.values() if used & {self._domain(c) for c in g.coord_names}), None)
+        spatial = {self._domain(c) for c in geometry.coord_names} if geometry else set()
+        others = [d for d in self.model.domains.values() if d.symbol in used - spatial]
+        if any(d.name in ("t", "time") for d in others) or geometry and geometry.geometry.moving_symbols:
+            raise ParseError("integral(...) in a condition needs a problem without time.")
+        size = float(np.prod([d.end - d.start for d in others]))
+        if geometry:
+            from .polynomial import measure
+
+            size *= measure(geometry.geometry, ref.selector if ref else None)
+        return sum((f * e for f, e in zip(factors, inside)), rest / sp.Float(size, 17))
 
     def _without_truth(self, value: sp.Basic) -> sp.Expr:
         """Truth values as numbers; a Boolean variable, read as `b > 1/2`, becomes the variable itself."""
@@ -1446,6 +1485,10 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             name = node.callee.name
             if name == "pder":
                 return self._lower_pder(node.args)
+            if name == "integral" and self._find(name) is None and self._function_of(node) is None:
+                if len(node.args) != 1:
+                    raise ParseError("integral(...) takes one expression; at(...) or on(...) before the condition says where.")
+                return INTEGRAL(self.lower(node.args[0]))
             if name in ("pre", "sample") and self._find(name) is None:
                 return self._lower_event_call(name, node.args)
             if name == "size" and node.args and (dims := self._dims(self._path(node.args[0]))):

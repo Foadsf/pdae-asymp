@@ -147,13 +147,16 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
         raise NotApplicable("Only one eigenvalue per model is supported.")
     unknowns = [n for n in model.fields if n not in eigen]
 
-    rows = []
+    rows, whole = [], 0
     for eq in model.all_equations:
         row = _classify(space, eq)
         if row.expr == 0:
             continue
         if not space.jets_in(row.expr):
             raise IllPosed(f"Equation can never hold: {eq.raw_text}", "inconsistent")
+        if eq.whole:  # one number, whatever its place
+            whole += 1
+            continue
         rows.append(row)
 
     time = _pick_time(model, space, rows, spatial)
@@ -202,7 +205,7 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
             wanted[support] -= 1
             conditions.remove(r)
             interior.append(r)
-    scalars_missing = wanted.get(frozenset(), 0)
+    wanted[frozenset()] = scalars_missing = max(0, wanted.get(frozenset(), 0) - whole)
     for support, missing in wanted.items():
         where = f"on ({', '.join(sorted(support))})" if support else "without coordinates"
         if missing < 0:

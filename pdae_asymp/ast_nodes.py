@@ -105,6 +105,7 @@ class EquationSpec:
     raw_text: str = ""
     description: str = ""
     line: int = 0
+    whole: bool = False  # whether only the mean of the residual over its place is zero, as in a condition with integral(...)
 
     @property
     def residual(self) -> sp.Expr:

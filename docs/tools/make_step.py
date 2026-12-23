@@ -123,6 +123,42 @@ def comsol() -> None:
     OUT = home
 
 
+def tests() -> None:
+    """Small parts for the tests, among the examples."""
+    global OUT
+    home, OUT = OUT, Path(__file__).parents[2] / "examples"
+    export(flat(ring(1), ring(0.3)), "ring", ("outer", "inner"))
+    export(flat(rectangle(-1, -0.8, 1, 0.8), rectangle(-0.5, -0.025, 0.5, 0.025)), "thin_plate", ("wall",) * 4 + ("plate",) * 4)
+    OUT = home
+
+
+def studio() -> None:
+    """The parts of the ElmerStudio cases."""
+    global OUT
+    home, OUT = OUT, OUT / "studio"
+    OUT.mkdir(exist_ok=True)
+    # Pulley, lengths in units of its radius of 60 mm: hub hole and six openings.
+    angles = np.pi / 6 + np.pi / 3 * np.arange(6)
+    openings = [cq.Wire.makeCircle(0.2, cq.Vector(35 / 60 * np.cos(a), 35 / 60 * np.sin(a), 0), cq.Vector(0, 0, 1)) for a in angles]
+    export(flat(ring(1), ring(1 / 6), *openings), "pulley", ("rim", "hub", *("opening",) * 6))
+    # Capacitor in a box of 40 x 30 mm, lengths in units of 10 mm.
+    export(flat(rectangle(-2, -1.5, 2, 1.5), rectangle(-0.5, 0.1, 0.5, 0.15), rectangle(-0.5, -0.15, 0.5, -0.1)), "capacitor",
+           ("wall",) * 4 + ("upper",) * 4 + ("lower",) * 4)  # fmt: skip
+    # Channel of 0.1 x 0.01 m, lengths in units of its height.
+    export(flat(rectangle(0, 0, 10, 1)), "channel", ("floor", "outlet", "roof", "inlet"))
+    # The same with a cylinder, lengths in units of its diameter of 10 mm, and the benchmark of Schaefer and Turek.
+    for name, x in (("cylinder", 5), ("benchmark", 2)):
+        body = cq.Wire.makeCircle(0.5, cq.Vector(x, 2, 0), cq.Vector(0, 0, 1))
+        export(flat(rectangle(0, 0, 22, 4.1), body), name, ("floor", "outlet", "roof", "inlet", "cylinder"))
+    # Cell above a wavy anode: one half wave, lengths in units of the wavelength of 100 um. The curve passes 41 points.
+    x = np.linspace(0, 0.5, 41)
+    wave = cq.Edge.makeSpline([cq.Vector(v, 0.01 * np.cos(2 * np.pi * v), 0) for v in x], tangents=[cq.Vector(1, 0, 0), cq.Vector(1, 0, 0)])
+    line = lambda a, b: cq.Edge.makeLine(cq.Vector(*a), cq.Vector(*b))  # noqa: E731
+    edges = [wave, line((0.5, -0.01), (0.5, 2)), line((0.5, 2), (0, 2)), line((0, 2), (0, 0.01))]
+    export(flat(cq.Wire.assembleEdges(edges)), "wavy", ("anode", "right", "cathode", "left"))
+    OUT = home
+
+
 def guitar() -> cq.Workplane:
     half = [(0.0, 0.0), (0.45, 0.02), (0.80, 0.22), (0.95, 0.62), (0.82, 1.02), (0.60, 1.32), (0.62, 1.62),
             (0.70, 1.88), (0.60, 2.16), (0.32, 2.30), (0.0, 2.33)]  # fmt: skip
@@ -168,3 +204,5 @@ if __name__ == "__main__":
     export(busbar(), "busbar", ("earth", "outside", "live", "inside", "bottom", "top"))
     elmer()
     comsol()
+    studio()
+    tests()

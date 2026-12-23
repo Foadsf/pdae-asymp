@@ -190,6 +190,11 @@ def test_cli_plot(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         target = tmp_path / f"{name}.png"
         assert run(capsys, str(EXAMPLES_DIR / name), "--plot", str(target))[0] == 0
         assert target.stat().st_size > 5000
+    model, target = tmp_path / "string.pmo", tmp_path / "string.png"  # each eigenfunction gets a panel
+    model.write_text("model M domain Real x(end=1); field Real u(x); eigenvalue Real k; equation pder(u,x,2) = -k*u; "
+                     "boundary equation u(0) = 0; u(1) = 0; end M;")  # fmt: skip
+    assert run(capsys, str(model), "--plot", str(target))[0] == 0
+    assert target.stat().st_size > 5000
 
 
 def test_cli_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

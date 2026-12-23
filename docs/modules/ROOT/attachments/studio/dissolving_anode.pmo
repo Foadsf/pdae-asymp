@@ -1,0 +1,23 @@
+model DissolvingAnode "Rough iron anode that dissolves for ten minutes; half a wave of 200 um, lengths in units of 100 um, time in units of 600 s"
+  // The electrolyte lies between the anode y = 3 - H(x, t) and the cathode y = 3. With y = 3 - H s it becomes a box.
+  parameter Real a = 0.1 "amplitude of the roughness at the start";
+  parameter Real F = 96485.33212;
+  parameter Real K = 0.055845/(2*F*7870)*10*0.05*600/1e-8 "molar mass / (2 F density) * conductivity * voltage * time / length^2";
+  domain Real x(start=0, end=1);
+  domain Real s(start=0, end=1);
+  domain Real t(start=0, end=1);
+  field Real p(x, s, t, start=s) "potential / voltage of the cell";
+  field Real H(x, t, start=3) "height of the electrolyte";
+equation
+  H^2*pder(p,x,2) - 2*s*H*pder(H,x)*pder(p,x,1,s,1) + (1 + s^2*pder(H,x)^2)*pder(p,s,2)
+    + s*(2*pder(H,x)^2 - H*pder(H,x,2))*pder(p,s) = 0;
+  // Faraday's law: the surface recedes along its normal in proportion to the current density
+  H*pder(H,t) = K*(1 + pder(H,x)^2)*pder(p,s)(x, 1, t);
+boundary equation
+  at(s=0): p = 0;
+  at(s=1): p = 1;
+  at(x=0): pder(p,x) = 0;
+  at(x=1): pder(p,x) = 0;
+initial equation
+  H(x, 0) = 3 - a*cos(pi*x);
+end DissolvingAnode;

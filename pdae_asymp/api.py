@@ -208,6 +208,10 @@ def solve(
         method = "polynomial" if method == "auto" else method  # the user chose the series, so nothing else is tried
     else:
         refuse_cuts(model)
+    if any(e.whole for e in model.all_equations):
+        if method not in ("auto", "polynomial"):
+            raise NotApplicable(f"--method {method} cannot follow conditions with integral(...); use polynomial.")
+        method = "polynomial"
     if method == "series":
         return _wrap(_series_solve(model, series))
     if method == "polynomial":

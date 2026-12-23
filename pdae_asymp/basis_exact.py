@@ -66,7 +66,8 @@ def _settle(s: _Setup, attempts: Callable, cfg: TaylorConfig) -> tuple:
         values = now.at_probes()
         if old is not None:
             size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
-            errors = {k: max(v, now.boundary / size) for k, v in relative_change(old, values).items()}
+            least = max(now.boundary / size, getattr(now.ansatz, "rounding", 0.0))
+            errors = {k: max(v, least) for k, v in relative_change(old, values).items()}
             worst = max(errors.values())
             history.append(worst)
             if best is None or worst < best[0]:
@@ -253,6 +254,7 @@ class Exponentials:
         turns = np.abs(rates.imag).max(initial=0.0)
         need = 0.5 * turns + 4 * turns ** (1 / 3) + 4 * np.sqrt(np.abs(rates.real).max(initial=0.0)) + 12
         self.degree = int(np.ceil(max(self.inner.degree, need)))
+        self.rounding = 1e-15 * (1 + turns)  # a rate has about 15 digits, and its error grows with the time
 
     def at_start(self, c: np.ndarray) -> np.ndarray:
         """Coefficients of the functions of the other coordinates at the first moment."""

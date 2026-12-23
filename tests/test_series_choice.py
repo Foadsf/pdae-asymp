@@ -131,7 +131,7 @@ def test_every_unknown_can_have_its_own_waves():
 
 def test_sines_and_exponentials_follow_a_string_for_long():
     s = run(STRING.format(200), {"x": "sine", "t": "exponential"})
-    assert s.status == "converged" and error(s, string) < 1e-10
+    assert s.status == "converged" and error(s, string) < min(1e-10, 1.3 * s.estimated_error)
     assert s.integral("u^2") == pytest.approx(200 * 0.25 * 1.09, rel=1e-9)
     assert s.raw.info["coefficients"] < 40
     x, t = sp.symbols("x t", real=True)

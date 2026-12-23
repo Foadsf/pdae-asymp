@@ -28,7 +28,7 @@
    {
     "series": "powers",
     "status": "converged",
-    "seconds": 43.6,
+    "seconds": 38.7,
     "coefficients": 6532,
     "expansions": 22,
     "estimate": 1.6e-09,
@@ -37,7 +37,7 @@
    {
     "series": "x = sine",
     "status": "converged",
-    "seconds": 0.7,
+    "seconds": 1.1,
     "coefficients": 553,
     "expansions": 1,
     "estimate": 3.6e-10,
@@ -46,10 +46,10 @@
    {
     "series": "x = sine, t = exponential",
     "status": "converged",
-    "seconds": 0.5,
+    "seconds": 0.4,
     "coefficients": 16,
     "expansions": 1,
-    "estimate": 5.7e-16,
+    "estimate": 5.8e-14,
     "error": 2.4e-14
    }
   ]
@@ -60,7 +60,7 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 60.2,
+    "seconds": 60.0,
     "coefficients": 210,
     "expansions": 1,
     "estimate": 0.84,
@@ -69,7 +69,7 @@
    {
     "series": "x = sine",
     "status": "converged",
-    "seconds": 3.1,
+    "seconds": 2.5,
     "coefficients": 2828,
     "expansions": 1,
     "estimate": 8.1e-12,
@@ -78,10 +78,10 @@
    {
     "series": "x = sine, t = exponential",
     "status": "converged",
-    "seconds": 0.3,
+    "seconds": 0.4,
     "coefficients": 16,
     "expansions": 1,
-    "estimate": 5.8e-16,
+    "estimate": 3.8e-13,
     "error": 1.5e-13
    }
   ]
@@ -92,7 +92,7 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 60.5,
+    "seconds": 60.7,
     "coefficients": 66,
     "expansions": 1,
     "estimate": 1.0,
@@ -101,7 +101,7 @@
    {
     "series": "x = sine",
     "status": "not_converged",
-    "seconds": 60.7,
+    "seconds": 60.3,
     "coefficients": 4249,
     "expansions": 1,
     "estimate": 0.12,
@@ -113,7 +113,7 @@
     "seconds": 0.4,
     "coefficients": 16,
     "expansions": 1,
-    "estimate": 5.8e-16,
+    "estimate": 1.9e-12,
     "error": 7.5e-13
    }
   ]

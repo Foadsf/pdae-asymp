@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from dataclasses import dataclass
 import math
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import numpy as np
 import sympy as sp
 
 from .api import Solution
+from .geometry import _inside_loops, _joined, _outlines, _signed_area
 from .results import PolynomialResult
 
 
@@ -284,7 +286,7 @@ def plot(solution: Solution, path: Path) -> None:
         ax.set_axis_off()
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=150)
+    fig.savefig(path, dpi=200)
     plt.close(fig)
 
 
@@ -332,13 +334,21 @@ def _curves(solution: Solution, middle: dict[str, float], x: str, time: str | No
 
 def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: str | None):
     """Panels of unknowns over two coordinates, at the end of time and halfway along all others."""
+    from matplotlib.patches import PathPatch
+
     model, (a, b) = solution.model, space[:2]
     dom, n = model.domains, 121
+    part = next((g.geometry for g in model.geometries.values() if {a, b} <= set(g.coord_names)), None)
+    if part is not None:
+        n = 361
     ga, gb = np.meshgrid(np.linspace(dom[a].start, dom[a].end, n), np.linspace(dom[b].start, dom[b].end, n))
     fixed = {k: 0.5 * (dom[k].start + dom[k].end) for k in space[2:]} | ({time: dom[time].end} if time else {})
     points = {k: np.full(ga.size, v) for k, v in {**middle, **fixed}.items()} | {a: ga.ravel(), b: gb.ravel()}
     mask = inside_parts(model, points)
     values = solution(**{k: v[mask] for k, v in points.items()})
+    if not mask.any():
+        raise ValueError("Nothing to plot: the part does not meet the plane halfway along the other coordinates.")
+    shape = None if part is None else _shape(model, points, ga, gb, mask.reshape(ga.shape), (a, b))
     ratio = (dom[a].end - dom[a].start) / (dom[b].end - dom[b].start)
     place = ", ".join(f"{k} = {v:.3g}" for k, v in fixed.items())
 
@@ -346,9 +356,17 @@ def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: 
         for names in _alike({f: values[f].real for f in fields}, fields):
 
             def maps(fig, ax, title, f=names[0]):
-                full = np.full(ga.size, np.nan)
+                full = np.zeros(ga.size)
                 full[mask] = values[f].real
-                image = ax.pcolormesh(ga, gb, full.reshape(ga.shape), shading="gouraud" if mask.all() else "nearest")
+                full = full.reshape(ga.shape)
+                if shape is not None:
+                    full = full[shape.nearest]
+                low, high = np.min(values[f].real), np.max(values[f].real)
+                image = ax.pcolormesh(ga, gb, full, shading="gouraud", vmin=low, vmax=high, rasterized=True)
+                if shape is not None:
+                    ax.add_patch(PathPatch(shape.outside, facecolor=ax.get_facecolor(), edgecolor="none", zorder=1.5))
+                    for ring in shape.rings:
+                        ax.plot(*ring.T, color="black", linewidth=1.2, clip_on=False)
                 fig.colorbar(image, ax=ax)
                 ax.set(xlabel=a, ylabel=b, aspect="equal" if 0.1 <= ratio <= 10 else "auto")
                 ax.set_title(f"{title}\n{place}" if place else title, fontsize="medium", wrap=True)
@@ -356,3 +374,75 @@ def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: 
             yield names, maps
 
     return found
+
+
+@dataclass
+class _Shape:
+    """What hides the pixels beyond the edge of a part, so that a picture ends exactly on its outline."""
+
+    nearest: tuple[np.ndarray, ...]  # for every pixel the closest one inside, which lends its colour
+    rings: list[np.ndarray]
+    outside: object  # a matplotlib path: everything but the part
+
+
+def _shape(model, points: dict[str, np.ndarray], ga: np.ndarray, gb: np.ndarray, inside: np.ndarray, axes) -> _Shape:
+    from matplotlib.path import Path as Outline
+    from scipy.ndimage import distance_transform_edt
+
+    rings: list[np.ndarray] = []
+    for g in model.geometries.values():
+        if set(axes) <= set(g.coord_names):
+            if len(g.coord_names) == 2:
+                now = {d.symbol: float(points[n][0]) for n, d in model.domains.items() if n not in axes}
+                lines = g.geometry.boundary_polylines(values=now or None)
+                if lines and tuple(g.coord_names) != tuple(axes):
+                    lines = [ln[:, ::-1] for ln in lines]
+                found = [_joined(lines, loop) for loop in _outlines(lines)] if lines else None
+            else:
+                found = None
+            found = found or _section(g.geometry, points, ga, gb, axes)
+            # Outer edges run one way and holes the other; a point is in the part where the turns do not cancel.
+            for k, ring in enumerate(found):
+                others = [r for j, r in enumerate(found) if j != k]
+                hole = sum(bool(_inside_loops(ring[:1], [r], 0.0)[0]) for r in others) % 2 == 1
+                rings.append(ring if (_signed_area(ring) > 0) != hole else ring[::-1])
+    step = 9 * (ga[0, 1] - ga[0, 0]), 9 * (gb[1, 0] - gb[0, 0])  # wide enough to cover the rim of the picture
+    (a0, a1), (b0, b1) = (ga[0, 0] - step[0], ga[0, -1] + step[0]), (gb[0, 0] - step[1], gb[-1, 0] + step[1])
+    frame = np.array([(a0, b0), (a1, b0), (a1, b1), (a0, b1), (a0, b0)])
+    parts = [Outline(np.vstack([r, r[:1]]), closed=True) for r in [frame, *(r[::-1] for r in rings)]]
+    nearest = distance_transform_edt(~inside, return_distances=False, return_indices=True)
+    return _Shape(tuple(nearest), rings, Outline.make_compound_path(*parts))
+
+
+def _section(geometry, points: dict[str, np.ndarray], ga: np.ndarray, gb: np.ndarray, axes) -> list[np.ndarray]:
+    """The outline of a plane cut through a body: where each line of the picture enters or leaves it."""
+    import matplotlib.pyplot as plt
+
+    def within(place: np.ndarray) -> np.ndarray:
+        rest = {n: np.full(len(place), v[0]) for n, v in points.items()}
+        return geometry.contains({**rest, axes[0]: place[:, 0], axes[1]: place[:, 1]})
+
+    step = np.array([ga[0, 1] - ga[0, 0], gb[1, 0] - gb[0, 0]])
+    x = np.concatenate([[ga[0, 0] - step[0]], ga[0], [ga[0, -1] + step[0]]])
+    y = np.concatenate([[gb[0, 0] - step[1]], gb[:, 0], [gb[-1, 0] + step[1]]])
+    gx, gy = np.meshgrid(x, y)
+    mask = within(np.column_stack([gx.ravel(), gy.ravel()])).reshape(gx.shape)
+    mask[[0, -1]] = mask[:, [0, -1]] = False
+    fig, ax = plt.subplots()
+    lines = [ln for ln in ax.contour(gx, gy, mask.astype(float), levels=[0.5]).allsegs[0] if len(ln) > 3]
+    plt.close(fig)
+    out = []
+    for line in lines:  # its points lie halfway between a pixel inside and one outside
+        place = (line - [x[0], y[0]]) / step
+        across = np.abs(place - np.round(place)) > 0.25
+        low, high = np.floor(place + 1e-6), np.ceil(place - 1e-6)
+        ends = [np.where(across, e, np.round(place)).astype(int) for e in (low, high)]
+        first = mask[ends[0][:, 1], ends[0][:, 0]]
+        a, b = np.where(first[:, None], *ends), np.where(first[:, None], *ends[::-1])
+        a, b = [x[0], y[0]] + a * step, [x[0], y[0]] + b * step
+        for _ in range(20):
+            middle = 0.5 * (a + b)
+            hit = within(middle)[:, None]
+            a, b = np.where(hit, middle, a), np.where(hit, b, middle)
+        out.append(a)
+    return out

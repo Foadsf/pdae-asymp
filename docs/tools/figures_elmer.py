@@ -9,7 +9,7 @@ from __future__ import annotations
 import sys
 
 from elmer_cases import MODELS
-from figures import WATER, SIGNED, HEAT, INK, MUTED, ORANGE, PAPER, animate, field_on, load, outline, paint, plt, save
+from figures import WATER, SIGNED, HEAT, INK, MUTED, ORANGE, PAPER, animate, field_on, field_on_all, load, outline, paint, plt, save
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import PathPatch
 import numpy as np
@@ -85,14 +85,8 @@ def gallery() -> None:
 def waveguide() -> None:
     s = load(MODELS / "waveguide.pmo", tol=1e-3)
     parts = [("In", "u1", "v1"), ("Bend", "u2", "v2"), ("Out", "u3", "v3")]
-    data = []
-    for g, a, b in parts:
-        x, y, z, inside, path = field_on(part(s, g), field(s, lambda v, a=a, b=b: v[a] + 1j * 0), n=260)
-        near = ~np.isnan(z)
-        wave = np.full(x.shape, np.nan, complex)
-        v = s(x=clip(s, "x", x[near]), y=clip(s, "y", y[near]))
-        wave[near] = v[a] + 1j * v[b]
-        data.append((x, y, wave, inside, path))
+    data = field_on_all([(part(s, g), field(s, lambda v, a=a, b=b: v[a] + 1j * v[b])) for g, a, b in parts], n=520)
+    x, y, wave, inside, path = data
     ends = {"In": ("east", "west"), "Bend": ("outer", "inner"), "Out": ("south", "north")}
     walls = [p for g, names in ends.items() for n in names for p in part(s, g).resolve_selector(n)]
     fig = plt.figure(figsize=(6.4, 6.6))
@@ -102,17 +96,11 @@ def waveguide() -> None:
     def draw(k: int) -> None:
         ax.clear()
         turn = np.exp(2j * np.pi * k / 60)
-        for x, y, wave, inside, path in data:
-            now = (wave * turn).real
-            # Unclipped below, so that no hairline shows where the parts meet.
-            extent = (x[0, 0], x[0, -1], y[0, 0], y[-1, 0])
-            ax.imshow(np.ma.masked_invalid(now), extent=extent, origin="lower", cmap=SIGNED, vmin=-1.05, vmax=1.05, zorder=1)
-            paint(ax, (x, y, now, inside, path), SIGNED, vmin=-1.05, vmax=1.05, line=0.0)
+        paint(ax, (x, y, (wave * turn).real, inside, path), SIGNED, vmin=-1.05, vmax=1.05, line=0.0)
         for patch in walls:
             line = patch.evaluate(np.linspace(*patch.param_ranges[0], 200)[:, None])[0]
             ax.plot(*line.T, color=INK, linewidth=2, zorder=6, solid_capstyle="butt")
-        every = np.vstack([d[4].vertices for d in data])
-        (x0, y0), (x1, y1) = every.min(0), every.max(0)
+        (x0, y0), (x1, y1) = path.vertices.min(0), path.vertices.max(0)
         ax.set(xlim=(x0, x1 + 0.012), ylim=(y0, y1 + 0.012), aspect="equal")
         ax.axis("off")
 
@@ -157,19 +145,18 @@ def step() -> None:
         path.append(p + dt * look(p + 0.5 * dt * look(p)))
     path = np.array(path)
     speed = np.hypot(*np.moveaxis(v.reshape(len(gx), len(gy), 2), 2, 0))
-    speed[~inside.reshape(speed.shape)] = np.nan
     fig = plt.figure(figsize=(10, 2.6))
     ax = fig.add_axes((0.01, 0.02, 0.98, 0.78))
     fig.text(0.015, 0.88, "Flow over a step, Reynolds number 100", fontsize=13, fontweight="bold")
     shape = outline(geometry)
-    deep = LinearSegmentedColormap.from_list("deep", WATER(np.linspace(0, 0.62, 256)))  # particles are white
+    deep = LinearSegmentedColormap.from_list("deep", WATER(np.linspace(0, 0.62, 256)), N=1024)  # particles are white
     from matplotlib.collections import LineCollection
 
     def draw(k: int) -> None:
         ax.clear()
         patch = PathPatch(shape, facecolor="none", edgecolor=INK, linewidth=1.6, zorder=5)
         ax.add_patch(patch)
-        image = ax.imshow(np.ma.masked_invalid(speed.T), extent=(-2, 10, 0, 2), origin="lower", cmap=deep, vmin=0, vmax=1.5)
+        image = ax.imshow(speed.T, extent=(-2.005, 10.005, -0.005, 2.005), origin="lower", cmap=deep, vmin=0, vmax=1.5, interpolation="bilinear")
         image.set_clip_path(patch)
         age = (phase + k) % life
         tail = np.stack([path[np.maximum(age - j, 0), np.arange(len(spots))] for j in range(6)], axis=1)

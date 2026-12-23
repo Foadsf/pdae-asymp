@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+
+import numpy as np
 import pytest
 
 from pdae_asymp.cli import main
@@ -224,3 +226,44 @@ def test_cli_subprocess_module_invocation() -> None:
     assert ("T(x, y, z) = 25*z + 300" in proc.stdout) or ("T(x, y, z) = 25.0*z + 300" in proc.stdout)
     assert "Max PDE/algebraic residual : 0.000e+00" in proc.stdout
     assert "Max BC/IC residual         : 0.000e+00" in proc.stdout
+
+
+R_END = 1 + 0.3 * np.sin(2)  # of the breathing disk at time 1
+
+
+@pytest.mark.parametrize(
+    "name, radii, within, beyond",
+    [
+        ("annulus.pmo", (1, 2), (1.0, 1.0), (0.6, 0.6)),
+        ("heat_cylinder.pmo", (1,), (0.7, 0.7), (0.72, 0.72)),
+        ("breathing_disk.pmo", (R_END,), (0.89, 0.89), (0.91, 0.91)),
+    ],
+)
+def test_pictures_end_on_the_outline(name: str, radii: tuple, within: tuple, beyond: tuple) -> None:
+    """The edge in a picture is the curve of the part, not the edge of a pixel; for a body, that of the cut."""
+    pytest.importorskip("matplotlib")
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from matplotlib.patches import PathPatch
+    from pdae_asymp import parse_modelica_file
+    from pdae_asymp.report import _shape, inside_parts
+
+    model = parse_modelica_file(EXAMPLES_DIR / name)
+    x, y = np.meshgrid(*(np.linspace(model.domains[n].start, model.domains[n].end, 90) for n in ("x", "y")))
+    rest = {n: d.end if n == "t" else 0.5 * (d.start + d.end) for n, d in model.domains.items()}
+    points = {n: np.full(x.size, v) for n, v in rest.items()} | {"x": x.ravel(), "y": y.ravel()}
+    shape = _shape(model, points, x, y, inside_parts(model, points).reshape(x.shape), ("x", "y"))
+    (ring,) = shape.rings
+    off = np.min([np.abs(np.hypot(*ring.T) - r) for r in radii], axis=0)
+    if name == "annulus.pmo":  # two of its edges are straight
+        off = np.minimum(off, np.min(np.abs(ring), axis=1))
+    assert off.max() < 2e-4
+    fig = Figure(figsize=(8, 8), dpi=100)
+    ax = fig.add_axes((0, 0, 1, 1), xlim=(-2, 2), ylim=(-2, 2))
+    ax.set_axis_off()
+    ax.add_patch(PathPatch(shape.outside, facecolor="black", edgecolor="none"))
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    pixels = np.asarray(canvas.buffer_rgba())[::-1, :, 0]
+    dark = [pixels[int((b + 2) * 200), int((a + 2) * 200)] < 128 for a, b in (within, beyond)]
+    assert dark == [False, True]  # what lies beyond is covered, the part is not

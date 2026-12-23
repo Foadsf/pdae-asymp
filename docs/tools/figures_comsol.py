@@ -9,9 +9,9 @@ from __future__ import annotations
 import sys
 
 from comsol_cases import MODELS
-from figures import AQUA, BLUE, HEAT, INK, MUTED, ORANGE, SIGNED, WATER, animate, field_on, load, outline, paint, plt, save
+from figures import AQUA, BLUE, HEAT, INK, MUTED, ORANGE, SIGNED, WATER, animate, field_on, field_on_all, load, outline, paint, plt, save
 from figures_elmer import field, frame, part
-from matplotlib.patches import Circle, Polygon, Wedge
+from matplotlib.patches import Circle, Polygon
 import numpy as np
 
 
@@ -89,30 +89,28 @@ def soliton() -> None:
 
 def muffler() -> None:
     s = load(MODELS / "muffler.pmo", tol=1e-3)
-    data = []
-    for name, a, b in (("In", "a1", "b1"), ("Box", "a2", "b2"), ("Out", "a3", "b3")):
-        g = part(s, name)
-        re, im = (field_on(g, field(s, lambda v, n=n: v[n]), n=500) for n in (a, b))
-        data.append((re[0], re[1], re[2] + 1j * im[2], re[4]))
+    parts = [
+        (part(s, name), field(s, lambda v, a=a, b=b: v[a] + 1j * v[b]))
+        for name, a, b in (("In", "a1", "b1"), ("Box", "a2", "b2"), ("Out", "a3", "b3"))
+    ]
+    x, y, z, inside, path = field_on_all(parts, n=700)
+    y_all = np.arange(-y[-1, 0], y[-1, 0], y[1, 0] - y[0, 0])  # the lower half mirrors the upper one
+    rows = np.abs(np.abs(y_all)[:, None] - y[:, 0]).argmin(axis=1)
+    z = z[rows]
     fig, ax = plt.subplots(figsize=(9, 3.3), layout="constrained")
-    images = []
-    for x, y, z, path in data:
-        for sign in (1, -1):
-            box = (x[0, 0], x[0, -1], sign * y[0, 0], sign * y[-1, 0])
-            image = ax.imshow(np.real(z), extent=box, origin="lower", cmap=SIGNED, vmin=-1.6, vmax=1.6, interpolation="bilinear")
-            shape = Polygon(path.vertices[:-1] * [1, sign], transform=ax.transData, facecolor="none", edgecolor="none")
-            ax.add_patch(shape)
-            image.set_clip_path(shape)
-            images.append((image, z))
+    box = (x[0, 0], x[0, -1], y_all[0], y_all[-1])
+    image = ax.imshow(np.real(z), extent=box, origin="lower", cmap=SIGNED, vmin=-1.6, vmax=1.6, interpolation="bilinear")
     wall = np.array([(-2, 0.4), (0, 0.4), (0, 1), (3, 1), (3, 0.4), (5, 0.4)])
+    shape = Polygon(np.vstack([wall, wall[::-1] * [1, -1]]), transform=ax.transData, facecolor="none", edgecolor="none")
+    ax.add_patch(shape)
+    image.set_clip_path(shape)
     for sign in (1, -1):
         ax.plot(wall[:, 0], sign * wall[:, 1], color=INK, linewidth=2)
     ax.set(xlim=(-2.05, 5.05), ylim=(-1.08, 1.08), aspect="equal")
     ax.axis("off")
 
     def draw(k: int) -> None:
-        for image, z in images:
-            image.set_data(np.ma.masked_invalid(np.real(z * np.exp(-2j * np.pi * k / 60))))
+        image.set_data(np.ma.masked_invalid(np.real(z * np.exp(-2j * np.pi * k / 60))))
 
     animate(fig, draw, 60, "muffler")
 
@@ -183,7 +181,9 @@ def catalyst() -> None:
         c = s(r=np.clip(r, 0, 1), P=np.full_like(r, modulus))["c"]
         at = -1.17 * k
         image = left.imshow(c, extent=(-0.55, 0.55, at - 0.55, at + 0.55), origin="lower", cmap=WATER, vmin=0, vmax=1, interpolation="bilinear")
-        image.set_clip_path(Circle((0, at), 0.55, transform=left.transData))
+        rim = Circle((0, at), 0.55, transform=left.transData, facecolor="none", edgecolor=INK, linewidth=1.2)
+        left.add_patch(rim)
+        image.set_clip_path(rim)
         left.text(0.66, at, f"modulus {modulus:g}", va="center", fontsize=9)
     left.set_title("Concentration")
     p = np.linspace(0.05, 10, 200)
@@ -257,9 +257,10 @@ def ring(ax) -> None:
     shear = ((e["u"] - c["u"]) / (east - west) - v["v"]) / r + (b["v"] - a["v"]) / (hi - lo)
     sr, st, tau = (er + nu * et) / (1 - nu**2), (et + nu * er) / (1 - nu**2), shear / (2 * (1 + nu))
     mises = np.sqrt(sr**2 - sr * st + st**2 + 3 * tau**2)
-    for sign in (1, -1):
-        ax.pcolormesh(sign * r * np.sin(f), r * np.cos(f), mises, cmap=HEAT, shading="gouraud", rasterized=True)
-    ax.add_patch(Wedge((0, 0), 0.4, 0, 360, facecolor="#3a3d42"))
+    r, f, whole = np.vstack([r, r[-2::-1]]), np.vstack([f, 2 * np.pi - f[-2::-1]]), np.vstack([mises, mises[-2::-1]])
+    ax.pcolormesh(r * np.sin(f), r * np.cos(f), whole, cmap=HEAT, shading="gouraud", rasterized=True)
+    ax.add_patch(Circle((0, 0), 0.4, facecolor="#3a3d42", edgecolor=INK, linewidth=1.2))
+    ax.add_patch(Circle((0, 0), 1, facecolor="none", edgecolor=INK, linewidth=1.4))
     for angle in np.radians(np.arange(-40, 41, 20)):
         at, push = np.array([np.sin(angle), np.cos(angle)]), 0.32 * np.exp(-4 * (1 - np.cos(angle)))
         ax.annotate("", at * 1.03, at * (1.03 + push), arrowprops={"arrowstyle": "-|>", "color": INK, "lw": 1.5})

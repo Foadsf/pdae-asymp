@@ -10,6 +10,7 @@ with the true error where an exact solution is known.
 
 from __future__ import annotations
 
+import io
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,8 @@ import sympy as sp
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path as Outline
+from PIL import Image
+from scipy.ndimage import binary_dilation
 
 from pdae_asymp import TaylorConfig, parse_modelica_file, solve
 
@@ -36,10 +39,10 @@ PAPER, INK, MUTED, GRID = "#fffefb", "#1d1c1a", "#6b675f", "#e4e0d7"
 BLUE, ORANGE, AQUA, VIOLET = "#257de0", "#f47230", "#00b894", "#6a4ce2"
 # Even steps in lightness, dark to bright, so that a field reads the same in print and with colour blindness:
 # glowing for temperatures, water for other magnitudes, and two hues that meet in the colour of the page for signs.
-HEAT = LinearSegmentedColormap.from_list("heat", matplotlib.colormaps["inferno"](np.linspace(0.1, 0.96, 256)))
-WATER = LinearSegmentedColormap.from_list("water", ["#0d1b3e", "#1b4b7f", "#1f7f96", "#3fb28f", "#a5d96a", "#fdf5a6"])
+HEAT = LinearSegmentedColormap.from_list("heat", matplotlib.colormaps["inferno"](np.linspace(0.1, 0.96, 256)), N=1024)
+WATER = LinearSegmentedColormap.from_list("water", ["#0d1b3e", "#1b4b7f", "#1f7f96", "#3fb28f", "#a5d96a", "#fdf5a6"], N=1024)
 SIGNED = LinearSegmentedColormap.from_list(
-    "signed", ["#08306b", "#1c64a8", "#5ba3d0", "#b7d6ea", "#faf8f3", "#fbc3a4", "#f0764b", "#c5231f", "#6d0010"]
+    "signed", ["#08306b", "#1c64a8", "#5ba3d0", "#b7d6ea", "#faf8f3", "#fbc3a4", "#f0764b", "#c5231f", "#6d0010"], N=1024
 )
 plt.rcParams.update({
     "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "font.size": 11,
@@ -52,7 +55,11 @@ plt.rcParams.update({
 
 def save(fig, name: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{name}.webp", dpi=170, pil_kwargs={"quality": 90, "method": 6})
+    with io.BytesIO() as big:  # drawn twice as large and scaled down, so that no edge shows steps
+        fig.savefig(big, dpi=440, format="png")
+        picture = Image.open(big).convert("RGB")
+        picture = picture.resize((picture.width // 2, picture.height // 2), Image.Resampling.LANCZOS)
+    picture.save(OUT / f"{name}.webp", quality=92, method=6)
     plt.close(fig)
     print(f"  {name}.webp {(OUT / f'{name}.webp').stat().st_size / 1024:.0f} kB")
 
@@ -63,9 +70,9 @@ def animate(fig, draw, frames: int, name: str, fps: int = 30, gif: bool = False)
     with tempfile.TemporaryDirectory() as tmp:
         for k in range(frames):
             draw(k)
-            fig.savefig(f"{tmp}/{k:04d}.png", dpi=120)
+            fig.savefig(f"{tmp}/{k:04d}.png", dpi=300)
         source = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", f"{tmp}/%04d.png"]
-        even = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+        even = "scale=trunc(iw/4)*2:trunc(ih/4)*2:flags=lanczos"  # half the size, so that edges are smooth
         quality = ["-c:v", "libx264", "-crf", "24", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
         subprocess.run([*source, "-vf", even, *quality, "-map_metadata", "-1", str(OUT / f"{name}.mp4")], check=True)
         if gif:
@@ -134,9 +141,31 @@ def field_on(geometry, function, n: int = 420, pad: float = 0.02, **values):
         grown[:, 1:] |= near[:, :-1]
         grown[:, :-1] |= near[:, 1:]
         near = grown
-    z = np.full(x.shape, np.nan)
-    z[near] = function(x[near], y[near])
+    values = np.asarray(function(x[near], y[near]))
+    z = np.full(x.shape, np.nan, dtype=np.result_type(values, float))
+    z[near] = values
     return x, y, z, inside, path
+
+
+def field_on_all(parts, n: int = 420, pad: float = 0.02):
+    """The same for several parts that touch, as one picture; two pictures side by side would show a seam."""
+    paths = [outline(g) for g, _ in parts]
+    every = np.vstack([p.vertices for p in paths])
+    lo, hi = every.min(0), every.max(0)
+    margin = pad * (hi - lo).max()
+    lo, hi = lo - margin, hi + margin
+    step = (hi - lo).max() / n
+    x, y = np.meshgrid(np.arange(lo[0], hi[0], step), np.arange(lo[1], hi[1], step))
+    spots = np.column_stack([x.ravel(), y.ravel()])
+    own = [g.contains_points(spots).reshape(x.shape) for g, _ in parts]
+    near = [binary_dilation(m, iterations=3) for m in own]
+    found = [np.asarray(f(x[m], y[m])) for (_, f), m in zip(parts, near)]
+    z = np.full(x.shape, np.nan, dtype=np.result_type(*found, float))
+    for m, v in zip(near, found):
+        z[m] = v
+    for k, m in enumerate(own):  # inside a part, its own values count
+        z[m] = found[k][m[near[k]]]
+    return x, y, z, np.any(own, axis=0), Outline.make_compound_path(*paths)
 
 
 def paint(ax, data, cmap, vmin=None, vmax=None, levels=None, line=1.4, contour_color="#ffffff90"):
@@ -145,7 +174,8 @@ def paint(ax, data, cmap, vmin=None, vmax=None, levels=None, line=1.4, contour_c
     vmax = np.max(z[inside]) if vmax is None else vmax
     patch = PathPatch(path, facecolor="none", edgecolor=INK if line else "none", linewidth=line, zorder=5)
     ax.add_patch(patch)
-    extent = (x[0, 0], x[0, -1], y[0, 0], y[-1, 0])
+    half = 0.5 * (x[0, 1] - x[0, 0])  # the values belong to the centres of the pixels
+    extent = (x[0, 0] - half, x[0, -1] + half, y[0, 0] - half, y[-1, 0] + half)
     image = ax.imshow(np.ma.masked_invalid(z), extent=extent, origin="lower", cmap=cmap, vmin=vmin, vmax=vmax,
                       interpolation="bilinear", zorder=2)  # fmt: skip
     image.set_clip_path(patch)
@@ -209,56 +239,29 @@ def family() -> None:
         assert sp.expand(p.diff(x, 2) + p.diff(y, 2)) == 0
         z = sp.lambdify((x, y), p)(gx, gy) * np.ones_like(gx)
         m = np.abs(z).max()
-        ax.imshow(z, extent=(-1, 1, -1, 1), origin="lower", cmap=SIGNED, vmin=-m, vmax=m)
+        ax.imshow(z, extent=(-1, 1, -1, 1), origin="lower", cmap=SIGNED, vmin=-m, vmax=m, interpolation="bilinear")
         ax.contour(gx, gy, z, levels=np.linspace(-m, m, 12), colors="#1d1c1a40", linewidths=0.6)
         ax.axis("off")
         ax.set_title(sp.latex(p, mode="inline"), fontsize=10, loc="center", fontweight="normal")
     save(fig, "family")
 
 
-def guitar() -> None:
-    s = load(DOCS / "guitar_modes.pmo", n_eigenvalues=6, tol=0.02)
-    part = s.model.geometries["Top"].geometry
-    values, change = [v.real for v in s.eigenvalues], s.raw.eigen_errors
-    for v, c in zip(values, change):
+def guitar_modes(tol: float = 0.02):
+    s = load(DOCS / "guitar_modes.pmo", n_eigenvalues=6, tol=tol)
+    values = [v.real for v in s.eigenvalues]
+    for v, c in zip(values, s.raw.eigen_errors):
         print(f"  k2 = {v:.4f}, change {c:.1e}")
-    names = [f"w#{k + 1}" for k in range(6)]
-    modes = {}
-    x, y, _, inside, path = field_on(part, lambda a, b: 0 * a, n=300)
-    raw = s(x=x[inside], y=y[inside])
-    names = [n for n in names if n in raw] or list(raw)[:6]
+    return s, s.model.geometries["Top"].geometry, [f"w#{k + 1}" for k in range(6)], values
+
+
+def guitar() -> None:
+    s, part, names, values = guitar_modes()
     fig, axs = plt.subplots(1, 6, figsize=(12, 3.1), layout="constrained")
     for ax, n, v in zip(axs, names, values):
-        size = np.max(np.abs(raw[n].real))
-        data = field_on(part, lambda a, b, n=n, size=size: at(s, a, b)[n].real / size, n=300)
-        modes[n] = data
-        paint(ax, data, SIGNED, -1, 1)
+        x, y, z, inside, path = field_on(part, lambda a, b, n=n: at(s, a, b)[n].real)
+        paint(ax, (x, y, z / np.max(np.abs(z[inside])), inside, path), SIGNED, -1, 1)
         ax.set_title(f"{np.sqrt(v / values[0]):.2f} f₁", loc="center", fontsize=12)
     save(fig, "guitar-modes")
-
-    fig = plt.figure(figsize=(10, 4.2))
-    axes = [fig.add_axes((0.325 * k - 0.055, -0.18, 0.46, 1.2), projection="3d") for k in range(3)]
-    fig.text(0.02, 0.92, "The first three modes of a guitar-shaped membrane, from its STEP file", fontsize=13, fontweight="bold")
-
-    def draw(k: int) -> None:
-        phase = 2 * np.pi * k / 120
-        for ax, n, v, speed in zip(axes, names, values, (1, 1, 2)):
-            ax.clear()
-            gx, gy, z, ins, _ = modes[n]
-            q = np.where(ins, z, np.nan)[::4, ::4]
-            h = q * np.cos(speed * phase)
-            ax.plot_surface(gx[::4, ::4], gy[::4, ::4], h, facecolors=SIGNED(0.5 + 0.5 * h), rstride=1, cstride=1,
-                            linewidth=0, antialiased=False, shade=False)  # fmt: skip
-            edge = path.vertices[:-1]
-            ax.plot(edge[:, 0], edge[:, 1], 0 * edge[:, 0], color=INK, linewidth=1.3)
-            ax.set(xlim=(-1, 1), ylim=(0, 2.33), zlim=(-1.1, 1.1))
-            ax.set_box_aspect((2, 2.33, 1.9), zoom=1.12)
-            ax.patch.set_alpha(0)
-            ax.view_init(34, -62)
-            ax.axis("off")
-            ax.text2D(0.5, 0.2, f"{np.sqrt(v / values[0]):.2f} f₁", transform=ax.transAxes, ha="center", fontsize=12)
-
-    animate(fig, draw, 120, "guitar", gif=True)
 
 
 def blade() -> None:
@@ -322,7 +325,7 @@ def flow() -> None:
     print(f"  largest divergence {np.max(np.abs(divergence)):.1e}")
     fig, ax = plt.subplots(figsize=(9.5, 5.2), layout="constrained")
     m = np.abs(curl).max()
-    image = ax.imshow(curl, extent=(-0.5, 1, -0.5, 0.5), origin="lower", cmap=SIGNED, vmin=-m, vmax=m)
+    image = ax.imshow(curl, extent=(-0.5, 1, -0.5, 0.5), origin="lower", cmap=SIGNED, vmin=-m, vmax=m, interpolation="bilinear")
     ax.streamplot(x, y, v["u"], v["v"], color="#1d1c1ab0", linewidth=0.9, density=1.4, arrowsize=0.9)
     ax.set(xlim=(-0.5, 1), ylim=(-0.5, 0.5), xlabel="x", ylabel="y")
     ax.grid(False)

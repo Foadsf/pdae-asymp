@@ -17,7 +17,7 @@
 * `--integral` and `--range`, `Solution.integral` and `Solution.extremes`: fluxes, forces, energies and extreme values.
 * PDEs over long times: a chain of polynomials follows the solution when one is not enough. Integrals and extreme values work for chains too, and for ODEs and DAEs.
 * Fields that each have their own coordinate, such as the layers of a wall as components, are solved in one shared coordinate. The number of layers no longer raises the number of dimensions.
-* `--plot` and the table of values show every unknown over its own coordinates.
+* `--plot` and the table of values show every unknown over its own coordinates. On STEP parts the picture ends exactly on the outline, also for moving parts and for the cut through a body.
 * No boundary condition is demanded where the highest derivative drops out: on axes, at poles, and infinitely far away in a coordinate such as `1/r`.
 * Coordinates other than time can play its part, also if only an unknown on a part of the coordinates changes along them, as in a packed bed.
 * The syntax for PDEs of OpenModelica (`DomainLineSegment1D`, `indomain`).

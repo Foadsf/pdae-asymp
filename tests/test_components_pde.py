@@ -91,6 +91,7 @@ def test_quantities_name_only_their_own_coordinates(wall) -> None:
 
 
 def test_report_and_plot_by_own_coordinates(wall, tmp_path) -> None:
+    pytest.importorskip("matplotlib")
     heads = [ln.split() for ln in text(wall).splitlines() if ln.split()[:1] == ["t"]]
     assert {h[1] for h in heads} == {"l1.a.T", "l1.x", "l2.x", "l3.x"} and len(heads) == 4
     plot(wall, tmp_path / "wall.png")

@@ -11,14 +11,15 @@ from __future__ import annotations
 
 import sys
 
-from figures import BLUE, WATER, SIGNED, DOCS, HEAT, INK, MUTED, ORANGE, PAPER, animate, load, plt
+from figures import BLUE, WATER, SIGNED, DOCS, HEAT, INK, MUTED, ORANGE, PAPER, animate, at, guitar_modes, load, outline, plt
 from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 import pyvista as pv
+from scipy.spatial import cKDTree
 
 pv.OFF_SCREEN = True
 NIGHT = "#0b1220"
-FIRE = LinearSegmentedColormap.from_list("f", ["#1b2438", "#3a2a4d", "#8c2f39", "#e2571e", "#ffb347", "#fff6d8"])
+FIRE = LinearSegmentedColormap.from_list("f", ["#1b2438", "#3a2a4d", "#8c2f39", "#e2571e", "#ffb347", "#fff6d8"], N=1024)
 
 
 def over_time(solution, field: str, points: dict, times: np.ndarray, clock: str = "t") -> np.ndarray:
@@ -47,7 +48,7 @@ class Scene:
         self.fig = plt.figure(figsize=size, facecolor=color)
         self.ax = self.fig.add_axes(box)
         self.ax.axis("off")
-        pixels = [int(180 * size[0] * box[2]), int(180 * size[1] * box[3])]
+        pixels = [int(220 * size[0] * box[2]), int(220 * size[1] * box[3])]
         self.plot = pv.Plotter(off_screen=True, window_size=pixels, lighting="light kit")
         self.plot.set_background(color)
         self.plot.enable_anti_aliasing("ssaa")
@@ -60,6 +61,71 @@ class Scene:
             self.image = self.ax.imshow(picture, interpolation="antialiased", aspect="equal")
         else:
             self.image.set_data(picture)
+
+
+def sheet(path, step: float) -> pv.PolyData:
+    """A flat surface that ends exactly on the outline of a part."""
+    edge = path.vertices[:-1]
+    length = np.r_[0, np.cumsum(np.hypot(*np.diff(edge, axis=0).T))]
+    even = np.linspace(0, length[-1], int(2 * length[-1] / step), endpoint=False)
+    edge = np.column_stack([np.interp(even, length, c) for c in edge.T])
+    along = np.roll(edge, -1, axis=0) - np.roll(edge, 1, axis=0)
+    inward = np.column_stack([-along[:, 1], along[:, 0]]) / np.hypot(*along.T)[:, None]
+    rows = [edge + 0.5 * step * k * inward for k in (1, 2, 3, 4)]  # regular rows beside the edge, so that it looks even
+    lo, hi = edge.min(0), edge.max(0)
+    x, y = (v.ravel() for v in np.meshgrid(np.arange(lo[0], hi[0], step), np.arange(lo[1], hi[1], step)))
+    inner = np.column_stack([x, y])[path.contains_points(np.column_stack([x, y]), radius=0)]
+    inner = inner[cKDTree(edge).query(inner)[0] > 2.6 * step]
+    points = np.vstack([edge, *rows, inner])
+    n = len(edge)
+    loop = pv.PolyData(np.column_stack([edge, 0 * edge[:, 0]]), faces=[n, *range(n)])
+    cloud = pv.PolyData(np.column_stack([points, 0 * points[:, 0]]))
+    return cloud.delaunay_2d(edge_source=loop)
+
+
+def guitar() -> None:
+    s, part, names, values = guitar_modes()
+    path = outline(part)
+    flat = sheet(path, 0.012)
+    x, y = flat.points[:, 0], flat.points[:, 1]
+    found = at(s, x, y)
+    scene = Scene(size=(10, 4.2), box=(0, 0, 1, 0.9))
+    scene.fig.text(0.02, 0.92, "The first three modes of a guitar-shaped membrane, from its STEP file", fontsize=13, fontweight="bold")
+    turn = np.radians(-28)
+    skins, gap = [], 2.6
+    edge = path.vertices
+    along = np.gradient(edge[:-1], axis=0)
+    out = np.column_stack([along[:, 1], -along[:, 0]]) / np.maximum(np.hypot(*along.T), 1e-12)[:, None]
+    edge = edge + 0.018 * np.vstack([out, out[:1]])  # beside the surface, so that this never hides the line
+    middle = 0.5 * (y.min() + y.max())
+    for k, n in enumerate(names[:3]):
+        across = np.cos(turn) * x - np.sin(turn) * (y - middle) + gap * (k - 1)
+        along = np.sin(turn) * x + np.cos(turn) * (y - middle)
+        skin = pv.PolyData(np.column_stack([across, along, 0 * x]), faces=flat.faces)
+        shape = found[n].real / np.max(np.abs(found[n].real))
+        skin["w"] = shape
+        scene.plot.add_mesh(
+            skin, scalars="w", cmap=SIGNED, clim=(-1, 1), smooth_shading=True, ambient=0.5, diffuse=0.55, specular=0.15, n_colors=1024, show_scalar_bar=False
+        )
+        ring = np.column_stack([
+            np.cos(turn) * edge[:, 0] - np.sin(turn) * (edge[:, 1] - middle) + gap * (k - 1),
+            np.sin(turn) * edge[:, 0] + np.cos(turn) * (edge[:, 1] - middle), 0 * edge[:, 0]])  # fmt: skip
+        scene.plot.add_mesh(pv.lines_from_points(ring).tube(radius=0.018), color=INK, smooth_shading=True)
+        skins.append((skin, shape))
+        scene.fig.text(0.5 + 0.318 * (k - 1), 0.05, f"{np.sqrt(values[k] / values[0]):.2f} f₁", ha="center", fontsize=12)
+    scene.plot.camera_position = [(0, -9.8, 9.6), (0, 0, 0), (0, 0, 1)]
+    scene.plot.camera.view_angle = 14
+
+    def draw(k: int) -> None:
+        for (skin, shape), speed in zip(skins, (1, 1, 2)):
+            w = shape * np.cos(speed * 2 * np.pi * k / 120)
+            points = skin.points.copy()
+            points[:, 2] = 0.45 * w
+            skin.points = points
+            skin["w"] = w
+        scene.show()
+
+    animate(scene.fig, draw, 120, "guitar", gif=True)
 
 
 def disk(a: float, b: float, rings: int = 70, spokes: int = 220):
@@ -79,7 +145,7 @@ def pool() -> None:
     label = scene.fig.text(0.04, 0.88, "", color=MUTED)
     water = pv.StructuredGrid(x, y, 0 * x)
     water["h"] = h[:, 0].reshape(x.shape).ravel(order="F")
-    look = {"smooth_shading": True, "specular": 0.7, "specular_power": 25, "ambient": 0.15, "show_scalar_bar": False}
+    look = {"smooth_shading": True, "specular": 0.7, "specular_power": 25, "ambient": 0.15, "n_colors": 1024, "show_scalar_bar": False}
     scene.plot.add_mesh(water, scalars="h", cmap=WATER, clim=(-0.35, 0.6), **look)
     phi = np.linspace(0, 2 * np.pi, 300)
     rim = np.column_stack([1.012 * np.cos(phi), 0.812 * np.sin(phi), 0 * phi - 0.34])
@@ -131,7 +197,7 @@ def artery() -> None:
     front = pv.StructuredGrid(0 * x, x, y)
     front["w"] = w[:, 0].reshape(x.shape).ravel(order="F")
     scene.plot.add_mesh(
-        front, scalars="w", cmap=SIGNED, clim=(-3, 3), smooth_shading=True, specular=0.4, specular_power=15, show_scalar_bar=False
+        front, scalars="w", cmap=SIGNED, clim=(-3, 3), smooth_shading=True, specular=0.4, specular_power=15, n_colors=1024, show_scalar_bar=False
     )
     angle, along = np.meshgrid(np.linspace(0, 2 * np.pi, 160), np.linspace(-2.0, 3.0, 2))
     wall = pv.StructuredGrid(along, 1.03 * np.cos(angle), 0.73 * np.sin(angle))
@@ -156,18 +222,19 @@ def artery() -> None:
 def room() -> None:
     s = load(DOCS / "room.pmo", tol=4e-2)
     size = np.array([3.0, 2.4, 2.0])
-    n = (61, 49, 41)
+    n = (91, 73, 61)
     axes = [np.linspace(0, a, m) for a, m in zip(size, n)]
     grid = pv.RectilinearGrid(*axes)
     v = s(x=grid.points[:, 0], y=grid.points[:, 1], z=grid.points[:, 2])
     frames = 90
     scene = Scene()
     scene.fig.text(0.04, 0.93, "Sound pressure of a 150 Hz tone in a room", fontsize=13, fontweight="bold")
-    scene.plot.add_mesh(pv.Box((0, 3, 0, 2.4, 0, 2)), style="wireframe", color=MUTED, line_width=2)
+    frame = (0, 3, 0, 2.388, 0.012, 2)  # its lines run in front of the coloured walls, which would hide pieces of them
+    scene.plot.add_mesh(pv.Box(frame), style="wireframe", color=MUTED, line_width=2)
     speaker = pv.Disc(center=(0.004, 0.8, 0.8), inner=0, outer=0.28, normal=(1, 0, 0), c_res=80)
     scene.plot.add_mesh(speaker, color=INK)
     scene.plot.add_mesh(pv.Disc(center=(0.008, 0.8, 0.8), inner=0.05, outer=0.24, normal=(1, 0, 0), c_res=80), color="#8d877b")
-    look = {"cmap": SIGNED, "clim": (-1.15, 1.15), "show_scalar_bar": False}
+    look = {"cmap": SIGNED, "clim": (-1.15, 1.15), "n_colors": 1024, "show_scalar_bar": False}
 
     def draw(k: int) -> None:
         phase = 2 * np.pi * k / frames
@@ -192,8 +259,8 @@ def laser() -> None:
     scene = Scene(color=NIGHT)
     pale = "#c9d4e8"
     scene.fig.text(0.04, 0.93, "A laser moves over steel; the front half is cut away", fontsize=13, fontweight="bold", color="white")
-    note = "White line: where the steel melts"
-    scene.fig.text(0.04, 0.88, note, color=pale)
+    note = "White line: where the steel melts\nArrows: how the steel moves"
+    scene.fig.text(0.04, 0.905, note, color=pale, va="top", linespacing=1.5)
 
     def face(u: np.ndarray, v: np.ndarray, place) -> pv.StructuredGrid:
         a, b = np.meshgrid(u, v)
@@ -209,7 +276,7 @@ def laser() -> None:
     hot = max(top["T"].max(), cut["T"].max())
     melt = 0.6
     for part in (top, cut, end):
-        scene.plot.add_mesh(part, scalars="T", cmap=FIRE, clim=(0, 0.92 * hot), lighting=False, show_scalar_bar=False)
+        scene.plot.add_mesh(part, scalars="T", cmap=FIRE, clim=(0, 0.92 * hot), lighting=False, n_colors=1024, show_scalar_bar=False)
         line = part.contour([melt], scalars="T")
         if line.n_points:
             lift = np.array([0, -0.002, 0.002])
@@ -221,23 +288,18 @@ def laser() -> None:
     beam = pv.Cone(center=(0, 0, 0.55), direction=(0, 0, -1), height=1.1, radius=0.16, resolution=80)
     scene.plot.add_mesh(beam, color="#ff9a5c", opacity=0.22, lighting=False)
     scene.plot.add_mesh(pv.Line((0, 0, 0), (0, 0, 1.1)), color="#ffe1c4", line_width=5)
-    frames, gap = 90, 0.2
+    frames, gap = 180, 1.2
     scene.plot.camera_position = [(-1.45, -3.0, 1.75), (-0.42, 0.35, 0.1), (0, 0, 1)]
     scene.plot.camera.view_angle = 27
 
     def draw(k: int) -> None:
-        shift = gap * k / frames  # marks on the plate, which runs backwards under the laser
-        for j in range(13):
-            place = 0.8 - gap * j - shift + gap
-            name = f"mark{j}"
-            if -1.6 < place < 0.8:
-                points = np.array([[place, 0, 0.004], [place, 1, 0.004]])
-                scene.plot.add_mesh(pv.lines_from_points(points), color="#ffffff", opacity=0.16, line_width=2, name=name)
-                down_here = np.array([[place, -0.004, 0], [place, -0.004, -0.3]])
-                scene.plot.add_mesh(pv.lines_from_points(down_here), color="#ffffff", opacity=0.16, line_width=2, name=name + "s")
-            else:
-                scene.plot.remove_actor(name)
-                scene.plot.remove_actor(name + "s")
+        for j in range(2):  # arrows on the plate, which runs backwards under the laser
+            place = 0.8 - gap * j - gap * k / frames
+            shape = np.array([[-0.14, 0], [-0.04, 0.06], [-0.04, 0.018], [0.12, 0.018], [0.12, -0.018], [-0.04, -0.018], [-0.04, -0.06]])
+            spots = np.column_stack([shape[:, 0] + place, shape[:, 1] + 0.8, 0 * shape[:, 0] + 0.004])
+            seen = 0.5 * np.clip(min((place + 1.44) / 0.15, (0.66 - place) / 0.15), 0, 1)  # it fades at both ends
+            arrow = pv.PolyData(spots, faces=[7, *range(7)]).triangulate()
+            scene.plot.add_mesh(arrow, color="#ffffff", opacity=float(seen), lighting=False, name=f"arrow{j}")
         scene.show()
 
     with plt.rc_context({"savefig.facecolor": NIGHT}):
@@ -256,7 +318,7 @@ def busbar() -> None:
         values = s(**{n: np.clip(c.ravel(), 0, None) for n, c in zip("xyz", at)})
         return {"at": at, **{n: values[n].reshape(a.shape) for n in values}}
 
-    r, phi, z = np.linspace(15, 25, 40), np.linspace(0, np.pi / 2, 160), np.linspace(0, 6, 24)
+    r, phi, z = np.linspace(15, 25, 40), np.linspace(0, np.pi / 2, 400), np.linspace(0, 6, 24)
     parts = [face(r, phi, lambda a, b, h=h: (a * np.cos(b), a * np.sin(b), 0 * a + h), lambda a, b, h=h: (0, 0, h - 3)) for h in (0.0, 6.0)]
     parts += [face(phi, z, lambda a, b, q=q: (q * np.cos(a), q * np.sin(a), b), lambda a, b, q=q: ((q - 20) * np.cos(a), (q - 20) * np.sin(a), 0)) for q in (15.0, 25.0)]
     parts += [face(r, z, lambda a, b, f=f: (a * np.cos(f), a * np.sin(f), b), lambda a, b, f=f: (-np.sin(f), -np.cos(f), 0)) for f in (0.0, np.pi / 2)]
@@ -272,7 +334,7 @@ def busbar() -> None:
         mesh["T"] = (p["T"] * rise).ravel(order="F")
         meshes.append(mesh)
         scene.plot.add_mesh(
-            mesh, scalars="T", cmap=HEAT, clim=(0, hot * rise), smooth_shading=True, ambient=0.45, diffuse=0.6, show_scalar_bar=False
+            mesh, scalars="T", cmap=HEAT, clim=(0, hot * rise), smooth_shading=True, ambient=0.45, diffuse=0.6, n_colors=1024, show_scalar_bar=False
         )
     ghost = pv.merge([m.copy() for m in meshes]).extract_feature_edges(35, manifold_edges=False)
     scene.plot.add_mesh(ghost, color=MUTED, line_width=2)
@@ -325,7 +387,7 @@ def cube() -> None:
     scene = Scene()
     scene.fig.text(0.04, 0.93, "Air in a cube between a warm and a cold wall, Ra = 1000", fontsize=13, fontweight="bold")
     scene.plot.add_mesh(pv.Box((0, 1, 0, 1, 0, 1)), style="wireframe", color=MUTED, line_width=2)
-    look = {"cmap": SIGNED, "clim": (0, 1), "show_scalar_bar": False}
+    look = {"cmap": SIGNED, "clim": (0, 1), "n_colors": 1024, "show_scalar_bar": False}
     scene.plot.add_mesh(pv.Plane((0, 0.5, 0.5), (1, 0, 0), 1, 1), color=SIGNED(1.0), opacity=0.55)
     scene.plot.add_mesh(pv.Plane((1, 0.5, 0.5), (1, 0, 0), 1, 1), color=SIGNED(0.0), opacity=0.3)
     shells = grid.contour([0.25, 0.5, 0.75], scalars="T")
@@ -352,7 +414,7 @@ def cube() -> None:
     animate(scene.fig, draw, frames, "cube-convection")
 
 
-ALL = {f.__name__: f for f in (pool, artery, room, laser, busbar, cube)}
+ALL = {f.__name__: f for f in (guitar, pool, artery, room, laser, busbar, cube)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

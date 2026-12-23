@@ -249,7 +249,8 @@ def spreader() -> None:
     a.set_title("Temperature under the chip")
     gh, gr = np.meshgrid(np.linspace(0.1, 0.6, 160), np.linspace(0.4, 2, 160))
     peak = s(x=0 * gh, z=0 * gh, H=gh, R=gr)["T"]
-    image = b.contourf(gh, gr, peak, levels=16, cmap=HEAT)
+    image = b.imshow(peak, extent=(0.1, 0.6, 0.4, 2), origin="lower", aspect="auto", cmap=HEAT, interpolation="bilinear")
+    b.contour(gh, gr, peak, levels=12, colors="#ffffff80", linewidths=0.8)
     b.contour(gh, gr, np.gradient(peak, gh[0], axis=1), levels=[0], colors=INK, linewidths=2)
     b.text(0.235, 1.72, "best thickness", color=INK)
     b.set(xlabel="thickness H", ylabel="cooler resistance R")
@@ -296,7 +297,7 @@ def tunnel() -> None:
 
 def onset() -> None:
     model = DOCS / "onset.pmo"
-    a = np.linspace(1.2, 6.5, 54)
+    a = np.geomspace(1.2, 6.5, 170)
     ra = []
     for k in a:
         m = parse_modelica_file(model, param_overrides={"a": sp.Float(k)})

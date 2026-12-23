@@ -1,0 +1,78 @@
+= Insulation: inside or outside?
+:description: A room, a window and a wall of two layers as components; the layers are partial differential equations.
+
+A wall has 20 cm of concrete and 10 cm of mineral wool.
+The same materials in the other order let the same heat through on average.
+Does it matter for the room on which side the wool is?
+
+video::house-wall.mp4[poster=house-wall-still.webp,opts="autoplay,loop,muted",title="One day. The wall lets the same heat through on average, but the room feels very different."]
+
+== The model
+
+The room, the window and the weather depend on time only.
+A layer of the wall depends on place and time: it contains a coordinate `x` and the heat equation.
+All of them have the same connector, with a temperature and a heat flow:
+
+[source,modelica]
+----
+include::attachment$house_wall.pmo[]
+----
+
+Download: xref:attachment$house_wall.pmo[house_wall.pmo].
+
+`connect` does not care what is behind the connector.
+Where the wool touches the concrete, it makes the temperatures equal and lets the heat that leaves one layer enter the other.
+
+The two houses at the end differ only in their three `connect` lines.
+`House` is `partial`: it has everything except the order of the layers.
+
+We look for a day that repeats, so the condition in time is `u(x, 0) = u(x, 24)` and not a start value.
+There is no need to simulate the weeks before.
+
+== The room
+
+[source,console]
+----
+$ pdae-asymp house_wall.pmo --model WoolInside --degree 20 --tol 1e-5 --range room.p.T
+Status        : converged
+Est. rel. err : 5.4e-07
+Degree        : 20
+Coefficients  : 966
+  min room.p.T = 7.045900119 at t=3.90792, ...
+  max room.p.T = 29.19514223 at t=15.9079, ...
+----
+
+[source,console]
+----
+$ pdae-asymp house_wall.pmo --model WoolOutside --degree 20 --tol 1e-5 --range room.p.T
+Status        : converged
+Est. rel. err : 5.2e-07
+Degree        : 20
+Coefficients  : 966
+  min room.p.T = 13.22688395 at t=3.20534, ...
+  max room.p.T = 23.0141584 at t=15.2053, ...
+----
+
+(The dots stand for places inside the wall, which mean nothing for the temperature of the room.)
+
+The mean is 18.1 degrees in both.
+With the wool inside, the room swings by 11 degrees up and down; with the wool outside, by 5.
+Then the concrete belongs to the room: it takes up the heat of the afternoon and gives it back at night.
+
+Without `--degree 20` the program stops here at degree 8 and reports `not_converged`.
+It limits the number of coefficients, and for a model in which the fields have different coordinates it counts too many.
+Give the degree yourself in such a case, and look at the estimated error.
+
+== Is it right?
+
+For a day that repeats, the solution is a mean value and one wave of 24 hours, and complex numbers give it as a formula, layer by layer.
+The largest difference from this formula, anywhere in the wall and in the room, is 5e-10 degrees.
+
+== What to try
+
+* `-p room.C=80` is a room with a heavy inner wall. The order of the layers then matters less.
+* Close the shutters: replace 30 by 5 in `Room`.
+* A third layer is easy to write, but it does not work yet: the program treats the coordinates of all layers as one space, and with three layers it runs out of memory. Thin layers without much heat capacity, such as plaster, can be a `Resistance`.
+
+The components may contain fields, but a `when` clause is not possible in such a model.
+So this room cannot have xref:tutorials/events.adoc[a thermostat] that switches.

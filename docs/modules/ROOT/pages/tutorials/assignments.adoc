@@ -1,0 +1,97 @@
+= Conditions as assignments
+:description: Give initial and boundary values with := and functions, and set a whole boundary with exceptions.
+
+An equation such as `u = 1` says that two things are equal.
+Often you mean something simpler: _set_ the temperature of this edge to 20 degrees.
+For that, Modelica has `:=`, and here you can use it for initial and boundary conditions.
+
+image::assignments.webp[Temperature of a rod over time and of a curved plate with one warm edge,title="Left: a rod that was heated in the middle cools down. Right: all edges are cold, except one."]
+
+== A rod
+
+[source,modelica]
+----
+// Initial and boundary conditions given by assignments and a function.
+function bump "half a wave, 0 at both ends and 1 in the middle"
+  input Real s;
+  output Real y;
+algorithm
+  y := sin(pi*s);
+end bump;
+
+model CausalConditions "A rod that was heated in the middle cools down"
+  parameter Real T0 = 20 "temperature of the surroundings";
+  parameter Real rise = 60;
+  domain Real x(start = 0, end = 1);
+  domain Real t(start = 0, end = 1);
+  field Real T(x, t);
+equation
+  pder(T, t) = 0.2*pder(T, x, 2);
+initial algorithm
+  T(x, 0) := T0;
+  T(x, 0) := T(x, 0) + rise*bump(x);
+boundary algorithm
+  T(0, t) := T0;
+  T(1, t) := T(0, t);
+end CausalConditions;
+----
+
+Download: {examples-url}/causal_conditions.pmo[causal_conditions.pmo].
+
+The lines after `algorithm` run from top to bottom, like a program:
+
+* `T(x, 0) := T0;` starts with 20 degrees everywhere.
+* The next line adds the bump. On its right side, `T(x, 0)` is the value from the line before.
+* `T(1, t) := T(0, t);` copies the value of the other end. It does _not_ couple the two ends: 20 degrees have been assigned there, so 20 degrees it is.
+
+`bump` is a function. The program replaces the call by its formula, so derivatives of it are exact.
+
+What comes out are ordinary conditions for the polynomial:
+
+[source,console]
+----
+$ pdae-asymp examples/causal_conditions.pmo --eval x=0.5,t=0.5
+Status        : converged
+Est. rel. err : 7.0e-09
+Degree        : 25
+Coefficients  : 351
+Set by BC     : 26
+  T = 42.3624703312
+----
+
+The exact solution is `20 + 60*sin(pi*x)*exp(-0.2*pi^2*t)`.
+The largest error in the rod is 3e-10 degrees.
+
+== All edges, except one
+
+On a CAD part a later assignment replaces an earlier one.
+So you give a value to the whole boundary first, and then name the exceptions:
+
+[source,modelica]
+----
+include::attachment$warm_edge.pmo[]
+----
+
+Download: xref:attachment$warm_edge.pmo[warm_edge.pmo] and xref:attachment$quarter_annulus.step[quarter_annulus.step].
+
+[source,console]
+----
+$ pdae-asymp warm_edge.pmo --eval x=1.2,y=1.2
+Status        : converged
+Est. rel. err : 3.8e-07
+Degree        : 19
+  T = 37.0359779206
+----
+
+With `=` instead of `:=` this would be a contradiction, because the warm edge would have two temperatures. The program then looks for a compromise and reports a large error.
+
+In the two corners at the warm edge the temperature jumps from 100 to 20 degrees.
+Corner functions take care of that, see xref:reference/method.adoc[How it works].
+
+== Which one should you use?
+
+Use `:=` when you know the value, and when the order helps you to write it down.
+Use `=` when the condition is a relation between unknowns: heat loss that depends on the temperature, two ends that are really coupled, or two parts that touch.
+
+A value that is used before it has been assigned is an error, and the program names the line.
+The rules are in xref:reference/language.adoc#assignments[Assignments].

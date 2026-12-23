@@ -40,9 +40,9 @@ Every layer is a part of its own.
 |xref:attachment$comsol/soliton.pmo[Overtaking solitons (KdV equation)]
 |largest deviation
 |0 (exact solution)
-|7e-05
-|4e-04
-|55
+|2e-05
+|3e-04
+|85
 
 .2+|Manual
 .2+|xref:attachment$comsol/tubular_reactor.pmo[Tubular reactor with a cooled wall] + 
@@ -86,9 +86,9 @@ The angle is a coordinate: one solution holds for all angles up to 87 degrees.
 Room of 5 x 4 x 2.6 m.
 |largest error of ten frequencies (Hz)
 |0 (exact formula)
-|3e-05
+|2e-05
 |7e-07
-|5
+|8
 
 |Manual
 |xref:attachment$comsol/muffler.pmo[Muffler] + 

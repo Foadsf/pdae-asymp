@@ -41,12 +41,12 @@
  },
  "soliton": {
   "status": "converged",
-  "error": 0.0004064964595115699,
-  "seconds": 55.290706396102905,
+  "error": 0.0002656073151594076,
+  "seconds": 85.30063986778259,
   "degree": 34,
   "expansions": 17,
   "values": [
-   7.071808855563244e-05
+   2.1869147240782816e-05
   ]
  },
  "tubular_reactor": {
@@ -92,12 +92,12 @@
  },
  "room_modes": {
   "status": "converged",
-  "error": 7.098013799121139e-07,
-  "seconds": 4.7558300495147705,
+  "error": 7.098013977081629e-07,
+  "seconds": 7.6716413497924805,
   "degree": 12,
   "expansions": 1,
   "values": [
-   2.5547897218630993e-05
+   2.2381674948058416e-05
   ]
  },
  "muffler": {

@@ -1,0 +1,9 @@
+model WarmEdge "All edges are cold, except one"
+  domain geometry Omega = transclude("quarter_annulus.step", coords=(x, y));
+  field Real T(Omega);
+equation
+  pder(T, x, 2) + pder(T, y, 2) = 0;
+boundary algorithm
+  on(Omega): T := 20;
+  on(Omega.inner): T := 100;
+end WarmEdge;

@@ -1,0 +1,132 @@
+= Bounces, a thermostat and a computer
+:description: Events in time with when: a bouncing ball, a thermostat with two limits, and a controller that measures only now and then.
+
+Some things happen at a moment: a ball hits the floor, a switch closes, a computer reads its sensor.
+A polynomial cannot have a kink, so the program finds the moment and starts a new polynomial there.
+
+video::bouncing-ball.mp4[poster=bouncing-ball-still.webp,opts="autoplay,loop,muted",title="Six bounces in three seconds. Each arc is a polynomial of its own."]
+
+== A ball
+
+[source,modelica]
+----
+model BouncingBall "A ball loses a fifth of its speed at every bounce"
+  parameter Real e = 0.8 "speed after a bounce divided by the speed before";
+  Real h(start = 1, fixed = true) "height";
+  Real v(start = 0, fixed = true) "velocity, upwards";
+  discrete Integer bounces(start = 0);
+equation
+  der(h) = v;
+  der(v) = -9.81;
+  when h <= 0 then
+    reinit(v, -e*pre(v));
+    bounces = pre(bounces) + 1;
+  end when;
+  annotation(experiment(StopTime = 3));
+end BouncingBall;
+----
+
+Download: {examples-url}/bouncing_ball.mo[bouncing_ball.mo].
+
+The equations between `when` and `end when` act at the moment at which the condition becomes true.
+`reinit` gives the velocity a new value, and `pre(v)` is the value just before.
+
+[source,console]
+----
+$ pdae-asymp examples/bouncing_ball.mo --eval time=3 --integral "abs(v)"
+Status        : converged
+Est. rel. err : 0.0e+00
+Expansions    : 7
+  h = 0.0687074609658
+  v = -0.0153541333847
+  bounces = 6
+  abs(v) = 4.242512177
+----
+
+In three seconds the ball bounces six times and travels 4.24 m.
+Seven polynomials describe the motion.
+A bounce is the root of a polynomial, so its time is exact up to rounding.
+
+The error is given as zero because a parabola is a polynomial: a higher degree changes nothing.
+What is left are rounding errors, here 4e-15 m compared with the formulas for free fall.
+
+== When it comes to rest
+
+The bounces follow each other faster and faster.
+After 4.06 seconds there would have been infinitely many, and no program can count them all.
+With a softer ball this happens within the three seconds:
+
+[source,console]
+----
+$ pdae-asymp examples/bouncing_ball.mo -p e=0.5
+Not solved: events follow each other ever faster and accumulate near time = 1.3545692; end the model there or describe the state after it
+----
+
+== A thermostat
+
+A heater goes off above 21 degrees and on again below 19:
+
+[source,modelica]
+----
+include::attachment$thermostat.mo[]
+----
+
+Download: xref:attachment$thermostat.mo[thermostat.mo].
+
+[source,console]
+----
+$ pdae-asymp thermostat.mo --integral "if heating then power else 0" --range T
+Status        : converged
+Expansions    : 11
+  if heating then power else 0 = 12.87238395
+  min T = 15 at time=0
+  max T = 21 at time=2.4771
+----
+
+The heater uses 12.9 kWh in twelve hours and switches ten times.
+Between two switches the temperature is an exponential function.
+Compared with it, the largest error is 7e-15 degrees.
+
+image::events.webp[Temperature with a thermostat, and a cart under computer control,title="Left: the thermostat. Right: a cart that a computer brings back to its place, with three times between two looks."]
+
+== A computer that looks now and then
+
+A computer pushes a cart back to its place.
+It reads position and speed every `h` seconds, and keeps the force constant in between:
+
+[source,modelica]
+----
+include::attachment$sampled.mo[]
+----
+
+Download: xref:attachment$sampled.mo[sampled.mo].
+
+[source,console]
+----
+$ pdae-asymp sampled.mo --range x
+Status        : converged
+Expansions    : 42
+  min x = -0.2391776471 at time=3.05386
+  max x = 1 at time=0
+----
+
+If the computer looked all the time, the cart would always come to rest.
+With two looks per second it still does.
+With 1.5 seconds between them it swings for long, and with 2.1 seconds the controller drives the cart away.
+The limit from theory is exactly 2 seconds.
+
+A program with a fixed time step has to hit the moments of the computer.
+Here every look simply starts a new polynomial.
+
+== What to try
+
+* Make the band of the thermostat narrower, from 19.8 to 20.2 degrees. The heater then switches 49 times instead of 10, for almost the same energy: 12.93 kWh.
+* Let it get cold outside, `-p outside=-20`. The heater is on all the time, and the room still cools down to 13 degrees.
+* Change the sampling with `-p h=1.9`. The cart still comes to rest, but it takes very long.
+
+== Only in time
+
+`when` works in models that depend on time alone.
+In a partial differential equation it is refused, because the moment of an event would depend on the place.
+A thermostat for a wall that is described by a heat equation is therefore not possible.
+See xref:reference/language.adoc#events[Events] for the details.

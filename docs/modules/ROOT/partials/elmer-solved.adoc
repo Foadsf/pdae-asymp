@@ -83,10 +83,10 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |xref:attachment$elmer/fringe.pmo[Fringe field of a capacitor]
 |capacitance
 |13.697
-|13.676
+|13.675
 |-0.2 %
 |3e-03
-|58
+|52
 
 |GUI 13, non-GUI 3
 |xref:attachment$elmer/perforated.pmo[Perforated capacitor plate]
@@ -103,7 +103,7 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |1.11
 |1.112
 |+0.2 %
-.2+|4e-11
+.2+|7e-11
 .2+|30
 |largest imaginary part (mT)
 |5.22
@@ -198,8 +198,8 @@ Temperature only; the ice flow follows a power law and is not solved.
 |12.955
 |12.973
 |+0.1 %
-|3e-03, tolerance not reached
-|13
+|4e-04
+|10
 
 |GUI 29
 |xref:attachment$elmer/angle3d.pmo[Equation in four joined cubes] + 

@@ -27,11 +27,18 @@
 * xref:tutorials/heat-spreader.adoc[]
 * xref:tutorials/heated-layers.adoc[]
 * xref:tutorials/stress-concentration.adoc[]
+* xref:tutorials/plate-sizes.adoc[]
 * xref:tutorials/turbine-blade.adoc[]
 * xref:tutorials/moving-boundary.adoc[]
 * xref:tutorials/vibrations.adoc[]
 * xref:tutorials/navier-stokes.adoc[]
 * xref:tutorials/onset.adoc[]
+
+.Components, events and assignments
+* xref:tutorials/circuit.adoc[]
+* xref:tutorials/events.adoc[]
+* xref:tutorials/house-wall.adoc[]
+* xref:tutorials/assignments.adoc[]
 
 .Mechanics and one dimension
 * xref:tutorials/crane.adoc[]

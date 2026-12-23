@@ -154,7 +154,7 @@ A Taylor polynomial is excellent for smooth (analytic) solutions and poor for ot
 
 ## Documentation
 
-The [site](https://foadsf.github.io/pdae-asymp/) has 31 tutorials, comparisons with Elmer and COMSOL examples, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
+The [site](https://foadsf.github.io/pdae-asymp/) has 36 tutorials, comparisons with Elmer and COMSOL examples, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
 
 ## Development
 

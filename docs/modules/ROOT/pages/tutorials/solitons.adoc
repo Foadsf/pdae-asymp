@@ -40,8 +40,8 @@ Each stretch is still a polynomial in `x` and `t`. There is no table of values i
 
 == Is it right?
 
-Two chains of different degree run side by side, and their difference is the error estimate, 4e-4 of the height.
-Compared with the exact solution on 4941 points, the true error is 7e-5.
+Two chains of different degree run side by side, and their difference is the error estimate, 3e-4 of the height.
+Compared with the exact solution on 4941 points, the true error is 2e-5.
 
 == What to try
 

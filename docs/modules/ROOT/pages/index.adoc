@@ -88,6 +88,14 @@ image::heat-spreader.webp[Temperature for every thickness and cooler,link=tutori
 
 image::plate-with-hole.webp[Stress in a plate with a hole,link=tutorials/stress-concentration/,title="Stress around a hole"]
 
+image::plate-sizes.webp[Stress in three plates from one drawing,link=tutorials/plate-sizes/,title="One drawing, many sizes: dimensions of a STEP file as parameters"]
+
+image::house-wall-still.webp[Temperature in a wall and in the room behind it,link=tutorials/house-wall/,title="Insulation inside or outside? Rooms and walls as components"]
+
+image::circuit.webp[A circuit and the voltage at its capacitor,link=tutorials/circuit/,title="A circuit put together from components"]
+
+image::events.webp[Temperature with a thermostat and a cart under computer control,link=tutorials/events/,title="A thermostat, and a computer that looks now and then"]
+
 image::blade.webp[Temperature in a turbine blade with four cooling channels,link=tutorials/turbine-blade/,title="A spline outline with four cooling channels"]
 
 image::moon-orbit-still.webp[A periodic orbit around the Earth and the Moon,link=tutorials/moon-orbit/,title="An orbit that closes after 74 days, to ten digits"]

@@ -1,0 +1,97 @@
+= One drawing, many sizes
+:description: Change the radius of a hole and the length of a plate in a STEP file without a CAD program, and compare with published stress factors.
+
+A STEP file usually comes without parameters.
+Its numbers are still there, and you can replace them: you have one drawing and want the stress for many holes.
+
+image::plate-sizes.webp[Stress in three plates and the stress factor for five holes,title="Left: one STEP file with three radii; the number is the largest stress divided by the pull. Right: a longer plate, compared with published values."]
+
+== Which numbers are in the file?
+
+[source,console]
+----
+$ pdae-asymp plate_sizes.pmo --inspect-step
+----
+
+This lists every edge with its number, and every dimension with its place in the file.
+Two of them are what we need:
+
+[source,text]
+----
+#94.radius = 1
+#65.coordinates = (2, 3, 0)
+----
+
+Entity 94 is the circle of the hole.
+Entity 65 is the point that places the upper edge of the plate; its second number, `[1]`, is the height.
+
+== The model
+
+It is the plate from xref:tutorials/stress-concentration.adoc[Stress around a hole], a quarter of it because of the symmetry.
+Only the line with the drawing is new:
+
+[source,modelica]
+----
+include::attachment$plate_sizes.pmo[]
+----
+
+Download: xref:attachment$plate_sizes.pmo[plate_sizes.pmo] and xref:attachment$plate_with_hole.step[plate_with_hole.step].
+
+`R` and `H` are now ordinary parameters.
+You do not have to move anything else: the corners of the part are where its edges meet, and they move along.
+
+== Solve it
+
+[source,console]
+----
+$ pdae-asymp plate_sizes.pmo -p R=0.8 -p H=5 --tol 1e-3 --range "on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
+Status        : converged
+Est. rel. err : 9.5e-04
+Degree        : 50
+  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.7952988914 at x=1.99985, y=0
+  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.74835633 at x=0.800153, y=0
+----
+
+The formula after `--range` is the stress in the direction of the pull, and edge 21 is the narrow section beside the hole.
+The largest stress is at the edge of the hole.
+
+In Python a loop does the rest, here with a loose tolerance to be quick:
+
+[source,python]
+----
+from pdae_asymp import TaylorConfig, parse_modelica_file, solve
+
+stress = "on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
+for R in (1.0, 1.4):
+    model = parse_modelica_file("plate_sizes.pmo", param_overrides={"R": R})
+    solution = solve(model, taylor=TaylorConfig(tol=2e-2))
+    lowest, highest = solution.extremes(stress)
+    print(R, solution.status, highest)
+----
+
+`extremes` returns each value together with its place. The figure uses `tol=2e-3`.
+
+== Is it right?
+
+In 1930, R. C. J. Howland computed the stress around a hole in an endless strip.
+With `H = 5` the plate is long enough to compare:
+
+[cols="1,1,1",options="header"]
+|===
+|Hole / width |This drawing |Howland, endless strip
+
+|0.3 |3.37 |3.36
+|0.4 |3.75 |3.74
+|0.5 |4.35 |4.32
+|===
+
+The values agree within 1 %. They are not supposed to agree better: this plate has an end, and there the pull is even.
+
+== Where it gets difficult
+
+* Small holes in a long plate need more: with `R = 0.4` and `H = 5` the program stops at degree 50 with `not_converged` and an estimated error of 5e-3. One polynomial has to describe the small hole and the long plate at once.
+* You can make the hole larger, but not remove it or add another.
+* The program does not check whether the new shape makes sense. With `-p R=2.5` the hole is wider than the plate; the program still computes something, and only the large estimated error and `not_converged` warn you.
+* The numbers of the entities belong to this file. If the CAD program saves it again, look them up again.
+
+If you control the CAD side, give the dimension a name in the STEP file; see xref:tutorials/symbolic-radius.adoc[a radius as a symbol].

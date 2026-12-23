@@ -71,6 +71,10 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Not supported
 |A finite element program
 
+|Several fields that each have their own space coordinate, such as the layers of a wall as components
+|Two work, see xref:tutorials/house-wall.adoc[the house wall]; three run out of memory
+|One coordinate for all layers, see xref:tutorials/heated-layers.adoc[heated layers], or finite elements
+
 |Large Modelica models, or models that use the Modelica Standard Library
 |Classes, `connect`, functions and `when` work, but all classes must be in one file; hundreds of coupled states are slow
 |OpenModelica
@@ -89,7 +93,7 @@ A solution that is a chain of polynomials can be evaluated, integrated and plott
 
 The estimate is the larger of two numbers: the change between the last two degrees, and the error in the boundary conditions at points that were not used to compute the coefficients. With corners, where the error of a slope can be large in one point, the mean square on the boundary counts.
 It is not a proven bound.
-In the tutorials with a known solution it is larger than the true error.
+In the tutorials with a known solution it is larger than the true error, unless both are at the level of rounding errors. For some models with events it is given as zero, and rounding errors of about 1e-14 remain.
 Quantities that depend on a slope next to a corner, such as a total heat flow, can be less accurate than the field.
 
 For the Laplace equation with given boundary values the boundary error *is* a bound, by the maximum principle.

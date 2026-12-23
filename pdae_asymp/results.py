@@ -52,6 +52,8 @@ class PolynomialResult:
     to_sympy: Callable[[], dict[str, sp.Expr]] | None = None
     fit: object = None  # coefficients, for integrals and derivatives of the solution
     chain: list = field(default_factory=list)  # the same for every stretch, if the solution is a chain of polynomials
+    # For ODEs and DAEs: start, length and the coefficients of every unknown, for each expansion.
+    pieces: list[tuple[float, float, dict[str, np.ndarray]]] = field(default_factory=list)
 
     @property
     def estimated_error(self) -> float:

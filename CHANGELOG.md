@@ -15,7 +15,7 @@
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly, as for slender beams; also for eigenvalues.
 * Start values that jump or contradict the boundary values (heat equation in one dimension).
 * `--integral` and `--range`, `Solution.integral` and `Solution.extremes`: fluxes, forces, energies and extreme values.
-* PDEs over long times: a chain of polynomials follows the solution when one is not enough. Integrals and extreme values work for chains too.
+* PDEs over long times: a chain of polynomials follows the solution when one is not enough. Integrals and extreme values work for chains too, and for ODEs and DAEs.
 * No boundary condition is demanded where the highest derivative drops out: on axes, at poles, and infinitely far away in a coordinate such as `1/r`.
 * Coordinates other than time can play its part, also if only an unknown on a part of the coordinates changes along them, as in a packed bed.
 * The syntax for PDEs of OpenModelica (`DomainLineSegment1D`, `indomain`).

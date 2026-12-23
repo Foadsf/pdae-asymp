@@ -5,6 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import numpy as np
+import sympy as sp
 
 from .jets import NotApplicable
 from .polynomial import _boundary, _Equation, solve_polynomial
@@ -72,13 +73,86 @@ def _values(fit, eq: _Equation, x: np.ndarray, normals: np.ndarray) -> np.ndarra
     return out
 
 
+def _in_time(solution, text: str):
+    """For ODEs and DAEs: the expression as a function on each expansion, `[(start, length, f)]`; None for PDEs."""
+    if len(solution.model.domains) != 1 or solution.model.metadata.get("reader") is None:
+        return None
+    if not isinstance(solution.raw, PolynomialResult):
+        solution.raw = solve_polynomial(solution.model)
+    raw = solution.raw
+    if not raw.pieces:
+        return None
+    space = raw.problem.space
+    expr = _classify(space, solution.model.metadata["reader"](text)).expr
+    axis = raw.problem.time_symbol
+    jets = space.jets_in(expr)
+    f = sp.lambdify([axis, *(s for s, _ in jets)], expr, modules=["numpy", "scipy"])
+
+    def value(jet, t: np.ndarray, piece) -> np.ndarray:
+        if jet.point[0] != axis:  # a value at a fixed time
+            when = float(jet.point[0])
+            piece = next((p for p in reversed(raw.pieces) if p[0] <= when), raw.pieces[0])
+            t = np.full_like(t, when)
+        c = np.polynomial.polynomial.polyder(piece[2][jet.field], raw.problem.time_order(jet))
+        return np.polynomial.polynomial.polyval(t - piece[0], c)
+
+    def on(piece):
+        return lambda t: np.broadcast_to(np.asarray(f(t, *(value(j, t, piece) for _, j in jets)), dtype=float), t.shape)
+
+    return [(piece[0], piece[1], on(piece)) for piece in raw.pieces]
+
+
+def _integral_in_time(pieces) -> float:
+    """Every expansion is halved until two Gauss formulas agree, as an `if` or a root may hide in the expression."""
+    nodes = [np.polynomial.legendre.leggauss(n) for n in (24, 32)]
+
+    def part(f, a: float, b: float, depth: int = 0) -> float:
+        low, high = (0.5 * (b - a) * float(w @ f(0.5 * (a + b) + 0.5 * (b - a) * x)) for x, w in nodes)
+        if abs(high - low) <= 1e-13 * max(abs(high), 1e-300) or depth == 30 or abs(high - low) <= 1e-15 * size:
+            return high
+        return part(f, a, 0.5 * (a + b), depth + 1) + part(f, 0.5 * (a + b), b, depth + 1)
+
+    x, w = nodes[0]
+    size = sum(0.5 * h * float(w @ np.abs(f(t + 0.5 * h * (x + 1)))) for t, h, f in pieces)
+    return sum(part(f, t, t + h) for t, h, f in pieces)
+
+
+def _extremes_in_time(pieces, axis: str) -> tuple[tuple[float, dict[str, float]], tuple[float, dict[str, float]]]:
+    from scipy.optimize import minimize_scalar
+
+    grids = [t + h * np.linspace(0, 1, 65) for t, h, _ in pieces]
+    values = [f(x) for x, (_, _, f) in zip(grids, pieces)]
+    spread = max(float(np.nanmax(v)) for v in values) - min(float(np.nanmin(v)) for v in values)
+    out = []
+    for sign in (1.0, -1.0):
+        k = min(range(len(pieces)), key=lambda i: float(np.nanmin(sign * values[i])))
+        best = int(np.nanargmin(sign * values[k]))
+        x, value = grids[k], float(values[k][best])
+        at = float(x[best])
+        f = pieces[k][2]
+        lo, hi = float(x[max(best - 1, 0)]), float(x[min(best + 1, len(x) - 1)])
+
+        def cost(z: float, f=f, sign: float = sign) -> float:
+            return sign * float(f(np.array([z]))[0])
+
+        found = minimize_scalar(cost, bounds=(lo, hi), method="bounded", options={"xatol": 1e-12})
+        if found.fun < sign * value - 1e-12 * spread:
+            value, at = sign * float(found.fun), float(found.x)
+        out.append((value, {axis: at}))
+    return out[0], out[1]
+
+
 def integral(solution, text: str) -> float:
     """Integral of an expression, such as "on(Plate.hole): pder(T, n)" or "0.5*(u^2 + v^2)"."""
+    if pieces := _in_time(solution, text):
+        return _integral_in_time(pieces)
     return float(sum(b.w @ _values(fit, eq, b.x, b.normals) for fit, eq, pieces in _pieces(solution, text) for b in pieces))
 
 
 def extremes(solution, text: str) -> tuple[tuple[float, dict[str, float]], tuple[float, dict[str, float]]]:
     """Smallest and largest value of an expression, each with its place."""
+    if pieces := _in_time(solution, text):
+        return _extremes_in_time(pieces, next(iter(solution.model.domains)))
     found = [_extremes(*piece) for piece in _pieces(solution, text)]
     return min((low for low, _ in found), key=lambda e: e[0]), max((high for _, high in found), key=lambda e: e[0])
 

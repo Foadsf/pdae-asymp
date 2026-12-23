@@ -559,6 +559,7 @@ def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialRe
         | ({"events": len(expander.events.times)} if expander.events else {}),
         warnings,
     )
+    result.pieces = [(t, h, dict(zip(problem.unknowns, a))) for t, h, a in pieces if h > 0]
     if len(pieces) == 1:
         tau = problem.time_symbol - sp.nsimplify(problem.t0, rational=True)
         result.terms = {n: int(np.count_nonzero(c)) for n, c in zip(problem.unknowns, pieces[0][2])}

@@ -312,6 +312,32 @@ def test_events_belong_to_time_only() -> None:
         solve(parse_modelica_source(text))
 
 
+def test_integrals_and_ranges_in_time(examples) -> None:
+    from pdae_asymp import parse_modelica_file
+
+    s = solve(parse_modelica_file(examples / "circuit.mo"))
+    (_, _), (top, place) = s.extremes("c.v")
+    w = np.sqrt(4 - 0.04)
+    assert top == pytest.approx(1 + np.exp(-0.2 * np.pi / w), rel=1e-9) and place["time"] == pytest.approx(np.pi / w, abs=1e-5)
+    end = {k: float(v) for k, v in s(time=10.0).items()}
+    # The source delivers what the resistor turns into heat and what remains stored.
+    assert s.integral("-source.i*source.V") == pytest.approx(
+        s.integral("0.4*r.i^2") + 0.5 * end["l.i"] ** 2 + 0.125 * end["c.v"] ** 2, rel=1e-9
+    )
+    assert s.integral("der(c.v)") == pytest.approx(end["c.v"], rel=1e-9)
+    ball = solve(parse_modelica_source(BALL))
+    (low, _), (high, _) = ball.extremes("h")
+    assert low == pytest.approx(0, abs=1e-12) and high == 1
+    assert ball.integral("abs(v)") == pytest.approx(1 + 2 * (0.64 + 0.64**2) + _way(ball), rel=1e-9)
+
+
+def _way(ball) -> float:
+    """What the ball has covered since its last bounce."""
+    v = {k: float(x) for k, x in ball(time=2.0).items()}
+    speed = np.sqrt(20) * 0.8**3
+    return v["h"] if v["v"] > 0 else speed**2 / 10 - v["h"]
+
+
 def test_removed_aliases_come_back() -> None:
     model = parse_modelica_source("""model M Real a(start=2, fixed=true); Real b = 3*a + 1; Real c = -b; Real d = 4;
     equation der(a) = -a + d - 4; end M;""")  # fmt: skip

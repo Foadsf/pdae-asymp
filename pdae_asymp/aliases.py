@@ -108,6 +108,15 @@ def with_aliases(result: PolynomialResult, model: ModelSpec, removed: Mapping[st
             for n in model.fields
         }
 
+    def coefficients(known: dict[str, np.ndarray], name: str) -> np.ndarray:
+        if name in known:
+            return known[name]
+        other, slope, shift = lines[name]
+        c = slope * known[other] if other else np.zeros(2)
+        c[0] += shift
+        return c
+
+    result.pieces = [(t, h, {n: coefficients(known, n) for n in model.fields}) for t, h, known in result.pieces]
     result.model, result.evaluate = model, evaluate
     result.errors = {n: result.errors.get(n if n not in lines else lines[n][0], 0.0) for n in model.fields}
     result.terms = {n: result.terms.get(n if n not in lines else lines[n][0], 1) for n in model.fields} if result.terms else {}

@@ -149,15 +149,15 @@ The thesis does not give the stiffness that belongs to its displacements.
 The plate is ten times as wide as the radius of the hole, so its stress is a little higher than in an infinite one.
 |stress across the hole, 5 cm from its centre (MPa)
 |6.0000 (exact for an infinite plate)
-|6.7008
-.3+|6e-04, tolerance not reached
-.3+|31
+|6.7202
+.3+|7e-07
+.3+|14
 |stress across the hole, 11 cm from its centre (MPa)
 |2.3347 (exact for an infinite plate)
-|2.4812
+|2.4787
 |stress across the hole, 25 cm from its centre (MPa)
 |2.0448 (exact for an infinite plate)
-|38.1453
+|1.6883
 
 .4+|Thesis, UPS
 .4+|xref:attachment$elmer/step20.pmo[Flow over a step, Reynolds number 100]

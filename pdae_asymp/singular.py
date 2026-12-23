@@ -371,7 +371,7 @@ class Laurent:
 
     def __init__(self, setup, degree: int) -> None:
         degree = int(np.ceil(degree / setup.cost.max()))
-        places = [*setup.holes, *setup.images] if degree else []
+        places = [*setup.holes, *setup.images, *setup.arcs] if degree else []
         self.slits = [h for h in places if isinstance(h, Slit)]
         self.holes = [h for h in places if not isinstance(h, Slit)] if not setup.plate else []
         plates = [PlateHole(c, r, setup.pointwise) for c, r in places] if setup.plate else []

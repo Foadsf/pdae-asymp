@@ -82,15 +82,15 @@
   ]
  },
  "elmerdocs:pulled_plate": {
-  "status": "not_converged",
-  "error": 0.0005573254568500147,
-  "seconds": 31.1,
-  "degree": 50,
+  "status": "converged",
+  "error": 6.791876390304062e-07,
+  "seconds": 14.2,
+  "degree": 10,
   "expansions": 1,
   "values": [
-   6.700757055330887,
-   2.4812019133595236,
-   38.14529771439463
+   6.720232145175232,
+   2.478719059459514,
+   1.6883331484008635
   ]
  },
  "elmerdocs:ring_fin": {

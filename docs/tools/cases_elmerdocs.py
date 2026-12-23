@@ -93,7 +93,7 @@ CASES = [
     Case("pulled_plate", THESIS, "Plate with a round hole, pulled with 2 MPa", "elmer/pulled_plate.pmo",
          [Want(f"stress across the hole, {5 * y:g} cm from its centre (MPa)", 1 * (2 + y**-2 + 3 * y**-4), "exact for an infinite plate",
                lambda s, y=y: 2 * float(s.evaluate("(pder(u,x) + 0.33*pder(v,y))/(1 - 0.33^2)", x=0, y=y)), ".4f") for y in (1, 2.2, 5)],
-         remark="The plate is ten times as wide as the radius of the hole, so its stress is a little higher than in an infinite one."),
+         remark="The document compares with an infinite plate. The sides of this one are five radii away from the middle, which raises the stress at the hole by 12 %."),
     Case("step20", THESIS, "Flow over a step, Reynolds number 100", "elmer/step20.pmo",
          [Want(f"speed at ({x}, {y}) (m/s)", v, f"Elmer; {w} from Fluent",
                lambda s, x=x, y=y: math.hypot(float(s.evaluate("pder(f,x)", x=x, y=y)), float(s.evaluate("pder(f,y)", x=x, y=y))), ".4f")

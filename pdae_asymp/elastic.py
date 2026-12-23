@@ -100,7 +100,7 @@ class Kolosov:
         self.k = (a + b) / (a - b)
         self.columns: list[tuple] = []  # (centre, factor of the coordinate, power, logarithm, factors of f and of g)
         order = min(degree, 40) if len(setup.holes) < 5 else min(degree, 40) // 2 + 2
-        for c, r in setup.holes if degree else []:
+        for c, r in [*setup.holes, *setup.arcs] if degree else []:
             for unit in (1.0, 1j):
                 # Only this pair of logarithms gives the same displacement after one turn about the hole.
                 self.columns.append((c, 1 / r, 0, True, unit, -self.k * np.conj(unit)))

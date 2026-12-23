@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from pdae_asymp import ParseError, TaylorConfig, parse_modelica_source, solve
+from pdae_asymp import ParseError, TaylorConfig, parse_modelica_file, parse_modelica_source, solve
 from pdae_asymp.jets import NotApplicable
 from pdae_asymp.singular import Slit
 
@@ -116,3 +116,13 @@ def test_integral_conditions_in_boxes() -> None:
     equation pder(u,t) = pder(u,x,2); boundary equation at(x=0): u = 0; integral(u) = 1; initial equation u(x, 0) = 0; end M;"""
     with pytest.raises(ParseError, match="without time"):
         parse_modelica_source(heat)
+
+
+def test_hollow_arc_has_its_singular_points_inside() -> None:
+    """A quarter of a pulled plate with a hole. The arc got a quarter of its points, and no functions about its centre."""
+    path = Path(__file__).parents[1] / "docs/modules/ROOT/attachments/elmer/pulled_plate.pmo"
+    s = solve(parse_modelica_file(path), taylor=TaylorConfig(tol=1e-6))
+    assert s.status == "converged" and s.raw.info["arc_centres"] == 1 and s.raw.info["degree"] <= 14
+    stress = "(pder(u,x) + 0.33*pder(v,y))/(1 - 0.33^2)"
+    assert s.integral(f"on(B.west): {stress}") == pytest.approx(5, abs=1e-5)  # the load on the other end
+    assert s.evaluate(stress, x=0, y=1) == pytest.approx(3.360116, abs=1e-5)

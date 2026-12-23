@@ -134,6 +134,7 @@ class _Setup:
     cover: dict[str, tuple[float, float]] = {}  # wider ranges of coordinates that are reflected, see `basis_folds`
     folded = None
     images: list = []  # mirror images of the holes behind straight walls
+    arcs: list = []  # circles of which only a hollow arc belongs to the outline
     elastic = None  # the constants of plane elasticity, if the model is that
     plate: str | None = None  # the unknown of a plate equation, which is also that of slow flow
     whole = False  # whether a condition contains an integral
@@ -191,6 +192,7 @@ class _Setup:
         self.plate, lower = self._plate()
         self.holes = self._holes()
         self.images = [] if self.elastic else self._images()
+        self.arcs = self._arcs()
         self.corners = elastic.corners(self) if self.elastic else self._outline_corners()
         self.layers = self._corner_layers()
         if not self.geometry or self.elastic:  # often the solution is smooth, so the corners wait until polynomials fail
@@ -241,7 +243,7 @@ class _Setup:
                     return False
             return True
 
-        together = self.eigen or self.holes or self.corners or self.layers or self.whole or self.clock is not None
+        together = self.eigen or self.holes or self.arcs or self.corners or self.layers or self.whole or self.clock is not None
         if not together and 1 < len(left) <= 10:
             while left:
                 sizes = (set(g) for n in range(1, len(left) + 1) for g in combinations(left, n))
@@ -419,6 +421,26 @@ class _Setup:
                 circles = _fill_hole(loop)
                 slit = None if self.elastic or self.plate else Slit.of(circles, loop @ np.array([1, 1j]))
                 out += [slit] if slit else circles
+        return out
+
+    def _arcs(self) -> list[tuple[complex, float]]:
+        """The circles of hollow arcs. Seen from the part, the solution has its singular points inside, as with a hole."""
+        known = self.elastic or self.plate or not any((self._laplacians() or {"": 1.0}).values())
+        if not self.geometry or len(self.names) != 2 or not known or self.clock is not None:
+            return []
+        out, loops = [], _closed_loops(self.geometry)
+        for patch in self.geometry.patches:
+            lo, hi = patch.param_ranges[0]
+            if patch.kind != "CIRCLE" or patch.is_closed[0] and hi - lo > 2 * np.pi - 1e-6:
+                continue
+            x, normal = patch.evaluate(np.linspace(lo, hi, 3)[:, None])[:2]
+            z, n = x @ np.array([1, 1j]), normal[1, :2] @ np.array([1, 1j])
+            a, b = z[1] - z[0], z[2] - z[0]
+            c = z[0] + a * b * np.conj(a - b) / (2j * (np.conj(a) * b).imag)
+            hollow = ((c - z[1]) * np.conj(n)).real > 0
+            new = hollow and all(abs(c - o) > 1e-9 for o, _ in out)
+            if new and not _inside_loops(np.array([[c.real, c.imag]]), loops, 0.0)[0]:
+                out.append((complex(c), float(abs(c - z[1]))))
         return out
 
     def _images(self) -> list[tuple[complex, float] | Slit]:
@@ -1606,7 +1628,8 @@ def _patch_quadrature(
         pieces = (4 if dim == 2 and clip else 1) if dim == 2 else max(1, round((hi - lo) / 1.6) if patch.is_closed[0] else 1)
         edges = np.linspace(lo, hi, pieces + 1)
         if poles and dim == 1:
-            edges, pieces = _near_poles(patch, edges, np.array(poles)), 4
+            edges = _near_poles(patch, edges, np.array(poles))
+            pieces = min(4, len(edges) - 1)
         parts = [_gauss(a, b, max(4, int(np.ceil(n / pieces)) if dim == 1 else n)) for a, b in zip(edges, edges[1:])]
         axes.append(tuple(np.concatenate(v) for v in zip(*parts)))
     mesh = np.meshgrid(*(a[0] for a in axes), indexing="ij")
@@ -2564,6 +2587,8 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
         info = {"principle": "stationary energy (Ritz)", "degree": fit.ansatz.degree, "coefficients": fit.ansatz.n}
     if s.holes:
         info["laurent_centres"] = len(s.holes)
+    if s.arcs:
+        info["arc_centres"] = len(s.arcs)
     if s.corners and fit.extra.n:
         info["corners"] = len({c.at for found in s.corners.values() for c in found})
     if s.layers:

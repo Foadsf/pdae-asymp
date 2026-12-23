@@ -13,6 +13,8 @@ import re
 from typing import Any
 
 import sympy as sp
+from sympy.core.function import AppliedUndef
+from sympy.printing.str import StrPrinter
 
 
 class ParseError(SyntaxError):
@@ -515,6 +517,28 @@ class ExpressionLowering:
             raise ParseError(f"Unexpected {op!r} in an expression.")
         relations = {"<": sp.Lt, "<=": sp.Le, ">": sp.Gt, ">=": sp.Ge, "==": sp.Eq, "<>": sp.Ne}
         return relations[op](left, right)
+
+
+class _Readable(StrPrinter):
+    """Derivatives and values at a place as they are written in a model."""
+
+    def _print_Subs(self, expr: sp.Subs) -> str:
+        inner, place = expr.expr, dict(zip(expr.variables, expr.point))
+        if isinstance(inner, AppliedUndef):
+            return self._print(inner.func(*[place.get(a, a) for a in inner.args]))
+        return f"at({', '.join(f'{k} = {self._print(v)}' for k, v in place.items())}): {self._print(inner)}"
+
+    def _print_Derivative(self, expr: sp.Derivative) -> str:
+        orders = ", ".join(str(v) if n == 1 else f"{v}, {n}" for v, n in expr.variable_count)
+        return f"pder({self._print(expr.expr)}, {orders})"
+
+    def _print_NormalDerivative(self, expr) -> str:
+        return f"pder({self._print(expr.args[0])}, n)"
+
+
+def readable(expr: sp.Basic) -> str:
+    """An expression as text for messages."""
+    return _Readable().doprint(expr)
 
 
 def strip_modelica_prefix(name: str) -> str:

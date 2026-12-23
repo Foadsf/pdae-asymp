@@ -275,6 +275,35 @@ class StepGeometry:
         return mask
 
 
+def _outlines(lines: list[np.ndarray]) -> list[list[tuple[int, bool]]]:
+    """Which curves form each closed outline, in order, and whether each runs forward."""
+    rest, loops = list(range(len(lines))), []
+    while rest:
+        loop = [(rest.pop(0), True)]
+        start, end = lines[loop[0][0]][[0, -1]]
+        while rest:
+            back = float(np.linalg.norm(end - start))
+            gap, k, ahead = min(
+                (float(np.linalg.norm(lines[k][at] - end)), k, at == 0) for k in rest for at in (0, -1)
+            )
+            if back <= gap:
+                break
+            rest.remove(k)
+            loop.append((k, ahead))
+            end = lines[k][-1 if ahead else 0]
+        loops.append(loop)
+    return loops
+
+
+def _joined(lines: list[np.ndarray], loop: list[tuple[int, bool]]) -> np.ndarray:
+    return np.vstack([lines[k] if ahead else lines[k][::-1] for k, ahead in loop])
+
+
+def _signed_area(ring: np.ndarray) -> float:
+    x, y = (ring - ring[0]).T
+    return float(np.sum(x[:-1] * y[1:] - x[1:] * y[:-1])) / 2
+
+
 def _to_exact(val: Any) -> sp.Expr:
     if isinstance(val, sp.Basic):
         return sp.sympify(val)
@@ -1439,8 +1468,66 @@ class StepGeometryBuilder:
             },
             reference_values=self.reference_values,
         )
+        open_values = set().union(*(sp.sympify(v).free_symbols for v in self.param_overrides.values()))
+        if self.param_overrides and open_values <= set(self.reference_values):  # symbols have no size to compare
+            self._refuse_crossings(geom)
+            self._refuse_turned_outlines(geom)
         self._orient_normals_outward(geom)
         return geom
+
+    def _refuse_crossings(self, geom: StepGeometry) -> None:
+        """Changed dimensions may push one edge of a flat part across another, such as a hole through the side."""
+        lines = geom.boundary_polylines()
+        if not lines:
+            return
+        size = np.ptp(np.vstack(lines), axis=0).max()
+        for i, p in enumerate(lines):
+            for j in range(i + 1, len(lines)):
+                q = lines[j]
+                if np.any(p.max(axis=0) < q.min(axis=0)) or np.any(q.max(axis=0) < p.min(axis=0)):
+                    continue
+                a, u, b, v = p[:-1, None], np.diff(p, axis=0)[:, None], q[None, :-1], np.diff(q, axis=0)[None]
+                cross = u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0]
+                with np.errstate(all="ignore"):
+                    s = ((b - a)[..., 0] * v[..., 1] - (b - a)[..., 1] * v[..., 0]) / cross
+                    t = ((b - a)[..., 0] * u[..., 1] - (b - a)[..., 1] * u[..., 0]) / cross
+                m, k = np.nonzero((s >= 0) & (s <= 1) & (t >= 0) & (t <= 1))
+                at = p[m] + s[m, k][:, None] * u[m, 0]
+                ends = np.array([p[0], p[-1], q[0], q[-1]])
+                if len(at) and np.linalg.norm(at[:, None] - ends, axis=2).min(axis=1).max() > 1e-3 * size:
+                    names = " and ".join(repr(geom.patches[n].name or f"#{geom.patches[n].entity_id}") for n in (i, j))
+                    raise GeometryError(f"With these dimensions the edges {names} of {self.name!r} cross each other.")
+
+    def _refuse_turned_outlines(self, geom: StepGeometry) -> None:
+        """An outline may turn inside out, or a hole may leave the part, although no edges cross."""
+        lines = geom.boundary_polylines()
+        if len(self.coord_names) != 2:
+            return
+        try:
+            drawn = StepGeometryBuilder(
+                self.sf, self.name, self.coord_names, self.coord_symbols, None, self.reference_values
+            ).build()
+        except GeometryError:  # the file itself has no shape without the given values
+            return
+        before = drawn.boundary_polylines()
+        if not before:
+            return
+        if not lines or len(before) != len(lines):
+            raise GeometryError(f"With these dimensions the edges of {self.name!r} no longer form closed outlines.")
+        loops = _outlines(before)
+        old, new = ([_joined(source, loop) for loop in loops] for source in (before, lines))
+        for i, (p, q) in enumerate(zip(old, new)):
+            turned = _signed_area(p) * _signed_area(q) <= 0
+            around = [
+                [bool(_inside_loops(ring[:1], [other], 0.0)[0]) for k, other in enumerate(rings) if k != i]
+                for rings, ring in ((old, p), (new, q))
+            ]
+            if turned or around[0] != around[1]:
+                names = ", ".join(repr(geom.patches[k].name or f"#{geom.patches[k].entity_id}") for k, _ in loops[i])
+                raise GeometryError(
+                    f"With these dimensions the outline of {self.name!r} made of {names} "
+                    + ("turns inside out." if turned else "is no longer on the same side of the others.")
+                )
 
     def _orient_normals_outward(self, geom: StepGeometry) -> None:
         """Flip 2D edge normals that point into the domain (edge direction is arbitrary)."""

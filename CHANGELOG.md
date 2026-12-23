@@ -16,6 +16,8 @@
 * Start values that jump or contradict the boundary values (heat equation in one dimension).
 * `--integral` and `--range`, `Solution.integral` and `Solution.extremes`: fluxes, forces, energies and extreme values.
 * PDEs over long times: a chain of polynomials follows the solution when one is not enough. Integrals and extreme values work for chains too, and for ODEs and DAEs.
+* Fields that each have their own coordinate, such as the layers of a wall as components, are solved in one shared coordinate. The number of layers no longer raises the number of dimensions.
+* `--plot` and the table of values show every unknown over its own coordinates.
 * No boundary condition is demanded where the highest derivative drops out: on axes, at poles, and infinitely far away in a coordinate such as `1/r`.
 * Coordinates other than time can play its part, also if only an unknown on a part of the coordinates changes along them, as in a packed bed.
 * The syntax for PDEs of OpenModelica (`DomainLineSegment1D`, `indomain`).
@@ -41,6 +43,9 @@
 ### Fixed
 
 * The result `unique` was reported for nonlinear problems with several solutions, and `start=` was ignored when an exact series existed.
+* Changed dimensions that make the outline of a flat part cross itself or turn inside out are refused.
+* Heat flows and similar definitions may stand among the boundary conditions.
+* Extreme values name only the coordinates on which the expression depends.
 * Outward normals of thin slots could point inwards.
 * A gap in a list of eigenvalues was not always reported at coarse tolerances.
 * Results that depended on the rounding of the processor: frequencies of beams lost digits at high degrees, a list of eigenvalues could miss a mode that the energy had found, and Newton's method could fail although it had reached the rounding errors.

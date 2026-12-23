@@ -45,6 +45,7 @@ from .expressions import (
     Token,
     TupleExpr,
     parse_expression,
+    readable,
     strip_modelica_prefix,
     unquote,
 )
@@ -909,7 +910,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             if any(e.manifold_ref for e in group):
                 raise ParseError(f"on(...) cannot be used inside the if-equation at line {line}.")
             residual = sp.Piecewise(*((e.lhs - e.rhs, c) for e, (c, _) in zip(group, branches)))
-            out.append(EquationSpec(residual, sp.Integer(0), kind, raw_text=f"{residual} = 0", line=line))
+            out.append(EquationSpec(residual, sp.Integer(0), kind, raw_text=f"{readable(residual)} = 0", line=line))
         return out
 
     def _branch_condition(self, skip: bool) -> Any:
@@ -1005,7 +1006,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                 if is_truth(lhs) or is_truth(rhs):
                     lhs, rhs = self._without_truth(lhs), self._without_truth(rhs)
                 lhs, rhs = place_at(lhs, fixed), place_at(rhs, fixed)
-                out.append(EquationSpec(lhs, rhs, kind, ref, f"{where}{lhs} = {rhs}", desc, line))
+                out.append(EquationSpec(lhs, rhs, kind, ref, f"{where}{readable(lhs)} = {readable(rhs)}", desc, line))
         except ParseError as exc:
             text = str(exc)
             raise ParseError(text if " line " in text else f"{text} (equation at line {line})") from None
@@ -1068,7 +1069,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             sets.setdefault(root(k), []).append(k)
 
         def add(lhs: sp.Expr, rhs: sp.Expr) -> None:
-            self.model.equations.append(EquationSpec(lhs, rhs, "equation", raw_text=f"{lhs} = {rhs}"))
+            self.model.equations.append(EquationSpec(lhs, rhs, "equation", raw_text=f"{readable(lhs)} = {readable(rhs)}"))
 
         for members in sets.values():
             if members[0][0] in self._flows:
@@ -1092,7 +1093,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         for name, node, line in self._bindings:
             lhs = self._field(name)
             rhs = self._without_truth(sp.sympify(self.lower(self._expand(node))))
-            model.equations.append(EquationSpec(lhs, rhs, "equation", raw_text=f"{lhs} = {rhs}", line=line))
+            model.equations.append(EquationSpec(lhs, rhs, "equation", raw_text=f"{readable(lhs)} = {readable(rhs)}", line=line))
         if model.events and (len(model.domains) > 1 or not self._clock()):
             raise NotApplicable("when clauses need a model in which everything depends on time only.")
         for name, line in self._held.items():

@@ -15,6 +15,7 @@ import sympy as sp
 from . import report
 from .api import Solution, solve, solve_perturbation
 from .expressions import ParseError, parse_expression
+from .coordinates import share_coordinates
 from .geometry import GeometryError, StepGeometry, load_step_geometry
 from .jets import NotApplicable
 from .parser import parse_modelica_file
@@ -410,10 +411,14 @@ def _evaluate(solution: Solution, points: list[dict[str, float]]) -> list[tuple[
 
 def _analysis(model) -> str:
     """What the solver understood, without solving."""
-    p = build_problem(model)
+    shared = share_coordinates(model)
+    p = build_problem(shared.small if shared else model)
     lines = [f"=== Model: {model.name} ===", f"Unknowns      : {', '.join(p.unknowns)}"]
     lines.append(f"Time variable : {p.time or 'none (steady problem)'}")
-    lines.append(f"Space         : {', '.join(p.axes) or 'none'}")
+    lines.append(f"Space         : {', '.join(n for n in model.domains if n != p.time) or 'none'}")
+    if shared:
+        same = (f"{n} as {new}" for n, (new, _, _) in shared.lines.items())
+        lines.append(f"Never together: {', '.join(same)}, so they count as one coordinate")
     if p.eigenvalue:
         lines.append(f"Eigenvalue    : {p.eigenvalue}")
     if p.time:

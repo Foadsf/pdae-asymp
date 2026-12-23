@@ -138,7 +138,9 @@ def text(solution: Solution, verbose: bool = False) -> str:
             lines.append("\n--- Polynomial ---")
             lines += [f"{n} = {sp.N(e, 8)}" for n, e in raw.to_sympy().items()]
         lines.append("\n--- Sampled solution ---")
-        lines += table(sample_columns(solution))
+        groups = _own_coordinates(model)
+        for used, names in groups.items() if len(groups) > 1 else [(tuple(model.domains), None)]:
+            lines += ([""] if lines[-1] and not lines[-1].endswith("---") else []) + table(sample_columns(solution, used, names))
     if solution.notes:
         lines.append("")
         lines += [f"Note: {n}" for n in solution.notes]
@@ -148,14 +150,52 @@ def text(solution: Solution, verbose: bool = False) -> str:
     return "\n".join(lines)
 
 
-def sample_columns(solution: Solution, limit: int = 27) -> dict[str, np.ndarray]:
-    dims = len(solution.model.domains)
-    per_axis = {0: 1, 1: 11, 2: 5}.get(dims, 3)
-    points = sample_grid(solution, per_axis)
+def _own_coordinates(model) -> dict[tuple[str, ...], list[str]]:
+    """The unknowns by the coordinates on which they depend."""
+    groups: dict[tuple[str, ...], list[str]] = {}
+    for name, f in model.fields.items():
+        if not f.is_eigenvalue:
+            groups.setdefault(tuple(n for n in model.domains if n in f.domain_args), []).append(name)
+    return groups
+
+
+def _some_place(model) -> dict[str, float]:
+    """The point of the domain, and of its parts, closest to the centre."""
+    middle = {n: 0.5 * (d.start + d.end) for n, d in model.domains.items()}
+    for g in model.geometries.values():
+        own = list(g.coord_names)
+        axes = [np.linspace(model.domains[n].start, model.domains[n].end, 25 if len(own) < 3 else 13) for n in own]
+        points = {n: m.ravel() for n, m in zip(own, np.meshgrid(*axes, indexing="ij"))}
+        others = {n: np.full(points[own[0]].size, v) for n, v in middle.items() if n not in own}
+        inside = g.geometry.contains({**others, **points})
+        if inside.any():
+            far = sum(((points[n] - middle[n]) / (model.domains[n].end - model.domains[n].start)) ** 2 for n in own)
+            best = int(np.argmin(np.where(inside, far, np.inf)))
+            middle.update({n: float(points[n][best]) for n in own})
+    return middle
+
+
+def sample_columns(
+    solution: Solution, used: tuple[str, ...] | None = None, names: list[str] | None = None, limit: int = 27
+) -> dict[str, np.ndarray]:
+    """Rows of a table over the coordinates `used`, all by default, for some or all of the unknowns."""
+    model = solution.model
+    used = tuple(model.domains) if used is None else used
+    per_axis = {0: 1, 1: 11, 2: 5}.get(len(used), 3)
+    if len(used) < len(model.domains):
+        middle = _some_place(model)
+        grid = np.meshgrid(*[np.linspace(model.domains[n].start, model.domains[n].end, per_axis) for n in used], indexing="ij")
+        size = per_axis ** len(used)
+        points = {n: np.full(size, v) for n, v in middle.items()} | {n: m.ravel() for n, m in zip(used, grid)}
+        inside = inside_parts(model, points)
+        points = {n: v[inside] for n, v in points.items()}
+    else:
+        points = sample_grid(solution, per_axis)
     if points and not len(next(iter(points.values()))):
-        points = {n: np.array([float(sp.sympify(d.center))]) for n, d in solution.model.domains.items()}
+        points = {n: np.array([v]) for n, v in _some_place(model).items()}
     points = {k: v[:limit] for k, v in points.items()}
-    return {**points, **solution(**points)}
+    values = solution(**points)
+    return {**{n: points[n] for n in used}, **{n: values[n] for n in (values if names is None else names)}}
 
 
 def export_csv(solution: Solution, path: Path, per_axis: int) -> int:
@@ -213,51 +253,106 @@ def plot(solution: Solution, path: Path) -> None:
     except ImportError:
         raise ValueError("--plot needs matplotlib: pip install 'pdae-asymp[plot]'") from None
     model = solution.model
-    names = list(model.domains)
-    if not names:
+    dom = model.domains
+    if not dom:
         raise ValueError("Nothing to plot: the model has no independent variables.")
     raw = solution.raw
-    time = next((n for n in names if n in ("t", "time")), None)
-    if isinstance(raw, PolynomialResult) and raw.problem:
+    time = next((n for n in dom if n in ("t", "time")), None)
+    if isinstance(raw, PolynomialResult) and raw.problem and raw.problem.time:
         time = raw.problem.time
-    space = [n for n in names if n != time]
-    dom = model.domains
-
-    if len(names) == 1 or (time and len(space) == 1):
-        x = names[0] if len(names) == 1 else space[0]
-        grid = np.linspace(dom[x].start, dom[x].end, 401)
-        times = [None] if len(names) == 1 else list(np.linspace(dom[time].start, dom[time].end, 6))
-        curves = [solution(**({x: grid} if t is None else {x: grid, time: t})) for t in times]
-        fields = list(curves[0])
-        fig, axs = plt.subplots(len(fields), 1, figsize=(7, 2.6 * len(fields) + 0.8), sharex=True, squeeze=False)
-        for ax, f in zip(axs[:, 0], fields):
-            for k, (t, c) in enumerate(zip(times, curves)):
-                shade = plt.get_cmap("viridis")(0.9 * k / max(len(times) - 1, 1))
-                ax.plot(grid, c[f].real, color=shade, label=None if t is None else f"{time} = {t:.3g}")
-            ax.set_ylabel(f)
-            ax.grid(alpha=0.3)
-        axs[-1, 0].set_xlabel(x)
-        if len(times) > 1:
-            axs[0, 0].legend(fontsize=8)
+    middle = _some_place(model)
+    panels = []  # draws itself on given axes
+    for used, fields in _own_coordinates(model).items():
+        used = used or tuple(dom)[:1]
+        space = [n for n in used if n != time]
+        if len(used) == 1 or (time in used and len(space) == 1):
+            found = _curves(solution, middle, used[0] if len(used) == 1 else space[0], time if len(used) > 1 else None)
+        else:
+            found = _maps(solution, middle, space, time if time in used else None)
+        panels += [(names, draw) for names, draw in found(fields)]
+    flat = all(draw.__name__ == "curves" for _, draw in panels)
+    if len(panels) <= 4:
+        rows, columns = (len(panels), 1) if flat else (1, len(panels))
     else:
-        a, b = space[:2]
-        n = 121
-        ga, gb = np.meshgrid(np.linspace(dom[a].start, dom[a].end, n), np.linspace(dom[b].start, dom[b].end, n))
-        rest = {k: np.full(ga.size, dom[k].end if k == time else 0.5 * (dom[k].start + dom[k].end)) for k in names}
-        points = {**rest, a: ga.ravel(), b: gb.ravel()}
-        mask = inside_parts(model, points)
-        values = solution(**{k: v[mask] for k, v in points.items()})
-        fig, axs = plt.subplots(1, len(values), figsize=(4.6 * len(values), 4), squeeze=False)
-        for ax, (f, v) in zip(axs[0], values.items()):
-            full = np.full(ga.size, np.nan)
-            full[mask] = v.real
-            image = ax.pcolormesh(ga, gb, full.reshape(ga.shape), shading="gouraud" if mask.all() else "nearest")
-            fig.colorbar(image, ax=ax)
-            ax.set(title=f, xlabel=a, ylabel=b, aspect="equal")
-        fixed = [f"{k} = {rest[k][0]:.3g}" for k in names if k not in (a, b)]
-        if fixed:
-            fig.suptitle(", ".join(fixed))
+        columns = math.ceil(math.sqrt(len(panels)))
+        rows = math.ceil(len(panels) / columns)
+    wide, high = (7, 2.6) if flat and columns == 1 else (4.6, 2.6 if flat else 4)
+    fig, axs = plt.subplots(rows, columns, figsize=(wide * columns, high * rows + 0.8 * flat), squeeze=False)
+    for ax, (names, draw) in zip(axs.flat, panels):
+        draw(fig, ax, ", ".join(names))
+    for ax in axs.flat[len(panels) :]:
+        ax.set_axis_off()
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def _alike(values: dict[str, np.ndarray], fields: list[str]) -> list[list[str]]:
+    """Unknowns to draw together: connected ones have equal values, and many panels would only repeat them."""
+    if len(fields) <= 4:
+        return [[f] for f in fields]
+    groups: list[list[str]] = []
+    for f in fields:
+        size = np.nanmax(np.abs(values[f]), initial=0.0)
+        same = (g for g in groups if np.nanmax(np.abs(values[g[0]] - values[f]), initial=0.0) <= 1e-6 * size)
+        if (g := next(same, None)) is not None:
+            g.append(f)
+        else:
+            groups.append([f])
+    return groups
+
+
+def _curves(solution: Solution, middle: dict[str, float], x: str, time: str | None):
+    """Panels of unknowns over one coordinate, at several times if they change."""
+    import matplotlib.pyplot as plt
+
+    dom = solution.model.domains
+    grid = np.linspace(dom[x].start, dom[x].end, 401)
+    times = [None] if time is None else list(np.linspace(dom[time].start, dom[time].end, 6))
+    rows = [solution(**{**middle, x: grid, **({} if t is None else {time: t})}) for t in times]
+
+    def found(fields):
+        for names in _alike({f: np.array([r[f].real for r in rows]) for f in fields}, fields):
+
+            def curves(fig, ax, title, f=names[0]):
+                for k, (t, r) in enumerate(zip(times, rows)):
+                    shade = plt.get_cmap("viridis")(0.9 * k / max(len(times) - 1, 1))
+                    ax.plot(grid, r[f].real, color=shade, label=None if t is None else f"{time} = {t:.3g}")
+                ax.set(xlabel=x)
+                ax.set_title(title, fontsize="medium", wrap=True)
+                ax.grid(alpha=0.3)
+                if time is not None:
+                    ax.legend(fontsize=8)
+
+            yield names, curves
+
+    return found
+
+
+def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: str | None):
+    """Panels of unknowns over two coordinates, at the end of time and halfway along all others."""
+    model, (a, b) = solution.model, space[:2]
+    dom, n = model.domains, 121
+    ga, gb = np.meshgrid(np.linspace(dom[a].start, dom[a].end, n), np.linspace(dom[b].start, dom[b].end, n))
+    fixed = {k: 0.5 * (dom[k].start + dom[k].end) for k in space[2:]} | ({time: dom[time].end} if time else {})
+    points = {k: np.full(ga.size, v) for k, v in {**middle, **fixed}.items()} | {a: ga.ravel(), b: gb.ravel()}
+    mask = inside_parts(model, points)
+    values = solution(**{k: v[mask] for k, v in points.items()})
+    ratio = (dom[a].end - dom[a].start) / (dom[b].end - dom[b].start)
+    place = ", ".join(f"{k} = {v:.3g}" for k, v in fixed.items())
+
+    def found(fields):
+        for names in _alike({f: values[f].real for f in fields}, fields):
+
+            def maps(fig, ax, title, f=names[0]):
+                full = np.full(ga.size, np.nan)
+                full[mask] = values[f].real
+                image = ax.pcolormesh(ga, gb, full.reshape(ga.shape), shading="gouraud" if mask.all() else "nearest")
+                fig.colorbar(image, ax=ax)
+                ax.set(xlabel=a, ylabel=b, aspect="equal" if 0.1 <= ratio <= 10 else "auto")
+                ax.set_title(f"{title}\n{place}" if place else title, fontsize="medium", wrap=True)
+
+            yield names, maps
+
+    return found

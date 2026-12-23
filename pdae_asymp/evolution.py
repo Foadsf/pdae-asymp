@@ -543,6 +543,7 @@ def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialRe
             if max(errors.values()) <= cfg.tol:
                 break
         previous = values
+    errors = {n: max(e, 1e-15) for n, e in errors.items()}  # equal results still carry rounding errors
     worst = max(errors.values())
     if worst > cfg.tol:
         warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the estimated relative error is {worst:.1e}.")

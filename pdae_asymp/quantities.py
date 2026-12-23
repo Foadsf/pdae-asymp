@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import sympy as sp
 
-from .jets import NotApplicable
+from .jets import JetSpace, NotApplicable
 from .polynomial import _boundary, _Equation, solve_polynomial
 from .problem import _classify
 from .results import PolynomialResult
@@ -42,6 +42,10 @@ def _pieces(solution, text: str):
 def _prepare(solution, fit, text: str):
     """The expression as an equation of the part to which it belongs, and points with weights where it is wanted."""
     spec = solution.model.metadata["reader"](text)
+    used, factor = _coordinates(solution, spec)
+    shared = getattr(solution.raw, "shared", None)
+    if shared:
+        spec = shared.equation(spec)
     whole = fit.ansatz.s
     row = _classify(whole.space, spec)
     home = whole
@@ -52,13 +56,32 @@ def _prepare(solution, fit, text: str):
         if home is None:
             raise NotApplicable(f"{text!r} mixes unknowns of different parts.")
         row = _classify(home.space, spec)
-    if spec.manifold_ref is None:  # without a face the quantity belongs to the whole domain
-        row.free = frozenset(whole.names) - set(row.fixed)
+    if spec.manifold_ref is None:  # without a face the quantity belongs to all places on which it depends
+        here = {shared.new_name(n) for n in used} if shared else used
+        row.free = frozenset(here) - set(row.fixed)
+        if shared and len(here) < len(used):
+            raise NotApplicable(f"{text!r} depends on {', '.join(sorted(used))}, which the solution treats one at a time.")
     eq = _Equation(home, row)
     shared = ("geometry", "names", "clock", "lo", "hi", "centre", "half", "holes", "layers")
     place = SimpleNamespace(**{k: getattr(home, k) for k in shared})
     place.parts, place.conditions, place.poles, place.moment = [], [eq], home.poles, home.moment
-    return fit, eq, _boundary(place, max(fit.ansatz.degree, 20))
+    pieces = _boundary(place, max(fit.ansatz.degree, 20))
+    for b in pieces:
+        b.w = b.w * factor
+    return fit, eq, pieces
+
+
+def _coordinates(solution, spec) -> tuple[set[str], float]:
+    """The coordinates over which an expression varies, and the ratio of their lengths to those in the solution."""
+    model = solution.model
+    row = _classify(JetSpace(model), spec)
+    used = set(row.free) or set(model.domains) - set(row.fixed)
+    for g in model.geometries.values():
+        if used & set(g.coord_names):
+            used |= set(g.coord_names) - set(row.fixed)
+    shared = getattr(solution.raw, "shared", None)
+    lines = shared.lines if shared else {}
+    return used, float(np.prod([float(lines[n][1]) for n in used if n in lines]))
 
 
 def _values(fit, eq: _Equation, x: np.ndarray, normals: np.ndarray) -> np.ndarray:
@@ -154,7 +177,15 @@ def extremes(solution, text: str) -> tuple[tuple[float, dict[str, float]], tuple
     if pieces := _in_time(solution, text):
         return _extremes_in_time(pieces, next(iter(solution.model.domains)))
     found = [_extremes(*piece) for piece in _pieces(solution, text)]
-    return min((low for low, _ in found), key=lambda e: e[0]), max((high for _, high in found), key=lambda e: e[0])
+    ends = min((low for low, _ in found), key=lambda e: e[0]), max((high for _, high in found), key=lambda e: e[0])
+    spec = solution.model.metadata["reader"](text)
+    row = _classify(JetSpace(solution.model), spec)
+    used = _coordinates(solution, spec)[0] | set(row.fixed)
+    if spec.manifold_ref is not None:
+        used |= set(solution.model.geometries[spec.manifold_ref.geometry_name].coord_names)
+    if solution.raw.shared:
+        return tuple((v, solution.raw.shared.place(at, used)) for v, at in ends)
+    return tuple((v, {n: x for n, x in at.items() if n in used}) for v, at in ends)
 
 
 def _extremes(fit, eq: _Equation, pieces: list) -> tuple[tuple[float, dict[str, float]], tuple[float, dict[str, float]]]:

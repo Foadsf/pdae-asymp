@@ -192,6 +192,15 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
         wanted[support] -= 1
         interior.append(r)
         r.free = support | (r.free & {time})
+    # A flux such as `q = -k*pder(u, x)(0, t)` may stand among the boundary conditions and yet be what defines q.
+    for support in [s for s, missing in wanted.items() if s and missing > 0]:
+        own = [n for n in unknowns if frozenset(model.fields[n].domain_args) - {time} == support]
+        suited = [r for r in conditions if r.free - {time} == support and {j.field for _, j in space.jets_in(r.expr)} & set(own)]
+        suited.sort(key=lambda r: -max(sum(j.orders) for _, j in space.jets_in(r.expr)))  # values close the field itself
+        for r in suited[: wanted[support]]:
+            wanted[support] -= 1
+            conditions.remove(r)
+            interior.append(r)
     scalars_missing = wanted.get(frozenset(), 0)
     for support, missing in wanted.items():
         where = f"on ({', '.join(sorted(support))})" if support else "without coordinates"

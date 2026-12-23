@@ -91,7 +91,7 @@ The values agree within 1 %. They are not supposed to agree better: this plate h
 
 * Small holes in a long plate need more: with `R = 0.4` and `H = 5` the program stops at degree 50 with `not_converged` and an estimated error of 5e-3. One polynomial has to describe the small hole and the long plate at once.
 * You can make the hole larger, but not remove it or add another.
-* The program does not check whether the new shape makes sense. With `-p R=2.5` the hole is wider than the plate; the program still computes something, and only the large estimated error and `not_converged` warn you.
+* With `-p R=2.5` the hole is wider than the plate. The program refuses such a shape and names the edges that cross.
 * The numbers of the entities belong to this file. If the CAD program saves it again, look them up again.
 
 If you control the CAD side, give the dimension a name in the STEP file; see xref:tutorials/symbolic-radius.adoc[a radius as a symbol].

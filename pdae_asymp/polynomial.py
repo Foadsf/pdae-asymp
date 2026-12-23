@@ -32,6 +32,7 @@ import sympy as sp
 
 from . import energy
 from .ast_nodes import ModelSpec
+from .coordinates import in_own_coordinates, share_coordinates
 from .geometry import _inside_loops
 from .evolution import solve_algebraic, solve_evolution
 from .jets import Jet, JetSpace, NotApplicable
@@ -57,6 +58,8 @@ def solve_polynomial(model: ModelSpec, config: TaylorConfig | None = None) -> Po
     cfg = config or TaylorConfig()
     if not 1e-13 <= cfg.tol < 1:
         raise ValueError("tol must lie in [1e-13, 1).")
+    if shared := share_coordinates(model):
+        return in_own_coordinates(solve_polynomial(shared.small, cfg), shared)
     try:
         problem = build_problem(model)
     except NotApplicable:
@@ -2112,7 +2115,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
     unique, history, balanced = True, [], False
     for degree in ladder:
         reach = MAX_COEFFICIENTS * (1 + all(b.homogeneous for b in s.blocks))
-        if len(s.fields) * _count(degree, dims) > reach and best is not None and not cfg.degree:
+        if _size(s, degree) > reach and best is not None and not cfg.degree:
             break
         try:
             fit = _fit(s, degree, cfg, previous, deadline)
@@ -2210,7 +2213,7 @@ def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:
     """Raise the degree with Ritz's method; the result settles in a regular way even if corners limit its smoothness."""
     dims, old, last, best = len(s.names), None, None, None
     for degree in {1: (8, 14, 20, 28), 2: (6, 9, 13, 18, 24, 32), 3: (4, 6, 8, 10, 12, 15)}.get(dims, ()):
-        if len(s.fields) * _count(degree, dims) > MAX_COEFFICIENTS // 2 or clock.monotonic() > deadline:
+        if _size(s, degree) > MAX_COEFFICIENTS // 2 or clock.monotonic() > deadline:
             break
         a = _JointAnsatz(s, degree) if s.parts else _Ansatz(s, degree)
         extra = _JointLaurent(s, 0) if s.parts else Laurent(s, 0)
@@ -2237,6 +2240,11 @@ def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:
             last = relative_change(old, values)
         old = values
     return best
+
+
+def _size(s: _Setup, degree: int) -> int:
+    """How many coefficients the unknowns have together; some may depend on a few of the coordinates only."""
+    return sum(_count(degree, len(s.model.fields[f].domain_args)) for f in s.fields)
 
 
 def _count(degree: int, dims: int) -> int:

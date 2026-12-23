@@ -21,6 +21,7 @@ from .expressions import (
     IdentExpr,
     ParseError,
     TupleExpr,
+    readable,
     unquote,
 )
 
@@ -308,7 +309,7 @@ class AlgorithmReader:
                     self._memory.pop(key, None)
                     continue
                 name = next(e for e, _ in entries if e is not None).target
-                raise ParseError(f"{name} does not get a value in every branch of the if statement at line {s.line}.")
+                raise ParseError(f"{readable(name)} does not get a value in every branch of the if statement at line {s.line}.")
             plain = [e.value if isinstance(e, Assignment) else e for e, _ in entries]
             value = sp.Piecewise(*((as_number(v), c) for v, (_, c) in zip(plain, entries)))
             last = next((e for e, _ in entries if isinstance(e, Assignment)), None)
@@ -444,7 +445,7 @@ class AlgorithmReader:
         for a in entries:
             late = next((b for b in entries if b.manifold in (None, a.manifold) and a.value.has(b.target)), None)
             if late is not None:
-                raise ParseError(f"{late.target} is used at line {a.line} before it has been assigned a value.")
+                raise ParseError(f"{readable(late.target)} is used at line {a.line} before it has been assigned a value.")
 
     def _assigned_equations(self, kind: str) -> list[EquationSpec]:
         """The result of an algorithm as equations."""
@@ -453,7 +454,7 @@ class AlgorithmReader:
         for a in self._assigned.values():
             for ref in self._not_overwritten(a):
                 where = f"on({ref.geometry_name}.{ref.selector}): " if ref else ""
-                text = f"{where}{a.target} := {a.value}"
+                text = f"{where}{readable(a.target)} := {readable(a.value)}"
                 out.append(EquationSpec(a.target, a.value, kind, ref, text, a.description, a.line))
         return out
 
@@ -585,7 +586,7 @@ class AlgorithmReader:
                 for a in self._assigned.values():
                     name = _name_of(a.target)
                     if name not in self.model.fields or isinstance(a.target, (sp.Subs, sp.Derivative)):
-                        raise ParseError(f"A when clause can only set variables, not {a.target} (line {a.line}).")
+                        raise ParseError(f"A when clause can only set variables, not {readable(a.target)} (line {a.line}).")
                     values[name] = a.value
                     if not a.reinit:
                         self._held[name] = a.line

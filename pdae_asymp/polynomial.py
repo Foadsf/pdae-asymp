@@ -36,7 +36,7 @@ from .coordinates import in_own_coordinates, share_coordinates
 from .geometry import _inside_loops
 from .evolution import solve_algebraic, solve_evolution
 from .jets import Jet, JetSpace, NotApplicable
-from .problem import IllPosed, Row, _classify, build_problem
+from .problem import IllPosed, Row, _classify, build_problem, starts_singular
 from .onset import Onset
 from .singular import Corner, Laurent, Layers, PlateCorner
 from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
@@ -73,7 +73,10 @@ def solve_polynomial(model: ModelSpec, config: TaylorConfig | None = None) -> Po
             raise
         problem = None  # the analysis is stricter than this method; the fit itself decides
     if problem and not problem.axes and not problem.eigenvalue:
-        return solve_evolution(problem, cfg) if problem.time else solve_algebraic(problem, cfg)
+        if not problem.time:
+            return solve_algebraic(problem, cfg)
+        if problem.model.events or not starts_singular(problem):
+            return solve_evolution(problem, cfg)
     if any(f.is_eigenvalue for f in model.fields.values()):
         return _solve_eigen(model, cfg)
     # Chains in time are for boxes; on a drawn shape one polynomial gets all the time.
@@ -974,6 +977,9 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray, block: _Block, raw: list |
     residual polynomials of all other equations.
     """
     s = a.s
+    if isinstance(a, energy.Line):
+        matrix, given = a.equations(block)
+        return _stack([], a.n), _Relations(sparse.csr_matrix(matrix), given - matrix @ c)
     if s.parts:
         hard, soft = [], []
         for part, place in zip(a.parts, a.ranges):
@@ -1890,6 +1896,10 @@ class _Fit:
         xi = [(x - sp.Float(c)) / sp.Float(h) if c else x / sp.Float(h) for x, c, h in zip(s.symbols, s.centre, s.half)]
         out = {}
         for n in s.fields:
+            if isinstance(a, energy.Line):
+                own = a.powers(self.c[a.members(n)], 30 + a.degree // 2)
+                out[n] = sp.Add(*[v * xi[0] ** k for k, v in enumerate(own) if v])
+                continue
             terms = [
                 sp.Float(self.c[k]) * sp.prod([v ** int(e) for v, e in zip(xi, a.exps[k])])
                 for k in a.members(n)
@@ -2047,6 +2057,7 @@ def _solve_block(
     probes = [(a.jet_matrix(j, s.probes[j.field]), extra.matrix(j, s.probes[j.field])) for j in shown]
     norm = misfit = least = None
     dc, dq, shorter, idle = np.zeros(a.n), np.zeros(extra.n), 0, 0
+    before = dc, dq
     iteration = 0
     # Linear conditions do not change during Newton's method, so their equations are reduced only once.
     fixed = None
@@ -2125,6 +2136,10 @@ def _solve_block(
         dc[own] = c0 + z @ step[: z.shape[1]]
         if whole:
             dc, dq = dc - c, dq - q
+        turn, length = float(dc @ before[0] + dq @ before[1]), np.linalg.norm([*before[0], *before[1]])
+        if turn < -0.5 * length**2 and np.linalg.norm([*dc, *dq]) < 1.5 * length:
+            dc, dq = 0.5 * dc, 0.5 * dq  # the steps go to and fro across the best place
+        before = dc, dq
         c, q = c + dc, q + dq
         if about is not None:  # the step led from another set of functions to this one, so it has no length
             about = misfit = least = None
@@ -2148,7 +2163,7 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
     if s.parts:
         a, extra = _JointAnsatz(s, degree), _JointLaurent(s, 0 if plain else degree)
     else:
-        a = _Ansatz(s, degree)
+        a = energy.Line(_Ansatz(s, degree)) if energy.Line.suits(s, degree) else _Ansatz(s, degree)
         extra = Onset(s, degree) if s.onset else Layers(s) if s.layers else Laurent(s, 0 if plain else degree)
     c, q, about = np.zeros(a.n), np.zeros(extra.n), None
     if not s.linear:
@@ -2236,7 +2251,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             if last is not None and max(errors.values()) > 1e-3:  # too large to be rounding
                 errors = _extrapolated(errors, last)
             last = now
-            if balanced and rival:  # what the two methods disagree about is an error of the fit, however steady it looks
+            if rival:  # what the two methods disagree about is an error of the fit, however steady it looks
                 errors = _contradicted(errors, values, rival)
             worst = max(errors.values())
             history.append(worst)
@@ -2257,7 +2272,8 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                     break
             if slow and not balanced and not cfg.degree:
                 balanced = True
-                found = rival = _by_energy(s, cfg, deadline)
+                found = _by_energy(s, cfg, deadline)
+                rival = found if s.minimum else None  # a saddle point, as for waves, may be far off at a low degree
                 if rival:
                     errors = _contradicted(best[2], best[1].at_probes(), rival)
                     best = (max(errors.values()), best[1], errors)
@@ -2265,7 +2281,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                     best = found
                 if best[0] <= cfg.tol:
                     break
-            if balanced and best[1].principle == "energy" and len(history) >= 2:
+            if rival and best[1].principle == "energy" and len(history) >= 2:
                 if worst * (worst / history[-2]) ** len(steps) > best[0]:  # further degrees would not do better
                     break
 
@@ -2334,7 +2350,7 @@ def _contradicted(errors: dict[str, float], values: dict[str, np.ndarray], rival
 
 def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:
     """Raise the degree with Ritz's method; the result settles in a regular way even if corners limit its smoothness."""
-    dims, usual = len(s.names), s.cost
+    dims, usual, s.minimum = len(s.names), s.cost, True
     ladder = {1: (8, 14, 20, 28), 2: (6, 9, 13, 18, 24, 32), 3: (4, 6, 8, 10, 12, 15)}.get(dims, ())
     if dims == 3 and not s.geometry and not s.parts:
         # What happens next to the end of a slender body spans a distance like its thickness. A polynomial of degree n

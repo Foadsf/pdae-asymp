@@ -1,0 +1,9 @@
+model SecondSeries "A power series of second order"
+  domain Real x(start=0, end=10);
+  field Real f(x);
+equation
+  pder(f,x,2) + f = 0;
+boundary equation
+  f(0) = 1;
+  at(x=0): pder(f,x) = 0;
+end SecondSeries;

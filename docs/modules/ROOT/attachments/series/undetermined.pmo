@@ -1,0 +1,9 @@
+model Undetermined "Forced vibration in resonance"
+  domain Real x(start=0, end=6);
+  field Real f(x);
+equation
+  pder(f,x,2) + 2*pder(f,x) + f = 4*exp(-x)*x^2 - cos(2*x);
+boundary equation
+  f(0) = 3/25;
+  at(x=0): pder(f,x) = -8/25;
+end Undetermined;

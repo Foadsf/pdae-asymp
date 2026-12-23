@@ -1,0 +1,9 @@
+model Reducible "An equation of second order without the unknown itself"
+  domain Real x(start=0, end=3);
+  field Real f(x);
+equation
+  pder(f,x,2) + x*pder(f,x)^2 = 0;
+boundary equation
+  f(0) = 0;
+  at(x=0): pder(f,x) = 2;
+end Reducible;

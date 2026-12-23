@@ -1,0 +1,8 @@
+model Coefficients "Linear coefficients"
+  domain Real x(start=0, end=3);
+  field Real f(x);
+equation
+  (x + f + 1)*pder(f,x) + f - 6*x + 1 = 0;
+boundary equation
+  f(0) = 1;
+end Coefficients;

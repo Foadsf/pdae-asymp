@@ -88,9 +88,11 @@ def _gauss_newton(array: _DerivativeArray, t: float, v: np.ndarray, max_iter: in
     return v, (float(np.max(np.abs(f), initial=0.0)) if np.all(np.isfinite(f)) else np.inf)
 
 
-def _start_value(problem: Problem, name: str) -> float:
+def _start_value(problem: Problem, name: str, order: int = 0) -> float:
+    """The start value of an unknown, or of its derivative if the start value is a function of time."""
     start = sp.sympify(problem.model.fields[name].start)
     if problem.time:
+        start = start.diff(problem.time_symbol, order)
         start = start.subs(problem.time_symbol, problem.t0)
     if start.free_symbols:
         raise NotApplicable(f"The start value of {name} must be a number.")
@@ -125,6 +127,10 @@ def consistent_start(
             for name in problem.unknowns:
                 if problem.model.fields[name].start is not None:
                     guess[array.slots[name, 0]] = _start_value(problem, name)
+                    if problem.time and sp.sympify(problem.model.fields[name].start).has(problem.time_symbol):
+                        for (other, m), slot in array.slots.items():
+                            if other == name:
+                                guess[slot] = _start_value(problem, name, m)
             for slot, value in (near or {}).items():
                 if slot in array.slots:
                     guess[array.slots[slot]] = value
@@ -347,15 +353,22 @@ def _shift(c: np.ndarray, h: float, count: int) -> np.ndarray:
 
 
 def _reach(a: list[np.ndarray], size: np.ndarray, rtol: float, h: float) -> float:
-    """Longest step for which the last two terms stay below `rtol` times the solution."""
+    """Longest step for which the last two terms stay below `rtol` times the solution.
+
+    Some series lack every third or sixth term. If the last two are missing, those before them tell the radius.
+    """
     for _ in range(60):
         here = np.maximum(size, [np.max(np.abs(v) * h ** np.arange(len(v))) for v in a])
         floor = 1e-10 * max(here.max(), 1e-300)
         limit = h
         for v, s in zip(a, here):
-            for k in (len(v) - 2, len(v) - 1):
-                if v[k] != 0:
-                    limit = min(limit, 0.9 * (rtol * max(s, floor) / abs(v[k])) ** (1.0 / k))
+            top, two, others = len(v) - 1, np.inf, np.inf
+            for k in range(max(1, top - 7), top + 1):
+                if v[k] != 0 and k >= top - 1:
+                    two = min(two, 0.9 * (rtol * max(s, floor) / abs(v[k])) ** (1.0 / k))
+                elif v[k] != 0:
+                    others = min(others, 0.9 * (max(s, floor) / abs(v[k])) ** (1.0 / k) * rtol ** (1.0 / top))
+            limit = min(limit, two if two < 1.5 * others else others)
         if limit >= 0.98 * h:
             return h
         h = limit

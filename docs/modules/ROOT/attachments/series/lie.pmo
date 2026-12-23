@@ -1,0 +1,8 @@
+model Lie "An equation for Lie groups"
+  domain Real x(start=0, end=3);
+  field Real f(x);
+equation
+  pder(f,x) + 2*x*f = x*exp(-x^2);
+boundary equation
+  f(0) = 1;
+end Lie;

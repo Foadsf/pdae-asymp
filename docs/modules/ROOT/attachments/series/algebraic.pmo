@@ -1,0 +1,8 @@
+model Algebraic "A product that is zero"
+  domain Real x(start=0, end=2);
+  field Real f(x);
+equation
+  f*(pder(f,x)^2 - 1) = 0;
+boundary equation
+  f(0) = 1;
+end Algebraic;

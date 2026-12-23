@@ -1,0 +1,9 @@
+model Frobenius "The method of Frobenius"
+  domain Real x(start=0, end=4);
+  field Real f(x);
+equation
+  x^2*pder(f,x,2) - x*pder(f,x) + (1 - x)*f = 0;
+boundary equation
+  f(0) = 0;
+  at(x=0): pder(f,x) = 1;
+end Frobenius;

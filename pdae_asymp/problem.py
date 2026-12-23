@@ -297,10 +297,11 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
 
 
 def _singular_ends(space: JetSpace, exprs: list[sp.Expr], axis: str, orders: dict[str, int]) -> dict[str, int]:
-    """For every unknown, the number of ends at which its highest derivative along `axis` drops out of the equations.
+    """For every unknown, the number of places where its highest derivative along `axis` drops out of the equations.
 
-    There the equation itself selects the regular solutions, which are the only ones a polynomial can describe:
-    on the axis of a cylinder, at the poles of a sphere, or infinitely far away in the variable 1/r.
+    They may be ends of the domain or points inside it. There the equation itself selects the regular solutions, which
+    are the only ones a polynomial can describe: on the axis of a cylinder, at the poles of a sphere, or infinitely far
+    away in the variable 1/r.
     """
     out: dict[str, int] = {}
     domain = space.model.domains[axis]
@@ -310,6 +311,11 @@ def _singular_ends(space: JetSpace, exprs: list[sp.Expr], axis: str, orders: dic
         for end in (domain.start, domain.end):
             if order >= 2 and leads and all(_vanishes(c, space.axes[axis], domain, end) for c in leads):
                 out[name] = out.get(name, 0) + 1
+        x = space.axes[axis]
+        if order >= 2 and len(leads) == 1 and leads[0].is_polynomial(x) and leads[0].free_symbols == {x}:
+            roots = {float(r) for r in sp.Poly(leads[0], x).nroots(n=20) if abs(sp.im(r)) < 1e-15 for r in [sp.re(r)]}
+            near = 1e-9 * (domain.end - domain.start)
+            out[name] = out.get(name, 0) + sum(domain.start + near < r < domain.end - near for r in roots)
     return out
 
 
@@ -324,6 +330,19 @@ def _vanishes(factor: sp.Expr, x: sp.Symbol, domain, end: float) -> bool:
     except (TypeError, ValueError):
         return False
     return there < 1e-14 * inside
+
+
+def starts_singular(problem: Problem) -> bool:
+    """Whether the highest derivative of an unknown drops out at the start, so that no step in time can begin there."""
+    space, axis = problem.space, problem.time
+    exprs = [r.expr for r in problem.interior]
+    jets = [(e, s, j) for e in exprs for s, j in space.jets_in(e)]
+    place = {space.axes[axis]: sp.nsimplify(problem.t0, rational=True)}
+    for name, order in max_orders(space, exprs, axis).items():
+        leads = [sp.diff(e, s) for e, s, j in jets if j.field == name and space.order_along(j, axis) == order]
+        if order >= 2 and leads and all(c.free_symbols <= {space.axes[axis]} and c.subs(place) == 0 for c in leads):
+            return True
+    return False
 
 
 def _time_structure(space: JetSpace, time: str | None, unknowns: list[str], interior: list[Row]) -> DaeStructure:

@@ -1,4 +1,482 @@
 {
+ "series:airy": {
+  "status": "converged",
+  "error": 2.924552672111247e-13,
+  "seconds": 0.5,
+  "degree": 50,
+  "expansions": 1,
+  "values": [
+   5.057935058638916e-14
+  ]
+ },
+ "series:airy_layer": {
+  "status": "converged",
+  "error": 6.028907704937589e-13,
+  "seconds": 0.6,
+  "degree": 180,
+  "expansions": 1,
+  "values": [
+   2.4991048676840674e-12
+  ]
+ },
+ "series:algebraic": {
+  "status": "converged",
+  "error": 1e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 1,
+  "values": [
+   0.0
+  ]
+ },
+ "series:almost": {
+  "status": "converged",
+  "error": 1.0915489758405733e-14,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 6,
+  "values": [
+   7.796806781530927e-16
+  ]
+ },
+ "series:arccosine": {
+  "status": "converged",
+  "error": 5.135630608325096e-12,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 5,
+  "values": [
+   3.121249284425722e-14
+  ]
+ },
+ "series:bernoulli": {
+  "status": "converged",
+  "error": 3.397282455352979e-14,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 10,
+  "values": [
+   2.7755575615628914e-16
+  ]
+ },
+ "series:bessel": {
+  "status": "converged",
+  "error": 7.531120162716126e-13,
+  "seconds": 0.4,
+  "degree": 21,
+  "expansions": 10,
+  "values": [
+   7.877961688648842e-15
+  ]
+ },
+ "series:catenary": {
+  "status": "converged",
+  "error": 6.881231885383512e-15,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 2,
+  "values": [
+   3.528836864299237e-16
+  ]
+ },
+ "series:coefficients": {
+  "status": "converged",
+  "error": 1.8992895675935573e-14,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 10,
+  "values": [
+   4.2442224974157695e-16
+  ]
+ },
+ "series:euler": {
+  "status": "converged",
+  "error": 1.6436584236953461e-12,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 7,
+  "values": [
+   1.4004128077418942e-14
+  ]
+ },
+ "series:euler2": {
+  "status": "unique",
+  "error": 2.842170943040401e-16,
+  "seconds": 0.1,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   2.0670334131202914e-16
+  ]
+ },
+ "series:euler3": {
+  "status": "unique",
+  "error": 3.1579677144893343e-16,
+  "seconds": 0.1,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   1.3932210505100003e-16
+  ]
+ },
+ "series:euler4": {
+  "status": "converged",
+  "error": 2.1631721076490243e-12,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 7,
+  "values": [
+   2.0040838763417168e-14
+  ]
+ },
+ "series:exact": {
+  "status": "converged",
+  "error": 1.5343282200319663e-13,
+  "seconds": 0.5,
+  "degree": 21,
+  "expansions": 8,
+  "values": [
+   2.7755575615628914e-16
+  ]
+ },
+ "series:fifth": {
+  "status": "converged",
+  "error": 1e-15,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 1,
+  "values": [
+   4.3683225300498214e-16
+  ]
+ },
+ "series:first_series": {
+  "status": "converged",
+  "error": 2.438295474904661e-14,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 5,
+  "values": [
+   3.43421897873896e-16
+  ]
+ },
+ "series:fourth": {
+  "status": "converged",
+  "error": 1.695721068959645e-14,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 2,
+  "values": [
+   1.094401540959759e-14
+  ]
+ },
+ "series:frobenius": {
+  "status": "converged",
+  "error": 3.824733110566582e-12,
+  "seconds": 0.3,
+  "degree": 20,
+  "expansions": 1,
+  "values": [
+   2.736381714980127e-12
+  ]
+ },
+ "series:groove": {
+  "status": "converged",
+  "error": 4.2724674952450954e-10,
+  "seconds": 0.6,
+  "degree": 28,
+  "expansions": 1,
+  "values": [
+   1.5513619627574244e-13
+  ]
+ },
+ "series:hermite": {
+  "status": "converged",
+  "error": 2.416038882422348e-13,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 5,
+  "values": [
+   2.0169041637093373e-15
+  ]
+ },
+ "series:homogeneous": {
+  "status": "converged",
+  "error": 4.629630012686903e-14,
+  "seconds": 0.4,
+  "degree": 21,
+  "expansions": 13,
+  "values": [
+   1.2212453270876722e-15
+  ]
+ },
+ "series:hypergeometric": {
+  "status": "converged",
+  "error": 3.477928674898572e-14,
+  "seconds": 1.8,
+  "degree": 50,
+  "expansions": 1,
+  "values": [
+   1.6283271027835629e-15
+  ]
+ },
+ "series:kummer": {
+  "status": "converged",
+  "error": 6.7832561015358684e-15,
+  "seconds": 0.3,
+  "degree": 20,
+  "expansions": 1,
+  "values": [
+   2.3733730723432466e-15
+  ]
+ },
+ "series:lie": {
+  "status": "converged",
+  "error": 2.55351295663786e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 7,
+  "values": [
+   2.220446049250313e-16
+  ]
+ },
+ "series:linear": {
+  "status": "converged",
+  "error": 1e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 2,
+  "values": [
+   3.3417298779596845e-16
+  ]
+ },
+ "series:liouville": {
+  "status": "converged",
+  "error": 2.8170429815966507e-12,
+  "seconds": 0.3,
+  "degree": 21,
+  "expansions": 9,
+  "values": [
+   2.5566994953498117e-14
+  ]
+ },
+ "series:log_potential": {
+  "status": "converged",
+  "error": 1.135290070651666e-11,
+  "seconds": 1.2,
+  "degree": 180,
+  "expansions": 1,
+  "values": [
+   5.108760636751697e-15
+  ]
+ },
+ "series:pair": {
+  "status": "converged",
+  "error": 1e-15,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 2,
+  "values": [
+   2.36079803558624e-16,
+   1.2244452774891423e-16
+  ]
+ },
+ "series:pair_apart": {
+  "status": "converged",
+  "error": 3.1107634383117685e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 7,
+  "values": [
+   5.571921484688525e-14
+  ]
+ },
+ "series:pair_constant": {
+  "status": "converged",
+  "error": 1e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 2,
+  "values": [
+   3.676984696315094e-14,
+   3.770410670152647e-14
+  ]
+ },
+ "series:pair_fast": {
+  "status": "converged",
+  "error": 2.3963227327412985e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 6,
+  "values": [
+   3.862980473385429e-13,
+   3.8624365501365036e-13
+  ]
+ },
+ "series:pair_mixed": {
+  "status": "converged",
+  "error": 1e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 2,
+  "values": [
+   1.3629598667655184e-13,
+   1.4186476261184774e-13
+  ]
+ },
+ "series:pair_nonlinear": {
+  "status": "converged",
+  "error": 9.084790136792441e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 4,
+  "values": [
+   3.828844556100923e-14,
+   1.0274465035658133e-13
+  ]
+ },
+ "series:pair_roots": {
+  "status": "converged",
+  "error": 1e-15,
+  "seconds": 1.3,
+  "degree": 21,
+  "expansions": 1,
+  "values": [
+   0.0,
+   2.220446049250313e-16
+  ]
+ },
+ "series:pair_squares": {
+  "status": "converged",
+  "error": 1e-15,
+  "seconds": 0.6,
+  "degree": 21,
+  "expansions": 2,
+  "values": [
+   1.2020187799476352e-16,
+   1.2020187799476352e-16
+  ]
+ },
+ "series:pair_turning": {
+  "status": "converged",
+  "error": 5.5272639129687864e-15,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 10,
+  "values": [
+   9.376889115722395e-16,
+   3.9462078193449313e-16
+  ]
+ },
+ "series:reduced": {
+  "status": "converged",
+  "error": 3.1425038772889345e-14,
+  "seconds": 0.4,
+  "degree": 21,
+  "expansions": 6,
+  "values": [
+   4.2658423673605452e-16
+  ]
+ },
+ "series:reducible": {
+  "status": "converged",
+  "error": 4.0638540082002343e-13,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 9,
+  "values": [
+   2.6665708715224697e-15
+  ]
+ },
+ "series:regular_point": {
+  "status": "converged",
+  "error": 2.422292407877919e-12,
+  "seconds": 0.1,
+  "degree": 28,
+  "expansions": 1,
+  "values": [
+   4.3298697960381105e-15
+  ]
+ },
+ "series:riccati": {
+  "status": "converged",
+  "error": 2.2614472075803604e-14,
+  "seconds": 0.6,
+  "degree": 21,
+  "expansions": 10,
+  "values": [
+   5.91061242606038e-16
+  ]
+ },
+ "series:second_series": {
+  "status": "converged",
+  "error": 7.482903185973555e-14,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 5,
+  "values": [
+   1.1102230246251565e-15
+  ]
+ },
+ "series:separable": {
+  "status": "converged",
+  "error": 1.774175046087792e-14,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 5,
+  "values": [
+   3.5963007690968747e-16
+  ]
+ },
+ "series:series15": {
+  "status": "converged",
+  "error": 1.2952424135233547e-13,
+  "seconds": 0.1,
+  "degree": 21,
+  "expansions": 3,
+  "values": [
+   5.1224276241035555e-14
+  ]
+ },
+ "series:sine_product": {
+  "status": "converged",
+  "error": 1.7319479184152442e-14,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 10,
+  "values": [
+   5.284661597215745e-14
+  ]
+ },
+ "series:undetermined": {
+  "status": "converged",
+  "error": 1.7905211149201365e-14,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 6,
+  "values": [
+   2.9115728831190676e-16
+  ]
+ },
+ "series:variation": {
+  "status": "converged",
+  "error": 4.49580164087493e-12,
+  "seconds": 0.2,
+  "degree": 21,
+  "expansions": 4,
+  "values": [
+   5.285653792641482e-14
+  ]
+ },
+ "series:wave_powers": {
+  "status": "unique",
+  "error": 1.1102230246251565e-16,
+  "seconds": 0.2,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   5.551115123125783e-16
+  ]
+ },
  "studio:bar": {
   "status": "unique",
   "error": 0.0,

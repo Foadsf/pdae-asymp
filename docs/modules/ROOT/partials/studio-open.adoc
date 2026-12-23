@@ -1,5 +1,26 @@
-[cols="2,3,5",options="header"]
+[cols="3,3,1,5",options="header"]
 |===
-|Where |Case |Why not
+|Where |Case |Status |Remark
 
+|Tutorials, Fluid |Flow between plates with an even inlet |open |Not tried yet.
+|Tutorials, Fluid |Flow past a cylinder in a channel |open |Not tried yet.
+|Tutorials, Electrochemistry |Disc electrode (Newman) |open |Not tried yet.
+|Tutorials, Electrochemistry |Wavy anode |open |Not tried yet.
+|Tutorials, Electrochemistry |Plate electrode in a bath, 3D |open |Not tried yet.
+|Tutorials, Electrochemistry |Anode that dissolves: flat and wavy |open |Not tried yet.
+|Tutorials, Electrochemistry |Cylinder of electrolyte with a full electrode and with a disc |open |Not tried yet.
+|Tutorials, Electrostatics |Capacitance of two balls |open |Not tried yet.
+|Library |Capacitor with fringe field |open |Not tried yet.
+|Library |Coil with an iron core |open |Not tried yet.
+|Library, Tutorials |Busbar with bolts, also for several widths |open |Not tried yet.
+|Library |Heat sink with six fins |open |Not tried yet.
+|Library |Loudspeaker in a box, unbounded air |open |Not tried yet.
+|Library |Wrench |open |Not tried yet.
+|Library |Pulley with six openings, spinning |open |Not tried yet.
+|NASTRAN-95 |Bar and cantilever in 2D, plate with two temperatures |open |Not tried yet.
+|Nonlinear mechanics |Modes of a beam with prestress |open |Not tried yet.
+|Nonlinear mechanics |Buckling loads of a beam |open |Not tried yet.
+|Nonlinear mechanics |Bar of a St Venant-Kirchhoff material; pressure that follows the surface; elastica |open |Not tried yet.
+|OpenCourant |Elastic wave in a bar with a jump |open |Not tried yet.
+|OpenCourant |Elastic-plastic bar, two cases, and a strip in plane strain |open |Not tried yet.
 |===

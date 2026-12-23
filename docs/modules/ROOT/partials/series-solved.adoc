@@ -1,0 +1,413 @@
+[cols="2,3,3,2,2,1,1",options="header"]
+|===
+|Where |Case |Quantity |Reference |Here |Estimated error |Time (s)
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/exact.pmo[cos f - (x sin f - f²) f' = 0]
+|largest error in the exact relation
+|0 (exact)
+|3e-16
+|2e-13
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/homogeneous.pmo[2 x f + (x² + f²) f' = 0]
+|largest error in the exact relation
+|0 (exact)
+|1e-15
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/linear.pmo[x f' - f = x² sin x]
+|largest error of f
+|0 (exact)
+|3e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/riccati.pmo[Riccati equation]
+|largest error of f
+|0 (exact)
+|6e-16
+|exact
+|1
+
+|SymPy manual, ordinary differential equations; Dedalus
+|xref:attachment$series/airy.pmo[Airy's equation]
+|largest error of f
+|0 (exact)
+|5e-14
+|3e-13
+|0
+
+|SymPy manual, ordinary differential equations; Dedalus
+|xref:attachment$series/bessel.pmo[Bessel's equation]
+|largest error of f
+|0 (exact)
+|8e-15
+|8e-13
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/bernoulli.pmo[Bernoulli equation]
+|largest error of f
+|0 (exact)
+|3e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/liouville.pmo[Liouville equation]
+|largest error of f
+|0 (exact)
+|3e-14
+|3e-12
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/fifth.pmo[Fifth order, constant coefficients]
+|largest error of f
+|0 (exact)
+|4e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/fourth.pmo[Fourth order, constant coefficients]
+|largest error of f
+|0 (exact)
+|1e-14
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/undetermined.pmo[f'' + 2 f' + f = 4 x² exp(-x) - cos 2x]
+|largest error of f
+|0 (exact)
+|3e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/variation.pmo[Third order with exp(x) log x]
+|largest error of f
+|0 (exact)
+|5e-14
+|4e-12
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/euler.pmo[4 x² f'' + f = 0]
+|largest error of f
+|0 (exact)
+|1e-14
+|2e-12
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/euler2.pmo[x² f'' - 4 x f' + 6 f = 0]
+|largest error of f
+|0 (exact)
+|2e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/euler3.pmo[x² f'' - 2 x f' + 2 f = x⁴]
+|largest error of f
+|0 (exact)
+|1e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/euler4.pmo[x² f'' - 2 x f' + 2 f = log x]
+|largest error of f
+|0 (exact)
+|2e-14
+|2e-12
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/algebraic.pmo[f (f'² - 1) = 0] + 
+One of several solutions; the start values choose it.
+|largest error of f
+|0 (exact)
+|0e+00
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/reducible.pmo[f'' + x f'² = 0]
+|largest error of f
+|0 (exact)
+|3e-15
+|4e-13
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/separable.pmo[f f' + x = 3 x f²]
+|largest error of f
+|0 (exact)
+|4e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/almost.pmo[x f' + x f + 1 = 0]
+|largest error of f
+|0 (exact)
+|8e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/coefficients.pmo[(x + f + 1) f' + f - 6 x + 1 = 0]
+|largest error of f
+|0 (exact)
+|4e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/reduced.pmo[(x - x² f) f' - f = 0]
+|largest error of f
+|0 (exact)
+|4e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/lie.pmo[f' + 2 x f = x exp(-x²)]
+|largest error of f
+|0 (exact)
+|2e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/hypergeometric.pmo[Hypergeometric equation] + 
+The singular point x = 0 lies inside; the polynomial passes through it.
+|largest error of f
+|0 (exact)
+|2e-15
+|exact
+|2
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/first_series.pmo[exp(x) f' = f]
+|largest error of f
+|0 (exact)
+|3e-16
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/second_series.pmo[f'' + f = 0]
+|largest error of f
+|0 (exact)
+|1e-15
+|exact
+|0
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/regular_point.pmo[x f'' + 2 f' + x f = 0]
+|largest error of f
+|0 (exact)
+|4e-15
+|2e-12
+|0
+
+|Blog on power series in SymPy
+|xref:attachment$series/sine_product.pmo[f' = sin(x f) about x = 2]
+|largest error of f
+|0 (Runge-Kutta)
+|5e-14
+|exact
+|0
+
+.2+|SymPy manual, ordinary differential equations
+.2+|xref:attachment$series/pair.pmo[f' = g, g' = f]
+|largest error of f
+|0 (exact)
+|2e-16
+.2+|exact
+.2+|0
+|largest error of g
+|0 (exact)
+|1e-16
+
+.2+|SymPy manual, ordinary differential equations
+.2+|xref:attachment$series/pair_constant.pmo[x' = x + y + 1, y' = x - y]
+|largest error of f
+|0 (exact)
+|4e-14
+.2+|exact
+.2+|0
+|largest error of g
+|0 (exact)
+|4e-14
+
+.2+|SymPy manual, ordinary differential equations
+.2+|xref:attachment$series/pair_fast.pmo[f' = 7 f + 12 g, g' = 20 f - g]
+|largest error of f
+|0 (exact)
+|4e-13
+.2+|exact
+.2+|0
+|largest error of g
+|0 (exact)
+|4e-13
+
+.2+|SymPy manual, ordinary differential equations
+.2+|xref:attachment$series/pair_turning.pmo[f' = f + x g, g' = -x f + g]
+|largest error of f
+|0 (exact)
+|9e-16
+.2+|exact
+.2+|0
+|largest error of g
+|0 (exact)
+|4e-16
+
+|SymPy manual, ordinary differential equations
+|xref:attachment$series/pair_apart.pmo[f' = f + x g, g' = x f - g] + 
+SymPy refuses this one because the coefficients do not commute.
+|largest error of f
+|0 (Runge-Kutta)
+|6e-14
+|exact
+|0
+
+.2+|SymPy manual, ordinary differential equations
+.2+|xref:attachment$series/pair_squares.pmo[f'² = g², g' = g] + 
+The other solution is f = 2 - exp(x).
+|largest error of f
+|0 (exact)
+|1e-16
+.2+|exact
+.2+|1
+|largest error of g
+|0 (exact)
+|1e-16
+
+.2+|SymPy manual, ordinary differential equations
+.2+|xref:attachment$series/pair_roots.pmo[f'² - 2 f' + 1 = 4, g' = f / 2] + 
+The other solution has f' = -1; the start value chooses.
+|largest error of f
+|0 (exact)
+|0e+00
+.2+|exact
+.2+|1
+|largest error of g
+|0 (exact)
+|2e-16
+
+.2+|SymPy manual, ordinary differential equations
+.2+|xref:attachment$series/pair_mixed.pmo[x'' = x' + x, y' = y + x]
+|largest error of f
+|0 (Runge-Kutta)
+|1e-13
+.2+|exact
+.2+|0
+|largest error of g
+|0 (Runge-Kutta)
+|1e-13
+
+.2+|SymPy manual, ordinary differential equations
+.2+|xref:attachment$series/pair_nonlinear.pmo[x' = x + y, y' = y² + x]
+|largest error of f
+|0 (Runge-Kutta)
+|4e-14
+.2+|exact
+.2+|0
+|largest error of g
+|0 (Runge-Kutta)
+|1e-13
+
+|Mathematica Stack Exchange
+|xref:attachment$series/series15.pmo[x'' - t x' + sin t = 0]
+|largest error of f
+|0 (Runge-Kutta)
+|5e-14
+|1e-13
+|0
+
+|Mathematica Stack Exchange
+|xref:attachment$series/catenary.pmo[x x'' - 1 - x'² = 0]
+|largest error of f
+|0 (exact)
+|4e-16
+|exact
+|0
+
+|Mathematica Stack Exchange
+|xref:attachment$series/arccosine.pmo[Equation of an arc cosine] + 
+The equation is singular at 0, so the start values are given at 0.2.
+|largest error of f
+|0 (exact)
+|3e-14
+|5e-12
+|0
+
+|Mathematica Stack Exchange
+|xref:attachment$series/log_potential.pmo[-f'' - f'/r + (log r + a) f = 0] + 
+With a = 1 on a finite interval.
+|largest error of f
+|0 (collocation, tolerance 1e-11)
+|5e-15
+|1e-11
+|1
+
+|Wikipedia, method of Frobenius
+|xref:attachment$series/frobenius.pmo[z² f'' - z f' + (1 - z) f = 0]
+|largest error of f
+|0 (exact)
+|3e-12
+|4e-12
+|0
+
+|Wikipedia, method of Frobenius
+|xref:attachment$series/kummer.pmo[Kummer's equation]
+|largest error of f
+|0 (exact)
+|2e-15
+|exact
+|0
+
+|Wikipedia, power series solution
+|xref:attachment$series/hermite.pmo[Hermite's equation]
+|largest error of f
+|0 (exact)
+|2e-15
+|2e-13
+|0
+
+|Wikipedia, power series solution
+|xref:attachment$series/groove.pmo[Capillary flow in a groove] + 
+The factor of the highest derivative vanishes at 1, and the solution ends with a vertical slope at 0.
+|largest error of f
+|0 (Runge-Kutta from a series at 1)
+|2e-13
+|4e-10
+|1
+
+|Chebfun guide
+|xref:attachment$series/airy_layer.pmo[0.01 u'' - x u = 1]
+|largest error of f
+|0 (exact, Airy functions)
+|2e-12
+|6e-13
+|1
+
+|Question on algorithms for power series
+|xref:attachment$series/wave_powers.pmo[Wave equation with polynomial data]
+|largest error
+|0 (exact)
+|6e-16
+|exact
+|0
+
+|===

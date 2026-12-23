@@ -1,0 +1,11 @@
+model PairFast "Two coupled equations with fast growth"
+  domain Real x(start=0, end=0.5);
+  field Real f(x);
+  field Real g(x);
+equation
+  pder(f,x) = 7*f + 12*g;
+  pder(g,x) = 20*f - g;
+boundary equation
+  f(0) = 1;
+  g(0) = 0;
+end PairFast;

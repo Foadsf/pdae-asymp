@@ -183,4 +183,27 @@ def scattering(solution, ka: float) -> float:
     return float(np.abs(v["a"] + 1j * v["b"] - exact).max() / np.abs(exact).max())
 
 
-OPEN: list[Open] = []
+TODO = "Not tried yet."
+OPEN = [
+    Open("Tutorials, Fluid", "Flow between plates with an even inlet", TODO),
+    Open("Tutorials, Fluid", "Flow past a cylinder in a channel", TODO),
+    Open("Tutorials, Electrochemistry", "Disc electrode (Newman)", TODO),
+    Open("Tutorials, Electrochemistry", "Wavy anode", TODO),
+    Open("Tutorials, Electrochemistry", "Plate electrode in a bath, 3D", TODO),
+    Open("Tutorials, Electrochemistry", "Anode that dissolves: flat and wavy", TODO),
+    Open("Tutorials, Electrochemistry", "Cylinder of electrolyte with a full electrode and with a disc", TODO),
+    Open("Tutorials, Electrostatics", "Capacitance of two balls", TODO),
+    Open("Library", "Capacitor with fringe field", TODO),
+    Open("Library", "Coil with an iron core", TODO),
+    Open("Library, Tutorials", "Busbar with bolts, also for several widths", TODO),
+    Open("Library", "Heat sink with six fins", TODO),
+    Open("Library", "Loudspeaker in a box, unbounded air", TODO),
+    Open("Library", "Wrench", TODO),
+    Open("Library", "Pulley with six openings, spinning", TODO),
+    Open("NASTRAN-95", "Bar and cantilever in 2D, plate with two temperatures", TODO),
+    Open("Nonlinear mechanics", "Modes of a beam with prestress", TODO),
+    Open("Nonlinear mechanics", "Buckling loads of a beam", TODO),
+    Open("Nonlinear mechanics", "Bar of a St Venant-Kirchhoff material; pressure that follows the surface; elastica", TODO),
+    Open("OpenCourant", "Elastic wave in a bar with a jump", TODO),
+    Open("OpenCourant", "Elastic-plastic bar, two cases, and a strip in plane strain", TODO),
+]

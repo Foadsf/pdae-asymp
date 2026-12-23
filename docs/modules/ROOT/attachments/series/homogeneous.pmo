@@ -1,0 +1,8 @@
+model Homogeneous "A homogeneous equation"
+  domain Real x(start=0, end=2);
+  field Real f(x);
+equation
+  2*x*f + (x^2 + f^2)*pder(f,x) = 0;
+boundary equation
+  f(0) = 1;
+end Homogeneous;

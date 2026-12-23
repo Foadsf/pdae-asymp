@@ -27,7 +27,7 @@ ROOT = Path(__file__).parents[2]
 MODELS = ROOT / "docs/modules/ROOT/attachments"
 RESULTS = Path(__file__).with_name("replicate_results.json")
 TABLES = ROOT / "docs/modules/ROOT/partials"
-SOURCES = ("studio",)
+SOURCES = ("studio", "series")
 
 
 @dataclass
@@ -123,8 +123,8 @@ def tables(source: str, results: dict) -> None:
         lines.append("")
     TABLES.mkdir(parents=True, exist_ok=True)
     (TABLES / f"{source}-solved.adoc").write_text("\n".join([*lines, "|===", ""]), encoding="utf-8", newline="\n")
-    lines = ['[cols="2,3,5",options="header"]', "|===", "|Where |Case |Why not", ""]
-    lines += [f"|{o.where} |{o.title} |{o.reason}" for o in cases.OPEN]
+    lines = ['[cols="3,3,1,5",options="header"]', "|===", "|Where |Case |Status |Remark", ""]
+    lines += [f"|{o.where} |{o.title} |{o.status} |{o.reason}" for o in cases.OPEN]
     (TABLES / f"{source}-open.adoc").write_text("\n".join([*lines, "|===", ""]), encoding="utf-8", newline="\n")
 
 

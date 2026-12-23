@@ -1,0 +1,8 @@
+model Kummer "Kummer's equation"
+  domain Real x(start=0, end=3);
+  field Real f(x);
+equation
+  x*pder(f,x,2) + (2 - x)*pder(f,x) - f = 0;
+boundary equation
+  f(0) = 1;
+end Kummer;

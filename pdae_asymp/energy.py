@@ -137,6 +137,74 @@ class _InLegendre:
         return out
 
 
+class Line(_InLegendre):
+    """The ansatz of a linear equation in one coordinate, of so high a degree that powers would lose all digits.
+
+    Its coefficients belong to Legendre polynomials from the start to the end; `powers` gives those of the powers.
+    """
+
+    @staticmethod
+    def suits(s, degree: int) -> bool:
+        return (
+            len(s.names) == 1
+            and degree >= 38
+            and s.linear
+            and not s.eigen
+            and not any(b.homogeneous for b in s.blocks)
+            and all(e.growth <= 20 and max(max(j.orders) for j in e.jets.values()) <= 4 for e in s.interior)
+        )
+
+    def __init__(self, a) -> None:
+        super().__init__(a)
+        self.index, self.start = a.index, a.start
+
+    def equations(self, block) -> tuple[np.ndarray, np.ndarray]:
+        """Rows whose sum of squares is the mean square of the residual, and their right-hand side."""
+        from .polynomial import _to_legendre
+        from .tps import Series, compile_series
+
+        s, rows, given = self.s, [], []
+        for e in block.interior:
+            n = self.degree + e.growth
+            k = np.arange(1, n + 1)
+            beside = k / np.sqrt(4.0 * k**2 - 1)
+            times_x = np.diag(beside, 1) + np.diag(beside, -1)  # multiplies by the scaled coordinate
+            x = Series(np.zeros(n + 1), n)
+            x.c[:2] = s.centre[0], s.half[0]
+            symbols = list(e.jets)
+            values = compile_series(s.symbols, [e.row.expr.subs(dict.fromkeys(symbols, 0)), *(e.partials[q] for q in symbols)])(x)
+            series = [v.c if isinstance(v, Series) else np.append(float(v), np.zeros(n)) for v in values]
+            matrix, scale = np.zeros((n + 1, self.n)), 0.0
+            for (_, jet), g in zip(e.jets.items(), series[1:]):
+                o = jet.orders[0]
+                part = np.zeros((n + 1, self.degree + 1))
+                part[: self.degree + 1] = self.derivatives[o] / s.half[0] ** o
+                out = np.zeros_like(part)
+                for v in g[e.growth :: -1]:
+                    out = times_x @ out + v * part
+                matrix[:, self.members(jet.field)] += out[:, self.exps[self.members(jet.field), 0]]
+                scale += np.abs(np.polynomial.polynomial.polyval(np.linspace(-1, 1, 21), g)).max() / s.half[0] ** o
+            rows.append(matrix / scale)
+            given.append(-(_to_legendre(1, n)[0] @ series[0]) / scale)
+        return np.vstack(rows), np.concatenate(given)
+
+    def powers(self, c: np.ndarray, digits: int) -> list:
+        """Coefficients of the powers of the scaled coordinate, as numbers with so many digits."""
+        import sympy as sp
+
+        before, now = [sp.Integer(1)], [sp.Integer(0), sp.Integer(1)]
+        out = [sp.Float(0, digits)] * (self.degree + 1)
+        for k, v in enumerate(c):
+            for m, q in enumerate(before):
+                if q:
+                    out[m] += sp.Float(v, digits) * sp.sqrt(sp.Float(2 * k + 1, digits)) * q
+            following = [sp.Integer(0)] + [q * sp.Rational(2 * k + 3, k + 2) for q in now]
+            for m, q in enumerate(before):
+                following[m] -= q * sp.Rational(k + 1, k + 2)
+            before, now = now, following
+        return out
+
+
 class _JointInLegendre:
     """The same for several parts."""
 
@@ -263,6 +331,7 @@ def balance(s, a, block, c: np.ndarray) -> np.ndarray | None:
     weight = 1 / np.sqrt(np.maximum(np.abs(np.diag(stiff)), 1e-300))
     values, vectors = np.linalg.eigh(stiff * weight[:, None] * weight)
     good = np.abs(values) > 100 * CUT * np.abs(values).max()
+    s.minimum = getattr(s, "minimum", True) and bool(values[good].min() > 0 or values[good].max() < 0)
     solution = weight * (vectors[:, good] @ (vectors[:, good].T @ (weight * load) / values[good]))
     return lift + space @ solution
 

@@ -1,0 +1,9 @@
+model Airy "Airy's equation"
+  domain Real x(start=-8, end=3);
+  field Real f(x);
+equation
+  pder(f,x,2) = x*f;
+boundary equation
+  f(-8) = -0.05270505035638808;
+  f(3) = 0.006591139357460722;
+end Airy;

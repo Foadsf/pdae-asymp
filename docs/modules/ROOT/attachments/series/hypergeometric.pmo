@@ -1,0 +1,8 @@
+model Hypergeometric "The hypergeometric equation across its singular point"
+  domain Real x(start=-0.9, end=0.5);
+  field Real f(x);
+equation
+  (x^2 - x)*pder(f,x,2) + (5*x - 1)*pder(f,x) + 4*f = 0;
+boundary equation
+  f(0) = 1;
+end Hypergeometric;

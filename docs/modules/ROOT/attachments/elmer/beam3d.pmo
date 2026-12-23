@@ -1,6 +1,7 @@
 model Beam3D "Elmer GUI 7: pine beam with a load of 2000 N at its end; displacement in units of 1e6/E metres"
   parameter Real nu = 0.37;
-  parameter Real g = 550*9.81/1e6;
+  parameter Real g = 550*9.81/1e6 "weight downwards";
+  parameter Real gx = 0 "weight along the beam";
   parameter Real p = 2000/(0.05*0.1)/1e6;
   parameter Real m = 1/(2*(1+nu));
   parameter Real l = nu/((1+nu)*(1-2*nu));
@@ -11,7 +12,7 @@ model Beam3D "Elmer GUI 7: pine beam with a load of 2000 N at its end; displacem
   field Real v(x,y,z);
   field Real w(x,y,z);
 equation
-  (l+2*m)*pder(u,x,2) + m*(pder(u,y,2)+pder(u,z,2)) + (l+m)*(pder(v,x,1,y,1)+pder(w,x,1,z,1)) = 0;
+  (l+2*m)*pder(u,x,2) + m*(pder(u,y,2)+pder(u,z,2)) + (l+m)*(pder(v,x,1,y,1)+pder(w,x,1,z,1)) = gx;
   (l+2*m)*pder(v,y,2) + m*(pder(v,x,2)+pder(v,z,2)) + (l+m)*(pder(u,x,1,y,1)+pder(w,y,1,z,1)) = g;
   (l+2*m)*pder(w,z,2) + m*(pder(w,x,2)+pder(w,y,2)) + (l+m)*(pder(u,x,1,z,1)+pder(v,y,1,z,1)) = 0;
 boundary equation

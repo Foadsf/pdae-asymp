@@ -1,0 +1,14 @@
+model SimpleRadiation "Heat radiation law of the Elmer solver manual: one side in the sun, the side below in the shade, the others at zero"
+  parameter Real sigma = 5.67e-8;
+  parameter Real e = 0.5 "emissivity";
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=1);
+  field Real T(x, y);
+equation
+  pder(T,x,2) + pder(T,y,2) = 0;
+boundary equation
+  at(x=1): pder(T,x) = e*10 - e*sigma*(T^4 - 20^4);
+  at(y=0): -pder(T,y) = -e*sigma*(T^4 - 20^4);
+  at(x=0): T = 0;
+  at(y=1): T = 0;
+end SimpleRadiation;

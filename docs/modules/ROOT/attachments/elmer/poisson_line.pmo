@@ -1,0 +1,16 @@
+model PoissonLine "Poisson equation on a line of length 2 with a constant source, and with one that follows a table"
+  domain Real x(start=0, end=1);
+  domain Real z(start=1, end=2);
+  field Real c(x) "constant source, first half";
+  field Real d(z) "second half";
+  field Real a(x) "source rises from 0 to 3, first half";
+  field Real b(z) "source rises from 3 to 4, second half";
+equation
+  -pder(c,x,2) = 1;
+  -pder(d,z,2) = 1;
+  -pder(a,x,2) = 3*x;
+  -pder(b,z,2) = 2 + z;
+boundary equation
+  c(0) = 0;  d(2) = 0;  c(1) = d(1);  pder(c,x)(1) = pder(d,z)(1);
+  a(0) = 0;  b(2) = 0;  a(1) = b(1);  pder(a,x)(1) = pder(b,z)(1);
+end PoissonLine;

@@ -2,12 +2,7 @@
 |===
 |Where |Case |Status |Remark
 
-|Solver manual |Radiation law programmed by the user |open |Not tried yet.
-|Code development |Poisson equation in 1D with three sources |open |Not tried yet.
-|Guided examples |Beam in 2D, load that starts suddenly |open |Not tried yet.
-|Guided examples |Beam in 3D with gravity along its axis |open |Not tried yet.
-|Thesis, UPS |Deep cantilever, 4 m long and 4 m high |open |Not tried yet.
-|Thesis, UPS |Plate with a round hole, pulled with 2 MPa |open |Not tried yet.
+|Guided examples |Beam in 2D, load that starts suddenly |open |Not tried yet. The document gives no result.
 |Thesis, UPS |Flow over a step with turbulence |open |Models of turbulence are not available, see xref:explanation/limits.adoc[Limits].
 |Thesis, UPS |Heated water in a pipe, Reynolds number 20404 |open |Turbulent, as above.
 |Thesis, UPS |Flow past a circle, Reynolds number about 100 |open |The document lacks the size of the channel; the flow is unsteady as well.

@@ -78,6 +78,9 @@ def elmer() -> None:
             .threePointArc((0.2 * 0.5**0.5,) * 2, (0.2, 0)).close().wire().val())  # fmt: skip
     export(flat(bend), "guide_bend", ("start", "outer", "end", "inner"))
     export(flat(rectangle(-1, 0.2, 0, 1.2)), "guide_out", sides)
+    export(flat(rectangle(0, -2, 4, 2)), "square4", sides)
+    quarter = cq.Workplane("XY").moveTo(1, 0).lineTo(5, 0).lineTo(5, 5).lineTo(0, 5).lineTo(0, 1).threePointArc((0.5**0.5,) * 2, (1, 0))
+    export(flat(quarter.close().wire().val()), "quarter_hole", ("south", "east", "north", "west", "hole"))
     # Plate of 2 m, and a channel with a step at its floor, lengths in heights of the step.
     export(flat(rectangle(0, 0, 2, 2)), "square2", sides)
     export(flat(outline([(-10, -0.5), (-6, -0.5), (-6, -1.5), (10, -1.5), (10, 1.5), (-10, 1.5)])), "step20",

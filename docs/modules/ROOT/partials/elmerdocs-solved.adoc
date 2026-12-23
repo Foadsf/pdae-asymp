@@ -52,6 +52,14 @@ Linear theory, as there; the document itself says that it does not hold for such
 |4
 
 |Guided examples
+|xref:attachment$elmer/beam3d.pmo[Beam in 3D with gravity along its axis]
+|deflection of the end (mm)
+|none given; 64.0 from beam theory
+|63.43
+|2e-02
+|71
+
+|Guided examples
 |xref:attachment$elmer/both_ends.pmo[Beam in 2D with both ends fixed]
 |largest displacement (mm)
 |none given
@@ -97,6 +105,59 @@ The thesis does not say how the rim and the sides of its solid model were cooled
 |temperature of the middle at 35 mm (K)
 |494.907 (Elmer)
 |494.672
+
+.2+|Code development
+.2+|xref:attachment$elmer/poisson_line.pmo[Poisson equation on a line, constant source and source from a table]
+|value in the middle, constant source
+|0.500000 (exact)
+|0.500000
+.2+|exact
+.2+|1
+|value in the middle, source from the table
+|1.333333 (exact)
+|1.333333
+
+|Code development
+|xref:attachment$elmer/poisson_square.pmo[Poisson equation on a square, source sin(2πx) cos(2πy)] + 
+The document leaves the shape open.
+|value at (0.25, 0.5)
+|none given
+|-0.0137577
+|2e-08
+|5
+
+|Solver manual
+|xref:attachment$elmer/simple_radiation.pmo[Radiation law programmed by the user] + 
+The manual gives no result, and temperatures in its example that mean nothing physically; size of the square assumed.
+|highest temperature
+|none given
+|3.38270
+|6e-08
+|2
+
+|Thesis, UPS
+|xref:attachment$elmer/deep_cantilever.pmo[Deep cantilever, 4 m long and 4 m high] + 
+The thesis does not give the stiffness that belongs to its displacements.
+|stress at the top, 1 m from the clamped end (kg/m²)
+|575620 (Elmer; 562245 from beam theory)
+|564216
+|1e-08
+|6
+
+.3+|Thesis, UPS
+.3+|xref:attachment$elmer/pulled_plate.pmo[Plate with a round hole, pulled with 2 MPa] + 
+The plate is ten times as wide as the radius of the hole, so its stress is a little higher than in an infinite one.
+|stress across the hole, 5 cm from its centre (MPa)
+|6.0000 (exact for an infinite plate)
+|6.7008
+.3+|6e-04, tolerance not reached
+.3+|31
+|stress across the hole, 11 cm from its centre (MPa)
+|2.3347 (exact for an infinite plate)
+|2.4812
+|stress across the hole, 25 cm from its centre (MPa)
+|2.0448 (exact for an infinite plate)
+|38.1453
 
 .4+|Thesis, UPS
 .4+|xref:attachment$elmer/step20.pmo[Flow over a step, Reynolds number 100]

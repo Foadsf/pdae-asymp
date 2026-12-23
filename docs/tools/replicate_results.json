@@ -19,6 +19,16 @@
    5.757627174522561
   ]
  },
+ "elmerdocs:beam_along": {
+  "status": "converged",
+  "error": 0.016298618553298803,
+  "seconds": 70.8,
+  "degree": 30,
+  "expansions": 1,
+  "values": [
+   63.42956478392007
+  ]
+ },
  "elmerdocs:both_ends": {
   "status": "converged",
   "error": 3.427440042957184e-07,
@@ -27,6 +37,16 @@
   "expansions": 1,
   "values": [
    0.9112051472532982
+  ]
+ },
+ "elmerdocs:deep_cantilever": {
+  "status": "converged",
+  "error": 1.1971646868929814e-08,
+  "seconds": 6.0,
+  "degree": 10,
+  "expansions": 1,
+  "values": [
+   564216.459771967
   ]
  },
  "elmerdocs:hot_edge": {
@@ -38,6 +58,39 @@
   "values": [
    504.5746602976882,
    295.4253397023119
+  ]
+ },
+ "elmerdocs:poisson_line": {
+  "status": "unique",
+  "error": 5.551115123125783e-17,
+  "seconds": 0.8,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   0.5,
+   1.3333333333333333
+  ]
+ },
+ "elmerdocs:poisson_square": {
+  "status": "converged",
+  "error": 2.0081471758633013e-08,
+  "seconds": 4.6,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   -0.013757728959913623
+  ]
+ },
+ "elmerdocs:pulled_plate": {
+  "status": "not_converged",
+  "error": 0.0005573254568500147,
+  "seconds": 31.1,
+  "degree": 50,
+  "expansions": 1,
+  "values": [
+   6.700757055330887,
+   2.4812019133595236,
+   38.14529771439463
   ]
  },
  "elmerdocs:ring_fin": {
@@ -72,6 +125,16 @@
   "values": [
    1.0,
    1.0
+  ]
+ },
+ "elmerdocs:simple_radiation": {
+  "status": "converged",
+  "error": 6.367755943320743e-08,
+  "seconds": 2.1,
+  "degree": 10,
+  "expansions": 1,
+  "values": [
+   3.3826959942141928
   ]
  },
  "elmerdocs:step20": {

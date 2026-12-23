@@ -192,7 +192,7 @@ def house() -> None:
     wool, concrete = np.linspace(0, 0.1, 40), np.linspace(0, 0.2, 60)
     data = {}
     for order in ("WoolInside", "WoolOutside"):
-        s = solved(DOCS / "house_wall.pmo", model=order, degree=20, tol=1e-5)
+        s = solved(DOCS / "house_wall.pmo", model=order)
         v = s(t=t, **{"wool.x": 0 * t, "concrete.x": 0 * t})
         mean, swing = room_exact(order)
         exact = mean + np.real(swing * np.exp(2j * np.pi * t / 24))

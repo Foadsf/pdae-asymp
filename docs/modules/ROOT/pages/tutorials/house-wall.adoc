@@ -64,7 +64,7 @@ The program notices this and stretches them onto one, so every polynomial depend
 == Is it right?
 
 For a day that repeats, the solution is a mean value and one wave of 24 hours, and complex numbers give it as a formula, layer by layer.
-The largest difference from this formula, anywhere in the wall and in the room, is 5e-10 degrees.
+The largest difference from this formula, anywhere in the wall and in the room, is less than 1e-12 degrees.
 
 == What to try
 

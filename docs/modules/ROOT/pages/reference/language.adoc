@@ -206,6 +206,8 @@ The variable `v` of component `c` is called `c.v`, on the command line too: `--e
 * `Cell cell++[++10++]++(each C = 0.5);` makes ten components, `cell++[++3++]++.T` is a variable of the third.
 * `package` groups classes and constants. `inner` and `outer` share one component with everything inside a model.
 * A component may contain a field with its own coordinates, and be connected to components without. A coordinate `t` declared in the model is the time of all its components.
+* Coordinates of different components that never meet in an equation, such as the depths in the layers of a wall, are treated as one. Ten layers then need no more dimensions than one. See xref:tutorials/house-wall.adoc[the house wall].
+* A flow out of a field is an ordinary equation, `a.q = -k*pder(u, x)(0, t);`. It may stand under `equation` or `boundary equation`.
 
 A file may hold several classes. The last complete model is solved, or the one named with `--model`. All classes must be in the same file; there is no Modelica Standard Library.
 

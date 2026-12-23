@@ -17,7 +17,8 @@
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly, as for slender beams; also for eigenvalues.
 * Start values that jump or contradict the boundary values (linear diffusion in one coordinate, also with variable coefficients).
 * Conditions with integrals, `on(Wire.skin): integral(pder(V, n)) = Q;`.
-* Python: `Solution.evaluate("pder(u, x)", x=..., y=...)` for values of expressions, and `TaylorConfig(progress=...)` to follow and to end a run.
+* `pder(x, n)`, `pder(y, n)` and `pder(z, n)` in `on(...)` are the components of the outward normal.
+* Python: `Solution.evaluate("pder(u, x)", x=..., y=...)` for values of expressions, and `TaylorConfig(progress=...)` to follow and to end a run (`Progress`, `Cancelled`).
 * `--integral` and `--range`, `Solution.integral` and `Solution.extremes`: fluxes, forces, energies and extreme values.
 * PDEs over long times: a chain of polynomials follows the solution when one is not enough. Integrals and extreme values work for chains too, and for ODEs and DAEs.
 * Fields that each have their own coordinate, such as the layers of a wall as components, are solved in one shared coordinate. The number of layers no longer raises the number of dimensions.

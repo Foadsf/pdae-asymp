@@ -50,6 +50,7 @@ Without any `domain` declaration the model is ordinary Modelica: `time` runs fro
 |`pder(u, x)`, `pder(u, x, 2)`, `pder(u, x, 2, y, 2)` |partial derivatives
 |`pder(k ++*++ pder(T, x), x)` |derivatives of expressions; `k` is assumed smooth
 |`pder(u, n)` or `nder(u)` |outward normal derivative, only after `on(...)`
+|`pder(x, n)`, `pder(y, n)`, `pder(z, n)` |components of the outward normal, only after `on(...)`. They also vary along curved faces, as in xref:attachment$studio/pulley.pmo[a pulley under load].
 |===
 
 == Coordinate systems
@@ -98,7 +99,7 @@ at(x = 1): pder(u, x) = -2 * u;
 * *Periodic*: `u(0) = u(1); pder(u, x)(0) = pder(u, x)(1);`
 * *Gauge*: `p(0, 0) = 0;` fixes a constant that the equations leave free, such as the pressure level in incompressible flow or the mean of a pure Neumann problem.
 * *Free scalars*: one extra condition per scalar unknown determines it, for example an unknown rate `Real k;` in a boundary value problem.
-* *Integral conditions*: `on(Wire.skin): integral(pder(V, n)) = Q;` with an unknown number `Real c;` and `on(Wire.skin): V = c;` gives a conductor its charge instead of its potential. `integral(u) = 6;` without a place goes over the whole domain. Such conditions need a problem without time.
+* *Integral conditions*: `on(Wire.skin): integral(pder(V, n)) = Q;` with an unknown number `Real c;` and `on(Wire.skin): V = c;` gives a conductor its charge instead of its potential. `integral(u) = 6;` without a place goes over the whole domain. The integral always covers the whole place. It can be multiplied by numbers, and next to it only numbers and unknown numbers may stand. Such conditions need a problem without time, and powers: they are refused together with a xref:tutorials/choose-series.adoc[chosen series].
 * *Coupling*: a field of `t` only can appear in the boundary conditions of a PDE and have its own `der` equation.
 
 Each coordinate needs as many conditions as the order of the equations in it, counting both ends. An end where the factor of the highest derivative is zero needs none: the axis of a cylinder, the pole of a sphere, or infinity in a coordinate such as `1/r`. See xref:reference/method.adoc#ends-without-a-condition[Ends without a condition]. Run `--check` to see how conditions were assigned.

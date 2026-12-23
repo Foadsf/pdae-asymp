@@ -51,18 +51,6 @@ Then `polynomials()` stops with an error. Evaluate the solution by calling it, f
 [source,python]
 ----
 def report(p):
-    print(p.seconds, p.degree, p.error)                # error is None until there is a first estimate
-    return p.error is None or p.error > 1e-3           # False ends the run with the best result so far
-
-solution = solve(parse_modelica_file("examples/annulus.pmo"), taylor=TaylorConfig(tol=1e-8, progress=report))
-print(solution.status)
-----
-
-== Watch a long run
-
-[source,python]
-----
-def report(p):
     print(p.seconds, p.degree, p.error)     # the error is None until there is a first estimate
     return p.error is None or p.error > 1e-3
 
@@ -71,7 +59,11 @@ early = solve(model, taylor=TaylorConfig(tol=1e-8, progress=report))
 print(early.status)                         # not_converged
 ----
 
-If the function returns `False`, the run ends with the best result so far.
+The function is called up to about five times per second. `p.expansions` counts the polynomials in time so far. What is not known yet, or does not apply, is `None`.
+
+If the function returns `False`, the run ends with the best result so far. If there is none yet, `solve` raises `Cancelled`, which can be imported from `pdae_asymp`.
+
+`TaylorConfig(max_seconds=60)` ends a run by time (default 300). The limit also acts while a degree is being computed, but the run can take a few seconds longer.
 
 == Start from SymPy
 

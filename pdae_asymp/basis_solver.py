@@ -10,10 +10,12 @@ not become small yet.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from copy import copy
 import time as clock
 
 import numpy as np
 from scipy import sparse
+import scipy.linalg as sla
 from scipy.sparse.csgraph import connected_components
 import sympy as sp
 
@@ -95,15 +97,18 @@ class SeriesAnsatz:
         """The coefficients of another ansatz of the same kinds, placed among the present functions."""
         out = np.zeros(self.n)
         for name in self.s.fields:
-            old, new = other.tensor(name, c), np.zeros(self.shapes[name])
-            places = []
-            for axis in self.s.names:
-                a, b = other.families.get((name, axis)), self.families.get((name, axis))
-                places.append(np.arange(1) if a is None else _places(a, b))
-            inside = np.ix_(*[np.flatnonzero(p >= 0) for p in places])
-            new[np.ix_(*[p[p >= 0] for p in places])] = old[inside]
-            out[self.ranges[name]] = new.ravel()[self.keep[name]]
+            own = [other.families.get((name, axis)) for axis in self.s.names]
+            out[self.ranges[name]] = self.place(name, other.tensor(name, c), own)
         return out
+
+    def place(self, name: str, old: np.ndarray, families: list[Family | None]) -> np.ndarray:
+        """Coefficients of an unknown, given for each combination of functions of other families."""
+        new, places = np.zeros(self.shapes[name]), []
+        for axis, a in zip(self.s.names, families):
+            places.append(np.arange(1) if a is None else _places(a, self.families[name, axis]))
+        inside = np.ix_(*[np.flatnonzero(p >= 0) for p in places])
+        new[np.ix_(*[p[p >= 0] for p in places])] = old[inside]
+        return new.ravel()[self.keep[name]]
 
     def tails(self, c: np.ndarray) -> dict[str, float]:
         """For every coordinate, how large the last coefficients are compared with the largest."""
@@ -169,12 +174,12 @@ class Balance:
             args = s.model.fields[j.field].domain_args
             depends |= {n for n, p in zip(args, j.point) if p == s.space.axes[n]}
         self.free = [n in depends for n in s.names]
-        symbols = list(eq.jets)
+        symbols = [x for x, j in eq.jets.items() if j.field not in s.eigen]
         self.power = 3
         if self.compiled.exprs[0].is_polynomial(*symbols):
-            self.power = sp.Poly(self.compiled.exprs[0], *symbols).total_degree() if symbols else 1
+            self.power = sp.Poly(self.compiled.exprs[0], *symbols).total_degree()
         self.linear = self.power <= 1
-        self._ready = self._spectra = None
+        self._ready = self._spectra = self._mass = None
         factors = set().union(*(e.free_symbols for e in self.compiled.exprs[1:]))
         self.factor = [n in factors for n in self.compiled.names]
 
@@ -314,8 +319,13 @@ class Balance:
         rank, size = self._spectra[1][self.s.names.index(axis)]
         return int(rank[size / np.maximum(rank, 1.0) ** self.eq.order > share].max(initial=0))
 
-    def rows(self, a: SeriesAnsatz, c: np.ndarray, active: set[str]) -> tuple[sparse.csr_matrix, np.ndarray]:
-        """Newton's equations: the sum of the squares of the rows is the mean square of the residual."""
+    def rows(
+        self, a: SeriesAnsatz, c: np.ndarray, active: set[str], only_rest: bool = False
+    ) -> tuple[sparse.csr_matrix | None, np.ndarray]:
+        """Newton's equations: the sum of the squares of the rows is the mean square of the residual.
+
+        With `only_rest` the matrix is left out, and the right-hand side is scaled as at the last call.
+        """
         if self.linear and not self.s.eigen:  # the same matrix in every step
             if self._ready is None or self._ready[0] is not a or self._ready[1] != active:
                 self._ready = a, active, *self._rows(a, np.zeros(a.n), set(self.s.fields)), None
@@ -324,9 +334,11 @@ class Balance:
                     own[a.ranges[f]] = True
                 self._ready = *self._ready[:4], sparse.csr_matrix(matrix @ sparse.diags(own.astype(float)))
             return self._ready[4], self._ready[3] - self._ready[2] @ c
-        return self._rows(a, c, active)
+        return self._rows(a, c, active, only_rest=only_rest)
 
-    def _rows(self, a: SeriesAnsatz, c: np.ndarray, active: set[str]) -> tuple[sparse.csr_matrix, np.ndarray]:
+    def _rows(
+        self, a: SeriesAnsatz, c: np.ndarray, active: set[str], scaled: bool = True, only_rest: bool = False
+    ) -> tuple[sparse.csr_matrix, np.ndarray]:
         s = self.s
         space, compared, folds = self.spaces(a)
         known = self._known(space, folds)
@@ -352,6 +364,15 @@ class Balance:
                 value = np.moveaxis(np.tensordot(t, value, axes=(1, k)), 0, k)
             values.append(Expansion(value, space))
         residual, *partials = self.compiled(known, values)
+        jets = self.jets
+        if self._mass is not None:  # the unknown itself in place of the equation
+            jets, partials, residual = [self._mass], [1.0], 0.0
+            own = []
+            for k, axis in enumerate(s.names):
+                family = a.families.get((self._mass.field, axis))
+                flat = np.eye(space[k].size, 1)
+                own.append(flat if family is None else family.table(space[k], 0))
+            tables = [own]
         project = [v.orthonormal() for v in space]
         ranks = [v.degrees() for v in space]
         chosen = [np.flatnonzero(r <= top) for r, top in zip(ranks, compared)]
@@ -366,9 +387,11 @@ class Balance:
         for k, p in enumerate(project):
             rhs = np.moveaxis(np.tensordot(p, rhs, axes=(1, k)), 0, k)
         rhs = -rhs.ravel()[inside]
+        if only_rest:
+            return None, rhs / self._scale
         blocks, scale = [sparse.csr_matrix((len(inside), a.n))], 0.0
         times = [_Multiplier(v, p) for v, p in zip(space, project)]
-        for j, own, g in zip(self.jets, tables, partials):
+        for j, own, g in zip(jets, tables, partials):
             if j.field not in active or own is None:
                 continue
             size = g.largest() if isinstance(g, Expansion) else abs(float(g))
@@ -378,8 +401,22 @@ class Balance:
             m = _matrix(g, own, times)[inside][:, a.keep[j.field]].tocoo()
             r = a.ranges[j.field]
             blocks.append(sparse.csr_matrix((m.data, (m.row, m.col + r.start)), shape=(len(inside), a.n)))
-        scale = scale or 1.0
+        self._scale = scale = (scale or 1.0) if scaled else 1.0
         return sparse.csr_matrix(sum(blocks[1:], blocks[0])) / scale, rhs / scale
+
+
+    def mass(self, a: SeriesAnsatz, field: str) -> sparse.csr_matrix:
+        """The functions of an unknown themselves, written like the rows of this equation."""
+        axes = self.s.space.field_axes(field)
+        twin = copy(self)
+        twin._mass = Jet(field, (0,) * len(axes), axes)
+        return twin._rows(a, np.zeros(a.n), {field}, scaled=False)[0]
+
+    def on(self, s: _Setup) -> Balance:
+        """The same equation on another domain."""
+        out = copy(self)
+        out.s, out._ready, out._spectra = s, None, None
+        return out
 
 
 class _Multiplier:
@@ -525,14 +562,9 @@ def _symmetry(s: _Setup, e: sp.Expr, k: int) -> tuple[int, int] | None:
 # ---------------------------------------------------------------------------------- solving
 
 
-def solve_coupled(matrix: sparse.csr_matrix, rhs: np.ndarray) -> tuple[np.ndarray, int, int]:
-    """Least squares, one independent group of unknowns after another; also the missing rank and the largest group."""
-    m = matrix.tocsr()
-    n = m.shape[1]
-    peak = np.sqrt(np.asarray(m.multiply(m).sum(axis=0))).ravel()
-    out, missing, largest = np.zeros(n), 0, 0
-    scaled = sparse.csr_matrix(m @ sparse.diags(1.0 / np.where(peak > 0, peak, 1.0)))
-    pattern = scaled.copy()
+def groups(scaled: sparse.csr_matrix) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Rows and columns of the parts of a matrix that have nothing to do with each other."""
+    m = pattern = scaled.copy()
     tall = np.asarray(abs(pattern).max(axis=1).todense()).ravel()
     row = np.repeat(np.arange(m.shape[0]), np.diff(pattern.indptr))
     pattern.data = (np.abs(pattern.data) > 1e-15 * np.maximum(tall[row], 1e-300)).astype(float)
@@ -543,22 +575,61 @@ def solve_coupled(matrix: sparse.csr_matrix, rhs: np.ndarray) -> tuple[np.ndarra
     order_r, order_c = np.argsort(rows, kind="stable"), np.argsort(columns, kind="stable")
     ends_r = np.searchsorted(rows[order_r], np.arange(count + 1))
     ends_c = np.searchsorted(columns[order_c], np.arange(count + 1))
-    for k in range(count):
-        own = order_c[ends_c[k] : ends_c[k + 1]]
-        if not len(own):
-            continue
-        here = order_r[ends_r[k] : ends_r[k + 1]]
-        if not len(here):
-            missing += len(own)
-            continue
-        largest = max(largest, len(own))
-        if len(own) > MAX_COUPLED:
-            raise SolveFailure("too many coefficients depend on each other")
-        dense = scaled[here][:, own].toarray()
-        solution, rank = _least_squares(dense, rhs[here])
-        out[own] = solution / np.where(peak[own] > 0, peak[own], 1.0)
-        missing += len(own) - rank
-    return out, missing, largest
+    both = ((order_r[ends_r[k] : ends_r[k + 1]], order_c[ends_c[k] : ends_c[k + 1]]) for k in range(count))
+    return [(r, c) for r, c in both if len(c)]
+
+
+class LeastSquares:
+    """The smallest minimiser of |matrix x - rhs|, one independent group of unknowns after another.
+
+    The factors are kept, since a nearby problem can be solved with them as well.
+    """
+
+    def __init__(self, matrix: sparse.csr_matrix) -> None:
+        m = matrix.tocsr()
+        peak = np.sqrt(np.asarray(m.multiply(m).sum(axis=0))).ravel()
+        self.size = np.where(peak > 0, peak, 1.0)
+        self.scaled = sparse.csr_matrix(m @ sparse.diags(1.0 / self.size))
+        self.missing, self.parts = 0, []
+        for rows, columns in groups(self.scaled):
+            if not len(rows):
+                self.missing += len(columns)
+            elif len(columns) > MAX_COUPLED:
+                raise SolveFailure("too many coefficients depend on each other")
+            else:
+                self.parts.append([rows, columns, None])
+
+    def solve(self, rhs: np.ndarray) -> np.ndarray:
+        """A precise solution, by orthogonal factorisations."""
+        out = np.zeros(len(self.size))
+        for part in self.parts:
+            rows, columns, _ = part
+            dense, n = self.scaled[rows][:, columns].toarray(), len(columns)
+            if len(rows) >= n:
+                upper = sla.qr(np.column_stack([dense, rhs[rows]]), mode="r", check_finite=False)[0][: n + 1]
+                diagonal = np.abs(np.diag(upper[:n, :n]))
+                if diagonal.min() > 1e-11 * diagonal.max():
+                    out[columns] = sla.solve_triangular(upper[:n, :n], upper[:n, -1], check_finite=False)
+                    part[2] = upper[:n, :n]
+                    continue
+                dense, right = upper[:, :-1], upper[:, -1]
+            else:
+                right = rhs[rows]
+            out[columns], rank = _least_squares(dense, right)
+            self.missing += n - rank
+        return out / self.size
+
+    @property
+    def reusable(self) -> bool:
+        return all(upper is not None for _, _, upper in self.parts)
+
+    def again(self, rhs: np.ndarray) -> np.ndarray:
+        """A solution for another right-hand side from the known factors, good enough for a correction."""
+        out, right = np.zeros(len(self.size)), self.scaled.T @ rhs
+        for _, columns, upper in self.parts:
+            half = sla.solve_triangular(upper, right[columns], trans="T", check_finite=False)
+            out[columns] = sla.solve_triangular(upper, half, check_finite=False)
+        return out / self.size
 
 
 def start_values(a: SeriesAnsatz, cfg: TaylorConfig) -> np.ndarray:
@@ -587,14 +658,15 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
         own = [b for b in balances if any(b.eq is e for e in (*block.interior, *block.conditions))]
         linear = all(block.is_linear(b.eq) for b in own)
         columns = np.concatenate([a.members(f) for f in s.fields if f in block.fields])
-        misfit, step, shorter, last = None, np.zeros(a.n), 0, np.inf
+        misfit, step, shorter, last, solver, slow = None, np.zeros(a.n), 0, np.inf, None, False
         for iteration in range(1, 42):
             if clock.monotonic() > deadline:
                 raise SolveFailure("time limit reached")
             if iteration == 41:
                 raise SolveFailure("the Newton iteration for the coefficients did not converge")
+            keep = solver is not None and solver.reusable and not slow
             try:
-                parts = [b.rows(a, c, block.fields) for b in own]
+                parts = [b.rows(a, c, block.fields, only_rest=keep) for b in own]
             except NotApplicable:  # outside the range of a function such as log
                 if misfit is None or shorter >= 8:
                     raise
@@ -607,8 +679,11 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
                 shorter, c = shorter + 1, c - step / 2 ** (shorter + 1)
                 continue
             misfit, shorter = now, 0
-            matrix = sparse.csr_matrix(sparse.vstack([m for m, _ in parts]))[:, columns]
-            solution, lost, _ = solve_coupled(matrix, rhs)
+            if keep:
+                solution = solver.again(rhs)
+            else:
+                solver = LeastSquares(sparse.csr_matrix(sparse.vstack([m for m, _ in parts]))[:, columns])
+                solution = solver.solve(rhs)
             step = np.zeros(a.n)
             step[columns] = solution
             c = c + step
@@ -619,8 +694,8 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
             change = max(np.abs(step[a.ranges[f]]).sum() / max(np.abs(c[a.ranges[f]]).sum(), 1e-300) for f in block.fields)
             if change < max(1e-11, 1e-3 * cfg.tol) or change < 1e-6 and change > 0.3 * last:
                 break
-            last = change
-        missing, iterations = missing + lost, max(iterations, iteration)
+            slow, last = change > 0.1 * last or change > 0.03, change
+        missing, iterations = missing + solver.missing, max(iterations, iteration)
     out = SeriesFit(a, Laurent(s, 0), c, np.zeros(0), 0.0, 0.0, a.n, missing, iterations, "series")
     for b in _boundary(s, max(a.degree, 6), 3) if s.conditions else ():
         _, _, f = _condition_rows(b, a, out.extra, c, out.q)
@@ -632,11 +707,12 @@ def grown(size: int, dims: int) -> int:
     return int(np.ceil(size * (1.7 if dims == 1 else 1.5 if dims == 2 else 1.35))) + 1
 
 
-def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: float, fixed: bool = False):
+def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: float, impatient: bool = False):
     """Raise the number of functions where the last coefficients are still large, until two results agree.
 
     `make(sizes)` returns the families. The result is (error, fit, errors) of the best attempt, and whether the
-    solution is unique.
+    solution is unique. With `cfg.degree` there are only two attempts, the second with that number everywhere.
+    `impatient` gives up when expensive attempts bring little, since there is another way.
     """
     balances = [Balance(s, e) for e in (*s.interior, *s.conditions)]
     previous = old = best = None
@@ -670,11 +746,14 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             history.append(worst)
             if best is None or worst < best[0]:
                 best = worst, now, errors
-            if worst <= cfg.tol or fixed:
+            if worst <= cfg.tol or cfg.degree or impatient and spent > 6 and len(history) > 2 and worst > 0.3 * history[-3]:
                 break
-            if len(history) >= 5 and min(history[-2:]) > 0.8 * min(history[:-2]) and worst < 1e-3:
+            if len(history) >= (5 if worst < 1e-3 else 8) and min(history[-2:]) > 0.8 * min(history[:-2]):
                 break
         previous, old = now, values
+        if cfg.degree:
+            sizes = dict.fromkeys(sizes, cfg.degree)
+            continue
         ranks = {k: max((b.rank_of_sources(k, 0.1 * cfg.tol) for b in balances), default=0) for k in sizes}
         growing = [k for k, v in tails.items() if k in sizes and v > max(0.1 * cfg.tol, 0.02 * max(tails.values()))]
         growing = growing or [max(sizes, key=lambda k: tails[k])]

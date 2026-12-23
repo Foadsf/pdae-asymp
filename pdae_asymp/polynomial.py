@@ -61,7 +61,7 @@ def solve_polynomial(model: ModelSpec, config: TaylorConfig | None = None) -> Po
     if cfg.basis or model.metadata.get("series"):
         from .basis_choice import requested, solve_in_series
 
-        if wanted := requested(model, cfg):  # the user chose other series than powers
+        if wanted := requested(model, cfg):  # the user chose other series than powers for some coordinates
             return solve_in_series(model, cfg, wanted)
     if shared := share_coordinates(model):
         return in_own_coordinates(solve_polynomial(shared.small, cfg), shared)
@@ -2435,7 +2435,13 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
             break
     if best is None:
         raise SolveFailure("No eigenvalue settled; raise the degree or change the target.")
+    return _modes(model, cfg, s, best, {"degree": best[0].degree, "coefficients": best[0].n})
+
+
+def _modes(model: ModelSpec, cfg: TaylorConfig, s: _Setup, best: tuple, info: dict, kind: type[_Fit] = _Fit) -> PolynomialResult:
+    """Eigenvalues and modes in order, with size one at their largest point, as a result."""
     a, values, vectors, drift, worst, unsettled = best
+    wanted = cfg.n_eigenvalues
     rank = np.lexsort((np.abs(values.imag), values.real))
     values, vectors, drift = values[rank], vectors[:, rank], drift[rank]
     values = np.where(np.abs(values.imag) <= 1e-8 * np.maximum(np.abs(values), 1e-3), values.real, values)
@@ -2443,13 +2449,13 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
     none = Laurent(s, 0)
     modes = []
     for v in vectors.T:
-        parts = [_Fit(a, none, p, np.zeros(0), 0, 0, 0, 0, 1) for p in (v.real, v.imag)]
+        parts = [kind(a, none, p, np.zeros(0), 0, 0, 0, 0, 1) for p in (v.real, v.imag)]
         points = {n: probes[:, k] for k, n in enumerate(s.names)}
         both = [p.evaluate(points) for p in parts]
         flat = np.concatenate([both[0][n] + 1j * both[1][n] for n in s.fields])
         v = v / flat[np.argmax(np.abs(flat))]
         real = np.max(np.abs(v.imag)) < 1e-6 * np.max(np.abs(v.real))
-        modes.append([_Fit(a, none, p, np.zeros(0), 0, 0, 0, 0, 1) for p in ((v.real,) if real else (v.real, v.imag))])
+        modes.append([kind(a, none, p, np.zeros(0), 0, 0, 0, 0, 1) for p in ((v.real,) if real else (v.real, v.imag))])
 
     def evaluate(points: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
         out = {}
@@ -2473,7 +2479,7 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
         "converged" if worst <= cfg.tol and len(values) == wanted else "not_converged",
         evaluate,
         {s.eigen[0]: float(worst)},
-        {"degree": a.degree, "coefficients": a.n},
+        info,
         warnings,
         eigenvalues=[complex(v) if v.imag else float(v.real) for v in values],
         eigen_errors=[float(d) for d in drift],

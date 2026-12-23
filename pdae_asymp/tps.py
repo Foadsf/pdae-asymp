@@ -142,12 +142,17 @@ def total_degree(dims: int, n: int) -> np.ndarray:
     return _DEGREES[dims, n]
 
 
+def _factorials(n: int) -> list[float]:
+    """1 / k!; beyond 170! the factorial itself is too large for a floating-point number."""
+    return [1 / math.factorial(k) if k <= 170 else 0.0 for k in range(n + 1)]
+
+
 def _exp(a: float, n: int) -> list[float]:
-    return [math.exp(a) / math.factorial(k) for k in range(n + 1)]
+    return [math.exp(a) * f for f in _factorials(n)]
 
 
 def _cycle(values: tuple[float, ...]) -> Callable[[int], list[float]]:
-    return lambda n: [values[k % len(values)] / math.factorial(k) for k in range(n + 1)]
+    return lambda n: [values[k % len(values)] * f for k, f in enumerate(_factorials(n))]
 
 
 def _log(a: float, n: int) -> list[float]:

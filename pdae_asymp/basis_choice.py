@@ -16,10 +16,11 @@ import numpy as np
 
 from .ast_nodes import ModelSpec
 from .bases import KINDS, Family
-from .basis_solver import SeriesAnsatz, refine
+from .basis_more import chain_values, eigenvalues, march
+from .basis_solver import SeriesAnsatz, SeriesFit, refine
 from .coordinates import in_own_coordinates, share_coordinates
 from .jets import NotApplicable
-from .polynomial import _inside_points, _Setup
+from .polynomial import _inside_points, _modes, _Setup
 from .problem import IllPosed, build_problem
 from .results import PolynomialResult, TaylorConfig
 
@@ -101,8 +102,6 @@ def _check(model: ModelSpec, problem) -> None:
         raise NotApplicable("On STEP parts only Taylor polynomials are available; leave out the choice of a series.")
     if model.events:
         raise NotApplicable("Models with when clauses are solved with Taylor polynomials; leave out the choice of a series.")
-    if any(f.is_eigenvalue for f in model.fields.values()):
-        raise NotApplicable("Eigenvalue problems are solved with Taylor polynomials; leave out the choice of a series.")
     if problem and problem.start_rows:
         raise NotApplicable("Write start values as initial equations, u(0) = ..., if you choose a series for the time.")
 
@@ -124,13 +123,12 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
     try:
         problem = build_problem(model)
     except NotApplicable:
-        problem = None  # the analysis is stricter than this method
+        problem = None  # the analysis is stricter than this method, and not needed for it
     _check(model, problem)
     s = _Setup(model)
-    if not s.conditions:
+    if not s.conditions and not s.eigen:
         raise IllPosed("The model has no boundary or initial conditions.", "underdetermined")
     s.probes = {f: _inside_points(s, 400) for f in s.fields}
-    ends = {n: (float(s.lo[k]), float(s.hi[k])) for k, n in enumerate(s.names)}
 
     def first(axis: str) -> int:
         return 8 if any(v.kind in ("taylor", "chebyshev") for (_, n), v in wanted.items() if n == axis) else 4
@@ -139,16 +137,26 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
     if cfg.degree:
         sizes = dict.fromkeys(s.names, max(2, cfg.degree - max(2, cfg.degree // 5)))
 
-    def make(now: dict[str, int]) -> dict[tuple[str, str], Family]:
-        out = {}
+    def make(now: dict[str, int], here: _Setup = s) -> dict[tuple[str, str], Family]:
+        out, ends = {}, {n: (float(here.lo[k]), float(here.hi[k])) for k, n in enumerate(here.names)}
         for (field, axis), v in wanted.items():
             kind = "chebyshev" if v.kind == "taylor" else v.kind  # the same polynomials, in a form that hardly rounds
             out[field, axis] = Family(kind, *ends[axis], now[axis], v.powers, v.period)
         return out
 
-    deadline = clock.monotonic() + cfg.max_seconds
-    (worst, fit, errors), unique = refine(s, make, sizes, cfg, deadline)
+    start = clock.monotonic()
+    if s.eigen:
+        best = eigenvalues(s, make, sizes, cfg)
+        return _modes(model, cfg, s, best, {"series": describe(best[0], wanted), "coefficients": best[0].n}, SeriesFit)
+    time = problem.time if problem and problem.axes and not cfg.degree else None
+    chains = time and all(v.kind in ("taylor", "chebyshev") for (_, n), v in wanted.items() if n == time)
+    (worst, fit, errors), unique = refine(s, make, sizes, cfg, start + (0.3 if chains else 1.0) * cfg.max_seconds, bool(chains))
     warnings = list(problem.warnings) if problem else []
+    if chains and unique and worst > cfg.tol:
+        sizes = {n: max(f.size for (_, m), f in fit.ansatz.families.items() if m == n) for n in s.names}
+        found = march(s, make, problem, sizes, cfg, start + cfg.max_seconds)
+        if found and found[0] < worst:
+            return _chain_result(model, problem, cfg, wanted, time, found, warnings)
     status = "converged" if worst <= cfg.tol else "not_converged"
     if not unique:
         status = "underdetermined"
@@ -168,6 +176,17 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
     return PolynomialResult(
         model, problem, status, fit.evaluate, errors, info, warnings, terms=terms, to_sympy=fit.to_sympy, fit=fit
     )
+
+
+def _chain_result(model: ModelSpec, problem, cfg: TaylorConfig, wanted: Wanted, time: str, found: tuple, warnings: list):
+    worst, (marks, fits), errors = found
+    if worst > cfg.tol:
+        warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the estimated relative error is {worst:.1e}.")
+    largest = max(fits, key=lambda f: f.ansatz.n)
+    info = {"series": describe(largest.ansatz, wanted), "expansions": len(fits), "coefficients": sum(f.ansatz.n for f in fits)}
+    info["boundary_error"] = max(f.boundary for f in fits)
+    status = "converged" if worst <= cfg.tol else "not_converged"
+    return PolynomialResult(model, problem, status, chain_values(time, marks, fits), errors, info, warnings, chain=fits)
 
 
 def _slow(fit, wanted: Wanted, tol: float) -> list[str]:

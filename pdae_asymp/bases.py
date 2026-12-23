@@ -377,15 +377,6 @@ class Compiled:
 
 
 KINDS = ("taylor", "chebyshev", "fourier", "sine", "cosine", "sine-cosine", "cosine-sine")
-TITLES = {
-    "taylor": "Taylor",
-    "chebyshev": "Chebyshev",
-    "fourier": "Fourier",
-    "sine": "sines",
-    "cosine": "cosines",
-    "sine-cosine": "quarter sines",
-    "cosine-sine": "quarter cosines",
-}
 
 
 @dataclass(frozen=True)
@@ -422,8 +413,13 @@ class Family:
         return np.pi / self.length * (k - half), np.full(len(k), phase)
 
     @property
+    def skip(self) -> int:
+        """1 if the constant is among the waves already, so that the powers start with x."""
+        return int(self.powers > 0 and self.kind in ("fourier", "cosine"))
+
+    @property
     def polynomials(self) -> int:
-        return self.size + 1 if self.kind == "chebyshev" else self.powers
+        return self.size + 1 if self.kind == "chebyshev" else max(self.powers - self.skip, 0)
 
     @property
     def count(self) -> int:
@@ -434,7 +430,7 @@ class Family:
         """Rank of every function within its series; the powers of a mixed series always belong to it."""
         if self.kind == "chebyshev":
             return np.arange(self.size + 1)
-        return np.concatenate([np.round(self.waves[0] / self.basic).astype(int), np.zeros(self.powers, dtype=int)])
+        return np.concatenate([np.round(self.waves[0] / self.basic).astype(int), np.zeros(self.polynomials, dtype=int)])
 
     @property
     def basic(self) -> float:
@@ -451,7 +447,8 @@ class Family:
             parts.append(w**order * np.cos(np.outer(x - self.lo, w) - phase + 0.5 * np.pi * order))
         if n := self.polynomials:
             xi = (x - 0.5 * (self.lo + self.hi)) / (0.5 * self.length)
-            parts.append(cheb.chebvander(xi, n - 1) @ _slope(n, order) / (0.5 * self.length) ** order)
+            whole = cheb.chebvander(xi, n + self.skip - 1) @ _slope(n + self.skip, order) / (0.5 * self.length) ** order
+            parts.append(whole[:, self.skip :])
         return np.hstack(parts)
 
     def at(self, x: float, order: int = 0) -> np.ndarray:
@@ -483,8 +480,8 @@ class Family:
         n = self.polynomials
         out = np.zeros((space.size, self.count))
         if n:
-            slope = _slope(n, order) / (0.5 * self.length) ** order
-            rows = min(n, space.size)
+            slope = _slope(n + self.skip, order)[:, self.skip :] / (0.5 * self.length) ** order
+            rows = min(len(slope), space.size)
             out[:rows, self.count - n :] = slope[:rows]
         if waves := self.count - n:
             fine = int(np.ceil(self.waves[0].max() * self.length)) + 32
@@ -494,7 +491,7 @@ class Family:
     def reach(self) -> int:
         """Degree up to which Chebyshev polynomials are needed to write the functions down."""
         w = self.waves[0].max(initial=0.0) * 0.5 * self.length
-        return max(self.polynomials - 1, int(np.ceil(w + 6 * w ** (1 / 3) + 12)) if len(self.waves[0]) else 0)
+        return max(self.polynomials + self.skip - 1, int(np.ceil(w + 6 * w ** (1 / 3) + 12)) if len(self.waves[0]) else 0)
 
     def terms(self, x: sp.Symbol) -> list[sp.Expr]:
         """Every function as an expression; the Chebyshev polynomials as cos(k acos(xi))."""
@@ -504,7 +501,9 @@ class Family:
             out.append(sp.Integer(1) if f == 0 else (sp.sin if p else sp.cos)(sp.Float(f) * (x - lo)))
         middle = 0.5 * (self.lo + self.hi)
         xi = (x - sp.Float(middle)) / sp.Float(0.5 * self.length) if middle else x / sp.Float(0.5 * self.length)
-        return out + [sp.Integer(1) if k == 0 else xi if k == 1 else sp.cos(k * sp.acos(xi)) for k in range(self.polynomials)]
+        count = self.polynomials + self.skip
+        powers = [sp.Integer(1) if k == 0 else xi if k == 1 else sp.cos(k * sp.acos(xi)) for k in range(count)]
+        return out + powers[self.skip :]
 
 
 @lru_cache(maxsize=64)

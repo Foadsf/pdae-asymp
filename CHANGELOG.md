@@ -4,6 +4,12 @@
 
 ### Added
 
+* Assignments with `:=`: `algorithm`, `boundary algorithm` and `initial algorithm` sections, and between equations. On a STEP part a later assignment replaces an earlier one on the faces that both name.
+* Functions, also with loops, recursion, arrays and several outputs. Calls are replaced by exact expressions.
+* Classes and components: `extends`, modifiers, `connect` with `flow` variables, arrays of components, packages, `inner`/`outer`, short classes and types. `--model` chooses one of several models in a file. Components may contain partial differential equations.
+* Events in models that depend on time only: `when`/`elsewhen`, `reinit`, `pre`, `sample`, discrete and `Boolean` variables.
+* Array equations, matrix products, slices, and `sum`, `transpose`, `cross` and others.
+* Any radius or position in a STEP file can be changed by its place, `params=(#20.radius = R)`; the corners of the part follow.
 * Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped plates and for flow along walls (Stokes and Navier-Stokes in stream-function form).
 * Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`.
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly, as for slender beams; also for eigenvalues.
@@ -24,6 +30,8 @@
 
 ### Changed
 
+* `*` between two arrays in a declaration is the matrix or scalar product, as in Modelica. Use `.*` for products of single elements.
+* Unknowns that only repeat another one (`a = b`, `v = R*i`) are removed before ODEs and DAEs are solved.
 * **The default method is `auto`.** Use `--method series` for the behaviour of 0.1.0.
 * Series use a weighted degree when time and space derivatives differ in order (`--truncation total` restores the old one), so parabolic problems are no longer reported as underdetermined.
 * Polynomial series are computed with sparse exact arithmetic, about ten times faster at order 14.

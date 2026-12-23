@@ -118,9 +118,10 @@ def _pick_time(model: ModelSpec, space: JetSpace, rows: list[Row], spatial: set[
         orders = max_orders(space, [r.expr for r in rows if r.spec.kind == "equation" and axis not in r.fixed], axis)
         total = sum(orders.values())
         values = [(v, r) for r in rows for v in r.fixed.get(axis, [])]
-        if total == 0 or any(not _is_start(model, axis, v) for v, _ in values):
-            continue
         named = axis in ("t", "time")
+        following = named and len(model.domains) == 1 and not values  # algebraic equations at every moment
+        if total == 0 and not following or any(not _is_start(model, axis, v) for v, _ in values):
+            continue
         n_conditions = sum(1 for r in rows if axis in r.fixed)
         has_initial = any(r.spec.kind in ("initial", "start") for _, r in values)
         if named or has_initial or (n_conditions and n_conditions >= total):
@@ -156,7 +157,9 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
 
     time = _pick_time(model, space, rows, spatial)
     axes = [a for a in model.domains if a != time]
-    warnings: list[str] = []
+    warnings: list[str] = list(model.metadata.get("warnings", []))
+    if model.events and (axes or not time):
+        raise NotApplicable("when clauses need variables that depend on time only.")
 
     initial, starts, faces, others = [], [], [], []
     for r in rows:

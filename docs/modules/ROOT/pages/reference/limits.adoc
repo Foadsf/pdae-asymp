@@ -14,7 +14,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 * Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.
 * Waves and other processes that take long compared with the time they need to cross the domain, in boxes.
 * Parts whose dimensions change with time.
-* Mechanisms and circuits with constraints, of any index.
+* Mechanisms and circuits with constraints, of any index, also put together from components, with events.
 * Reference solutions for testing other programs.
 
 == Problems that do not
@@ -71,9 +71,13 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Not supported
 |A finite element program
 
-|Large Modelica models with libraries, `connect` and events
-|The language subset does not cover them
+|Large Modelica models, or models that use the Modelica Standard Library
+|Classes, `connect`, functions and `when` work, but all classes must be in one file; hundreds of coupled states are slow
 |OpenModelica
+
+|Partial differential equations with `when` clauses
+|Refused
+|A program that steps through time
 |===
 
 Delay, integral and stochastic equations are not supported.

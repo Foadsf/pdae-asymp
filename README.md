@@ -2,7 +2,7 @@
 
 Solve systems of partial, ordinary and algebraic differential equations with **multivariate Taylor polynomials. No mesh: the unknowns are the coefficients, and the result is a formula.**
 
-You write the equations in a Modelica-like language, or in SymPy. The answer is a polynomial (or a few of them) that you can evaluate anywhere, differentiate and integrate exactly. Domains come straight from STEP files. If an exact solution in powers exists, you get it with rational coefficients.
+You write the equations in an extension of the Modelica language, or in SymPy: with partial derivatives, boundary conditions, and assignments (`:=`) for conditions that are simply given. The answer is a polynomial (or a few of them) that you can evaluate anywhere, differentiate and integrate exactly. Domains come straight from STEP files, and every radius and position in them can be a parameter. If an exact solution in powers exists, you get it with rational coefficients.
 
 **[Tutorials and documentation](https://foadsf.github.io/pdae-asymp/)** · [Compared with Elmer on all 42 of its tutorials](https://foadsf.github.io/pdae-asymp/elmer/) · [Examples from COMSOL documents](https://foadsf.github.io/pdae-asymp/comsol/)
 
@@ -51,6 +51,8 @@ end Pendulum;
 
 The index-3 constraint needs no manual reformulation: `pdae-asymp examples/pendulum.mo`.
 
+Components with `connect`, inheritance, functions, algorithms, array equations and `when` clauses are supported too: see `examples/circuit.mo`, `examples/bouncing_ball.mo`, `examples/causal_conditions.pmo` and the [language reference](https://foadsf.github.io/pdae-asymp/reference/language/).
+
 ## How it works
 
 1. Every unknown is a polynomial with undetermined coefficients, `u = sum a[i,j] x^i y^j`.
@@ -73,6 +75,7 @@ The degree grows until the requested tolerance is met. ODEs and DAEs are solved 
 | Boundary layer of 1/100 of the domain | `boundary_layer.pmo -p eps=0.01` | degree 50, true error 8e-10; 4e-15 at degree 75 |
 | Heat conduction on a part that changes size | `breathing_disk.pmo` | one polynomial in x, y and t |
 | Pendulum as an index-3 DAE | `pendulum.mo` | 29 expansions, true error below 1e-9 |
+| Bouncing ball with events | `bouncing_ball.mo` | position after each bounce to 1e-12 |
 | Beam frequencies, heat, wave, Burgers, coupled PDE-ODE | `examples/` | |
 
 ## Methods
@@ -147,7 +150,7 @@ A Taylor polynomial is excellent for smooth (analytic) solutions and poor for ot
 * Shocks, turbulence, contact, free surfaces and radiation between surfaces are out of reach.
 * Strongly nonlinear PDEs: Newton's method may not converge from a poor `start` value.
 * 3D STEP bodies must be intersections of planar, cylindrical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
-* Delay, integro-differential and stochastic equations, `when`, `connect`, `algorithm`, inheritance. Unbounded domains need a coordinate such as `1/r`.
+* Delay, integro-differential and stochastic equations, `when` in partial differential equations, the Modelica Standard Library. Unbounded domains need a coordinate such as `1/r`.
 
 ## Documentation
 

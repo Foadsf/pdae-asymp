@@ -97,6 +97,10 @@ Without space dependence each unknown is expanded in time. The coefficients foll
 
 One Taylor series is valid only up to the nearest singularity in the complex plane. The ratio of the last coefficients shows how far that is. Longer intervals are covered by expanding again about a new point (analytic continuation). At an `if`, `abs`, `min` or `max` the switching time is a root of a polynomial and the next expansion starts exactly there.
 
+A `when` clause works in the same way: its moment is a root of a polynomial, the variables receive their new values, and the next expansion starts there. If a mechanism is pushed, the velocities that its constraints tie to the changed one follow; positions stay.
+
+Connections between components give many equations such as `a = b` or `v = R*i`. Unknowns that they express by another one are removed first and computed afterwards.
+
 A structurally singular system, or one with more index than its structure shows, is refused.
 
 == Exact series

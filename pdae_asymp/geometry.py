@@ -411,6 +411,18 @@ def _as_list(item: ManifoldPatch | list[ManifoldPatch]) -> list[ManifoldPatch]:
     return item if isinstance(item, list) else [item]
 
 
+# Dimensions that can be changed by their place in the file, such as `#20.radius`.
+_DIMENSIONS = {
+    "CIRCLE": {"radius": 2},
+    "ELLIPSE": {"semi_axis_1": 2, "semi_axis_2": 3},
+    "CYLINDRICAL_SURFACE": {"radius": 2},
+    "SPHERICAL_SURFACE": {"radius": 2},
+    "CONICAL_SURFACE": {"radius": 2, "semi_angle": 3},
+    "TOROIDAL_SURFACE": {"major_radius": 2, "minor_radius": 3},
+}
+_VECTORS = {"CARTESIAN_POINT": "coordinates", "DIRECTION": "direction_ratios"}
+
+
 class StepGeometryBuilder:
     """Resolves a parsed `StepFile` + parameter bindings into a `StepGeometry`."""
 
@@ -438,6 +450,8 @@ class StepGeometryBuilder:
         self.reference_values = dict(reference_values or {})
         self.step_params: dict[str, sp.Expr] = {}
         self.attr_bindings: dict[tuple[int, str], sp.Expr] = {}
+        self.consulted: dict[tuple[int, str], sp.Expr] = {}  # what the shape depends on
+        self.moved: dict[int, sp.Matrix] = {}  # vertices that follow a changed dimension
 
         self._extract_iso10303_108_parameters()
         self._refuse_assemblies()
@@ -546,11 +560,13 @@ class StepGeometryBuilder:
             default_val = parse_expression(expr_str, self.step_params)
             self.step_params[pname] = self.param_overrides.get(pname, default_val)
 
-        unknown = sorted(set(self.param_overrides) - set(self.step_params))
+        direct = {k: v for k, v in self.param_overrides.items() if k.startswith("#")}
+        unknown = sorted(set(self.param_overrides) - set(self.step_params) - set(direct))
         if unknown:
             raise GeometryError(
                 f"STEP parameter(s) {unknown} not found in geometry {self.name!r}. "
-                f"Available: {sorted(self.step_params) or 'none'}"
+                f"Available: {sorted(self.step_params) or 'none'}. Dimensions without a name are set by their "
+                "place in the file, such as #20.radius; --inspect-step lists them."
             )
 
         for ent in self.sf.entities.values():
@@ -572,10 +588,106 @@ class StepGeometryBuilder:
         for eid, attr, expr_str in self.sf.pragma_bindings:
             self.attr_bindings[(eid, attr)] = parse_expression(expr_str, self.step_params)
 
+        for key, value in direct.items():
+            self.attr_bindings[self._dimension(key)] = sp.sympify(value)
+            self.step_params[key] = sp.sympify(value)
+        self.direct = direct
+
+    def _dimension(self, key: str) -> tuple[int, str]:
+        """Entity and attribute of `#20.radius` or `#7.coordinates[0]`."""
+        eid, _, attr = key[1:].partition(".")
+        ent = self.sf.entities.get(int(eid))
+        if ent is None:
+            raise GeometryError(f"There is no entity #{eid} in the STEP file of {self.name!r}.")
+        names = list(_DIMENSIONS.get(ent.entity_type, ()))
+        if ent.entity_type in _VECTORS:
+            names = [f"{_VECTORS[ent.entity_type]}[{i}]" for i in range(3)]
+        if attr not in names:
+            raise GeometryError(
+                f"{key!r} is not a dimension: #{eid} is a {ent.entity_type}"
+                + (f" with {', '.join(names)}." if names else ", which has none.")
+            )
+        return int(eid), attr
+
+    def _dimensions(self) -> dict[str, str]:
+        """Everything that can be changed by its place in the file, with the values in use."""
+        for key in self.direct:
+            if self._dimension(key) not in self.consulted:
+                raise GeometryError(f"{key} has no influence on the shape of {self.name!r}; --inspect-step lists what has.")
+        out: dict[str, str] = {}
+        for (eid, attr), value in sorted(self.consulted.items()):
+            kind = self.sf.entities[eid].entity_type
+            if attr in _DIMENSIONS.get(kind, ()):
+                out[f"#{eid}.{attr}"] = str(value)
+            elif kind == "CARTESIAN_POINT" and attr == "coordinates[0]":
+                out[f"#{eid}.coordinates"] = str(tuple(self.consulted[eid, f"coordinates[{i}]"] for i in range(3)))
+        return out
+
+    # ------------------------------------------------------------------------ vertices
+
+    def _vertex(self, ref: StepRef) -> sp.Matrix:
+        ent = self._ent(ref)
+        if ent.entity_id in self.moved:
+            return self.moved[ent.entity_id]
+        known = dict(self.consulted)
+        point = self._point_3d(ent.args[1])
+        self.consulted = known  # a vertex lies where edges meet; it is no dimension
+        return point
+
+    def _move_vertices(self) -> None:
+        """A changed dimension moves curves and faces; the vertices go to where these meet now."""
+        meeting: dict[int, list[sp.Expr]] = {}
+        for ent in list(self.sf.entities.values()):
+            if self.ambient_dim == 2 and ent.entity_type == "EDGE_CURVE":
+                curve, _, _ = self._basis_curve(ent.args[3])
+                patches = _as_list(self._build_curve_patch(curve, "", ent.entity_id, True, []))
+                corners = [r for r in ent.args[1:3] if isinstance(r, StepRef)]
+            elif self.ambient_dim == 3 and ent.entity_type in ("ADVANCED_FACE", "FACE_SURFACE"):
+                patches = _as_list(self._build_surface_patch(self._ent(ent.args[2]), "", ent.entity_id, True, []))
+                corners = self._face_vertices(ent)
+            else:
+                continue
+            for ref in corners:
+                equations = meeting.setdefault(ref.entity_id, [])
+                equations += [p.implicit_eq for p in patches[:1] if p.implicit_eq is not None]
+        if meeting and any(sp.sympify(v).free_symbols for v in self.direct.values()):
+            raise GeometryError(
+                f"A dimension of {self.name!r} that varies in time needs edges without vertices, such as a full circle."
+            )
+        axes, n = self.coord_symbols, self.ambient_dim
+        changed = {self._dimension(k)[0] for k in self.direct}
+        for vid, equations in meeting.items():
+            point = self._ent(StepRef(vid)).args[1]
+            known = dict(self.consulted)
+            old = np.array([float(v) for v in self._point_3d(point)])
+            self.consulted = known
+            if not equations:
+                continue
+            f = sp.lambdify(axes, equations, "numpy")
+            jac = sp.lambdify(axes, [[sp.diff(e, a) for a in axes] for e in equations], "numpy")
+            x = old[:n].copy()
+            for _ in range(60):
+                step = np.linalg.lstsq(np.array(jac(*x), dtype=float), np.array(f(*x), dtype=float), rcond=1e-9)[0]
+                x -= step
+                if np.linalg.norm(step) <= 1e-14 * max(1.0, np.linalg.norm(x)):
+                    break
+            slopes = np.linalg.norm(np.array(jac(*x), dtype=float), axis=1)
+            gap = np.max(np.abs(np.array(f(*x), dtype=float)) / np.maximum(slopes, 1e-300))
+            size = max(1.0, float(np.linalg.norm(old)))
+            if not np.isfinite(gap) or gap > 1e-7 * size:
+                raise GeometryError(f"With the changed dimensions the edges of {self.name!r} no longer meet near vertex #{vid}.")
+            if point.entity_id in changed and np.linalg.norm(x - old[:n]) > 1e-6 * size:
+                raise GeometryError(
+                    f"#{point.entity_id} is a vertex of {self.name!r} and cannot leave its edges; "
+                    "change the radius or the starting point of an edge instead."
+                )
+            if np.linalg.norm(x - old[:n]) > 1e-9 * size:
+                self.moved[vid] = sp.Matrix([sp.Float(v, 17) for v in (*x, *old[n:])])
+
     def _bound_attr(self, eid: int, attr_name: str, fallback_val: Any) -> sp.Expr:
-        if (eid, attr_name) in self.attr_bindings:
-            return self.attr_bindings[(eid, attr_name)]
-        return _to_exact(fallback_val)
+        value = self.attr_bindings[eid, attr_name] if (eid, attr_name) in self.attr_bindings else _to_exact(fallback_val)
+        self.consulted[eid, attr_name] = value
+        return value
 
     def _point_3d(self, ref: StepRef) -> sp.Matrix:
         ent = self._ent(ref)
@@ -651,8 +763,11 @@ class StepGeometryBuilder:
         return vec3[: self.ambient_dim, :]
 
     def _collect_face_vertices(self, face_ent: StepEntity) -> list[sp.Matrix]:
+        return [self._vertex(ref) for ref in self._face_vertices(face_ent)]
+
+    def _face_vertices(self, face_ent: StepEntity) -> list[StepRef]:
         """Traverse FACE_BOUND -> EDGE_LOOP -> ORIENTED_EDGE -> EDGE_CURVE -> VERTEX_POINT."""
-        verts: list[sp.Matrix] = []
+        verts: list[StepRef] = []
         bounds = (
             face_ent.args[1]
             if len(face_ent.args) > 1 and isinstance(face_ent.args[1], list)
@@ -672,13 +787,11 @@ class StepGeometryBuilder:
                     if ec.entity_type == "EDGE_CURVE":
                         for vref in (ec.args[1], ec.args[2]):
                             if isinstance(vref, StepRef):
-                                vent = self._ent(vref)
-                                if vent.entity_type == "VERTEX_POINT":
-                                    verts.append(self._point_3d(vent.args[1]))
+                                if self._ent(vref).entity_type == "VERTEX_POINT":
+                                    verts.append(vref)
             elif loop.entity_type == "VERTEX_LOOP" and len(loop.args) > 1:
-                vent = self._ent(loop.args[1])
-                if vent.entity_type == "VERTEX_POINT":
-                    verts.append(self._point_3d(vent.args[1]))
+                if self._ent(loop.args[1]).entity_type == "VERTEX_POINT":
+                    verts.append(loop.args[1])
         return verts
 
     def _eval_vec_numeric(self, vec: sp.Matrix) -> np.ndarray | None:
@@ -1202,6 +1315,8 @@ class StepGeometryBuilder:
         patches: list[ManifoldPatch] = []
         used_geom_ids: set[int] = set()
         vertices: list[sp.Matrix] = []
+        if self.direct:
+            self._move_vertices()
 
         if self.ambient_dim == 3:
             inward = {
@@ -1269,7 +1384,7 @@ class StepGeometryBuilder:
                             isinstance(vref, StepRef)
                             and self._ent(vref).entity_type == "VERTEX_POINT"
                         ):
-                            v_list.append(self._point_3d(self._ent(vref).args[1]))
+                            v_list.append(self._vertex(vref))
                     curve_ent, forward, ids = self._basis_curve(ent.args[3])
                     used_geom_ids |= ids
                     same_sense = forward != (len(ent.args) > 4 and _is_false(ent.args[4]))
@@ -1320,6 +1435,7 @@ class StepGeometryBuilder:
                 "length_unit": self._unit("LENGTH_UNIT")[1],
                 "num_solids": sum(1 for k in ("MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS") for _ in self._records(k)),
                 "vertices": corners,
+                "dimensions": self._dimensions(),
             },
             reference_values=self.reference_values,
         )

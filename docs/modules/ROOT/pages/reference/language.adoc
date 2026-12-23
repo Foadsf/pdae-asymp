@@ -1,7 +1,9 @@
 = Language
-:description: Declarations, expressions, conditions, loops and STEP geometry.
+:description: Declarations, equations, assignments, functions, components, events and STEP geometry.
 
-A model is a subset of Modelica plus a few keywords for partial differential equations. Files end in `.mo` or `.pmo`; comments are `//` and `/++*++ ++*++/`.
+The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (`domain`), fields of several coordinates (`field`), partial derivatives (`pder`), boundary conditions, shapes from STEP files (`transclude`), and assignments with `:=` for initial and boundary conditions. <<not-supported,What is missing>> is listed at the end.
+
+Files end in `.mo` or `.pmo`; comments are `//` and `/++*++ ++*++/`.
 
 [source,modelica]
 ----
@@ -15,6 +17,8 @@ initial equation
   // initial conditions
 end Name;
 ----
+
+Each section can also be an `algorithm`: `algorithm`, `boundary algorithm`, `initial algorithm`. An `equation` states that two things are equal and does not say which follows from which; the order is irrelevant. An assignment `:=` gives the left side the value of the right side; assignments run in the order in which they are written.
 
 == Declarations
 
@@ -67,6 +71,168 @@ at(x = 1): pder(u, x) = -2 * u;
 
 Each coordinate needs as many conditions as the order of the equations in it, counting both ends. An end where the factor of the highest derivative is zero needs none: the axis of a cylinder, the pole of a sphere, or infinity in a coordinate such as `1/r`. See xref:reference/method.adoc#ends-without-a-condition[Ends without a condition]. Run `--check` to see how conditions were assigned.
 
+== Assignments
+
+[source,modelica]
+----
+// Initial and boundary conditions given by assignments and a function.
+function bump "half a wave, 0 at both ends and 1 in the middle"
+  input Real s;
+  output Real y;
+algorithm
+  y := sin(pi*s);
+end bump;
+
+model CausalConditions "A rod that was heated in the middle cools down"
+  parameter Real T0 = 20 "temperature of the surroundings";
+  parameter Real rise = 60;
+  domain Real x(start = 0, end = 1);
+  domain Real t(start = 0, end = 1);
+  field Real T(x, t);
+equation
+  pder(T, t) = 0.2*pder(T, x, 2);
+initial algorithm
+  T(x, 0) := T0;
+  T(x, 0) := T(x, 0) + rise*bump(x);
+boundary algorithm
+  T(0, t) := T0;
+  T(1, t) := T(0, t);
+end CausalConditions;
+----
+
+The left side of `:=` is an unknown, one of its derivatives, or its value at a boundary. The right side is worked out when the model is read: what has been assigned before is inserted. In the end each left side has one value, the last one, and that becomes the condition that the polynomial has to satisfy. A value that is used before it has been assigned is an error.
+
+On a STEP part a later assignment replaces an earlier one on the faces that both name. This gives a value to the whole boundary with exceptions:
+
+[source,modelica]
+----
+boundary algorithm
+  on(Omega): u := 0;
+  on(Omega.inlet): u := 1;
+----
+
+`if`, `for`, `while`, `break` and `return` work as in Modelica. If a condition depends on the unknowns, the result is an `if` expression and every branch must assign the variable. `:=` is also allowed between the equations of a section; those assignments then run in their order.
+
+== Functions
+
+[source,modelica]
+----
+function horner "value of a polynomial"
+  input Real c[:];
+  input Real x;
+  output Real y;
+algorithm
+  y := 0;
+  for k in size(c, 1):-1:1 loop
+    y := y*x + c[k];
+  end for;
+end horner;
+----
+
+Functions stand before the model or inside it. A call is replaced by the expression that the function computes, so derivatives of it are exact. Several outputs are received with `(a, b) = f(x)` or `(a, b) := f(x)`. Recursion and `while` need an end that does not depend on the unknowns.
+
+== Components
+
+[source,modelica]
+----
+// A circuit put together from components, as in the Modelica Standard Library.
+connector Pin
+  Real v "potential";
+  flow Real i "current into the component";
+end Pin;
+
+partial model TwoPin
+  Pin p, n;
+  Real v, i;
+equation
+  v = p.v - n.v;
+  i = p.i;
+  p.i + n.i = 0;
+end TwoPin;
+
+model Resistor
+  extends TwoPin;
+  parameter Real R = 1;
+equation
+  v = R*i;
+end Resistor;
+
+model Inductor
+  extends TwoPin;
+  parameter Real L = 1;
+equation
+  L*der(i) = v;
+end Inductor;
+
+model Capacitor
+  extends TwoPin;
+  parameter Real C = 1;
+equation
+  C*der(v) = i;
+end Capacitor;
+
+model StepVoltage
+  extends TwoPin;
+  parameter Real V = 1;
+equation
+  v = V;
+end StepVoltage;
+
+model Ground
+  Pin p;
+equation
+  p.v = 0;
+end Ground;
+
+model Circuit "Resistor, inductor and capacitor in series: a damped oscillation"
+  Resistor r(R = 0.4);
+  Inductor l(L = 1, i(start = 0, fixed = true));
+  Capacitor c(C = 0.25, v(start = 0, fixed = true));
+  StepVoltage source(V = 1);
+  Ground ground;
+equation
+  connect(source.p, r.p);
+  connect(r.n, l.p);
+  connect(l.n, c.p);
+  connect(c.n, source.n);
+  connect(source.n, ground.p);
+  annotation(experiment(StopTime = 10));
+end Circuit;
+----
+
+The variable `v` of component `c` is called `c.v`, on the command line too: `--eval time=2`, `-p r.R=0.1`, `--range c.v`. In `connect`, variables of the connector become equal, and those marked `flow` add up to zero; a flow that is not connected is zero.
+
+* `extends Base(R = 2);` takes over everything from another class. `model Fast = Slow(tau = 0.1);` is a short form of it.
+* `Cell cell++[++10++]++(each C = 0.5);` makes ten components, `cell++[++3++]++.T` is a variable of the third.
+* `package` groups classes and constants. `inner` and `outer` share one component with everything inside a model.
+* A component may contain a field with its own coordinates, and be connected to components without. A coordinate `t` declared in the model is the time of all its components.
+
+A file may hold several classes. The last complete model is solved, or the one named with `--model`. All classes must be in the same file; there is no Modelica Standard Library.
+
+== Events
+
+[source,modelica]
+----
+model BouncingBall "A ball loses a fifth of its speed at every bounce"
+  parameter Real e = 0.8 "speed after a bounce divided by the speed before";
+  Real h(start = 1, fixed = true) "height";
+  Real v(start = 0, fixed = true) "velocity, upwards";
+  discrete Integer bounces(start = 0);
+equation
+  der(h) = v;
+  der(v) = -9.81;
+  when h <= 0 then
+    reinit(v, -e*pre(v));
+    bounces = pre(bounces) + 1;
+  end when;
+  annotation(experiment(StopTime = 3));
+end BouncingBall;
+----
+
+A `when` clause acts at the moment at which its condition becomes true. That moment is a root of a polynomial and is found to rounding accuracy. `reinit(x, value)` sets a state, `pre(x)` is the value just before. Other variables set in a `when` clause keep their value between events. `elsewhen`, several conditions `when {a, b} then`, `sample(start, interval)` and `Boolean` variables (shown as 0 and 1) are supported.
+
+Events need a model that depends on time only. If they follow each other ever faster, as when a ball comes to rest, the program stops and says where.
+
 == Which coordinate is time?
 
 The coordinate named `t` or `time`, the one used in `initial equation` (such as the height in a xref:tutorials/catalyst.adoc[packed bed]), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a xref:reference/method.adoc#long-times[chain of polynomials]. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in `t` work.
@@ -79,6 +245,21 @@ for i in 2:4 loop
   der(T[i]) = G * (T[i-1] - 2*T[i] + T[i+1]);
 end for;
 ----
+
+== Arrays
+
+[source,modelica]
+----
+model Oscillator
+  parameter Real A[2, 2] = {{0, 1}, {-4, 0}};
+  Real x[2](start = {1, 0}, each fixed = true);
+  Real energy = x*{{4, 0}, {0, 1}}*x/2;
+equation
+  der(x) = A*x;
+end Oscillator;
+----
+
+An equation between arrays stands for one equation per element. `++*++` of two arrays is the matrix or scalar product, `.++*++`, `./` and `.^` work on single elements. `A++[++2, :++]++` and `x++[++1:3++]++` are parts of arrays. Functions: `sum`, `product`, `min`, `max`, `transpose`, `cross`, `diagonal`, `identity`, `fill`, `zeros`, `ones`, `linspace`, `size`. Fields can be arrays as well: `field Real u++[++2++]++(x, t);`.
 
 == STEP geometry
 
@@ -128,3 +309,16 @@ Dimensions can be parameters (ISO 10303-108 entities, or comments in the STEP fi
 ----
 
 Formulas in STEP files use the expression syntax above and are never executed as code.
+
+Files from CAD programs carry no such parameters. Their dimensions are set by their place in the file, which `--inspect-step` lists:
+
+[source,modelica]
+----
+domain geometry Omega = transclude("quarter_annulus.step", coords=(x, y), params=(#30.radius = 3, #31.radius = R/2));
+----
+
+Radii, semi-axes, cone angles (`semi++_++angle`) and the points that place lines and planes (`#74.coordinates++[++2++]++`, counted from 0) can be changed. The corners of the part move to where its edges or faces meet then. If they no longer meet, or if the entity has no influence on the shape, the program says so.
+
+== Not supported
+
+Compared with Modelica: the Modelica Standard Library, several files, `redeclare`, `stream` connectors, enumerations, external functions, whole records in equations, overloaded operators, clocks and state machines, and the check of units. `assert` is checked if its condition does not depend on the solution. In partial differential equations: `when`, delays and integrals over an unknown.

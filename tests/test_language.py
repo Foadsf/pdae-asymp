@@ -58,7 +58,7 @@ def test_parameter_override() -> None:
         ("Real x; Real x; equation x = 1;", "declared twice"),
         ("Real x(strat=1); equation x = 1;", "Unknown attribute"),
         ("domain Real x(start=1, end=0); field Real u(x); equation u = 1;", "end > start"),
-        ("Real x; equation when x > 1 then x = 1; end when;", "not supported"),
+        ("redeclare Real x; equation x = 1;", "not supported"),
         ("Real x[2]; equation x[3] = 1;", "out of range"),
         ("Real x; equation x = 1", "Expected ';'"),
         ("Real x; equation x = sin(1, 2);", "argument"),

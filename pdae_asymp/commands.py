@@ -104,6 +104,12 @@ def _format_step_inspection(model) -> str:
                 "  STEP Params : "
                 + ", ".join(f"{k} = {v}" for k, v in sg.step_parameters.items())
             )
+        sizes = sg.metadata.get("dimensions", {})
+        if sizes:
+            lines.append("  Dimensions  : change them with --step-param or params=(...)")
+            lines += [f"    {k} = {v}" for k, v in list(sizes.items())[:60]]
+            if len(sizes) > 60:
+                lines.append(f"    and {len(sizes) - 60} more")
         lines.append(f"  Manifolds   : {len(sg.patches)} boundary patch(es)")
         pieces = Counter(p.name for p in sg.patches)
         for p in sg.patches:
@@ -448,6 +454,7 @@ def _run(args: argparse.Namespace) -> int:
         step_param_overrides=_parse_assignments(args.step_param, "--step-param", allow_free=True),
         param_overrides=_parse_assignments(args.param, "--param"),
         symbolic_params=[perturb[0]] if perturb else (),
+        model_name=args.model,
     )
     if args.inspect_step:
         print(_format_step_inspection(model))

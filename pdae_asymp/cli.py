@@ -28,6 +28,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="auto: exact power series if one exists, else Taylor polynomials to the given tolerance (default)",
     )
     p.add_argument("-p", "--param", action="append", metavar="NAME=EXPR", help="override a model parameter (repeatable)")
+    p.add_argument("--model", metavar="NAME", help="the model to solve if the file defines several (default: the last one)")
     p.add_argument("--check", action="store_true", help="analyse the model (variables, index, conditions) and exit")
 
     o = p.add_argument_group("output")

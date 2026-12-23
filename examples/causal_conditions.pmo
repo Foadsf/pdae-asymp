@@ -1,0 +1,23 @@
+// Initial and boundary conditions given by assignments and a function.
+function bump "half a wave, 0 at both ends and 1 in the middle"
+  input Real s;
+  output Real y;
+algorithm
+  y := sin(pi*s);
+end bump;
+
+model CausalConditions "A rod that was heated in the middle cools down"
+  parameter Real T0 = 20 "temperature of the surroundings";
+  parameter Real rise = 60;
+  domain Real x(start = 0, end = 1);
+  domain Real t(start = 0, end = 1);
+  field Real T(x, t);
+equation
+  pder(T, t) = 0.2*pder(T, x, 2);
+initial algorithm
+  T(x, 0) := T0;
+  T(x, 0) := T(x, 0) + rise*bump(x);
+boundary algorithm
+  T(0, t) := T0;
+  T(1, t) := T(0, t);
+end CausalConditions;

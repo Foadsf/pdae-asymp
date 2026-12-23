@@ -34,11 +34,12 @@ _TOKEN_SPEC = [
     ("STEP_ID", r"#\d+"),
     # `1.` must not swallow the dot of an element-wise operator or a range.
     ("NUMBER", r"(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?"),
-    # Element-wise operators such as .+ of Modelica: fields are functions here, so the dot changes nothing.
-    ("ELEMENTWISE", r"\.(?=[+\-*/^])"),
+    # The dot of an element-wise operator only matters in a product: `*` of two arrays is a matrix product.
+    ("ELEMENTWISE", r"\.[+\-*/^]"),
     ("POW", r"\*\*|\^"),
     ("IDENT", r"[A-Za-z_][A-Za-z0-9_]*"),
     ("REL", r"<=|>=|<>|==|<|>"),
+    ("ASSIGN", r":="),
     ("OP", r"[+\-*/=(),;:.\[\]{}]"),
     ("NEWLINE", r"\n"),
     ("SKIP", r"[ \t\r\ufeff]+"),
@@ -103,8 +104,10 @@ def tokenize(source: str) -> list[Token]:
             line += 1
             line_start = mo.end()
             continue
-        if kind in ("SKIP", "COMMENT_SL", "ELEMENTWISE"):
+        if kind in ("SKIP", "COMMENT_SL"):
             continue
+        if kind == "ELEMENTWISE":
+            kind, value = ("POW", "^") if value == ".^" else ("OP", value if value == ".*" else value[1:])
         if kind == "MISMATCH":
             raise ParseError(f"Unexpected character {value!r} at line {line}, col {col}")
         if kind != "COMMENT_ML":
@@ -170,6 +173,21 @@ class TupleExpr:
 class IndexExpr:
     base: Any
     indices: list[Any]
+
+
+@dataclass(frozen=True)
+class MemberExpr:
+    """`base.name` after an index, such as `cell[2].T`"""
+
+    base: Any
+    name: str
+
+
+@dataclass(frozen=True)
+class RangeExpr:
+    """`a:b`, `a:step:b` or a bare `:` as an array index"""
+
+    bounds: list[Any]
 
 
 @dataclass(frozen=True)
@@ -272,7 +290,7 @@ class ExpressionParser:
 
     def _parse_mul(self) -> Any:
         node = self._parse_unary()
-        while self.at("OP", "*") or self.at("OP", "/"):
+        while self.cur.kind == "OP" and self.cur.value in ("*", "/", ".*"):
             op = self.advance().value
             node = BinExpr(op, node, self._parse_unary())
         return node
@@ -297,13 +315,24 @@ class ExpressionParser:
                 self.expect("OP", ")")
                 node = CallExpr(node, pos_args, kw_args)
             elif self.match("OP", "["):
-                indices = [self.parse_expr()]
+                indices = [self._parse_index()]
                 while self.match("OP", ","):
-                    indices.append(self.parse_expr())
+                    indices.append(self._parse_index())
                 self.expect("OP", "]")
                 node = IndexExpr(node, indices)
+            elif isinstance(node, (IndexExpr, MemberExpr)) and self.at("OP", ".") and self.peek().kind == "IDENT":
+                self.advance()
+                node = MemberExpr(node, self.advance().value)
             else:
                 return node
+
+    def _parse_index(self) -> Any:
+        if self.match("OP", ":"):
+            return RangeExpr([])
+        bounds = [self.parse_expr()]
+        while self.match("OP", ":"):
+            bounds.append(self.parse_expr())
+        return bounds[0] if len(bounds) == 1 else RangeExpr(bounds)
 
     def _parse_primary(self) -> Any:
         tok = self.cur
@@ -350,20 +379,53 @@ class ExpressionParser:
             bounds.append(self.parse_expr())
         return name, bounds
 
+    def _parse_key(self) -> str | None:
+        """The name before `=`: an identifier, or a dimension in a STEP file such as `#20.radius`."""
+        if self.cur.kind == "IDENT":
+            return self.advance().value
+        if self.cur.kind != "STEP_ID":
+            return None
+        key = self.advance().value
+        if self.match("OP", "."):
+            key += "." + self.expect("IDENT").value
+        if self.match("OP", "["):
+            key += f"[{self.expect('NUMBER').value}]"
+            self.expect("OP", "]")
+        return key
+
+    def _restart(self, pos: int) -> bool:
+        self.pos = pos
+        return True
+
+    def _at_modifier(self) -> bool:
+        """At `name(...) =`"""
+        if self.cur.kind != "IDENT" or self.peek().value != "(":
+            return False
+        depth, k = 0, self.pos + 1
+        while k < len(self.tokens):
+            depth += {"(": 1, ")": -1}.get(self.tokens[k].value, 0) if self.tokens[k].kind == "OP" else 0
+            k += 1
+            if depth == 0:
+                break
+        return k < len(self.tokens) and self.tokens[k].kind == "OP" and self.tokens[k].value == "="
+
     def parse_arguments(self) -> tuple[list[Any], dict[str, Any]]:
         pos_args: list[Any] = []
         kw_args: dict[str, Any] = {}
         if self.at("OP", ")"):
             return pos_args, kw_args
         while True:
-            self.match("IDENT", "each")
-            nxt = self.peek()
-            if self.cur.kind == "IDENT" and nxt.kind == "OP" and nxt.value == "=":
-                key = self.advance().value
-                self.advance()
+            while self.match("IDENT", "each") or self.match("IDENT", "final"):
+                pass
+            line, start = self.cur.line, self.pos
+            if (key := self._parse_key()) is not None and self.match("OP", "="):
                 if key in kw_args:
-                    raise ParseError(f"Duplicate argument {key!r} at line {nxt.line}")
+                    raise ParseError(f"Duplicate argument {key!r} at line {line}")
                 kw_args[key] = self.parse_expr()
+            elif self._restart(start) and self._at_modifier():  # `v(start=1) = 2` modifies an attribute and the value
+                target = self._parse_postfix()
+                self.expect("OP", "=")
+                pos_args.append(BinExpr("=", target, self.parse_expr()))
             else:
                 item = self.parse_expr()
                 pos_args.append(ComprehensionExpr(item, *self.parse_iterator()) if self.match("IDENT", "for") else item)
@@ -422,10 +484,12 @@ class ExpressionLowering:
             return sp.Piecewise(*pieces, (self.lower(node.otherwise), True))
         if isinstance(node, CallExpr):
             return self.lower_call(node)
-        if isinstance(node, IndexExpr):
+        if isinstance(node, (IndexExpr, MemberExpr)):
             return self.lower_index(node)
         if isinstance(node, StrExpr):
             raise ParseError(f"Unexpected string {node.value!r} in an expression.")
+        if isinstance(node, (ArrayExpr, RangeExpr)):
+            raise ParseError("An array cannot be used where one number is needed.")
         raise ParseError(f"Unsupported expression: {type(node).__name__}")
 
     def _lower_binary(self, node: BinExpr) -> Any:
@@ -435,7 +499,7 @@ class ExpressionLowering:
             return left + right
         if op == "-":
             return left - right
-        if op == "*":
+        if op in ("*", ".*"):
             return left * right
         if op == "/":
             if right == 0:
@@ -447,6 +511,8 @@ class ExpressionLowering:
             return sp.And(left, right)
         if op == "or":
             return sp.Or(left, right)
+        if op not in ("<", "<=", ">", ">=", "==", "<>"):
+            raise ParseError(f"Unexpected {op!r} in an expression.")
         relations = {"<": sp.Lt, "<=": sp.Le, ">": sp.Gt, ">=": sp.Ge, "==": sp.Eq, "<>": sp.Ne}
         return relations[op](left, right)
 

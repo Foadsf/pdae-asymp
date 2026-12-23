@@ -188,6 +188,10 @@ def solve(
     """
     if method not in METHODS:
         raise ValueError(f"Unknown method {method!r}; choose one of {', '.join(METHODS)}.")
+    if model.events:
+        if method not in ("auto", "polynomial"):
+            raise NotApplicable(f"--method {method} cannot follow when clauses; use polynomial.")
+        method = "polynomial"
     if method == "series":
         return _wrap(_series_solve(model, series))
     if method == "polynomial":

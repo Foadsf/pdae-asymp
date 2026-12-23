@@ -5,7 +5,7 @@ which solution coefficients. Solving them order by order gives the Taylor polyno
 directly, without reducing its index. Where a series stops converging it is expanded again
 about a later point (analytic continuation), so long intervals are covered by several
 polynomials whose lengths follow from their own coefficients. An `if` switches branch at the
-root of its condition, where a new polynomial starts.
+root of its condition, where a new polynomial starts; so does a `when` clause (`events.py`).
 """
 
 from __future__ import annotations
@@ -13,14 +13,17 @@ from __future__ import annotations
 from collections.abc import Mapping
 import math
 import time as clock
+from functools import partial
 
 import numpy as np
 import scipy.linalg as sla
 from scipy.optimize import brentq
 import sympy as sp
 
+from .aliases import with_aliases, without_aliases
+from .events import Events
 from .jets import Jet, NotApplicable
-from .problem import IllPosed, Problem, differentiate_rows
+from .problem import IllPosed, Problem, build_problem, differentiate_rows
 from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
 from .tps import NOT_ANALYTIC, Series, compile_series
 
@@ -94,8 +97,13 @@ def _start_value(problem: Problem, name: str) -> float:
     return float(start)
 
 
-def consistent_start(problem: Problem, cfg: TaylorConfig) -> tuple[_DerivativeArray, np.ndarray, list[str]]:
-    """All derivatives up to the leading ones at the start, satisfying hidden constraints too."""
+def consistent_start(
+    problem: Problem, cfg: TaylorConfig, near: Mapping[tuple[str, int], float] | None = None
+) -> tuple[_DerivativeArray, np.ndarray, list[str]]:
+    """All derivatives up to the leading ones at the start, satisfying hidden constraints too.
+
+    `near` holds values that are known already. They choose between several solutions.
+    """
     jets, time, t0 = problem.space, problem.time_symbol, problem.t0
     equations = [
         e
@@ -117,6 +125,9 @@ def consistent_start(problem: Problem, cfg: TaylorConfig) -> tuple[_DerivativeAr
             for name in problem.unknowns:
                 if problem.model.fields[name].start is not None:
                     guess[array.slots[name, 0]] = _start_value(problem, name)
+            for slot, value in (near or {}).items():
+                if slot in array.slots:
+                    guess[array.slots[slot]] = value
             v, gap = _gauss_newton(array, t0, guess)
             if gap <= 1e-9 * max(1.0, np.max(np.abs(v))):
                 best = (array, _as_given(problem, array, v, [*hard, *soft] if given is not hard else hard))
@@ -190,12 +201,17 @@ class _Expander:
         jets = problem.space
         self.exprs = exprs = [_as_branches(r.expr) for r in problem.interior]
         found = {s: j for e in exprs for s, j in jets.jets_in(e)}
+        self.events = Events(problem) if problem.model.events else None
+        if self.events:
+            found |= self.events.jets
         if any(p != a for j in found.values() for p, a in zip(j.point, jets.field_axes(j.field))):
             raise NotApplicable("Values at fixed times cannot appear inside the equations.")
         self.jets = [(self.names.index(j.field), problem.time_order(j)) for j in found.values()]
         self.args, self.found = [problem.time_symbol, *found], found
         self.relations = sorted({r for e in exprs for r in e.atoms(sp.core.relational.Relational)}, key=str)
         self.gaps = compile_series(self.args, [r.lhs - r.rhs for r in self.relations]) if self.relations else None
+        if self.events:
+            self.events.compile(self.args)
         self._modes: dict[tuple[bool, ...], tuple] = {}
         self.mode: tuple[bool, ...] = ()
         if not self.relations:
@@ -215,6 +231,24 @@ class _Expander:
         a = [np.concatenate([v, np.zeros(2)]) for v in low]
         values = [v.base if isinstance(v, Series) else v for v in self.gaps(*self._arguments(t, a, 0))]
         return tuple(bool(r.func(v, 0)) for r, v in zip(self.relations, values))
+
+    def settle(self, t: float, low: list[np.ndarray], order: int) -> list[np.ndarray]:
+        """Expand after a jump, with the branches that hold just after it."""
+        seen = []
+        while True:
+            a = self.expand(t, low, order)
+            if not self.relations:
+                return a
+            n = len(a[0]) - 1 - self.d[0]
+            mode = []
+            for r, g in zip(self.relations, self.gaps(*self._arguments(t, a, n))):
+                c = np.atleast_1d(g.c if isinstance(g, Series) else g)
+                strong = np.flatnonzero(np.abs(c) > 1e-10 * max(np.max(np.abs(c)), 1e-300))
+                mode.append(bool(r.func(float(c[strong[0]]) if len(strong) else 0.0, 0)))  # the sign for small times
+            if tuple(mode) == self.mode or tuple(mode) in seen:
+                return a
+            seen.append(self.mode)
+            self.switch(tuple(mode))
 
     def crossing(self, t: float, a: list[np.ndarray], h: float) -> tuple[float, int] | None:
         """First root of a condition within the step, where its truth value changes."""
@@ -336,6 +370,12 @@ def _cover(problem: Problem, expander: _Expander, start: list[np.ndarray], hidde
     pieces = []
     if expander.relations:
         expander.switch(expander.truth(t, low))
+    events, jumped = expander.events, False
+    if events:
+        events = Events(problem)  # every run counts its events from the start
+        events.compile(expander.args)
+        expander.events = events
+        events.begin(expander._arguments(t, expander.expand(t, low, 2), 0))
     while t1 - t > 1e-14 * span:
         if len(pieces) >= cfg.max_pieces or clock.monotonic() > deadline:
             raise SolveFailure(
@@ -343,11 +383,18 @@ def _cover(problem: Problem, expander: _Expander, start: list[np.ndarray], hidde
                 "Shorten the interval or scale out the fast component",
                 t,
             )
-        a = expander.expand(t, low, order)
+        a = expander.settle(t, low, order) if jumped else expander.expand(t, low, order)
+        jumped = False
         h = _reach(a, size, rtol, t1 - t)
         size = np.maximum(size, [np.max(np.abs(v) * h ** np.arange(len(v))) for v in a])
         event = expander.crossing(t, a, h) if expander.relations else None
-        if event:
+        due = None
+        if events:
+            n = len(a[0]) - 1 - expander.d[0]
+            due = events.next(t, event[0] if event else h, expander._arguments(t, a, n), not pieces)
+        if due:
+            h, jumped = due[0], True
+        elif event:
             h = event[0]
             expander.switch(tuple(m != (k == event[1]) for k, m in enumerate(expander.mode)))
         elif h < 1e-10 * span:
@@ -355,7 +402,10 @@ def _cover(problem: Problem, expander: _Expander, start: list[np.ndarray], hidde
         pieces.append((t, h, a))
         low = [_shift(v, h, d + 1) for v, d in zip(a, problem.structure.var)]
         t = t1 if h >= t1 - t else t + h
-        if hidden is not None:
+        if due:
+            new = events.apply(due[1], t, partial(_value, problem, low))
+            _jump(problem, hidden, t, low, new)
+        elif hidden is not None:
             v = np.array([low[problem.unknowns.index(n)][m] * math.factorial(m) for n, m in hidden.slots])
             for _ in range(2):  # remove the rounding drift off the constraints
                 v = v - np.linalg.lstsq(hidden.jacobian(t, v), hidden.residual(t, v), rcond=1e-12)[0]
@@ -363,6 +413,41 @@ def _cover(problem: Problem, expander: _Expander, start: list[np.ndarray], hidde
                 for (n, m), value in zip(hidden.slots, v):
                     low[problem.unknowns.index(n)][m] = value / math.factorial(m)
     return pieces
+
+
+def _value(problem: Problem, low: list[np.ndarray], jet: Jet) -> float:
+    m = problem.time_order(jet)
+    return float(low[problem.unknowns.index(jet.field)][m] * math.factorial(m))
+
+
+def _jump(problem: Problem, hidden, t: float, low: list[np.ndarray], new: dict[str, float]) -> None:
+    """Set the values of a when clause; derivatives that the equations tie to them follow."""
+    for name, value in new.items():
+        k = problem.unknowns.index(name)
+        if problem.structure.var[k] == 0:
+            raise SolveFailure(f"{name} is set in a when clause but follows from the equations at every moment", t)
+        low[k][0] = value
+    if hidden is None:
+        return
+    slots = list(hidden.slots)
+    v = np.array([low[problem.unknowns.index(n)][m] * math.factorial(m) for n, m in slots])
+    level = np.array([problem.structure.var[problem.unknowns.index(n)] if m == 0 else -1 for n, m in slots])
+    given = np.array([m == 0 and n in new for n, m in slots])
+    # Change as little as possible: a push changes velocities, not positions, which stand higher in the structure.
+    for highest in (0, max(level[given], default=0), max(level)):
+        loose = (level <= highest) & ~given
+        w = v.copy()
+        for _ in range(20):
+            step = np.linalg.lstsq(hidden.jacobian(t, w)[:, loose], hidden.residual(t, w), rcond=1e-12)[0]
+            w[loose] -= step
+            if np.max(np.abs(step), initial=0.0) <= 1e-14 * max(1.0, np.max(np.abs(w))):
+                break
+        gap = np.max(np.abs(hidden.residual(t, w)), initial=0.0)
+        if np.isfinite(gap) and gap <= 1e-9 * max(1.0, np.max(np.abs(w))):
+            for (n, m), value in zip(slots, w):
+                low[problem.unknowns.index(n)][m] = value / math.factorial(m)
+            return
+    raise SolveFailure(f"the values set in a when clause at {problem.time} = {t:.6g} contradict the constraints", t)
 
 
 def _evaluator(problem: Problem, pieces):
@@ -397,9 +482,26 @@ def solve_algebraic(problem: Problem, cfg: TaylorConfig) -> PolynomialResult:
 
 
 def solve_evolution(problem: Problem, cfg: TaylorConfig) -> PolynomialResult:
+    """Solve for the unknowns that are more than another name for something else."""
+    model, removed = without_aliases(problem.model)
+    found = consistent_start(problem, cfg)
+    if not removed:
+        return _solve_evolution(problem, cfg, found)
+    # The model as it is written decides which solution is meant if there are several.
+    array, v, warnings = found
+    smaller = build_problem(model)
+    again = consistent_start(smaller, cfg, {slot: v[k] for slot, k in array.slots.items()})
+    result = with_aliases(_solve_evolution(smaller, cfg, (*again[:2], warnings)), problem.model, removed)
+    s = problem.structure
+    result.problem = problem
+    result.info |= {"structural_index": s.index, "degrees_of_freedom": s.degrees_of_freedom}
+    return result
+
+
+def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialResult:
     """Taylor polynomials over the whole time interval; order and tolerance are varied to
     obtain the error estimate."""
-    array, v, warnings = consistent_start(problem, cfg)
+    array, v, warnings = found
     start = [
         np.array([v[array.slots[n, m]] / math.factorial(m) for m in range(d + 1)])
         for n, d in zip(problem.unknowns, problem.structure.var)
@@ -415,7 +517,7 @@ def solve_evolution(problem: Problem, cfg: TaylorConfig) -> PolynomialResult:
     expander = _Expander(problem)
     deadline = clock.monotonic() + cfg.max_seconds
     grid = {problem.time: np.linspace(problem.t0, problem.t1, 401)}
-    previous, errors, pieces = None, {}, []
+    previous, errors, pieces, jumps = None, {}, [], []
     rtol = order = None
     for shrink in (1e-2, 1e-4, 1e-6, 1e-8):
         last = rtol
@@ -427,7 +529,13 @@ def solve_evolution(problem: Problem, cfg: TaylorConfig) -> PolynomialResult:
         else:
             order = cfg.degree or int(np.clip(4 - 0.55 * math.log(rtol), 10, 30))
         pieces = _cover(problem, expander, start, hidden, order, rtol, cfg, deadline)
+        if expander.events:
+            jumps += expander.events.times
         values = _evaluator(problem, pieces)(grid)
+        for when in jumps:  # exactly at a jump both sides are right
+            for v in (values, previous or {}):
+                for column in v.values():
+                    column[np.abs(grid[problem.time] - when) <= 1e-7 * (problem.t1 - problem.t0)] = 0.0
         if previous is not None:
             errors = relative_change(previous, values)
             if max(errors.values()) <= cfg.tol:
@@ -447,7 +555,8 @@ def solve_evolution(problem: Problem, cfg: TaylorConfig) -> PolynomialResult:
             "expansions": len(pieces),
             "structural_index": problem.structure.index,
             "degrees_of_freedom": problem.structure.degrees_of_freedom,
-        },
+        }
+        | ({"events": len(expander.events.times)} if expander.events else {}),
         warnings,
     )
     if len(pieces) == 1:

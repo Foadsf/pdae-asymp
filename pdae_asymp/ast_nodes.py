@@ -14,6 +14,26 @@ class NormalDerivative(sp.Function):
     nargs = 1
 
 
+class Sample(sp.Function):
+    """`sample(start, interval)`: true at the times start + k*interval."""
+
+    nargs = 2
+
+
+@dataclass(frozen=True)
+class EventSpec:
+    """A `when` clause: what happens at the moments at which a condition becomes true.
+
+    `values` gives the new value of each variable. In them a variable means its value just before the event,
+    and so does the symbol `pre(name)`.
+    """
+
+    conditions: tuple[sp.Basic, ...]
+    values: dict[str, sp.Expr]
+    group: int  # clauses joined by elsewhen; at one moment only the first of them acts
+    line: int = 0
+
+
 @dataclass(frozen=True)
 class ParameterDecl:
     """Scalar parameter or constant declaration."""
@@ -107,6 +127,7 @@ class ModelSpec:
     # `start` attributes of differentiated variables that have no explicit initial equation.
     # They select a solution when the initial equations leave freedom, as in Modelica tools.
     start_equations: list[EquationSpec] = field(default_factory=list)
+    events: list[EventSpec] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @property

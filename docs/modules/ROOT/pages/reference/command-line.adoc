@@ -28,9 +28,10 @@ These are the ones you will need most.
 [cols="1,3"]
 |===
 |`--check` |Print unknowns, DAE index and conditions, and stop.
-|`-p k=3` |Change a parameter. Repeat for more.
-|`--inspect-step` |List edges, faces, names and units of the STEP file.
-|`--step-param R=2` |Change a dimension in the STEP file. `R=R` keeps it as a symbol.
+|`-p k=3`, `-p r1.R=5` |Change a parameter, also of a component. Repeat for more.
+|`--model Name` |Solve this model if the file holds several (default: the last one).
+|`--inspect-step` |List edges, faces, names, dimensions and units of the STEP file.
+|`--step-param R=2`, `--step-param "#20.radius=2"` |Change a dimension in the STEP file, by its name or its place. `R=R` keeps it as a symbol.
 |===
 
 == Accuracy

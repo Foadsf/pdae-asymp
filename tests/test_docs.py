@@ -31,10 +31,10 @@ def test_downloads_parse(path: Path) -> None:
 @pytest.mark.parametrize("page", PAGE_IDS)
 def test_models_and_commands(page: str, examples: Path) -> None:
     for text in blocks(page, "modelica"):
-        if text.startswith("model ") and not text.startswith("model Name "):  # the empty skeleton
+        if re.search(r"^model \w+", text, re.M) and not text.startswith("model Name "):  # the empty skeleton
             model = parse_modelica_source(text, base_dir=examples)
-            original = [p for p in examples.glob("*mo") if f"model {model.name}" in p.read_text(encoding="utf-8")]
-            if original and '"' in text.splitlines()[0]:
+            original = [p for p in examples.glob("*mo") if f"model {model.name} " in p.read_text(encoding="utf-8")]
+            if original and re.search(rf'^model {model.name} "', text, re.M):
                 assert original[0].read_text(encoding="utf-8").strip() == text, f"{original[0].name} has changed"
     parser = build_arg_parser()
     for text in blocks(page, "console"):

@@ -239,6 +239,25 @@ Events need a model that depends on time only. If they follow each other ever fa
 
 The coordinate named `t` or `time`, the one used in `initial equation` (such as the height in a xref:tutorials/catalyst.adoc[packed bed]), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a xref:reference/method.adoc#long-times[chain of polynomials]. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in `t` work.
 
+== Which series?
+
+[source,modelica]
+----
+equation
+  pder(u, t) = pder(u, x, 2);
+  annotation(__pdae(series(x = "sine", t = "exponential")));
+----
+
+The annotation names the functions of which the unknowns consist, for each coordinate. Without it they are powers. Upper and lower case do not matter.
+
+* For the whole model: `__pdae(series = "Chebyshev")`.
+* For one unknown: `series(p = "Chebyshev")`, or in one coordinate `series(p(x = "cosine"), v(x = "sine"))`.
+* With a fixed number of functions: `series(x = "Fourier(terms=12)")`.
+* In a component, for its own coordinates: `Layer` can contain `series(x = "Chebyshev")`, and the house around it `series(wool(x = "Chebyshev"))`.
+* `--basis` on the command line counts more than the annotation.
+
+xref:reference/command-line.adoc#series-other-than-powers[The names of the series] are the same as on the command line, and xref:tutorials/choose-series.adoc[a tutorial] shows what each is good for. It is a vendor-specific annotation as defined in the Modelica Language Specification, so other tools ignore it.
+
 == Loops
 
 [source,modelica]

@@ -1,9 +1,11 @@
 = How it works
-:description: The method: coefficient relations, boundary integrals, holes, corners, several parts, energy, eigenvalues, DAEs.
+:description: The method: one sum per unknown, coefficient relations, boundary integrals, other series than powers, holes, corners, several parts, energy, eigenvalues, DAEs.
 
-== One polynomial per unknown
+== One sum per unknown
 
-Every unknown is written as a Taylor polynomial about the centre of the domain, in coordinates scaled so that the domain has size one:
+Every unknown is one sum of known functions over the whole domain. The functions are powers, unless you xref:tutorials/choose-series.adoc[name other ones] for a coordinate; the program never changes them by itself. This page describes the powers first and <<series-other-than-powers,the other series>> after them.
+
+With powers, an unknown is a Taylor polynomial about the centre of the domain, in coordinates scaled so that the domain has size one:
 
 [source,text]
 ----
@@ -48,6 +50,22 @@ A wave that runs to and fro for a long time needs a very high degree. If one pol
 
 Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered.
 
+== Series other than powers
+
+With `--basis` or the annotation `series` you choose the functions of a coordinate: Chebyshev polynomials, sines and cosines, exponentials, or plane waves. The unknown is still one sum for the whole domain, and the unknown numbers are still its coefficients.
+
+*Products.* Chebyshev polynomials, sines and cosines are all powers of one number `z` and of `1/z` on a circle. The product of two such sums is again such a sum, by the addition theorems, so it is formed exactly from the coefficients. Given functions, such as a source, are expanded in the same functions with integrals.
+
+*Coefficients.* The equation is written in Chebyshev polynomials or in waves, and its coefficients are compared as with powers. The mean square of what remains of the equation, together with the mean square of the error in the conditions, is made as small as possible. For nonlinear equations this is repeated with Newton's method. For `exp(u)`, `sqrt(u)` or `1/u` the outer function becomes a Chebyshev series on the range of values of `u`. No points inside the domain are chosen at which the equation should hold.
+
+*Speed.* A derivative turns a wave into a wave of the same length. Linear equations with constant coefficients therefore fall apart into many small problems that have nothing to do with each other.
+
+*How many functions.* Their number grows in those coordinates where the last coefficients are still large, until two results agree to the tolerance. Sources that vary faster than the functions taken so far are looked for separately. Over long times the solution becomes a chain as described above, with the chosen series in space.
+
+*Functions that satisfy the equation.* `exponential` first solves an eigenvalue problem in space, which gives the rates, and takes the shares from the start values. `plane-waves` takes waves of the given length in many directions and fits the conditions on the boundary.
+
+*Lagrange interpolation* is not offered. It describes the same polynomials as powers or Chebyshev polynomials, but its unknowns are values at nodes. So it would add nothing.
+
 == Ends without a condition
 
 Where the factor of the highest derivative is zero, no boundary condition is needed or possible: on the axis of a cylinder, at the poles of a sphere, or infinitely far away in the variable `1/r`. The equation itself selects the solution there, and a polynomial can only describe the regular one.
@@ -78,12 +96,13 @@ The least error on the boundary is a poor guide for a slender beam: a small erro
 
 * *Time* is divided into stretches for ODEs, DAEs, and PDEs with long times. Each has its own polynomial.
 * *Parts* have one polynomial each if a model consists of several. For a few of the xref:elmer.adoc[Elmer cases] a body was cut into boxes by hand, which is close to using a few very large elements.
+* *Series other than powers*: given functions are expanded with quadrature points inside the domain. The equation itself is compared by coefficients.
 * *Boundary conditions* are integrated with Gauss quadrature on lines and faces.
 * *Energies*, the mean square on STEP parts, and the equation itself where the corner functions satisfy only a part of it (clamped plates with further terms, Navier-Stokes), are integrated with quadrature points inside the part.
 * *Weights* of the equations come from the largest of nine values per coordinate of each factor.
 * *Error estimates* compare values at 400 points.
 
-In all of these the unknowns are the coefficients of the polynomials. Points serve to compute integrals, weights and error estimates.
+In all of these the unknowns are the coefficients of the polynomials or of the other functions. Points serve to compute integrals, weights and error estimates.
 
 == Choice of the degree
 
@@ -111,4 +130,4 @@ A structurally singular system, or one with more index than its structure shows,
 
 == Where plain Taylor polynomials stop
 
-Convergence depends on how far the solution can be continued analytically beyond the domain. Thin layers, shocks, and edges and corners for which there are no special functions (see above) are therefore slow or out of reach. For linear second-order equations with a small parameter `--method wkb` gives the exponential behaviour, `--method frobenius` handles singular points, and `--perturb` expands in the parameter itself.
+Convergence depends on how far the solution can be continued analytically beyond the domain. Thin layers, shocks, and edges and corners for which there are no special functions (see above) are therefore slow or out of reach. In a box, <<series-other-than-powers,Chebyshev polynomials>> go much further, because rounding does not limit their degree. For linear second-order equations with a small parameter `--method wkb` gives the exponential behaviour, `--method frobenius` handles singular points, and `--perturb` expands in the parameter itself.

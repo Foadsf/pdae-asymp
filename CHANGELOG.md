@@ -4,6 +4,7 @@
 
 ### Added
 
+* Series other than powers for the coordinates, unknowns or models that you name: Fourier, sine, cosine and quarter waves (also with a few powers added), Chebyshev polynomials, exponentials in time, and plane waves for the Helmholtz equation. `--basis t=fourier`, `annotation(__pdae(series(t = "Fourier")))` or `TaylorConfig(basis={"t": "fourier"})`. Their number can be fixed, `fourier(terms=12)`. Nothing is chosen automatically: without a choice the program uses powers as before, and the report says who chose each series. A comparison on 13 problems is in `docs/tools/series_cases.py`.
 * Assignments with `:=`: `algorithm`, `boundary algorithm` and `initial algorithm` sections, and between equations. On a STEP part a later assignment replaces an earlier one on the faces that both name.
 * Functions, also with loops, recursion, arrays and several outputs. Calls are replaced by exact expressions.
 * Classes and components: `extends`, modifiers, `connect` with `flow` variables, arrays of components, packages, `inner`/`outer`, short classes and types. `--model` chooses one of several models in a file. Components may contain partial differential equations.
@@ -42,6 +43,8 @@
 
 ### Fixed
 
+* Exponentials, sines and cosines in Taylor series of a degree above 170 stopped with an overflow.
+* `--plot` stopped with an error for vibration modes.
 * The result `unique` was reported for nonlinear problems with several solutions, and `start=` was ignored when an exact series existed.
 * Changed dimensions that make the outline of a flat part cross itself or turn inside out are refused.
 * Heat flows and similar definitions may stand among the boundary conditions.

@@ -1,0 +1,220 @@
+= Choose a series
+:description: When Fourier, sine, Chebyshev, exponential or plane-wave series beat powers, when they do not, and how to ask for them.
+
+The answer is always a sum of known functions with unknown coefficients.
+Normally these functions are powers, `x^i y^j t^k`.
+You can name others for any coordinate: waves for something that repeats, exponentials for something that rings or cools down.
+
+You choose, not the program.
+If you do not name a series, it uses powers and tries nothing else.
+
+image::shaken-pool.webp[Short waves in an elliptical pool,title="Water in a pool with a shaken rim. Powers fail here; 212 plane waves are enough."]
+
+== A string that swings a hundred times
+
+[source,modelica]
+----
+include::attachment$long_string.pmo[]
+----
+
+Download: xref:attachment$long_string.pmo[long_string.pmo].
+
+A power of `t` grows and grows, while the string goes to and fro.
+To follow a hundred periods, very high powers have to cancel each other. The program tries for its five minutes and returns `not_converged`.
+
+But the ends of the string are fixed, as those of the waves `sin(k pi x)` are.
+And in time, a string can only ring, which is what exponentials with imaginary rates do.
+So name these two:
+
+[source,console]
+----
+$ pdae-asymp long_string.pmo --basis x=sine,t=exponential
+Status        : converged
+Est. rel. err : 1.9e-12
+Series        : x: sines, 8 waves (chosen as an option)
+                t: exponentials, 8 rates
+Coefficients  : 16
+----
+
+The line `Series` says which functions were used, how many, and who chose them.
+Sixteen coefficients are enough, and the length of time no longer matters.
+The true error, compared with the exact solution, is 8e-13; after 10,000 periods it is 7e-11.
+
+== Write the choice into the model
+
+How long does a pendulum take that swings far, to 2 radians on both sides?
+The period `T` is unknown, so the time is divided by it and runs from 0 to 1:
+
+[source,modelica]
+----
+include::attachment$big_swing.pmo[]
+----
+
+Download: xref:attachment$big_swing.pmo[big_swing.pmo].
+
+The `annotation` says that the angle is a Fourier series in `s`.
+This is the way of Modelica to keep settings of one tool in a model; other tools skip it.
+
+[source,console]
+----
+$ pdae-asymp big_swing.pmo --eval s=0.5
+Status        : converged
+Est. rel. err : 1.4e-10
+Series        : s: Fourier series, 27 waves (chosen in the model)
+Coefficients  : 56
+
+--- Evaluation at s=0.5 ---
+  phi = -2
+  T = 8.34975292692
+----
+
+The exact period is an elliptic integral, and all these digits agree with it.
+A small swing takes 6.283, so this one takes a third longer.
+
+An option on the command line counts more than the annotation.
+`--basis s=taylor` goes back to powers, and they do not find this period: the estimated error stays at 19 %.
+
+== A day that repeats
+
+In xref:tutorials/house-wall.adoc[the house wall] every day is like the one before.
+That is a Fourier series in time:
+
+[source,console]
+----
+$ pdae-asymp house_wall.pmo --model WoolInside --basis t=fourier --range room.p.T
+Status        : converged
+Est. rel. err : 1.9e-09
+Series        : t: Fourier series, 4 waves (chosen as an option)
+                wool.x, concrete.x: powers, degree 13 (default)
+Coefficients  : 468
+  min room.p.T = 7.045900119 at t=3.90792
+  max room.p.T = 29.19514223 at t=15.9079
+----
+
+Powers gave the same ten digits with 1326 coefficients.
+Here they are good enough, and the choice only makes the result shorter.
+The depth in the wall was not named, so it keeps its powers.
+
+== Waves much shorter than the part
+
+The rim of a pool moves up and down, so fast that about 19 waves fit between its ends:
+
+[source,modelica]
+----
+include::attachment$shaken_pool.pmo[]
+----
+
+Download: xref:attachment$shaken_pool.pmo[shaken_pool.pmo], xref:attachment$pool.step[pool.step].
+
+[source,console]
+----
+$ pdae-asymp shaken_pool.pmo --basis plane-waves --range u
+Status        : converged
+Est. rel. err : 1.3e-07
+Series        : x, y: plane waves, 106 directions
+Coefficients  : 212
+  min u = -12.67912674 at x=0.12351, y=-2.24204e-10
+  max u = 14.68018269 at x=-0.153269, y=0.0556314
+----
+
+Without the name of a coordinate, the choice holds for the whole model.
+A plane wave runs in one direction, and it satisfies this equation whatever the direction is.
+Only the rim has to be fitted, with waves in 106 directions.
+Powers fail: they stop with an estimated error of 93 %.
+
+This is the picture at the top.
+
+== Which one fits?
+
+[cols="2,4,3",options="header"]
+|===
+|Name |Good for |Needs
+
+|`taylor`
+|Smooth solutions of any kind. The default
+|Nothing
+
+|`chebyshev`
+|Thin layers, steep fronts, many waves. The same polynomials as powers, written so that high degrees do not suffer from rounding
+|Boxes
+
+|`fourier`, `fourier(2.5)`
+|Whatever repeats: an angle, a day, a period. In brackets another period than the length of the domain
+|Values and slopes that are equal at both ends
+
+|`sine`
+|A string or a plate with fixed ends
+|Value zero at both ends
+
+|`cosine`
+|Closed or insulated ends
+|Slope zero at both ends
+
+|`sine-cosine`, `cosine-sine`
+|One end of each kind: a pipe with one open end
+|Value zero at the start and slope zero at the end, or the reverse
+
+|`fourier+powers`, `sine+powers`, ...
+|Waves whose ends do not fit
+|One coordinate; `+powers(4)` adds powers up to the fourth instead of the sixth
+
+|`exponential`
+|Ringing and cooling over long times
+|A linear equation with start values, without sources and without `t` in its coefficients
+
+|`plane-waves`
+|Sound, light or water waves of one frequency, `pder(u, x, 2) + pder(u, y, 2) + k^2*u = 0`
+|All coordinates at once, constant `k`, a box or a flat part without holes
+|===
+
+== When the choice is wrong
+
+image::choose-series.webp[Two pictures of the error against the number of coefficients. Left: Fourier series are far better than powers. Right: Fourier series do not converge, powers do]
+
+On the left, the temperature in a wall whose surface follows the day.
+Fourier series in time need far fewer coefficients.
+
+On the right, `+u'' + 9 u = exp(x)+` between 0 and 1.
+Nothing repeats, both ends have other values, and Fourier series do not get anywhere, however many you take.
+The program does not hide it: it returns `not_converged` and says which coordinate is the reason.
+A few powers in addition repair the ends, but plain powers are better still.
+
+== All comparisons
+
+Every case has an exact or published solution, and the true error is the largest one at 1500 points, divided by the largest value.
+The tolerance was 1e-8, and 1e-6 for Burgers' equation.
+Each run had one minute, Burgers' equation two and a half.
+The computer was busy with other things, so the times are upper limits.
+
+include::partial$series-table.adoc[]
+
+What the table shows:
+
+* No series wins everywhere. For a smooth problem of ordinary length, powers are fine.
+* Fourier series for something that is not periodic: no result. With powers added it works in one coordinate, but not for the steep front in a plane.
+* Sine series over 100 periods: not within a minute, because the time still consists of powers. With five minutes it converges, in 729 stretches of time and with 95,000 coefficients.
+* An error above 1 means that the result is useless. In such a case the estimated error only says that the run has failed; the true one can be far larger.
+
+The models are in `docs/tools/series_cases.py`, which runs them all.
+
+== In Python
+
+[source,python]
+----
+from pdae_asymp import TaylorConfig, parse_modelica_file, solve
+
+string = parse_modelica_file("long_string.pmo")
+solution = solve(string, taylor=TaylorConfig(basis={"x": "sine", "t": "exponential"}))
+print(solution.status, solution.raw.info["series"])
+print(round(float(solution(x=0.5, t=200)["u"]), 9))       # 0.7
+----
+
+== What to try
+
+* `big_swing.pmo -p angle=3`: almost upright, the pendulum takes nearly twice as long, 16.1555, and needs 47 waves instead of 27.
+* `big_swing.pmo --basis "s=fourier(terms=9)"`: a short formula with nine waves. It misses the tolerance, with an estimated error of 8e-6, but the period 8.34975 is right.
+* `long_string.pmo --basis x=fourier,t=exponential`: the ends are equal but their slopes are not, and the result is `not_converged`.
+* `shaken_pool.pmo` with `-p k=100` and plane waves: shorter waves need more directions, here 213.
+* The outline of xref:tutorials/vibrations.adoc[the guitar] in place of the pool: plane waves do not converge there. A CAD spline is smooth only up to its second derivative, and that limits them as it limits powers.
+
+xref:reference/limits.adoc#series-other-than-powers[What the other series cannot do] is listed under the limits, and xref:reference/method.adoc#series-other-than-powers[how they work] under the method.

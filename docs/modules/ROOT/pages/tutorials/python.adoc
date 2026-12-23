@@ -16,6 +16,8 @@ values = solution(x=[0.0, 1.0], y=[1.5, 1.0])["u"]     # NumPy array: 0.585, 0.5
 Always check `status`.
 `converged` and `unique` are good; `not_converged` returns the best polynomial found together with its estimated error.
 
+A series other than powers is chosen with `TaylorConfig(basis={"t": "fourier"})`, see xref:tutorials/choose-series.adoc#in-python[Choose a series].
+
 == Use the polynomial
 
 [source,python]

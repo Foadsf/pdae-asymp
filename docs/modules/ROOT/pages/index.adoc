@@ -1,11 +1,11 @@
 = pdae-asymp
-:description: Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, domains straight from CAD files.
+:description: Solve partial, ordinary and algebraic differential equations with global series, Taylor polynomials or others of your choice: no mesh, domains straight from CAD files.
 :page-role: home
 
 [.hero]
 --
 [.lead]
-Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials.
+Solve partial, ordinary and algebraic differential equations with one series over the whole domain: Taylor polynomials, or waves and others if you choose them.
 No mesh: the unknowns are the coefficients, and the result is a formula.
 
 [.hero-actions]
@@ -19,10 +19,18 @@ video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted",title="A las
 [.features]
 --
 [.card]
-.The answer is a polynomial
+.The answer is a formula
 ****
+A polynomial, unless you choose another series.
 Evaluate it anywhere, differentiate it, integrate it, export it to LaTeX or Python.
 Nothing is interpolated.
+****
+
+[.card]
+.Your choice of series
+****
+Fourier, sine, Chebyshev, exponentials or plane waves for any coordinate.
+Powers are used unless xref:tutorials/choose-series.adoc[you name another one].
 ****
 
 [.card]
@@ -30,13 +38,7 @@ Nothing is interpolated.
 ****
 The domain is the STEP file.
 Boundary conditions are integrated along its exact lines, arcs and splines.
-****
-
-[.card]
-.Boundaries that move
-****
-Make a CAD dimension a function of time.
-There is nothing to remesh.
+Its dimensions may change with time, and there is nothing to remesh.
 ****
 
 [.card]
@@ -83,6 +85,8 @@ image::pool-still.webp[Waves in an elliptical pool,link=tutorials/elliptical-poo
 image::artery-still.webp[Velocity profile in an artery,link=tutorials/pulsating-flow/,title="The pulse in an artery, without simulating the start"]
 
 image::room-still.webp[Sound pressure in a room,link=tutorials/room/,title="Where the bass is loud in a room"]
+
+image::shaken-pool.webp[Short waves in an elliptical pool,link=tutorials/choose-series/,title="Short waves: where powers fail, choose another series"]
 
 image::heat-spreader.webp[Temperature for every thickness and cooler,link=tutorials/heat-spreader/,title="One solution for every design, with sliders"]
 

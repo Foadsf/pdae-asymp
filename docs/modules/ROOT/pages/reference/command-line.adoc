@@ -13,8 +13,8 @@ These are the ones you will need most.
 
 [cols="1,3"]
 |===
-|`-m auto` |An exact power series if there is one, otherwise Taylor polynomials to the requested tolerance (default).
-|`-m polynomial` |Taylor polynomials over the whole domain, with an error estimate.
+|`-m auto` |An exact power series if there is one, otherwise Taylor polynomials to the requested tolerance (default). If you chose a series with `--basis`, the same as `polynomial`.
+|`-m polynomial` |Taylor polynomials over the whole domain, or the series that you chose, with an error estimate.
 |`-m series` |Exact power series about a point, also with symbols.
 |`-m taylor` |Expansion in time, with exact functions of space as coefficients.
 |`-m frobenius` |All solutions at an ordinary or regular singular point.
@@ -46,7 +46,22 @@ These are the ones you will need most.
 |`--near 500` |Eigenvalues closest to this value.
 |===
 
-== Series
+== Series other than powers
+
+[cols="1,3"]
+|===
+|`--basis t=fourier` |Fourier series in the coordinate `t`. Repeat the option, or write `--basis x=sine,t=exponential`, for several coordinates.
+|`--basis chebyshev` |For the whole model.
+|`--basis p=chebyshev`, `--basis p.x=cosine` |For the unknown `p` in all its coordinates, or in one.
+|`--basis "x=fourier(terms=12)"` |Exactly 12 waves, or `chebyshev(degree=20)` that degree, instead of as many as the tolerance needs.
+|`--basis "x=fourier(period=2.5)"` |Waves that repeat after 2.5 instead of the length of the domain; `fourier(2.5)` is the same.
+|===
+
+The names are `taylor`, `chebyshev` (or `legendre`), `fourier`, `sine`, `cosine`, `sine-cosine`, `cosine-sine`, `exponential` and `plane-waves`; the waves also with `+powers` or `+powers(4)`. xref:tutorials/choose-series.adoc[Choose a series] explains what each is good for.
+
+Coordinates that you do not name keep powers. If several choices meet, the one for less counts: one unknown in one coordinate before a coordinate, a coordinate before an unknown, an unknown before the whole model. Any option counts more than an annotation in the model. The report then has a line `Series` with the functions of every coordinate, their number, and whether they were chosen in the model, as an option, or by default. `--check` prints it without solving. Only `-m auto` and `-m polynomial` accept a choice.
+
+== Exact series
 
 [cols="1,3"]
 |===

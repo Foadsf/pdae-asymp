@@ -1,0 +1,9 @@
+model ShakenPool "Water in a pool whose rim moves up and down fast"
+  parameter Real k = 60 "wave number: 2 pi divided by the wavelength";
+  domain geometry Pool = transclude("pool.step", coords=(x, y));
+  field Real u(Pool);
+equation
+  pder(u, x, 2) + pder(u, y, 2) + k^2*u = 0;
+boundary equation
+  on(Pool): u = 1;
+end ShakenPool;

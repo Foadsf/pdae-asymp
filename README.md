@@ -1,8 +1,8 @@
 # pdae-asymp
 
-Solve systems of partial, ordinary and algebraic differential equations with **multivariate Taylor polynomials. No mesh: the unknowns are the coefficients, and the result is a formula.**
+Solve systems of partial, ordinary and algebraic differential equations with **one series over the whole domain: Taylor polynomials, or Fourier, Chebyshev and other series if you choose them. No mesh: the unknowns are the coefficients, and the result is a formula.**
 
-You write the equations in an extension of the Modelica language, or in SymPy: with partial derivatives, boundary conditions, and assignments (`:=`) for conditions that are simply given. The answer is a polynomial (or a few of them) that you can evaluate anywhere, differentiate and integrate exactly. Domains come straight from STEP files, and every radius and position in them can be a parameter. If an exact solution in powers exists, you get it with rational coefficients.
+You write the equations in an extension of the Modelica language, or in SymPy: with partial derivatives, boundary conditions, and assignments (`:=`) for conditions that are simply given. The answer is a polynomial (or a few of them), or a sum of the functions that you chose, that you can evaluate anywhere, differentiate and integrate exactly. Domains come straight from STEP files, and every radius and position in them can be a parameter. If an exact solution in powers exists, you get it with rational coefficients.
 
 **[Tutorials and documentation](https://foadsf.github.io/pdae-asymp/)** · [Compared with Elmer on all 42 of its tutorials](https://foadsf.github.io/pdae-asymp/elmer/) · [Examples from COMSOL documents](https://foadsf.github.io/pdae-asymp/comsol/)
 
@@ -55,7 +55,7 @@ Components with `connect`, inheritance, functions, algorithms, array equations a
 
 ## How it works
 
-1. Every unknown is a polynomial with undetermined coefficients, `u = sum a[i,j] x^i y^j`.
+1. Every unknown is a polynomial with undetermined coefficients, `u = sum a[i,j] x^i y^j`. For any coordinate you can name other functions than powers, see [Choose a series](#choose-a-series).
 2. The differential equations, compared power by power, become relations between the coefficients. Solving them leaves the family of polynomials that satisfy the equations. This family does not depend on the boundary conditions, and for equations such as the heat or wave equation it satisfies them identically. For others, the mean square of what remains is minimised too. Nonlinear equations give nonlinear relations, solved by Newton's method.
 3. The remaining coefficients minimise the integral of (boundary condition)² over the exact boundary, whether that is the edge of a box, a CAD curve or a surface that moves in time.
 
@@ -101,6 +101,26 @@ pdae-asymp examples/airy.pmo -m wkb
 pdae-asymp examples/weakly_nonlinear.pmo --perturb eps=2 -m series
 ```
 
+## Choose a series
+
+Powers are not always the best functions. You can name others for a coordinate, an unknown or the whole model, on the command line, in the model with `annotation(__pdae(series(t = "Fourier")))`, or in Python with `TaylorConfig(basis={"t": "fourier"})`. The program never chooses by itself: without a choice it uses powers.
+
+```bash
+pdae-asymp long_string.pmo --basis x=sine,t=exponential        # a string over 100 periods: 16 coefficients, true error 8e-13
+pdae-asymp boundary_layer.pmo -p eps=1e-4 --basis x=chebyshev # a layer of 1/10,000 of the domain
+pdae-asymp shaken_pool.pmo --basis plane-waves                 # short waves on a STEP part
+```
+
+| Series | For |
+|---|---|
+| `taylor` (powers) | smooth solutions of any kind; the default |
+| `chebyshev` | thin layers, steep fronts, many waves, in boxes |
+| `fourier`, `sine`, `cosine`, `sine-cosine`, `cosine-sine` | what repeats, or has zero values or slopes at its ends; `+powers` adds a few powers for ends that do not fit |
+| `exponential` | ringing and cooling over long times, for linear equations without sources |
+| `plane-waves` | the Helmholtz equation with one wave number |
+
+A series that does not fit is worse than powers: a Fourier series for something that is not periodic does not converge, and the program says so. [The tutorial](https://foadsf.github.io/pdae-asymp/tutorials/choose-series/) compares them on 13 problems, failures included.
+
 ## How far to trust the numbers
 
 * The reported error is the larger of two things: the change between two degrees, and the remaining error in the boundary conditions at points not used for the fit. It is an estimate, not a bound.
@@ -141,20 +161,21 @@ AsymptoticPdeSolve(eqs, [u(x, t)], [x, t], (4, 4))   # {u(x, t): t**2 + 2*t*x + 
 
 ## Limits
 
-A Taylor polynomial is excellent for smooth (analytic) solutions and poor for others. The program reports this instead of guessing:
+A global series is excellent for smooth (analytic) solutions and poor for others. The program reports this instead of guessing:
 
-* Boundary layers thinner than about 1/1000 of the domain (in 2D and 3D much earlier), and stiff systems whose rates differ by more than about 10,000. Use `-m wkb`, `--perturb`, or another tool.
+* Boundary layers thinner than about 1/1000 of the domain, or 1/10,000 with `--basis x=chebyshev` (in 2D and 3D much earlier), and stiff systems whose rates differ by more than about 10,000. Use `-m wkb`, `--perturb`, or another tool.
 * Inward corners in two dimensions: supported for potentials, heat conduction, waves, clamped plates and incompressible flow. Abrupt changes of material: one part per material, for potentials, heat conduction and waves. Both are slow (1e-2 to 1e-3) in 3D, in plane elasticity and for variable coefficients. 3D bodies with inward edges are refused as one part.
 * Contradicting start and boundary values: exact treatment for the heat equation in one dimension, slow otherwise.
 * Holes: logarithmic and negative powers for the Laplace and Poisson equations in two dimensions; eigenvalue problems on parts with holes are refused.
 * Shocks, turbulence, contact, free surfaces and radiation between surfaces are out of reach.
 * Strongly nonlinear PDEs: Newton's method may not converge from a poor `start` value.
 * 3D STEP bodies must be intersections of planar, cylindrical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
+* Series other than powers: not on STEP parts, except `plane-waves`, and not in models with `when`.
 * Delay, integro-differential and stochastic equations, `when` in partial differential equations, the Modelica Standard Library. Unbounded domains need a coordinate such as `1/r`.
 
 ## Documentation
 
-The [site](https://foadsf.github.io/pdae-asymp/) has 36 tutorials, comparisons with Elmer and COMSOL examples, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
+The [site](https://foadsf.github.io/pdae-asymp/) has 37 tutorials, comparisons with Elmer and COMSOL examples, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
 
 ## Development
 

@@ -68,6 +68,7 @@ The largest difference from this formula, anywhere in the wall and in the room, 
 
 == What to try
 
+* `--basis t=fourier`: a day that repeats is a xref:tutorials/choose-series.adoc#a-day-that-repeats[Fourier series in time]. The result is the same with a third of the coefficients.
 * `-p room.C=80` is a room with a heavy inner wall. The order of the layers then matters less.
 * Close the shutters: replace 30 by 5 in `Room`.
 * Add a layer of plaster: in `WoolInside`, declare `Layer plaster(L = 0.02, k = 0.7, c = 400);` after `extends House;` and connect it between `wool.b` and `air.a`.

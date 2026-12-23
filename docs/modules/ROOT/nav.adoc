@@ -9,6 +9,7 @@
 * xref:tutorials/cad-shape.adoc[]
 * xref:tutorials/python.adoc[]
 * xref:tutorials/choose-series.adoc[]
+* xref:tutorials/choose-coordinates.adoc[]
 
 .Heat, flow and stress in 3D
 * xref:tutorials/laser.adoc[]

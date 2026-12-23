@@ -77,6 +77,10 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Classes, `connect`, functions and `when` work, but all classes must be in one file; hundreds of coupled states are slow
 |OpenModelica
 
+|Narrow humps in a given source, such as `exp(-20*((x - 0.4)^2 + y^2))`
+|`not_converged` with powers, even in a box, and the values are useless. In a box `--basis chebyshev` reaches 1e-12; in a disk, polar coordinates with a Fourier series reached 5e-6
+|Finite elements with local refinement
+
 |Waves much shorter than the part
 |`not_converged` with powers. `plane-waves` work for one frequency and constant wave speed in a box or a flat part with a smooth outline; an outline made of a CAD spline limits them too
 |Finite elements of high order, boundary elements
@@ -103,6 +107,18 @@ A solution that is a chain of polynomials can be evaluated, integrated and plott
 * An unknown with a kink, such as `abs(u)` or `if u > 0` in the equation, has no such series and is refused.
 
 xref:tutorials/choose-series.adoc#all-comparisons[A table] compares the series on 13 problems, failures included.
+
+== Other coordinates
+
+* Moving parts and models with several STEP parts: only `x`, `y`, `z`.
+* A STEP part is refused if one of its faces is no surface on which a coordinate is constant.
+* A line inside the domain where the coordinates fold, such as `mu = 0` in an ellipse, needs a Fourier series for the angle. Otherwise the model is refused with the reason.
+* Powers in an angle make the axis a weak point. In a disk `x` and `y` are then better.
+* A full ball in `r`, `th` and `phi` is slow; use `x`, `y`, `z`.
+
+xref:tutorials/choose-coordinates.adoc#when-x-and-y-are-better[A table] compares both ways on nine problems.
+
+== Not offered
 
 Fractions of two polynomials for the unknown itself were tried and left out. They could describe poles and fronts, but in four test problems Newton's method failed in most runs, and the denominator became zero inside the domain where the solution has no pole. `--pade` for exact series is not affected by this.
 

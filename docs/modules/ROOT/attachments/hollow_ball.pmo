@@ -1,0 +1,10 @@
+model HollowBall "Only the radius matters"
+  domain Real r(start = 1, end = 2);
+  coordinates (x, y, z) = spherical(r, th, phi);
+  field Real T(r);
+equation
+  laplacian(T) = 0;
+boundary equation
+  at(r=1): T = 0;
+  at(r=2): T = 1;
+end HollowBall;

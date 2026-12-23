@@ -27,10 +27,10 @@ Nothing is interpolated.
 ****
 
 [.card]
-.Your choice of series
+.Your choice of functions and coordinates
 ****
-Fourier, sine, Chebyshev, exponentials or plane waves for any coordinate.
-Powers are used unless xref:tutorials/choose-series.adoc[you name another one].
+xref:tutorials/choose-series.adoc[Fourier, Chebyshev and other series] instead of powers, and xref:tutorials/choose-coordinates.adoc[polar, spherical, elliptic or your own coordinates].
+Nothing changes unless you ask for it.
 ****
 
 [.card]
@@ -87,6 +87,8 @@ image::artery-still.webp[Velocity profile in an artery,link=tutorials/pulsating-
 image::room-still.webp[Sound pressure in a room,link=tutorials/room/,title="Where the bass is loud in a room"]
 
 image::shaken-pool.webp[Short waves in an elliptical pool,link=tutorials/choose-series/,title="Short waves: where powers fail, choose another series"]
+
+image::off-centre.webp[Temperature around a pipe off centre,link=tutorials/choose-coordinates/,title="A pipe off centre: in the right coordinates the answer is exact"]
 
 image::heat-spreader.webp[Temperature for every thickness and cooler,link=tutorials/heat-spreader/,title="One solution for every design, with sliders"]
 

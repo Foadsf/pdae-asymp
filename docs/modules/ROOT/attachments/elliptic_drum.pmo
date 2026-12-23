@@ -1,0 +1,12 @@
+model EllipticDrum "A drum with an elliptic rim"
+  domain Real mu(end = 1);
+  domain Real nu(end = 2*pi);
+  coordinates (x, y) = elliptic(mu, nu, 1.5);
+  eigenvalue Real k;
+  field Real u(mu, nu);
+equation
+  laplacian(u) + k*u = 0;
+boundary equation
+  at(mu=1): u = 0;
+  annotation(__pdae(series(nu = "Fourier")));
+end EllipticDrum;

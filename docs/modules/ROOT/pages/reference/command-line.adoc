@@ -27,7 +27,7 @@ These are the ones you will need most.
 
 [cols="1,3"]
 |===
-|`--check` |Print unknowns, DAE index and conditions, and stop. If components have coordinates that never meet in an equation, it also says which ones count as one.
+|`--check` |Print unknowns, DAE index and conditions, and stop. If components have coordinates that never meet in an equation, it also says which ones count as one. In other coordinate systems it prints the map, which coordinates close and on which ones nothing depends.
 |`-p k=3`, `-p r1.R=5` |Change a parameter, also of a component. Repeat for more.
 |`--model Name` |Solve this model if the file holds several (default: the last one).
 |`--inspect-step` |List edges, faces, names, dimensions and units of the STEP file.
@@ -77,10 +77,10 @@ Coordinates that you do not name keep powers. If several choices meet, the one f
 [cols="1,3"]
 |===
 |`--eval x=1,t=0.5` |Value at a point. Repeat for more.
-|`--integral "on(Part.hot): pder(T,n)"` |Integral over a face, here the heat flow. Without `on(...)`, over the whole domain: `--integral "u^2"`, or over time for ODEs and DAEs. Repeat for more.
+|`--integral "on(Part.hot): pder(T,n)"` |Integral over a face, here the heat flow. Without `on(...)`, over the whole domain: `--integral "u^2"`, or over time for ODEs and DAEs. In xref:tutorials/choose-coordinates.adoc[other coordinates] it uses the true lengths, areas and volumes, `--integral "at(r=2): pder(T, n)"`. Repeat for more.
 |`+--range "sqrt(u^2+v^2)"+` |Smallest and largest value, and where. If the expression starts with a minus sign, write `--range=-T`.
 |`--compare "u=sin(x)"` |Largest deviation from a known solution.
-|`--plot file.png` |Draw every unknown over the coordinates it depends on. With more than four unknowns, equal ones share a panel, such as the two ends of a wire.
+|`--plot file.png` |Draw every unknown over the coordinates it depends on. With more than four unknowns, equal ones share a panel, such as the two ends of a wire. Models in other coordinates are drawn in space.
 |`--export-csv file.csv` |Values on a regular set of points (`--grid-points` per axis).
 |`--format latex` |Also `python` and `json`.
 |`-o file` |Write the report to a file.

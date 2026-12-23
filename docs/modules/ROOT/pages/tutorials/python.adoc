@@ -17,6 +17,7 @@ Always check `status`.
 `converged` and `unique` are good; `not_converged` returns the best polynomial found together with its estimated error.
 
 A series other than powers is chosen with `TaylorConfig(basis={"t": "fourier"})`, see xref:tutorials/choose-series.adoc#in-python[Choose a series].
+A solution in xref:tutorials/choose-coordinates.adoc#in-python[other coordinates] can be asked for `x` and `y` too.
 
 == Use the polynomial
 

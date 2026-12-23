@@ -1,5 +1,5 @@
 = How it works
-:description: The method: one sum per unknown, coefficient relations, boundary integrals, other series than powers, holes, corners, several parts, energy, eigenvalues, DAEs.
+:description: The method: one sum per unknown, coefficient relations, boundary integrals, other series than powers, other coordinates, holes, corners, several parts, energy, eigenvalues, DAEs.
 
 == One sum per unknown
 
@@ -65,6 +65,14 @@ With `--basis` or the annotation `series` you choose the functions of a coordina
 *Functions that satisfy the equation.* `exponential` first solves an eigenvalue problem in space, which gives the rates, and takes the shares from the start values. `plane-waves` takes waves of the given length in many directions and fits the conditions on the boundary.
 
 *Lagrange interpolation* is not offered. It describes the same polynomials as powers or Chebyshev polynomials, but its unknowns are values at nodes. So it would add nothing.
+
+== Other coordinates
+
+A line such as `coordinates (x, y) = polar(r, phi);` gives a map from the coordinates of the model to space. The directions, lengths, areas and volumes, and with them all operators, are derived from this map with symbolic differentiation; there are no tables of formulas for each system. The equations are then multiplied by their common denominator, such as `r^2`, and solved like any others. Nothing is chosen by the program.
+
+On an axis, the points `(r, phi)` and `(-r, phi + pi)` are the same. If you choose a Fourier series for the angle, `r` runs from `-R` to `R` and only those products of functions are kept that are smooth at the axis. With powers in the angle this is not possible, and the axis costs accuracy.
+
+With powers, the mean squares that are minimised are weighted with the true areas and volumes. With other series they are not weighted.
 
 == Ends without a condition
 

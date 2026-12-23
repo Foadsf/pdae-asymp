@@ -1,7 +1,7 @@
 = Language
-:description: Declarations, equations, assignments, functions, components, events and STEP geometry.
+:description: Declarations, equations, coordinate systems, assignments, functions, components, events and STEP geometry.
 
-The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (`domain`), fields of several coordinates (`field`), partial derivatives (`pder`), boundary conditions, shapes from STEP files (`transclude`), and assignments with `:=` for initial and boundary conditions. <<not-supported,What is missing>> is listed at the end.
+The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (`domain`), coordinate systems (`coordinates`), fields of several coordinates (`field`), partial derivatives (`pder`), boundary conditions, shapes from STEP files (`transclude`), and assignments with `:=` for initial and boundary conditions. <<not-supported,What is missing>> is listed at the end.
 
 Files end in `.mo` or `.pmo`; comments are `//` and `/++*++ ++*++/`.
 
@@ -51,6 +51,37 @@ Without any `domain` declaration the model is ordinary Modelica: `time` runs fro
 |`pder(k ++*++ pder(T, x), x)` |derivatives of expressions; `k` is assumed smooth
 |`pder(u, n)` or `nder(u)` |outward normal derivative, only after `on(...)`
 |===
+
+== Coordinate systems
+
+[source,modelica]
+----
+include::attachment$ring.pmo[]
+----
+
+The line `coordinates` stands after the domains and says how `x`, `y` (and `z`) follow from them. Without it, coordinates are what they are called, and nothing is changed. xref:tutorials/choose-coordinates.adoc[A tutorial] shows when it helps.
+
+[cols="2,3",options="header"]
+|===
+|System |Map
+|`polar(r, phi)` |`x = r*cos(phi)`, `y = r*sin(phi)`
+|`cylindrical(r, phi, z)` |the same, with `z`
+|`spherical(r, th, phi)` |`th` is the angle from the z axis: `x = r*sin(th)*cos(phi)`, `y = r*sin(th)*sin(phi)`, `z = r*cos(th)`
+|`elliptic(mu, nu, c)` |`x = c*cosh(mu)*cos(nu)`, `y = c*sinh(mu)*sin(nu)`; `c` is the distance of a focus from the centre
+|`parabolic(s, t)` |`x = s*t`, `y = (t^2 - s^2)/2`
+|`bipolar(tau, sigma, a)` |`x = a*sinh(tau)/w`, `y = a*sin(sigma)/w` with `w = cosh(tau) - cos(sigma)`; `a` is half the distance of the two poles
+|`toroidal(tau, sigma, phi, a)` |bipolar coordinates turned about the z axis; `a` is the radius of the circle of poles
+|`(x, y) = (s^3*cos(phi), s^3*sin(phi))` |your own map, if it is smooth and can be inverted
+|===
+
+* *Operators*: `laplacian(T)`, `grad(T)`, `div(v)` and `curl(v)`. Vectors have their physical components along the coordinates; if these are not orthogonal, Cartesian ones. `grad(v)++[++i, j++]++` is the change of component `i` in direction `j`. Without the line `coordinates` the operators use `x`, `y`, `z`.
+* *Derivatives*: `pder(T, r)` stays the plain partial derivative. After `at(r=2):`, `pder(T, n)` is the slope in the outward direction.
+* *Places*: `x`, `y` and `z` may stand in every expression.
+* *Symmetry*: nothing depends on a coordinate without a `domain`. Integrals still go over its whole range.
+* *Closed coordinates*, such as an angle over a full turn, need no conditions. Nor do an axis and a pole.
+* *STEP parts*: `coordinates (x, y) = polar(r, phi);` after `geometry P = transclude(...)` works if every face is a surface on which one coordinate is constant. No `domain` is needed then, and `on(P.outer)` can be used as usual. Otherwise the program names the face and refuses.
+
+`--check` prints the map, the closed coordinates and the symmetry.
 
 == Conditions
 

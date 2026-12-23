@@ -121,6 +121,21 @@ pdae-asymp shaken_pool.pmo --basis plane-waves                 # short waves on 
 
 A series that does not fit is worse than powers: a Fourier series for something that is not periodic does not converge, and the program says so. [The tutorial](https://foadsf.github.io/pdae-asymp/tutorials/choose-series/) compares them on 13 problems, failures included.
 
+## Choose coordinates
+
+One line gives a model other coordinates than x, y, z: polar, cylindrical, spherical, elliptic, parabolic, bipolar, toroidal or your own map. Operators, normals and integrals follow from it.
+
+```modelica
+domain Real r(start = 1, end = 2);
+domain Real phi(end = 2*pi);
+coordinates (x, y) = polar(r, phi);
+field Real T(r, phi);
+equation
+  laplacian(T) = 0;
+```
+
+It helps most when a coordinate drops out by symmetry, or when a map removes a corner. For a part that is merely round, x and y on the STEP file are as good. [The tutorial](https://foadsf.github.io/pdae-asymp/tutorials/choose-coordinates/) compares both ways on nine problems.
+
 ## How far to trust the numbers
 
 * The reported error is the larger of two things: the change between two degrees, and the remaining error in the boundary conditions at points not used for the fit. It is an estimate, not a bound.
@@ -171,11 +186,12 @@ A global series is excellent for smooth (analytic) solutions and poor for others
 * Strongly nonlinear PDEs: Newton's method may not converge from a poor `start` value.
 * 3D STEP bodies must be intersections of planar, cylindrical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
 * Series other than powers: not on STEP parts, except `plane-waves`, and not in models with `when`.
+* Other coordinates than x, y, z: not for moving parts or models with several STEP parts.
 * Delay, integro-differential and stochastic equations, `when` in partial differential equations, the Modelica Standard Library. Unbounded domains need a coordinate such as `1/r`.
 
 ## Documentation
 
-The [site](https://foadsf.github.io/pdae-asymp/) has 37 tutorials, comparisons with Elmer and COMSOL examples, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
+The [site](https://foadsf.github.io/pdae-asymp/) has 38 tutorials, comparisons with Elmer and COMSOL examples, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
 
 ## Development
 

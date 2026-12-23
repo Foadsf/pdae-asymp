@@ -23,7 +23,7 @@ from pdae_asymp import TaylorConfig, parse_modelica_file, solve
 def solved(path, model: str | None = None, params: dict | None = None, **options):
     start = time.time()
     s = solve(parse_modelica_file(path, param_overrides=params, model_name=model), taylor=TaylorConfig(**options))
-    print(f"{s.model.name} {params or ''}: {s.status}, est. {s.estimated_error:.1e}, {time.time() - start:.1f} s, {s.raw.info}")
+    print(f"{s.model.name} {params or ''}: {s.status}, est. {s.estimated_error:.1e}, {time.time() - start:.1f} s, {getattr(s.raw, 'info', '')}")
     return s
 
 

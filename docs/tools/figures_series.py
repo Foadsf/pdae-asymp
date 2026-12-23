@@ -77,7 +77,7 @@ NAMES |= {"chebyshev": "Chebyshev", "exponential": "exponential", "plane-waves":
 
 
 def number(value: float) -> str:
-    return f"{value:.2g}" if 1e-3 < value < 1e3 else f"{value:.0e}".replace("e-0", "e-").replace("e+", "e")
+    return f"{value:.2g}" if 1e-3 < value < 1e3 else f"{value:.0e}".replace("e-0", "e-").replace("e+0", "e").replace("e+", "e")
 
 
 def table() -> None:

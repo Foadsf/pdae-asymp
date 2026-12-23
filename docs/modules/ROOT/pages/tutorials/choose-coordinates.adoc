@@ -1,0 +1,201 @@
+= Choose coordinates
+:description: Polar, spherical, elliptic, bipolar and your own coordinates: when they make a problem simpler, and when x and y are better.
+
+How much more heat does a pipe lose if it does not sit in the middle of its insulation?
+
+image::off-centre.webp[Temperature in the insulation around a pipe, for three positions of the pipe,title="A pipe of radius 1 in insulation of radius 2. The nearer it comes to the edge, the more heat it loses."]
+
+In `x` and `y` this is a problem with a hole.
+In _bipolar_ coordinates both circles are lines on which one coordinate is constant, and the temperature is a straight line between them.
+
+You choose the coordinates, not the program.
+Without the line `coordinates` nothing changes, and `x` and `y` are what they are.
+
+== A pipe that is off centre
+
+[source,modelica]
+----
+include::attachment$off_centre.pmo[]
+----
+
+Download: xref:attachment$off_centre.pmo[off_centre.pmo].
+
+The line `coordinates` says how `x` and `y` follow from `tau` and `sigma`.
+Everything else is derived from it: `laplacian` is the right operator for these coordinates, `n` points out of the insulation, and integrals run over true lengths and areas.
+
+`sigma` goes around once and closes, so it needs no condition.
+
+[source,console]
+----
+$ pdae-asymp off_centre.pmo --integral "at(tau = asinh(a/ri)): pder(T, n)"
+Status        : unique
+
+--- Integrals ---
+  at(tau = asinh(a/ri)): pder(T, n) = 10.41665269
+----
+
+`unique` means that the solution is exact.
+The formula for this heat flow is 2π / arcosh((ri² + ro² − e²) / (2 ri ro)), and all ten digits agree with it.
+In the middle the flow is 2π / ln 2 = 9.065, so 0.5 off centre costs 15 %, and 0.8 costs 65 %.
+
+== Only the radius matters
+
+[source,modelica]
+----
+include::attachment$hollow_ball.pmo[]
+----
+
+Download: xref:attachment$hollow_ball.pmo[hollow_ball.pmo].
+
+`th` and `phi` have no `domain`, which says that nothing depends on them.
+What remains is one coordinate, but integrals still go over the whole ball:
+
+[source,console]
+----
+$ pdae-asymp hollow_ball.pmo --integral "at(r=2): pder(T, n)" --compare "T=2-2/r"
+Status        : converged
+Est. rel. err : 3.2e-11
+Degree        : 20
+Coefficients  : 21
+
+--- Integrals ---
+  at(r=2): pder(T, n) = 25.13274123
+
+--- Deviation from the given reference (relative) ---
+  T: 1.11e-15
+----
+
+That is 8π.
+
+== A corner that disappears
+
+In an inward corner of 270 degrees the solution behaves like `r^(2/3)`.
+No polynomial in `r` can follow that.
+But if `r = s^3`, then `r^(2/3)` is `s^2`, and that is a polynomial.
+So write your own map:
+
+[source,modelica]
+----
+include::attachment$corner_map.pmo[]
+----
+
+Download: xref:attachment$corner_map.pmo[corner_map.pmo].
+
+[source,console]
+----
+$ pdae-asymp corner_map.pmo --eval s=0.5,phi=0.75*pi
+Status        : converged
+Est. rel. err : 9.9e-08
+Degree        : 14
+Coefficients  : 120
+
+--- Evaluation at s=0.5, phi=2.35619 ---
+  u = 0.25
+----
+
+The exact value is 0.25.
+In plain polar coordinates the same problem stops at an error of 1e-4.
+
+== An elliptic drum
+
+[source,modelica]
+----
+include::attachment$elliptic_drum.pmo[]
+----
+
+Download: xref:attachment$elliptic_drum.pmo[elliptic_drum.pmo].
+
+An angle repeats, so a xref:tutorials/choose-series.adoc[Fourier series] suits it.
+Here it is needed: `mu = 0` is no edge but a line in the middle of the drum, and the solution has to go on smoothly across it.
+Without a suitable series the program refuses the model and says why.
+
+[source,console]
+----
+$ pdae-asymp elliptic_drum.pmo
+Status        : converged
+Series        : mu: powers, degree 33 (default)
+                nu: Fourier series, 19 waves (chosen in the model)
+Coefficients  : 663
+
+--- Eigenvalues (k) ---
+   1  1.46729342053   (change 6.3e-14)
+   2  3.22600363602   (change 6.4e-14)
+   3  4.21661353024   (change 3.3e-14)
+   4  5.7791368213   (change 2.4e-14)
+   5  6.66799850301   (change 2.3e-14)
+   6  8.62982163724   (change 1.1e-14)
+----
+
+image::elliptic-drum.webp[The first six modes of an elliptic drum with their frequencies relative to the first]
+
+An independent calculation with Mathieu's functions gives the same values to 12 digits.
+
+== A STEP part
+
+A part from CAD can be solved in other coordinates too, if each of its faces is a surface on which one coordinate is constant:
+
+[source,modelica]
+----
+include::attachment$ring_part.pmo[]
+----
+
+Download: xref:attachment$ring_part.pmo[ring_part.pmo], xref:attachment$quarter_annulus.step[quarter_annulus.step].
+
+[source,console]
+----
+$ pdae-asymp ring_part.pmo --compare "u=log(r)/log(2)"
+Status        : converged
+Est. rel. err : 4.0e-09
+Degree        : 14
+Coefficients  : 120
+
+--- Deviation from the given reference (relative) ---
+  u: 2.35e-12
+----
+
+The names of the edges keep working.
+xref:tutorials/stress-concentration.adoc[The plate with a hole] is no such part in polar coordinates, because its outer edges are straight: the program names the edge and refuses.
+
+== When x and y are better
+
+Other coordinates are no gain in themselves.
+This table solves the same problems both ways; `x` and `y` always work on a STEP part.
+The tolerance was 1e-8, and 1e-5 for the ball, with one minute for each run.
+The computer was busy with other things, so the times are upper limits.
+
+include::partial$coordinate-table.adoc[]
+
+What the table shows:
+
+* *Fewer coordinates help most.* The thick pipe needs 21 coefficients instead of 2652 when only the radius counts.
+* *A map can remove a corner*, but in `x` and `y` the program knows the corner functions of the Laplace equation by itself.
+* *A round edge is no reason.* In a ring, a disk and an ellipse `x` and `y` are as good and need fewer coefficients, because the program takes the exact outline from the STEP file.
+* *Polar coordinates with powers in the angle* are worse than `x` and `y`. Choose Fourier for an angle that closes.
+* *A full ball in all three coordinates* does not reach the tolerance within a minute; `x`, `y`, `z` do.
+* *A narrow heat source* beside the centre misses the tolerance in all three versions. Only the Fourier series in the angle comes near, with 5e-6. An error above 1 means that the result is useless.
+
+The models are in `docs/tools/coordinate_cases.py`, which runs them all.
+
+== In Python
+
+[source,python]
+----
+from pdae_asymp import parse_modelica_file, solve
+
+solution = solve(parse_modelica_file("ring.pmo"))
+print(round(float(solution(r=2, phi=0)["T"]), 9))     # 0.8
+print(round(float(solution(x=2, y=0)["T"]), 9))       # 0.8
+----
+
+You can ask for a place in either way.
+The model is xref:attachment$ring.pmo[ring.pmo], a ring whose inner edge has the temperature `T = x`.
+
+== What to try
+
+* `off_centre.pmo -p ro=3 -p e=1`: thicker insulation. One radius off centre still costs only 14 % (6.529 instead of 5.719).
+* `off_centre.pmo -p e=0.99`: the pipe nearly touches the edge, and the flow is seven times as large.
+* `ring.pmo --basis phi=fourier`: 126 coefficients instead of 210.
+* `elliptic_drum.pmo` without its `annotation`: read why it is refused.
+* `--check` with any of these models prints the map, the coordinates that close and those on which nothing depends.
+
+xref:reference/language.adoc#coordinate-systems[All systems and operators] are listed on the language page.

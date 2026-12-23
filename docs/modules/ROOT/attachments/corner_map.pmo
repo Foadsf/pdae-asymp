@@ -1,0 +1,12 @@
+model Corner "An inward corner of 270 degrees, with r = s^3"
+  domain Real s(end = 1);
+  domain Real phi(end = 1.5*pi);
+  coordinates (x, y) = (s^3*cos(phi), s^3*sin(phi));
+  field Real u(s, phi);
+equation
+  laplacian(u) = 0;
+boundary equation
+  at(phi=0): u = 0;
+  at(phi=1.5*pi): u = 0;
+  at(s=1): u = sin(2/3*phi);
+end Corner;

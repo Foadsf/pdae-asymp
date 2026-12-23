@@ -313,6 +313,9 @@ def exponentials(s: _Setup, time: str, make: Callable, sizes: dict[str, int], cf
 
             yield attempt
             growing = [n for n, v in tails.items() if v > max(0.1 * cfg.tol, 0.02 * max(tails.values()))] or list(now)
-            now = {n: cfg.degree or (grown(v, len(now)) if n in growing else v) for n, v in now.items()}
+            new = make.then({n: grown(v, len(now)) if n in growing else v for n, v in now.items()})
+            if new == now:
+                return
+            now = new
 
     return _settle(s, attempts, cfg)

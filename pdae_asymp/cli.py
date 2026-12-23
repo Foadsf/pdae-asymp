@@ -49,10 +49,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     n.add_argument(
         "--basis",
         action="append",
-        metavar="x=SERIES",
-        help="series for a coordinate instead of powers: chebyshev, fourier, fourier(PERIOD), sine, cosine, sine-cosine, "
-        "cosine-sine, the waves also with +powers; exponential for the time, plane-waves for the Helmholtz equation; "
-        "u.x=SERIES for one unknown (repeatable)",
+        metavar="[x=]SERIES",
+        help="series instead of powers for the coordinate x, for an unknown (u=), for one in one coordinate (u.x=) or for "
+        "the whole model: chebyshev, fourier, fourier(period=2.5), sine, cosine, sine-cosine, cosine-sine, the waves also "
+        "with +powers; exponential for the time, plane-waves for the Helmholtz equation; (terms=12) fixes how many "
+        "(repeatable)",
     )
     n.add_argument("--max-time", type=float, default=300.0, metavar="S", help="time limit in seconds (default 300)")
     n.add_argument("--guess", type=float, default=0.0, help="initial guess where no start= is given")

@@ -332,7 +332,13 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         return True
 
     def _read_own_annotation(self) -> None:
-        """`__pdae(series(x = "Fourier", u(x = "sine")))`: the series chosen for a coordinate, or for one unknown."""
+        """`__pdae(series(x = "Fourier", u(x = "sine")))` or `__pdae(series = "Chebyshev")`: the series that the user chose."""
+
+        def value(name: Token) -> str:
+            self.expect("OP", "=")
+            if self.cur.kind != "STRING":
+                raise ParseError(f"The series for {name.value!r} at line {name.line} must be a text such as \"Fourier\".")
+            return unquote(self.advance().value)
 
         def read(path: str) -> None:
             self.expect("OP", "(")
@@ -342,18 +348,20 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                 if self.at("OP", "("):
                     read(f"{inner}.")
                 else:
-                    self.expect("OP", "=")
-                    if self.cur.kind != "STRING":
-                        raise ParseError(f"The series for {name.value!r} at line {name.line} must be a text such as \"Fourier\".")
-                    chosen[inner] = unquote(self.advance().value)
+                    chosen[inner] = value(name)
                 if not self.at("OP", ")"):
                     self.expect("OP", ",")
 
         self.advance()
         chosen: dict[str, str] = {}
         self.expect("OP", "(")
-        self.expect("IDENT", "series")
-        read(self.scope.prefix)
+        word = self.expect("IDENT", "series")
+        if self.at("OP", "="):
+            text = value(word)
+            own = [f for f in self.model.fields if f.startswith(self.scope.prefix)]
+            chosen.update(dict.fromkeys(own, text) if self.scope.prefix else {"": text})
+        else:
+            read(self.scope.prefix)
         self.expect("OP", ")")
         self.model.metadata.setdefault("series", {}).update(chosen)
 

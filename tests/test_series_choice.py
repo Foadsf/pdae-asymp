@@ -10,6 +10,7 @@ import pytest
 from scipy import special
 import sympy as sp
 
+from pdae_asymp import basis_choice, commands
 from pdae_asymp.api import solve
 from pdae_asymp.bases import Circle, Expansion, Family, Interval
 from pdae_asymp.basis_solver import _Multiplier
@@ -126,7 +127,7 @@ def test_every_unknown_can_have_its_own_waves():
       annotation(__pdae(series(p(x = "cosine"), v(x = "sine")))); end Pipe;"""
     s = run(text)
     assert s.status == "converged" and error(s, lambda x, t: np.cos(2 * np.pi * x) * np.cos(2 * np.pi * t), "p") < 1e-9
-    assert "cosines for p; sines for v" in s.raw.info["series"][0]
+    assert "p in cosines, 4 waves (chosen in the model); v in sines" in s.raw.info["series"][0]
 
 
 def test_sines_and_exponentials_follow_a_string_for_long():
@@ -275,6 +276,10 @@ def test_a_fast_source_is_not_overlooked():
         ({"z": "fourier"}, "the coordinates are x, t"),
         ({"t": "sine(3)"}, "Only a Fourier series has a period"),
         ({"t": "fourier(-1)"}, "must be positive"),
+        ({"t": "fourier(two)"}, "is not a number"),
+        ({"t": "fourier(size=3)"}, "there are period and terms"),
+        ({"t": "fourier(terms=2.5)"}, "whole number"),
+        ({"t": "exponential(terms=4)"}, "follows from the problem"),
         ({"t": "chebyshev+powers"}, "sines and cosines only"),
         ({"x": "plane-waves"}, "all coordinates at once"),
         ({"x": "plane-waves", "t": "plane-waves"}, "Plane waves solve only"),
@@ -318,3 +323,61 @@ def test_command_line(tmp_path, capsys):
     assert "Fourier" in json.loads(capsys.readouterr().out)["info"]["series"][1]
     assert main([str(file), "--basis", "t=fourier", "--format", "latex"]) == 0
     assert r"\cos" in capsys.readouterr().out
+
+
+# ------------------------------------------------------------------------- what the user can choose
+
+
+def chosen(annotation: str = "", basis=None) -> dict:
+    text = """model Two domain Real x(start=0, end=1); domain Real t(start=0, end=1); field Real u(x, t); field Real v(x);
+      equation pder(u, t) = pder(u, x, 2); pder(v, x, 2) = 0; {} boundary equation u(x, 0) = 0; end Two;"""
+    found = basis_choice.requested(parse(text.format(annotation)), TaylorConfig(basis=basis))
+    return {f"{f}.{n}": (s.kind, s.source) for (f, n), s in found.items()}
+
+
+def test_the_smaller_choice_counts_more():
+    model, option = "in the model", "as an option"
+    assert chosen() == {}
+    assert set(chosen('annotation(__pdae(series = "Chebyshev"));').values()) == {("chebyshev", model)}
+    assert set(chosen(basis="chebyshev").values()) == {("chebyshev", option)}
+    found = chosen('annotation(__pdae(series(u = "Chebyshev", x = "sine", v(x = "cosine"))));', {"u.t": "fourier"})
+    assert found == {"u.x": ("sine", model), "u.t": ("fourier", option), "v.x": ("cosine", model)}
+    assert chosen('annotation(__pdae(series(v(x = "cosine"))));', {"x": "sine"})["v.x"] == ("sine", option)
+    assert chosen(basis={"u": "chebyshev"}) == {"u.x": ("chebyshev", option), "u.t": ("chebyshev", option), "v.x": ("taylor", "")}
+
+
+def test_reading_a_series():
+    read = basis_choice.Series.read
+    assert read("Fourier(period = 2.5, terms = 12) + powers(3)", "x") == basis_choice.Series("fourier", 2.5, 4, 12)
+    assert read("legendre(degree=20)", "x") == basis_choice.Series("chebyshev", terms=20)
+    parse_basis = commands._parse_basis
+    assert parse_basis(["x=fourier(period=2,terms=9),t=sine", "u.x = cosine"]) == {
+        "x": "fourier(period=2,terms=9)", "t": "sine", "u.x": "cosine"}  # fmt: skip
+    assert parse_basis(["chebyshev(degree=9)"]) == {"": "chebyshev(degree=9)"} and parse_basis(None) is None
+
+
+def test_a_fixed_number_of_terms():
+    """The number is kept, also if it is too small, and then the error is reported as it is."""
+    enough = run(WALL.format(""), {"t": "fourier(terms=3)"})
+    assert enough.status == "converged" and "3 waves" in enough.raw.info["series"][1] and error(enough, wall) < 1e-6
+    exact = run(PLAIN, tol=1e-10)
+    for degree in range(4, 10):
+        few = run(PLAIN, {"x": f"chebyshev(degree={degree})"}, tol=1e-12)
+        assert few.status == "not_converged" and few.raw.info["coefficients"] == degree + 1
+        assert few.estimated_error > error(few, lambda x: exact(x=x)["u"]) / 4.55
+    text = STRING.format(1).replace("pder(u, t, 2)", "k*u").replace("domain Real t(start=0, end=1);", "")
+    text = text.replace("u(x, t)", "u(x); eigenvalue Real k").replace("(0, t)", "(0)").replace("(1, t)", "(1)")
+    text = text.split("u(x, 0)")[0] + "end String;"
+    modes = run(text, {"x": "chebyshev(degree=25)"}, n_eigenvalues=2)
+    assert sorted(v.real for v in modes.eigenvalues) == pytest.approx([-4 * np.pi**2, -np.pi**2])
+    assert modes.raw.info["coefficients"] == 26
+
+
+def test_check_names_who_chose(tmp_path, capsys):
+    file = tmp_path / "wall.pmo"
+    file.write_text(WALL.format('annotation(__pdae(series(t = "Fourier")));'), encoding="utf-8")
+    assert main([str(file), "--check", "--basis", "x=chebyshev(degree=30)"]) == 0
+    out = capsys.readouterr().out
+    assert "x: Chebyshev polynomials, 30 terms (chosen as an option)" in out and "t: Fourier series (chosen in the model)" in out
+    file.write_text(WALL.format(""), encoding="utf-8")
+    assert main([str(file), "--check"]) == 0 and "Series" not in capsys.readouterr().out

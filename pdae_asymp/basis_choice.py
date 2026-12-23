@@ -1,6 +1,7 @@
 """Solutions with the series that the user chose for the coordinates.
 
-A choice reads `x = "fourier"` for all unknowns or `u.x = "sine"` for one. It comes from the command line, from
+A choice reads `x = "fourier"` for a coordinate, `u = "chebyshev"` for an unknown, `u.x = "sine"` for one unknown in
+one coordinate, or just `"chebyshev"` for the whole model. It comes from the command line, from
 `TaylorConfig(basis=...)` or from `annotation(__pdae(series(x = "Fourier", u(x = "sine"))))` in the model. Nothing is
 chosen by the program: coordinates that are not named keep their powers.
 """
@@ -48,9 +49,11 @@ class Series:
     kind: str = "taylor"
     period: float | None = None  # of a Fourier series, if it is not the length of the domain
     powers: int = 0  # how many powers are added to waves
+    terms: int | None = None  # fixed number of waves, or degree of polynomials; otherwise it grows as needed
+    source: str = ""  # who chose it: "in the model" or "as an option"; empty for the default
 
     @classmethod
-    def read(cls, text: str, where: str) -> Series:
+    def read(cls, text: str, where: str, source: str = "") -> Series:
         plain = re.sub(r"\s", "", str(text)).lower()
         head, plus, tail = plain.partition("+powers")
         found = re.fullmatch(r"([a-z-]+)(?:\(([^()]+)\))?", head)
@@ -58,17 +61,36 @@ class Series:
         kind = ALIASES.get(found[1], found[1]) if found else ""
         if kind not in KINDS or not more:
             raise ValueError(f"Unknown series {text!r} for {where}. Choose one of {', '.join(KINDS)}, with '+powers' if needed.")
-        if found[2] and kind != "fourier":
-            raise ValueError(f"Only a Fourier series has a period, not {text!r} for {where}.")
+        period, terms = cls._options(found[2] or "", text, where)
+        if period is not None and kind != "fourier":
+            raise ValueError(f"Only a Fourier series has a period, not {text!r} for {where}; write terms=... for their number.")
+        if terms is not None and kind in ("exponential", "plane-waves"):
+            raise ValueError(f"{text!r} for {where}: the number of {TITLES[kind]} follows from the problem.")
         if plus and kind in ("taylor", "chebyshev", "exponential", "plane-waves"):
             raise ValueError(f"{text!r} for {where}: powers can be added to sines and cosines only.")
-        try:
-            period = float(found[2]) if found[2] else None
-        except ValueError:
-            raise ValueError(f"The period in {text!r} for {where} is not a number.") from None
-        if period is not None and not 0 < period < np.inf:
-            raise ValueError(f"The period in {text!r} for {where} must be positive.")
-        return cls(kind, period, (int(more[1] or 6) + 1) if plus else 0)
+        return cls(kind, period, (int(more[1] or 6) + 1) if plus else 0, terms, source)
+
+    @staticmethod
+    def _options(inside: str, text: str, where: str) -> tuple[float | None, int | None]:
+        """The period and the number of terms in `fourier(2.5)`, `fourier(period=2.5, terms=12)` or `chebyshev(degree=20)`."""
+        period = terms = None
+        for item in filter(None, inside.split(",")):
+            key, sep, value = item.rpartition("=")
+            if key not in ("", "period", "terms", "degree") or sep and not key:
+                raise ValueError(f"Unknown option {key!r} in {text!r} for {where}; there are period and terms (or degree).")
+            try:
+                number = float(value)
+            except ValueError:
+                raise ValueError(f"{value!r} in {text!r} for {where} is not a number.") from None
+            if key in ("", "period"):
+                period = number
+                if not 0 < period < np.inf:
+                    raise ValueError(f"The period in {text!r} for {where} must be positive.")
+            else:
+                if number != round(number) or not 1 <= number <= 5000:
+                    raise ValueError(f"The number of terms in {text!r} for {where} must be a whole number from 1 to 5000.")
+                terms = int(number)
+        return period, terms
 
     @property
     def title(self) -> str:
@@ -82,22 +104,53 @@ Wanted = dict[tuple[str, str], Series]  # by unknown and coordinate
 def requested(model: ModelSpec, cfg: TaylorConfig) -> Wanted:
     """What the user chose, for every unknown and coordinate; empty if it is powers everywhere.
 
-    Options count more than the annotation of the model, and a choice for one unknown more than one for all.
+    Options count more than the annotation of the model, and a choice for less more than one for more: first the whole
+    model (named ""), then an unknown, a coordinate, and one unknown in one coordinate.
     """
     out = {(f, n): Series() for f, d in model.fields.items() for n in d.domain_args}
-    given: list[Mapping[str, str]] = [model.metadata.get("series", {}), cfg.basis or {}]
-    for choice in given:
-        for name, text in sorted(choice.items(), key=lambda e: e[0] not in model.domains):
-            series = Series.read(text, name)
-            if name in model.domains:
-                places = [p for p in out if p[1] == name]
-            else:
-                places = [p for p in out if f"{p[0]}.{p[1]}" == name]
-            if not places:
-                known = ", ".join(model.domains)
-                raise ValueError(f"A series was chosen for {name!r}, but the coordinates are {known}; for one unknown write u.x.")
-            out.update(dict.fromkeys(places, series))
-    return out if any(s.kind != "taylor" for s in out.values()) else {}
+    option = {"": cfg.basis} if isinstance(cfg.basis, str) else cfg.basis or {}
+    given: list[tuple[Mapping[str, str], str]] = [(model.metadata.get("series", {}), "in the model"), (option, "as an option")]
+
+    def places(name: str) -> tuple[int, list[tuple[str, str]]]:
+        for rank, key in enumerate((lambda p: "", lambda p: p[0], lambda p: p[1], ".".join)):
+            if found := [p for p in out if key(p) == name]:
+                return rank, found
+        known = ", ".join(model.domains)
+        raise ValueError(f"A series was chosen for {name!r}, but the coordinates are {known}; for one unknown write u.x.")
+
+    for choice, source in given:
+        found = [(*places(name), Series.read(text, name or "the model", source)) for name, text in choice.items()]
+        for _, where, series in sorted(found, key=lambda e: e[0]):
+            out.update(dict.fromkeys(where, series))
+    return out if any(s.kind != "taylor" or s.terms for s in out.values()) else {}
+
+
+class Maker:
+    """Gives the functions of every unknown for a number of them per coordinate."""
+
+    def __init__(self, s: _Setup, wanted: Wanted) -> None:
+        self.s, self.wanted, self.fixed = s, wanted, {}
+        for axis in s.names:
+            own = [v.terms for (_, n), v in wanted.items() if n == axis]
+            if own and all(own):
+                self.fixed[axis] = max(own)
+
+    def __call__(self, now: dict[str, int], here: _Setup | None = None) -> dict[tuple[str, str], Family]:
+        here, out = here or self.s, {}
+        ends = {n: (float(here.lo[k]), float(here.hi[k])) for k, n in enumerate(here.names)}
+        for (field, axis), v in self.wanted.items():
+            kind = "chebyshev" if v.kind == "taylor" else v.kind  # the same polynomials, in a form that hardly rounds
+            out[field, axis] = Family(kind, *ends[axis], min(now[axis], v.terms or now[axis]), v.powers, v.period)
+        return out
+
+    def first(self, axis: str) -> int:
+        if size := self.fixed.get(axis):  # the first attempt has fewer, for the estimate; two, as odd and even ones alternate
+            return max(1, size - max(2, size // 5))
+        return 8 if any(v.kind in ("taylor", "chebyshev") for (_, n), v in self.wanted.items() if n == axis) else 4
+
+    def then(self, sizes: dict[str, int]) -> dict[str, int]:
+        """The next numbers of functions, where the user has not fixed them."""
+        return {n: self.fixed.get(n, v) for n, v in sizes.items()}
 
 
 def _check(model: ModelSpec, problem, wanted: Wanted) -> None:
@@ -137,20 +190,10 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
         raise IllPosed("The model has no boundary or initial conditions.", "underdetermined")
     s.probes = {f: _inside_points(s, 400) for f in s.fields}
 
-    def first(axis: str) -> int:
-        return 8 if any(v.kind in ("taylor", "chebyshev") for (_, n), v in wanted.items() if n == axis) else 4
-
-    sizes = {n: first(n) for n in s.names}
+    make = Maker(s, wanted)
     if cfg.degree:
-        sizes = dict.fromkeys(s.names, max(2, cfg.degree - max(2, cfg.degree // 5)))
-
-    def make(now: dict[str, int], here: _Setup = s) -> dict[tuple[str, str], Family]:
-        out, ends = {}, {n: (float(here.lo[k]), float(here.hi[k])) for k, n in enumerate(here.names)}
-        for (field, axis), v in wanted.items():
-            kind = "chebyshev" if v.kind == "taylor" else v.kind  # the same polynomials, in a form that hardly rounds
-            out[field, axis] = Family(kind, *ends[axis], now[axis], v.powers, v.period)
-        return out
-
+        make.fixed = dict.fromkeys(s.names, cfg.degree) | make.fixed
+    sizes = {n: make.first(n) for n in s.names}
     start = clock.monotonic()
     if s.eigen:
         best = eigenvalues(s, make, sizes, cfg)
@@ -168,7 +211,8 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
         lines = [*describe(a.inner, wanted), f"{problem.time}: exponentials, {len(a.rates)} rates"]
     if exact:
         return _exact_result(model, problem, cfg, exact, lines)
-    time = problem.time if problem and problem.axes and not cfg.degree else None
+    fixed = any(v.terms for v in wanted.values()) or cfg.degree
+    time = problem.time if problem and problem.axes and not fixed else None
     chains = time and all(v.kind in ("taylor", "chebyshev") for (_, n), v in wanted.items() if n == time)
     (worst, fit, errors), unique = refine(s, make, sizes, cfg, start + (0.3 if chains else 1.0) * cfg.max_seconds, bool(chains))
     warnings = list(problem.warnings) if problem else []
@@ -237,12 +281,24 @@ def describe(a: SeriesAnsatz, wanted: Wanted) -> list[str]:
     out = []
     for axis in a.s.names:
         by_title: dict[str, list[str]] = {}
-        size = 0
         for (field, n), family in a.families.items():
             if n == axis:
-                by_title.setdefault(wanted[field, n].title, []).append(field)
                 size = f"degree {family.size}" if family.kind == "chebyshev" else f"{family.size} waves"
-        titles = [t if len(by_title) == 1 else f"{t} for {', '.join(fields)}" for t, fields in by_title.items()]
+                by_title.setdefault(f"{wanted[field, n].title}, {size}{_who(wanted[field, n])}", []).append(field)
+        titles = [t if len(by_title) == 1 else f"{', '.join(fields)} in {t}" for t, fields in by_title.items()]
         if titles:
-            out.append(f"{axis}: {'; '.join(titles)}, {size}")
+            out.append(f"{axis}: {'; '.join(titles)}")
     return out
+
+
+def _who(v: Series) -> str:
+    return f" (chosen {v.source})" if v.source else " (default)"
+
+
+def planned(model: ModelSpec, cfg: TaylorConfig) -> list[str]:
+    """The series of every coordinate before anything is solved, for `--check`; empty without a choice."""
+    out: dict[str, dict[str, list[str]]] = {}
+    for (field, axis), v in requested(model, cfg).items():
+        fixed = f", {v.terms} terms" if v.terms else ""
+        out.setdefault(axis, {}).setdefault(f"{v.title}{fixed}{_who(v)}", []).append(field)
+    return [f"{a}: " + "; ".join(t if len(e) == 1 else f"{', '.join(f)} in {t}" for t, f in e.items()) for a, e in out.items()]

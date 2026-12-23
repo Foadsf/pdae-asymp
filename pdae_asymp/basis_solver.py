@@ -721,8 +721,9 @@ def grown(size: int, dims: int) -> int:
 def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: float, impatient: bool = False):
     """Raise the number of functions where the last coefficients are still large, until two results agree.
 
-    `make(sizes)` returns the families. The result is (error, fit, errors) of the best attempt, and whether the
-    solution is unique. With `cfg.degree` there are only two attempts, the second with that number everywhere.
+    `make(sizes)` returns the families (see `basis_choice.Maker`). The result is (error, fit, errors) of the best
+    attempt, and whether the solution is unique. With `cfg.degree` there are only two attempts, the
+    second with that number everywhere.
     `impatient` gives up when expensive attempts bring little, since there is another way.
     """
     balances = [Balance(s, e) for e in (*s.interior, *s.conditions)]
@@ -749,7 +750,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             if best is not None or clock.monotonic() > deadline or len(history) > (0 if cfg.degree else 5):
                 break
             history.append(np.inf)
-            sizes = {k: cfg.degree or grown(v, dims) for k, v in sizes.items()}
+            sizes = make.then({k: grown(v, dims) for k, v in sizes.items()})
             continue
         spent = 3.0 * (clock.monotonic() - began)
         if previous is None:
@@ -765,7 +766,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             history.append(worst)
             if best is None or worst < best[0]:
                 best = worst, now, errors
-            if worst <= cfg.tol or cfg.degree:
+            if worst <= cfg.tol and sizes == make.then(sizes) or cfg.degree:
                 break
             if impatient and now.coupled > 800 and spent > 0.1 * cfg.max_seconds and worst > 0.3 * max(history[-3:]):
                 break
@@ -775,13 +776,14 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             if len(history) >= 5 and settled and min(history[-2:]) > 0.8 * min(history[:-2]):
                 break
         previous, old, last, earlier = now, values, sizes, tails
-        if cfg.degree:
-            sizes = dict.fromkeys(sizes, cfg.degree)
-            continue
         ranks = {k: max((b.rank_of_sources(k, 0.1 * cfg.tol) for b in balances), default=0) for k in sizes}
-        growing = [k for k, v in tails.items() if k in sizes and v > max(0.1 * cfg.tol, 0.02 * max(tails.values()))]
-        growing = growing or [max(sizes, key=lambda k: tails[k])]
-        sizes = {k: max(grown(v, dims), min(ranks[k], 4 * v)) if k in growing else v for k, v in sizes.items()}
+        free = {k: v for k, v in tails.items() if k in sizes and k not in make.fixed} or tails
+        growing = [k for k, v in free.items() if k in sizes and v > max(0.1 * cfg.tol, 0.02 * max(free.values()))]
+        growing = growing or [max(sizes, key=lambda k: free.get(k, -1.0))]
+        new = make.then({k: max(grown(v, dims), min(ranks[k], 4 * v)) if k in growing else v for k, v in sizes.items()})
+        if new == sizes:  # the user has fixed all of them
+            break
+        sizes = new
     if best is None:
         raise SolveFailure(f"No solution was found in these series: {failure or 'too many functions are needed'}")
     return best, unique

@@ -134,7 +134,10 @@ def eigenvalues(s: _Setup, make: Make, sizes: dict[str, int], cfg: TaylorConfig)
         if previous is not None and cfg.degree:
             break
         previous, spent = values, 4.0 * (clock.monotonic() - began)
-        sizes = {k: cfg.degree or grown(v, len(sizes)) for k, v in sizes.items()}
+        new = make.then({k: grown(v, len(sizes)) for k, v in sizes.items()})
+        if new == sizes:
+            break
+        sizes = new
     if best is None:
         raise SolveFailure("No eigenvalue settled; raise --max-time or change --near.")
     return best

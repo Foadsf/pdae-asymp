@@ -7,12 +7,14 @@ from collections import Counter
 from dataclasses import replace
 import json
 from pathlib import Path
+import re
 import sys
 from types import SimpleNamespace
 
 import sympy as sp
 
 from . import report
+from .basis_choice import planned
 from .api import Solution, solve, solve_perturbation
 from .expressions import ParseError, parse_expression
 from .coordinates import share_coordinates
@@ -409,8 +411,9 @@ def _evaluate(solution: Solution, points: list[dict[str, float]]) -> list[tuple[
     return out
 
 
-def _analysis(model) -> str:
+def _analysis(model, basis: dict[str, str] | None = None) -> str:
     """What the solver understood, without solving."""
+    chosen = planned(model, TaylorConfig(basis=basis))
     shared = share_coordinates(model)
     p = build_problem(shared.small if shared else model)
     lines = [f"=== Model: {model.name} ===", f"Unknowns      : {', '.join(p.unknowns)}"]
@@ -419,6 +422,8 @@ def _analysis(model) -> str:
     if shared:
         same = (f"{n} as {new}" for n, (new, _, _) in shared.lines.items())
         lines.append(f"Never together: {', '.join(same)}, so they count as one coordinate")
+    if chosen:
+        lines.append(f"Series        : {f'{chr(10)}{16 * chr(32)}'.join(chosen)}")
     if p.eigenvalue:
         lines.append(f"Eigenvalue    : {p.eigenvalue}")
     if p.time:
@@ -439,13 +444,12 @@ def _analysis(model) -> str:
 
 
 def _parse_basis(items: list[str] | None) -> dict[str, str] | None:
+    """`x=fourier(terms=9),t=sine` or `chebyshev` for the whole model; commas in brackets belong to the series."""
     out = {}
-    for item in ",".join(items or []).split(","):
-        name, sep, kind = item.partition("=")
-        if item.strip() and not sep:
-            raise ValueError(f"--basis expects COORDINATE=SERIES, e.g. --basis x=fourier, got {item!r}")
-        if sep:
-            out[name.strip()] = kind.strip()
+    for item in re.findall(r"(?:[^,(]|\([^)]*\)?)+", ",".join(items or [])):
+        name, sep, kind = re.fullmatch(r"\s*(?:([^=(]*)(=))?(.*)", item, re.DOTALL).groups()
+        if kind.strip() or sep:
+            out[(name or "").strip()] = kind.strip()
     return out or None
 
 
@@ -476,7 +480,7 @@ def _run(args: argparse.Namespace) -> int:
         print(_format_step_inspection(model))
         return EXIT_OK
     if args.check:
-        print(_analysis(model))
+        print(_analysis(model, _parse_basis(args.basis)))
         return EXIT_OK
 
     names = model.domain_names

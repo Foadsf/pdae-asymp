@@ -12,7 +12,7 @@ import sympy as sp
 
 from .api import Solution
 from .geometry import _inside_loops, _joined, _outlines, _signed_area
-from .numeric import lambdify
+from .lambdas import lambdify
 from .results import PolynomialResult
 
 

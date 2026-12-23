@@ -20,7 +20,7 @@ from .ansatz import (
 from .ast_nodes import EquationSpec, ModelSpec, NormalDerivative
 from .geometry import StepGeometry
 from .jets import JetSpace, NotApplicable
-from .numeric import lambdify
+from .lambdas import lambdify
 from .recurrence import RecurrenceRelation, extract_general_recurrences
 from .sparse_series import SeriesKernel, Unsupported, eliminate, to_expr
 

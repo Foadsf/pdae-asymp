@@ -24,7 +24,7 @@ from scipy.signal import fftconvolve
 import sympy as sp
 
 from .jets import NotApplicable
-from .numeric import lambdify
+from .lambdas import lambdify
 from .tps import NOT_ANALYTIC, _Printer
 
 TINY = 1e-16  # share of the largest coefficient below which a term of a known function is left out

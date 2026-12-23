@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 import sympy as sp
 
 from .expressions import parse_expression
-from .numeric import lambdify
+from .lambdas import lambdify
 from .step_parser import (
     StepEntity,
     StepEnum,

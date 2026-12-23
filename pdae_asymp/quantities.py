@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from .jets import Jet, JetSpace, NotApplicable
-from .numeric import lambdify
+from .lambdas import lambdify
 from .polynomial import _boundary, _Equation, _outside, solve_polynomial
 from .problem import _classify
 from .results import PolynomialResult

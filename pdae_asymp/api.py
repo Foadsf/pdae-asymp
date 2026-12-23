@@ -20,7 +20,7 @@ from .analytic import (
 )
 from .ast_nodes import DomainDecl, EquationSpec, FieldDecl, ModelSpec
 from .jets import JetSpace, NotApplicable
-from .numeric import lambdify
+from .lambdas import lambdify
 from .polynomial import solve_polynomial
 from .problem import IllPosed
 from .results import PolynomialResult, SolveFailure, TaylorConfig

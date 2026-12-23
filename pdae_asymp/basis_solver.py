@@ -21,7 +21,7 @@ import sympy as sp
 
 from .bases import Compiled, Expansion, Family, Interval, Point
 from .jets import Jet, NotApplicable
-from .numeric import lambdify
+from .lambdas import lambdify
 from .polynomial import _boundary, _condition_rows, _Fit, _least_squares, _Setup
 from .results import SolveFailure, TaylorConfig, relative_change
 from .singular import Laurent

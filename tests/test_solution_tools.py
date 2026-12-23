@@ -13,7 +13,7 @@ import sympy as sp
 
 import pdae_asymp
 from pdae_asymp import Cancelled, NotApplicable, SolveConfig, SolveFailure, TaylorConfig, parse_modelica_source, solve
-from pdae_asymp.numeric import lambdify
+from pdae_asymp.lambdas import lambdify
 
 EXAMPLES = Path(__file__).parents[1] / "examples"
 X = np.linspace(0, 1, 7)

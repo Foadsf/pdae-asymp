@@ -17,7 +17,7 @@ from __future__ import annotations
 import numpy as np
 import scipy.linalg as sla
 
-from .numeric import lambdify
+from .lambdas import lambdify
 from .tps import total_degree
 from .watch import tick
 

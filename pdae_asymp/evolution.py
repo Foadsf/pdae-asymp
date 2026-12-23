@@ -23,7 +23,7 @@ import sympy as sp
 from .aliases import with_aliases, without_aliases
 from .events import Events
 from .jets import Jet, NotApplicable
-from .numeric import lambdify
+from .lambdas import lambdify
 from .problem import IllPosed, Problem, build_problem, differentiate_rows
 from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
 from .tps import NOT_ANALYTIC, Series, compile_series
@@ -394,13 +394,13 @@ def _cover(problem: Problem, expander: _Expander, start: list[np.ndarray], hidde
         events.begin(expander._arguments(t, expander.expand(t, low, 2), 0))
     while t1 - t > 1e-14 * span:
         note(expansions=len(pieces))
-        tick()
         if len(pieces) >= cfg.max_pieces or clock.monotonic() > deadline:
             raise SolveFailure(
                 f"{len(pieces)} expansions reached only {problem.time} = {t:.6g}; stiff problems need very many. "
                 "Shorten the interval or scale out the fast component",
                 t,
             )
+        tick()
         a = expander.settle(t, low, order) if jumped else expander.expand(t, low, order)
         jumped = False
         h = _reach(a, size, rtol, t1 - t)

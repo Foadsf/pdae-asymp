@@ -36,7 +36,7 @@ from .coordinates import in_own_coordinates, share_coordinates
 from .geometry import _inside_loops
 from .evolution import solve_algebraic, solve_evolution
 from .jets import Jet, JetSpace, NotApplicable
-from .numeric import lambdify
+from .lambdas import lambdify
 from .problem import IllPosed, Row, _classify, build_problem, starts_singular
 from .onset import Onset
 from .singular import Corner, Laurent, Layers, PlateCorner, Slit
@@ -1698,50 +1698,129 @@ def _area_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np.n
 def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np.ndarray, np.ndarray] | None:
     """Points and weights that integrate over a 3D body bounded by planes, cylinders, spheres and cones.
 
-    A line through the body meets such a face where a quadratic equation holds, so the ends of the line are exact.
+    Every slice z = const is divided at those y where a line along x touches a face or meets an edge. These are roots
+    of polynomials of degree two and four, and between them the ends of the lines are smooth functions.
     """
     if len(geometry.coord_names) != 3:
         return None
     x, y, z = geometry.coord_symbols
+    known = tuple(moment or {})
     faces = []
     for patch in geometry.patches:
         if patch.implicit_eq is None:
             return None
-        implicit = sp.expand(patch.implicit_eq.subs(moment or {}))
-        if not implicit.is_polynomial(x) or sp.degree(implicit, x) > 2:
+        implicit = sp.expand(patch.implicit_eq)
+        if not implicit.is_polynomial(x, y) or implicit.free_symbols - {x, y, z, *known}:
             return None
-        faces.append(lambdify((y, z), [implicit.coeff(x, k) for k in range(3)], modules="numpy"))
+        if sp.Poly(implicit, x, y).total_degree() > 2:
+            return None
+        inner = [implicit.coeff(x, k) for k in range(3)]
+        faces.append([[c.coeff(y, k) for k in range(3)] for c in inner])
+    compiled, given = lambdify((z, *known), faces, modules="numpy"), tuple((moment or {}).values())
     (x0, x1), (y0, y1), (z0, z1) = (geometry.bbox[c] for c in geometry.coord_names)
-    half = n // 2 + 3
-    gy, wy = (np.concatenate(v) for v in zip(*(_gauss(a, b, half) for a, b in ((y0, (y0 + y1) / 2), ((y0 + y1) / 2, y1)))))
-    gz, wz = (np.concatenate(v) for v in zip(*(_gauss(a, b, half) for a, b in ((z0, (z0 + z1) / 2), ((z0 + z1) / 2, z1)))))
-    at_y, at_z = (v.ravel() for v in np.meshgrid(gy, gz, indexing="ij"))
-    share = np.outer(wy, wz).ravel()
-    cuts = [np.full(len(at_y), x0), np.full(len(at_y), x1)]
-    with np.errstate(all="ignore"):
-        values = [[np.broadcast_to(np.asarray(v, dtype=float), at_y.shape) for v in f(at_y, at_z)] for f in faces]
-        for c, b, a in values:
-            root = np.sqrt(b * b - 4 * a * c)
-            curved = np.abs(a) > 1e-12
-            cuts += [np.where(curved, (-b - root) / (2 * a), -c / b), np.where(curved, (-b + root) / (2 * a), x0)]
-    cuts = np.sort(np.clip(np.nan_to_num(np.array(cuts), nan=x0, posinf=x1, neginf=x0), x0, x1), axis=0)
-    g, w = np.polynomial.legendre.leggauss(n)
+    extent = max(x1 - x0, y1 - y0, z1 - z0)
+    tiny = 1e-9 * max(extent, extent**2)
+
+    def slices(at: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """For every z the coefficients of all faces, [z, face, power of x, power of y], and where to divide y."""
+        full = [[[np.broadcast_to(np.asarray(v, dtype=float), at.shape) for v in q] for q in f] for f in compiled(at, *given)]
+        c = np.moveaxis(np.array(full), -1, 0)
+        cuts = [np.full((len(at), 1), y0), np.full((len(at), 1), y1)]
+        for k, (c0, c1, c2) in enumerate(np.moveaxis(c, 0, 2)):
+            cuts += [_real_roots(c0), _real_roots(c1), _real_roots(_product(c1, c1) - 4 * _product(c2, c0))]
+            for d0, d1, d2 in np.moveaxis(c[:, k + 1 :], 0, 2):
+                cross = _product(c1, d0) - _product(d1, c0)
+                straight = not c2.any() and not d2.any()
+                outer = _product(c2, d0) - _product(d2, c0)
+                mixed = _product(c2, d1) - _product(d2, c1)
+                cuts.append(_real_roots(cross if straight else _product(outer, outer) - _product(mixed, cross)))
+        return c, np.sort(np.clip(np.nan_to_num(np.hstack(cuts), nan=y1), y0, y1), axis=1)
+
+    def lines(c: np.ndarray, at: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Along every line of given y: where it meets the faces, which parts are inside, and between which faces."""
+        c0, c1, c2 = np.moveaxis(np.einsum("lfpk,lk->plf", c, at[:, None] ** np.arange(3)), 0, 0)
+        with np.errstate(all="ignore"):
+            root, curved = np.sqrt(c1 * c1 - 4 * c2 * c0), np.abs(c2) > 1e-12
+            one = np.where(curved, (-c1 - root) / (2 * c2), np.where(np.abs(c1) > 1e-12, -c0 / c1, np.nan))
+            two = np.where(curved, (-c1 + root) / (2 * c2), np.nan)
+        ends = np.hstack([np.full((len(at), 1), x0), np.full((len(at), 1), x1), one, two])
+        ends = np.clip(np.nan_to_num(ends, nan=x1, posinf=x1, neginf=x0), x0, x1)
+        order = np.argsort(ends, axis=1, kind="stable")
+        ends = np.take_along_axis(ends, order, axis=1)
+        middle = 0.5 * (ends[:, 1:] + ends[:, :-1])
+        inside = np.diff(ends, axis=1) > 1e-9 * extent
+        values = c0[:, :, None] + c1[:, :, None] * middle[:, None, :] + c2[:, :, None] * middle[:, None, :] ** 2
+        inside &= (values <= tiny).all(axis=1)
+        return ends, inside, np.where(inside, order[:, :-1] * 1000 + order[:, 1:], -1)
+
+    def pattern(at: np.ndarray) -> list[tuple]:
+        """Which faces bound the lines of a slice, from its first to its last part."""
+        c, cuts = slices(at)
+        wide = np.diff(cuts, axis=1) > 1e-7 * extent
+        names = lines(np.repeat(c, wide.shape[1], axis=0), (0.5 * (cuts[:, 1:] + cuts[:, :-1])).ravel())[2]
+        names = names.reshape(len(at), wide.shape[1], -1)
+        return [tuple(tuple(v[v >= 0]) for v in names[k][wide[k]] if (v >= 0).any()) for k in range(len(at))]
+
+    samples = np.linspace(z0, z1, 121)[1:-1] + 1e-5 * (z1 - z0)
+    found = pattern(samples)
+    changes = np.array([k for k, (p, q) in enumerate(zip(found, found[1:])) if p != q], dtype=int)
+    left, right, first = samples[changes], samples[changes + 1], [found[k] for k in changes]
+    for _ in range(40 if len(changes) else 0):
+        middle = 0.5 * (left + right)
+        same = np.array([p == q for p, q in zip(pattern(middle), first)])
+        left, right = np.where(same, middle, left), np.where(same, right, middle)
+    levels = np.concatenate([[z0], 0.5 * (left + right), [z1]])
+    g, gw = np.polynomial.legendre.leggauss(n)
     points, weights = [], []
-    for left, right in zip(cuts, cuts[1:]):
-        middle, inside = 0.5 * (left + right), right - left > 1e-9 * (x1 - x0)
-        for c, b, a in values:
-            inside &= c + b * middle + a * middle**2 <= 0
-        reach = (right - left)[inside]
-        points.append(
-            np.column_stack([
-                (left[inside][:, None] + 0.5 * reach[:, None] * (g + 1)).ravel(),
-                np.repeat(at_y[inside], n),
-                np.repeat(at_z[inside], n),
-            ])
-        )
-        weights.append(np.outer(share[inside] * 0.5 * reach, w).ravel())
-    weights = np.concatenate(weights)
+    for low, high in zip(levels, levels[1:]):
+        at, w = _bent(low, high, 6 + int(np.ceil(n * (high - low) / (z1 - z0))))
+        c, cuts = slices(at)
+        for k in range(len(at)):
+            for start, end in zip(cuts[k], cuts[k, 1:]):
+                if end - start < 1e-9 * extent:
+                    continue
+                here, wy = _bent(start, end, 6 + int(np.ceil(n * (end - start) / (y1 - y0))))
+                ends, inside, _ = lines(np.repeat(c[k : k + 1], len(here), axis=0), here)
+                line, part = np.nonzero(inside)
+                size = ends[line, part + 1] - ends[line, part]
+                across = (ends[line, part][:, None] + 0.5 * size[:, None] * (g + 1)).ravel()
+                points.append(np.column_stack([across, np.repeat(here[line], n), np.full(len(across), at[k])]))
+                weights.append(np.outer(w[k] * wy[line] * 0.5 * size, gw).ravel())
+    weights = np.concatenate(weights) if weights else np.zeros(0)
     return (np.vstack(points), weights) if len(weights) else None
+
+
+def _bent(lo: float, hi: float, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Gauss points that suit functions with a square root at the ends."""
+    angle, w = _gauss(0.0, np.pi, n)
+    return 0.5 * (lo + hi) - 0.5 * (hi - lo) * np.cos(angle), w * 0.5 * (hi - lo) * np.sin(angle)
+
+
+def _product(p: np.ndarray, q: np.ndarray) -> np.ndarray:
+    """Products of polynomials, one per row, lowest power first."""
+    out = np.zeros((len(p), p.shape[1] + q.shape[1] - 1))
+    for k in range(p.shape[1]):
+        out[:, k : k + q.shape[1]] += p[:, k : k + 1] * q
+    return out
+
+
+def _real_roots(p: np.ndarray) -> np.ndarray:
+    """Real roots of polynomials, one per row, lowest power first; NaN where there are fewer."""
+    size = np.abs(p).max(axis=1)
+    used = np.flatnonzero(np.abs(p).max(axis=0) > 1e-13 * max(size.max(), 1e-300))
+    degree = used[-1] if len(used) else 0
+    out = np.full((len(p), degree), np.nan)
+    good = size > 1e-13
+    if not degree or not good.any():
+        return out
+    p = p[good, : degree + 1] / size[good, None]
+    lead = np.where(np.abs(p[:, -1]) > 1e-13, p[:, -1], 1e-13)
+    companion = np.zeros((len(p), degree, degree))
+    companion[:, np.arange(1, degree), np.arange(degree - 1)] = 1.0
+    companion[:, :, -1] = -p[:, :-1] / lead[:, None]
+    roots = np.linalg.eigvals(companion)
+    out[good] = np.where(np.abs(roots.imag) < 1e-6 * (1 + np.abs(roots.real)), roots.real, np.nan)
+    return out
 
 
 def _boundary(s: _Setup, degree: int, more: int = 0) -> list[_Boundary]:

@@ -13,6 +13,7 @@ from pdae_asymp import (
     SolveConfig,
     StepParseError,
     parse_modelica_file,
+    parse_modelica_source,
 )
 from pdae_asymp.geometry import StepGeometryBuilder
 from pdae_asymp.step_parser import parse_step_source
@@ -157,3 +158,22 @@ def test_heat_cylinder_exact_and_length_override() -> None:
     pts = np.array([[0.0, 0.0, 1.0], [2.0, 0.0, 1.0], [0.0, 0.0, 5.0]])
     mask = model_4.geometries["Omega"].geometry.contains_points(pts)
     assert list(mask) == [True, False, False]
+
+
+@pytest.mark.parametrize(
+    ("part", "exact", "second"),  # volume and integral of x^2
+    [
+        ("examples/frustum.step", np.pi / 3 * 1.75, np.pi / 20 * (1 - 0.5**5) / 0.5),
+        ("examples/cylinder_parametric.step", 2 * np.pi, np.pi / 2),
+        ("docs/modules/ROOT/attachments/busbar.step", 600 * np.pi, 6 * np.pi / 16 * (25**4 - 15**4)),
+    ],
+)
+def test_integrals_over_round_bodies_are_exact(part, exact, second) -> None:
+    """Slices were not divided where a line touches a face, so the volume of a quarter ring was wrong by 0.1 %."""
+    from pdae_asymp.polynomial import _volume_quadrature
+
+    path = (Path(__file__).parents[1] / part).as_posix()
+    text = f'model M domain geometry P = transclude("{path}", coords=(x, y, z)); field Real u(P); equation u=0; end M;'
+    m = parse_modelica_source(text)
+    x, w = _volume_quadrature(m.geometries["P"].geometry, 10)
+    assert w.sum() == pytest.approx(exact, rel=1e-9) and w @ x[:, 0] ** 2 == pytest.approx(second, rel=1e-8)

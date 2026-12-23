@@ -337,7 +337,7 @@ end BouncingBall;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/bouncing_ball.mo --eval time=3 --integral "abs(v)"
 Status        : converged
-Est. rel. err : 0.0e+00
+Est. rel. err : 1.0e-15
 Expansions    : 7
   h = 0.0687074609658
   v = -0.0153541333847
@@ -351,7 +351,7 @@ Seven polynomials describe the motion.
 A bounce is the root of a polynomial, so its time is exact up to rounding.</p>
 </div>
 <div class="paragraph">
-<p>The error is given as zero because a parabola is a polynomial: a higher degree changes nothing.
+<p>A parabola is a polynomial, so a higher degree changes nothing, and the program gives its smallest error estimate, 1e-15.
 What is left are rounding errors, here 4e-15 m compared with the formulas for free fall.</p>
 </div>
 </div>

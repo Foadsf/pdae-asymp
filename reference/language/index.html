@@ -604,6 +604,12 @@ end Circuit;</code></pre>
 <li>
 <p>A component may contain a field with its own coordinates, and be connected to components without. A coordinate <code>t</code> declared in the model is the time of all its components.</p>
 </li>
+<li>
+<p>Coordinates of different components that never meet in an equation, such as the depths in the layers of a wall, are treated as one. Ten layers then need no more dimensions than one. See <a href="../../tutorials/house-wall/" class="xref page">the house wall</a>.</p>
+</li>
+<li>
+<p>A flow out of a field is an ordinary equation, <code>a.q = -k*pder(u, x)(0, t);</code>. It may stand under <code>equation</code> or <code>boundary equation</code>.</p>
+</li>
 </ul>
 </div>
 <div class="paragraph">

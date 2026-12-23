@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Bounces, a thermostat and a computer :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/events/">
+    <link rel="prev" href="../circuit/">
+    <link rel="next" href="../house-wall/">
+    <meta name="description" content="Events in time with when: a bouncing ball, a thermostat with two limits, and a controller that measures only now and then.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Bounces, a thermostat and a computer">
+    <meta property="og:description" content="Events in time with when: a bouncing ball, a thermostat with two limits, and a controller that measures only now and then.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heated-layers/">Two thin layers, one of them hot</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../house-wall/">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../assignments/">Conditions as assignments</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../catalyst/">From one grain to a reactor</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Components, events and assignments</li>
+    <li><a href="./">Bounces, a thermostat and a computer</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/events.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Bounces, a thermostat and a computer</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Some things happen at a moment: a ball hits the floor, a switch closes, a computer reads its sensor.
+A polynomial cannot have a kink, so the program finds the moment and starts a new polynomial there.</p>
+</div>
+<div class="videoblock">
+<div class="title">Six bounces in three seconds. Each arc is a polynomial of its own.</div>
+<div class="content">
+<video src="../../_images/bouncing-ball.mp4" poster="../../_images/bouncing-ball-still.webp" autoplay muted controls loop>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-ball"><a class="anchor" href="#a-ball"></a>A ball</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model BouncingBall "A ball loses a fifth of its speed at every bounce"
+  parameter Real e = 0.8 "speed after a bounce divided by the speed before";
+  Real h(start = 1, fixed = true) "height";
+  Real v(start = 0, fixed = true) "velocity, upwards";
+  discrete Integer bounces(start = 0);
+equation
+  der(h) = v;
+  der(v) = -9.81;
+  when h &lt;= 0 then
+    reinit(v, -e*pre(v));
+    bounces = pre(bounces) + 1;
+  end when;
+  annotation(experiment(StopTime = 3));
+end BouncingBall;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="https://github.com/Foadsf/pdae-asymp/blob/main/examples/bouncing_ball.mo">bouncing_ball.mo</a>.</p>
+</div>
+<div class="paragraph">
+<p>The equations between <code>when</code> and <code>end when</code> act at the moment at which the condition becomes true.
+<code>reinit</code> gives the velocity a new value, and <code>pre(v)</code> is the value just before.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/bouncing_ball.mo --eval time=3 --integral "abs(v)"
+Status        : converged
+Est. rel. err : 0.0e+00
+Expansions    : 7
+  h = 0.0687074609658
+  v = -0.0153541333847
+  bounces = 6
+  abs(v) = 4.242512177</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>In three seconds the ball bounces six times and travels 4.24 m.
+Seven polynomials describe the motion.
+A bounce is the root of a polynomial, so its time is exact up to rounding.</p>
+</div>
+<div class="paragraph">
+<p>The error is given as zero because a parabola is a polynomial: a higher degree changes nothing.
+What is left are rounding errors, here 4e-15 m compared with the formulas for free fall.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="when-it-comes-to-rest"><a class="anchor" href="#when-it-comes-to-rest"></a>When it comes to rest</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The bounces follow each other faster and faster.
+After 4.06 seconds there would have been infinitely many, and no program can count them all.
+With a softer ball this happens within the three seconds:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/bouncing_ball.mo -p e=0.5
+Not solved: events follow each other ever faster and accumulate near time = 1.3545692; end the model there or describe the state after it</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-thermostat"><a class="anchor" href="#a-thermostat"></a>A thermostat</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A heater goes off above 21 degrees and on again below 19:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model Thermostat "A room is kept between 19 and 21 degrees; times in hours"
+  parameter Real power = 2 "heater, kW";
+  parameter Real loss = 0.06 "through walls and windows, kW/K";
+  parameter Real capacity = 0.5 "of the room, kWh/K";
+  parameter Real outside = 5;
+  Real T(start = 15, fixed = true) "temperature";
+  Boolean heating(start = true);
+equation
+  capacity*der(T) = (if heating then power else 0) - loss*(T - outside);
+  when T &gt; 21 then
+    heating = false;
+  elsewhen T &lt; 19 then
+    heating = true;
+  end when;
+  annotation(experiment(StopTime = 12));
+end Thermostat;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/thermostat.mo" class="xref attachment">thermostat.mo</a>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp thermostat.mo --integral "if heating then power else 0" --range T
+Status        : converged
+Expansions    : 11
+  if heating then power else 0 = 12.87238395
+  min T = 15 at time=0
+  max T = 21 at time=2.4771</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The heater uses 12.9 kWh in twelve hours and switches ten times.
+Between two switches the temperature is an exponential function.
+Compared with it, the largest error is 7e-15 degrees.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../../_images/events.webp" alt="Temperature with a thermostat" width="and a cart under computer control">
+</div>
+<div class="title">Left: the thermostat. Right: a cart that a computer brings back to its place, with three times between two looks.</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-computer-that-looks-now-and-then"><a class="anchor" href="#a-computer-that-looks-now-and-then"></a>A computer that looks now and then</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A computer pushes a cart back to its place.
+It reads position and speed every <code>h</code> seconds, and keeps the force constant in between:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model Sampled "A computer brings a cart back to its place. It looks only every h seconds"
+  parameter Real h = 0.5 "time between two looks";
+  Real x(start = 1, fixed = true) "position";
+  Real v(start = 0, fixed = true) "velocity";
+  discrete Real u(start = 0) "force / mass";
+equation
+  der(x) = v;
+  der(v) = u;
+algorithm
+  when sample(0, h) then
+    u := -x - v;
+  end when;
+  annotation(experiment(StopTime = 20));
+end Sampled;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/sampled.mo" class="xref attachment">sampled.mo</a>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp sampled.mo --range x
+Status        : converged
+Expansions    : 42
+  min x = -0.2391776471 at time=3.05386
+  max x = 1 at time=0</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If the computer looked all the time, the cart would always come to rest.
+With two looks per second it still does.
+With 1.5 seconds between them it swings for long, and with 2.1 seconds the controller drives the cart away.
+The limit from theory is exactly 2 seconds.</p>
+</div>
+<div class="paragraph">
+<p>A program with a fixed time step has to hit the moments of the computer.
+Here every look simply starts a new polynomial.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-to-try"><a class="anchor" href="#what-to-try"></a>What to try</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>Make the band of the thermostat narrower, from 19.8 to 20.2 degrees. The heater then switches 49 times instead of 10, for almost the same energy: 12.93 kWh.</p>
+</li>
+<li>
+<p>Let it get cold outside, <code>-p outside=-20</code>. The heater is on all the time, and the room still cools down to 13 degrees.</p>
+</li>
+<li>
+<p>Change the sampling with <code>-p h=1.9</code>. The cart still comes to rest, but it takes very long.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="only-in-time"><a class="anchor" href="#only-in-time"></a>Only in time</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>when</code> works in models that depend on time alone.
+In a partial differential equation it is refused, because the moment of an event would depend on the place.
+A thermostat for a wall that is described by a heat equation is therefore not possible.
+See <a href="../../reference/language/#events" class="xref page">Events</a> for the details.</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../circuit/">A circuit from components</a></span>
+  <span class="next"><a href="../house-wall/">Insulation: inside or outside?</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

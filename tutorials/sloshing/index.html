@@ -159,6 +159,9 @@
     <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -172,6 +175,24 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../events/">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../house-wall/">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../assignments/">Conditions as assignments</a>
   </li>
 </ul>
   </li>
@@ -348,7 +369,7 @@ This was not prescribed: only the differential equations and the walls were.</p>
 <div class="ulist">
 <ul>
 <li>
-<p>A higher first wave, such as 0.2, gets steeper on the slope and needs a higher degree. With <code>--tol 1e-2</code> it still works, with <code>--tol 1e-3</code> the time limit of five minutes comes first. Breaking waves are out of reach.</p>
+<p>A higher first wave, such as 0.2, gets steeper on the slope. The program then needs degree 34 and 22 stretches of time instead of 13, and takes a few minutes. Breaking waves are out of reach.</p>
 </li>
 <li>
 <p>The walls need start values that fit. Here the slope of the surface is zero at both walls at the start, as it must be where the water stands still.</p>

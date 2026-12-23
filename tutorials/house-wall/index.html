@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Insulation: inside or outside? :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/house-wall/">
+    <link rel="prev" href="../events/">
+    <link rel="next" href="../assignments/">
+    <meta name="description" content="A room, a window and a wall of two layers as components; the layers are partial differential equations.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Insulation: inside or outside?">
+    <meta property="og:description" content="A room, a window and a wall of two layers as components; the layers are partial differential equations.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heated-layers/">Two thin layers, one of them hot</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../events/">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../assignments/">Conditions as assignments</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../catalyst/">From one grain to a reactor</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Components, events and assignments</li>
+    <li><a href="./">Insulation: inside or outside?</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/house-wall.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Insulation: inside or outside?</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>A wall has 20 cm of concrete and 10 cm of mineral wool.
+The same materials in the other order let the same heat through on average.
+Does it matter for the room on which side the wool is?</p>
+</div>
+<div class="videoblock">
+<div class="title">One day. The wall lets the same heat through on average, but the room feels very different.</div>
+<div class="content">
+<video src="../../_images/house-wall.mp4" poster="../../_images/house-wall-still.webp" autoplay muted controls loop>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-model"><a class="anchor" href="#the-model"></a>The model</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The room, the window and the weather depend on time only.
+A layer of the wall depends on place and time: it contains a coordinate <code>x</code> and the heat equation.
+All of them have the same connector, with a temperature and a heat flow:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">// A room behind a wall of two layers, over one day that repeats.
+// Lengths in m, time in hours, heat in W per square metre of wall.
+connector Surface
+  Real T "temperature";
+  flow Real q "heat into the component";
+end Surface;
+
+model Layer "Heat conduction through a slab"
+  parameter Real L "thickness";
+  parameter Real k "conductivity, W/(m K)";
+  parameter Real c "heat capacity, Wh/(m3 K)";
+  domain Real x(start = 0, end = L);
+  field Real u(x, t);
+  Surface a, b;
+equation
+  c*pder(u, t) = k*pder(u, x, 2);
+  a.q = -k*pder(u, x)(0, t);
+  b.q = k*pder(u, x)(L, t);
+boundary equation
+  u(0, t) = a.T;
+  u(L, t) = b.T;
+  u(x, 0) = u(x, 24);
+end Layer;
+
+model Resistance "The air at a surface, or a window"
+  parameter Real R "K m2/W";
+  Surface a, b;
+equation
+  R*a.q = a.T - b.T;
+  a.q + b.q = 0;
+end Resistance;
+
+model Weather
+  Surface p;
+equation
+  p.T = 10 + 6*cos(2*pi*(t - 15)/24);
+end Weather;
+
+model Room "Air and furniture, warmed by the sun through the window"
+  parameter Real C = 8 "Wh/K";
+  Surface p;
+equation
+  C*der(p.T) = p.q + 30*(1 + cos(2*pi*(t - 13)/24));
+boundary equation
+  p.T(0) = p.T(24);
+end Room;
+
+partial model House "Everything except the order of the two layers"
+  domain Real t(start = 0, end = 24);
+  Weather weather;
+  Resistance wind(R = 0.04), air(R = 0.13), window(R = 0.3);
+  Layer wool(L = 0.1, k = 0.04, c = 15);
+  Layer concrete(L = 0.2, k = 2, c = 600);
+  Room room;
+equation
+  connect(weather.p, wind.a);
+  connect(air.b, room.p);
+  connect(weather.p, window.a);
+  connect(window.b, room.p);
+end House;
+
+model WoolInside
+  extends House;
+equation
+  connect(wind.b, concrete.a);
+  connect(concrete.b, wool.a);
+  connect(wool.b, air.a);
+end WoolInside;
+
+model WoolOutside
+  extends House;
+equation
+  connect(wind.b, wool.a);
+  connect(wool.b, concrete.a);
+  connect(concrete.b, air.a);
+end WoolOutside;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/house_wall.pmo" class="xref attachment">house_wall.pmo</a>.</p>
+</div>
+<div class="paragraph">
+<p><code>connect</code> does not care what is behind the connector.
+Where the wool touches the concrete, it makes the temperatures equal and lets the heat that leaves one layer enter the other.</p>
+</div>
+<div class="paragraph">
+<p>The two houses at the end differ only in their three <code>connect</code> lines.
+<code>House</code> is <code>partial</code>: it has everything except the order of the layers.</p>
+</div>
+<div class="paragraph">
+<p>We look for a day that repeats, so the condition in time is <code>u(x, 0) = u(x, 24)</code> and not a start value.
+There is no need to simulate the weeks before.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-room"><a class="anchor" href="#the-room"></a>The room</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp house_wall.pmo --model WoolInside --degree 20 --tol 1e-5 --range room.p.T
+Status        : converged
+Est. rel. err : 5.4e-07
+Degree        : 20
+Coefficients  : 966
+  min room.p.T = 7.045900119 at t=3.90792, ...
+  max room.p.T = 29.19514223 at t=15.9079, ...</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp house_wall.pmo --model WoolOutside --degree 20 --tol 1e-5 --range room.p.T
+Status        : converged
+Est. rel. err : 5.2e-07
+Degree        : 20
+Coefficients  : 966
+  min room.p.T = 13.22688395 at t=3.20534, ...
+  max room.p.T = 23.0141584 at t=15.2053, ...</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>(The dots stand for places inside the wall, which mean nothing for the temperature of the room.)</p>
+</div>
+<div class="paragraph">
+<p>The mean is 18.1 degrees in both.
+With the wool inside, the room swings by 11 degrees up and down; with the wool outside, by 5.
+Then the concrete belongs to the room: it takes up the heat of the afternoon and gives it back at night.</p>
+</div>
+<div class="paragraph">
+<p>Without <code>--degree 20</code> the program stops here at degree 8 and reports <code>not_converged</code>.
+It limits the number of coefficients, and for a model in which the fields have different coordinates it counts too many.
+Give the degree yourself in such a case, and look at the estimated error.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="is-it-right"><a class="anchor" href="#is-it-right"></a>Is it right?</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>For a day that repeats, the solution is a mean value and one wave of 24 hours, and complex numbers give it as a formula, layer by layer.
+The largest difference from this formula, anywhere in the wall and in the room, is 5e-10 degrees.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-to-try"><a class="anchor" href="#what-to-try"></a>What to try</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><code>-p room.C=80</code> is a room with a heavy inner wall. The order of the layers then matters less.</p>
+</li>
+<li>
+<p>Close the shutters: replace 30 by 5 in <code>Room</code>.</p>
+</li>
+<li>
+<p>A third layer is easy to write, but it does not work yet: the program treats the coordinates of all layers as one space, and with three layers it runs out of memory. Thin layers without much heat capacity, such as plaster, can be a <code>Resistance</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The components may contain fields, but a <code>when</code> clause is not possible in such a model.
+So this room cannot have <a href="../events/" class="xref page">a thermostat</a> that switches.</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../events/">Bounces, a thermostat and a computer</a></span>
+  <span class="next"><a href="../assignments/">Conditions as assignments</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

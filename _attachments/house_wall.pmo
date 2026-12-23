@@ -1,0 +1,76 @@
+// A room behind a wall of two layers, over one day that repeats.
+// Lengths in m, time in hours, heat in W per square metre of wall.
+connector Surface
+  Real T "temperature";
+  flow Real q "heat into the component";
+end Surface;
+
+model Layer "Heat conduction through a slab"
+  parameter Real L "thickness";
+  parameter Real k "conductivity, W/(m K)";
+  parameter Real c "heat capacity, Wh/(m3 K)";
+  domain Real x(start = 0, end = L);
+  field Real u(x, t);
+  Surface a, b;
+equation
+  c*pder(u, t) = k*pder(u, x, 2);
+  a.q = -k*pder(u, x)(0, t);
+  b.q = k*pder(u, x)(L, t);
+boundary equation
+  u(0, t) = a.T;
+  u(L, t) = b.T;
+  u(x, 0) = u(x, 24);
+end Layer;
+
+model Resistance "The air at a surface, or a window"
+  parameter Real R "K m2/W";
+  Surface a, b;
+equation
+  R*a.q = a.T - b.T;
+  a.q + b.q = 0;
+end Resistance;
+
+model Weather
+  Surface p;
+equation
+  p.T = 10 + 6*cos(2*pi*(t - 15)/24);
+end Weather;
+
+model Room "Air and furniture, warmed by the sun through the window"
+  parameter Real C = 8 "Wh/K";
+  Surface p;
+equation
+  C*der(p.T) = p.q + 30*(1 + cos(2*pi*(t - 13)/24));
+boundary equation
+  p.T(0) = p.T(24);
+end Room;
+
+partial model House "Everything except the order of the two layers"
+  domain Real t(start = 0, end = 24);
+  Weather weather;
+  Resistance wind(R = 0.04), air(R = 0.13), window(R = 0.3);
+  Layer wool(L = 0.1, k = 0.04, c = 15);
+  Layer concrete(L = 0.2, k = 2, c = 600);
+  Room room;
+equation
+  connect(weather.p, wind.a);
+  connect(air.b, room.p);
+  connect(weather.p, window.a);
+  connect(window.b, room.p);
+end House;
+
+model WoolInside
+  extends House;
+equation
+  connect(wind.b, concrete.a);
+  connect(concrete.b, wool.a);
+  connect(wool.b, air.a);
+end WoolInside;
+
+model WoolOutside
+  extends House;
+equation
+  connect(wind.b, wool.a);
+  connect(wool.b, concrete.a);
+  connect(concrete.b, air.a);
+end WoolOutside;

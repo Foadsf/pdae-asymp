@@ -158,6 +158,9 @@
     <a class="nav-link" href="../../tutorials/stress-concentration/">Stress around a hole</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -171,6 +174,24 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/events/">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/house-wall/">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/assignments/">Conditions as assignments</a>
   </li>
 </ul>
   </li>
@@ -387,6 +408,11 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">A finite element program</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Several fields that each have their own space coordinate, such as the layers of a wall as components</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Two work, see <a href="../../tutorials/house-wall/" class="xref page">the house wall</a>; three run out of memory</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One coordinate for all layers, see <a href="../../tutorials/heated-layers/" class="xref page">heated layers</a>, or finite elements</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Large Modelica models, or models that use the Modelica Standard Library</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Classes, <code>connect</code>, functions and <code>when</code> work, but all classes must be in one file; hundreds of coupled states are slow</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">OpenModelica</p></td>
@@ -413,7 +439,7 @@ An unbounded domain works if you write the equations in a coordinate such as <co
 <div class="paragraph">
 <p>The estimate is the larger of two numbers: the change between the last two degrees, and the error in the boundary conditions at points that were not used to compute the coefficients. With corners, where the error of a slope can be large in one point, the mean square on the boundary counts.
 It is not a proven bound.
-In the tutorials with a known solution it is larger than the true error.
+In the tutorials with a known solution it is larger than the true error, unless both are at the level of rounding errors. For some models with events it is given as zero, and rounding errors of about 1e-14 remain.
 Quantities that depend on a slope next to a corner, such as a total heat flow, can be less accurate than the field.</p>
 </div>
 <div class="paragraph">

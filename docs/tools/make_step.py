@@ -155,7 +155,8 @@ def studio() -> None:
         export(flat(rectangle(0, 0, 22, 4.1), body), name, ("floor", "outlet", "roof", "inlet", "cylinder"))
     # Cell above a wavy anode: one half wave, lengths in units of the wavelength of 100 um. The curve passes 41 points.
     x = np.linspace(0, 0.5, 41)
-    wave = cq.Edge.makeSpline([cq.Vector(v, 0.01 * np.cos(2 * np.pi * v), 0) for v in x], tangents=[cq.Vector(1, 0, 0), cq.Vector(1, 0, 0)])
+    wave = cq.Edge.makeSpline([cq.Vector(v, 0.01 * np.cos(2 * np.pi * v), 0) for v in x], tangents=[cq.Vector(1, 0, 0)] * 2,
+                              parameters=list(x), scale=False)  # x itself is the parameter
     line = lambda a, b: cq.Edge.makeLine(cq.Vector(*a), cq.Vector(*b))  # noqa: E731
     edges = [wave, line((0.5, -0.01), (0.5, 2)), line((0.5, 2), (0, 2)), line((0, 2), (0, 0.01))]
     export(flat(cq.Wire.assembleEdges(edges)), "wavy", ("anode", "right", "cathode", "left"))

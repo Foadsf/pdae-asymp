@@ -108,6 +108,17 @@ def ring_hoop(r: float):
     return lambda s: float(s(r=r, f=0.7)["u"]) / r * RING / 1e6
 
 
+def spin(rpm: float) -> float:
+    """rho Omega^2 R^2 of the aluminium pulley, in Pa."""
+    return 2700 * (rpm * 2 * math.pi / 60) ** 2 * 0.06**2
+
+
+A, B, C = "(pder(u,x)+0.33*pder(v,y))/(1-0.33^2)", "(pder(v,y)+0.33*pder(u,x))/(1-0.33^2)", "(pder(u,y)+pder(v,x))/(2*(1+0.33))"
+MISES = f"sqrt(({A})^2 + ({B})^2 - ({A})*({B}) + 3*({C})^2)"
+SLOPES = "sqrt(pder(V,x)^2 + pder(V,y)^2)"
+FLAT = 100 * (-3 + math.sqrt(9 + 2 * 0.055845 / (2 * F * 8.314462618 * 298.15 * 7870) * 10 * 0.05 * 600 / 1e-8))
+
+
 def balls() -> tuple[float, float]:
     """Self and mutual capacitance of two balls of radius 0.5 m, 2 m apart, from Maxwell's series of images."""
     n, a, angle = np.arange(1, 60), 0.5, math.acosh(2.0)
@@ -115,6 +126,11 @@ def balls() -> tuple[float, float]:
     odd = np.sum(1 / np.sinh(2 * n * angle))
     unit = 4 * math.pi * a * math.sinh(angle)
     return float(unit * (even - odd)), float(unit * odd)
+
+
+def wave(x: float, y: float):
+    """Current density of the wavy anode; conductivity * voltage is 0.4 A/m, lengths in units of 100 um."""
+    return lambda s: 0.4 / 1e-4 * float(s.evaluate(SLOPES, x=x, y=y))
 
 
 CASES = [
@@ -205,6 +221,23 @@ CASES = [
          [Want(f"stress of mode {2 * k - 1} (MPa)", ref, f"Elmer; {euler} from beam theory with shear",
                lambda s, k=k: sorted(v for v in np.real(s.eigenvalues) if v > 0)[k - 1] * STEEL / 1e6, ".5g")
           for k, (ref, euler) in enumerate(((65.724, "65.745"), (586.3, "588.0"), (1600, "1613")), 1)], {"tol": 1e-4, "n_eigenvalues": 3}),
+    Case("pulley", "Library", "Pulley with six openings, spinning", "studio/pulley.pmo",
+         [Want("change of the diameter at 2000 rpm (µm)", 0.2094, "Elmer", lambda s: 1e6 * spin(2000) * 0.06 / 70e9 * 2 * float(s(x=1, y=0)["u"]), ".4f"),
+          Want("equivalent stress at (19, 54) mm, 8000 rpm (MPa)", 1.947, "Elmer", lambda s: spin(8000) / 1e6 * float(s.evaluate(MISES, x=19 / 60, y=0.9)), ".3f"),
+          Want("largest equivalent stress at 8000 rpm (MPa)", 6.135, "Elmer", lambda s: spin(8000) / 1e6 * s.extremes(MISES)[1][0], ".3f")],
+         remark="Elmer's largest value is an average over the elements around a point, which cuts off the peak at the openings."),
+    Case("capacitor", "Library", "Capacitor with fringe field", "studio/capacitor.pmo",
+         [Want("field in the middle between the plates (V/m)", 5e5, "voltage / distance", lambda s: 1e5 * float(s.evaluate(SLOPES, x=0, y=0)), ".6g"),
+          Want("capacitance / permittivity", None, "none given", lambda s: s.integral("on(Air.upper): pder(V,n)"), ".6f")]),
+    Case("wavy", "Tutorials, Electrochemistry", "Wavy anode", "studio/wavy_anode.pmo",
+         [Want("current density at the crest (A/m²)", 2126, "Elmer", wave(0.0, 0.01), ".1f"),
+          Want("current density in the trough (A/m²)", 1875, "Elmer", wave(0.5, -0.01), ".1f")], {"tol": 1e-8}),
+    Case("flatanode", "Tutorials, Electrochemistry", "Flat anode that dissolves for ten minutes", "studio/dissolving_anode.pmo",
+         [Want("removed metal (µm)", FLAT, EXACT, lambda s: 100 * (float(s(x=0.5, s=0, t=1)["H"]) - 3), ".6f")], {"tol": 1e-6}, {"a": 0}),
+    Case("channel", "Tutorials, Fluid", "Flow between plates with an even inlet", "studio/channel.pmo",
+         [Want("velocity in the middle of the outlet / mean velocity", 1.5, EXACT, lambda s: float(s.evaluate("pder(f,y)", x=10, y=0.5)), ".5f"),
+          Want("velocity half a height behind the inlet, in the middle", None, "none given", lambda s: float(s.evaluate("pder(f,y)", x=0.5, y=0.5)), ".5f")],
+         {"tol": 1e-4}),
     Case("bar2d", "NASTRAN-95", "Bar pulled with 20 MPa, 2D", "studio/pulled_strip.pmo",
          [Want("elongation (mm)", 0.0999, "Elmer; 0.1 for a bar free to narrow at its end", lambda s: 0.1 * float(s(x=1, y=0)["u"]), ".5f")], {"tol": 1e-4}),
     Case("strip2d", "NASTRAN-95", "Cantilever, frequencies in 2D", "studio/strip_modes.pmo",
@@ -231,19 +264,15 @@ def scattering(solution, ka: float) -> float:
 
 TODO = "Not tried yet."
 OPEN = [
-    Open("Tutorials, Fluid", "Flow between plates with an even inlet", TODO),
     Open("Tutorials, Fluid", "Flow past a cylinder in a channel", TODO),
-    Open("Tutorials, Electrochemistry", "Wavy anode", TODO),
     Open("Tutorials, Electrochemistry", "Plate electrode in a bath, 3D", TODO),
-    Open("Tutorials, Electrochemistry", "Anode that dissolves: flat and wavy", TODO),
+    Open("Tutorials, Electrochemistry", "Rough anode that dissolves for ten minutes", TODO),
     Open("Tutorials, Electrochemistry", "Cylinder of electrolyte with a full electrode and with a disc", TODO),
-    Open("Library", "Capacitor with fringe field", TODO),
     Open("Library", "Coil with an iron core", TODO),
     Open("Library, Tutorials", "Busbar with bolts, also for several widths", TODO),
     Open("Library", "Heat sink with six fins", TODO),
     Open("Library", "Loudspeaker in a box, unbounded air", TODO),
     Open("Library", "Wrench", TODO),
-    Open("Library", "Pulley with six openings, spinning", TODO),
     Open("NASTRAN-95", "Plate with two temperatures", "The same problem as the block between 300 and 400 K above.", "solved in another row"),
     Open("OpenCourant", "Elastic wave in a bar with a jump", TODO),
     Open("OpenCourant", "Elastic-plastic bar, two cases, and a strip in plane strain", TODO),

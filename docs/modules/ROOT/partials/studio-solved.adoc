@@ -345,6 +345,62 @@ The load is a coordinate, so one solution holds for all load steps.
 |1600 (Elmer; 1613 from beam theory with shear)
 |1600.4
 
+.3+|Library
+.3+|xref:attachment$studio/pulley.pmo[Pulley with six openings, spinning] + 
+Elmer's largest value is an average over the elements around a point, which cuts off the peak at the openings.
+|change of the diameter at 2000 rpm (µm)
+|0.2094 (Elmer)
+|0.2100
+.3+|2e-07
+.3+|173
+|equivalent stress at (19, 54) mm, 8000 rpm (MPa)
+|1.947 (Elmer)
+|1.940
+|largest equivalent stress at 8000 rpm (MPa)
+|6.135 (Elmer)
+|6.409
+
+.2+|Library
+.2+|xref:attachment$studio/capacitor.pmo[Capacitor with fringe field]
+|field in the middle between the plates (V/m)
+|500000 (voltage / distance)
+|500000
+.2+|8e-07
+.2+|18
+|capacitance / permittivity
+|none given
+|6.642603
+
+.2+|Tutorials, Electrochemistry
+.2+|xref:attachment$studio/wavy_anode.pmo[Wavy anode]
+|current density at the crest (A/m²)
+|2126.0 (Elmer)
+|2124.8
+.2+|9e-07
+.2+|12
+|current density in the trough (A/m²)
+|1875.0 (Elmer)
+|1869.4
+
+|Tutorials, Electrochemistry
+|xref:attachment$studio/dissolving_anode.pmo[Flat anode that dissolves for ten minutes]
+|removed metal (µm)
+|34.758498 (exact)
+|34.758498
+|5e-08
+|2
+
+.2+|Tutorials, Fluid
+.2+|xref:attachment$studio/channel.pmo[Flow between plates with an even inlet]
+|velocity in the middle of the outlet / mean velocity
+|1.50000 (exact)
+|1.50002
+.2+|7e-05
+.2+|30
+|velocity half a height behind the inlet, in the middle
+|none given
+|1.39829
+
 |NASTRAN-95
 |xref:attachment$studio/pulled_strip.pmo[Bar pulled with 20 MPa, 2D]
 |elongation (mm)

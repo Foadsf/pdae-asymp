@@ -541,6 +541,28 @@
    1600.433703635528
   ]
  },
+ "studio:capacitor": {
+  "status": "converged",
+  "error": 7.948235750702202e-07,
+  "seconds": 18.4,
+  "degree": 19,
+  "expansions": 1,
+  "values": [
+   499999.95501821104,
+   6.642602500765881
+  ]
+ },
+ "studio:channel": {
+  "status": "converged",
+  "error": 7.26823984858823e-05,
+  "seconds": 29.8,
+  "degree": 28,
+  "expansions": 1,
+  "values": [
+   1.5000166347255774,
+   1.3982870712948983
+  ]
+ },
  "studio:clampedmodes": {
   "status": "not_converged",
   "error": 1.3677687729823143e-06,
@@ -602,6 +624,16 @@
   "values": [
    0.49345748039671217,
    0.16064172082516737
+  ]
+ },
+ "studio:flatanode": {
+  "status": "converged",
+  "error": 5.321509286236758e-08,
+  "seconds": 1.6,
+  "degree": 6,
+  "expansions": 1,
+  "values": [
+   34.75849773132178
   ]
  },
  "studio:foundation": {
@@ -695,6 +727,18 @@
    790.9644319799021,
    1744.055142099953,
    3366.991107654698
+  ]
+ },
+ "studio:pulley": {
+  "status": "converged",
+  "error": 2.492519569679859e-07,
+  "seconds": 172.7,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   0.20996418241624865,
+   1.9399051869307282,
+   6.408547720719143
   ]
  },
  "studio:pulsating": {
@@ -842,6 +886,17 @@
   "expansions": 1,
   "values": [
    0.40110490979330155
+  ]
+ },
+ "studio:wavy": {
+  "status": "converged",
+  "error": 9.326287743348896e-07,
+  "seconds": 12.2,
+  "degree": 10,
+  "expansions": 1,
+  "values": [
+   2124.82120816383,
+   1869.3545010653163
   ]
  }
 }

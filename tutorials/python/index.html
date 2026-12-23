@@ -360,21 +360,6 @@ Then <code>polynomials()</code> stops with an error. Evaluate the solution by ca
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">def report(p):
-    print(p.seconds, p.degree, p.error)                # error is None until there is a first estimate
-    return p.error is None or p.error &gt; 1e-3           # False ends the run with the best result so far
-
-solution = solve(parse_modelica_file("examples/annulus.pmo"), taylor=TaylorConfig(tol=1e-8, progress=report))
-print(solution.status)</code></pre>
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="watch-a-long-run-2"><a class="anchor" href="#watch-a-long-run-2"></a>Watch a long run</h2>
-<div class="sectionbody">
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">def report(p):
     print(p.seconds, p.degree, p.error)     # the error is None until there is a first estimate
     return p.error is None or p.error &gt; 1e-3
 
@@ -384,7 +369,13 @@ print(early.status)                         # not_converged</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>If the function returns <code>False</code>, the run ends with the best result so far.</p>
+<p>The function is called up to about five times per second. <code>p.expansions</code> counts the polynomials in time so far. What is not known yet, or does not apply, is <code>None</code>.</p>
+</div>
+<div class="paragraph">
+<p>If the function returns <code>False</code>, the run ends with the best result so far. If there is none yet, <code>solve</code> raises <code>Cancelled</code>, which can be imported from <code>pdae_asymp</code>.</p>
+</div>
+<div class="paragraph">
+<p><code>TaylorConfig(max_seconds=60)</code> ends a run by time (default 300). The limit also acts while a degree is being computed, but the run can take a few seconds longer.</p>
 </div>
 </div>
 </div>

@@ -417,6 +417,10 @@ end Name;</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>pder(u, n)</code> or <code>nder(u)</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">outward normal derivative, only after <code>on(&#8230;&#8203;)</code></p></td>
 </tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>pder(x, n)</code>, <code>pder(y, n)</code>, <code>pder(z, n)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">components of the outward normal, only after <code>on(&#8230;&#8203;)</code>. They also vary along curved faces, as in <a href="../../_attachments/studio/pulley.pmo" class="xref attachment">a pulley under load</a>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -541,7 +545,7 @@ at(x = 1): pder(u, x) = -2 * u;</code></pre>
 <p><strong>Free scalars</strong>: one extra condition per scalar unknown determines it, for example an unknown rate <code>Real k;</code> in a boundary value problem.</p>
 </li>
 <li>
-<p><strong>Integral conditions</strong>: <code>on(Wire.skin): integral(pder(V, n)) = Q;</code> with an unknown number <code>Real c;</code> and <code>on(Wire.skin): V = c;</code> gives a conductor its charge instead of its potential. <code>integral(u) = 6;</code> without a place goes over the whole domain. Such conditions need a problem without time.</p>
+<p><strong>Integral conditions</strong>: <code>on(Wire.skin): integral(pder(V, n)) = Q;</code> with an unknown number <code>Real c;</code> and <code>on(Wire.skin): V = c;</code> gives a conductor its charge instead of its potential. <code>integral(u) = 6;</code> without a place goes over the whole domain. The integral always covers the whole place. It can be multiplied by numbers, and next to it only numbers and unknown numbers may stand. Such conditions need a problem without time, and powers: they are refused together with a <a href="../../tutorials/choose-series/" class="xref page">chosen series</a>.</p>
 </li>
 <li>
 <p><strong>Coupling</strong>: a field of <code>t</code> only can appear in the boundary conditions of a PDE and have its own <code>der</code> equation.</p>

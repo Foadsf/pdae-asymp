@@ -9,6 +9,16 @@
    45.0
   ]
  },
+ "studio:bar3d": {
+  "status": "not_converged",
+  "error": 0.2973173659414266,
+  "seconds": 90.2,
+  "degree": 16,
+  "expansions": 1,
+  "values": [
+   0.09982851059780777
+  ]
+ },
  "studio:block": {
   "status": "unique",
   "error": 0.0,
@@ -33,7 +43,7 @@
  "studio:diffusion": {
   "status": "unique",
   "error": 0.0,
-  "seconds": 0.1,
+  "seconds": 0.2,
   "degree": null,
   "expansions": 1,
   "values": [
@@ -53,7 +63,7 @@
  "studio:foundation": {
   "status": "not_converged",
   "error": 1.7569774453985621e-06,
-  "seconds": 2.9,
+  "seconds": 4.1,
   "degree": 50,
   "expansions": 1,
   "values": [
@@ -75,13 +85,13 @@
   ]
  },
  "studio:plate": {
-  "status": "not_converged",
-  "error": 7.717312335392952e-06,
-  "seconds": 1.4,
-  "degree": 50,
+  "status": "converged",
+  "error": 1.9650809839357144e-09,
+  "seconds": 2.4,
+  "degree": 10,
   "expansions": 1,
   "values": [
-   0.19738977869267524
+   0.1973897776468307
   ]
  },
  "studio:platemodes": {
@@ -132,14 +142,14 @@
   ]
  },
  "studio:quench": {
-  "status": "not_converged",
-  "error": 0.02269078396914085,
-  "seconds": 2.7,
-  "degree": 40,
-  "expansions": 1,
+  "status": "converged",
+  "error": 4.6784463233165316e-08,
+  "seconds": 11.6,
+  "degree": 34,
+  "expansions": 13,
   "values": [
-   215.25263510259333,
-   21.903703021748697
+   215.05228765838805,
+   21.929586264401653
   ]
  },
  "studio:ring": {
@@ -187,7 +197,7 @@
  "studio:strip": {
   "status": "unique",
   "error": 0.0,
-  "seconds": 0.3,
+  "seconds": 0.6,
   "degree": null,
   "expansions": 1,
   "values": [
@@ -195,13 +205,13 @@
   ]
  },
  "studio:supported": {
-  "status": "not_converged",
-  "error": 1.5936709208579985e-06,
-  "seconds": 1.4,
-  "degree": 50,
+  "status": "converged",
+  "error": 9.755909202525182e-07,
+  "seconds": 2.2,
+  "degree": 10,
   "expansions": 1,
   "values": [
-   0.6337274430464197
+   0.633727001906038
   ]
  },
  "studio:tabulated": {
@@ -223,6 +233,16 @@
   "values": [
    1826.4840182668656,
    684.6422183616681
+  ]
+ },
+ "studio:tip": {
+  "status": "not_converged",
+  "error": 0.029322390158671576,
+  "seconds": 88.9,
+  "degree": 30,
+  "expansions": 1,
+  "values": [
+   0.40110490979330155
   ]
  }
 }

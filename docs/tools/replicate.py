@@ -21,7 +21,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 ROOT = Path(__file__).parents[2]
 MODELS = ROOT / "docs/modules/ROOT/attachments"
@@ -64,7 +64,7 @@ class Open:
 
 
 def load(source: str):
-    sys.path.insert(0, str(Path(__file__).parent))
+    sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[2])]  # the package of this checkout, not an installed one
     return importlib.import_module(f"cases_{source}")
 
 

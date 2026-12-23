@@ -30,21 +30,37 @@
 |0
 
 |Verification
+|xref:attachment$studio/cantilever_tip.pmo[Cantilever with a load at the end]
+|deflection of the end (mm)
+|0.40312 (beam theory with shear)
+|0.40110
+|3e-02, tolerance not reached
+|89
+
+|NASTRAN-95
+|xref:attachment$studio/pulled_bar3d.pmo[Bar pulled with 10 kN, 3D]
+|elongation (mm)
+|0.09980 (Elmer; 0.1 for a bar free to narrow at its end)
+|0.09983
+|3e-01, tolerance not reached
+|90
+
+|Verification
 |xref:attachment$studio/plate_clamped.pmo[Clamped square plate] + 
 Thin plate; Elmer's elements include shear.
 |deflection of the centre (mm)
 |0.19739 (published coefficient 0.0012653)
 |0.19739
-|8e-06, tolerance not reached
-|1
+|2e-09
+|2
 
 |Verification
 |xref:attachment$studio/plate_supported.pmo[Simply supported square plate]
 |deflection of the centre (mm)
 |0.633727 (series of Navier)
 |0.633727
-|2e-06, tolerance not reached
-|1
+|1e-06
+|2
 
 |Verification
 |xref:attachment$studio/plate_foundation.pmo[Plate on an elastic foundation]
@@ -52,7 +68,7 @@ Thin plate; Elmer's elements include shear.
 |0.448423 (series of Navier)
 |0.448423
 |2e-06, tolerance not reached
-|3
+|4
 
 |Verification
 |xref:attachment$studio/plate_strip.pmo[Strip of a plate, held at one end]
@@ -60,7 +76,7 @@ Thin plate; Elmer's elements include shear.
 |21.42857 (exact)
 |21.42857
 |exact
-|0
+|1
 
 .4+|Verification
 .4+|xref:attachment$studio/plate_modes_supported.pmo[Modes of a simply supported plate]
@@ -216,11 +232,11 @@ The voltage is a coordinate.
 .2+|xref:attachment$studio/quenched_sphere.pmo[Quenching of a steel sphere]
 |centre after 60 s (°C)
 |215.05229 (exact series)
-|215.25264
-.2+|2e-02, tolerance not reached
-.2+|3
+|215.05229
+.2+|5e-08
+.2+|12
 |centre after 300 s (°C)
 |21.92959 (exact series)
-|21.90370
+|21.92959
 
 |===

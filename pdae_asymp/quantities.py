@@ -62,9 +62,10 @@ def _prepare(solution, fit, text: str):
         if shared and len(here) < len(used):
             raise NotApplicable(f"{text!r} depends on {', '.join(sorted(used))}, which the solution treats one at a time.")
     eq = _Equation(home, row)
-    shared = ("geometry", "names", "clock", "lo", "hi", "centre", "half", "holes", "layers")
+    shared = ("geometry", "names", "clock", "lo", "hi", "centre", "half", "holes", "layers", "onset", "corners", "outline")
     place = SimpleNamespace(**{k: getattr(home, k) for k in shared})
     place.parts, place.conditions, place.poles, place.moment = [], [eq], home.poles, home.moment
+    place._holds_on = home._holds_on
     pieces = _boundary(place, max(fit.ansatz.degree, 20))
     system = solution.model.metadata.get("system")
     for b in pieces:

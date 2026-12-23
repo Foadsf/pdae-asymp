@@ -149,6 +149,7 @@ class Corner:
     reach: float = 1.0  # largest |t| in the part
     stiffness: float = 0.0  # b / a
     curved: bool = False  # whether a side is not straight
+    mixed: bool = False  # whether a condition links the slope to the value, as in convection
     exponents: list[float] = field(default_factory=list)  # where several parts meet, these take the place of `first`
 
     def coordinate(self, z: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -167,35 +168,46 @@ class Corner:
             if p > limit:
                 continue
             if abs(p - round(p)) < 1e-6:
-                logs.add(round(p))
+                logs |= set(range(round(p), int(limit) + 1)) if self.mixed and round(p) else {round(p)}
             else:
                 # Curved sides, and a coordinate that bends straight ones, mix in the powers p + 1, p + 2, ...
-                more = int(limit - p) if self.curved or self.beyond is not None else 0
+                more = int(limit - p) if self.curved or self.mixed or self.beyond is not None else 0
                 found |= {round(p + m, 10) for m in range(more + 1)}
         return sorted(found), sorted(logs)
 
 
 @dataclass
 class PlateCorner(Corner):
-    """A corner between two clamped edges of a plate, where w_xxxx + 2 w_xxyy + w_yyyy = f.
+    """A corner between two edges of a plate, where w_xxxx + 2 w_xxyy + w_yyyy = f.
 
     With the coordinate t = z - corner the functions are Re and Im of conj(t) t^p and of t^(p + 1). The complex powers p
-    are the roots of sin(p angle)^2 = p^2 sin(angle)^2. Where the prescribed slope jumps, as next to a moving wall,
-    t log t and conj(t) log t join them. In slow flow w is the stream function and the edges are walls.
+    are the roots of sin(p angle)^2 = p^2 sin(angle)^2 between clamped edges, of sin(p angle)^2 = sin(angle)^2 between
+    simply supported ones and of sin(2 p angle) = p sin(2 angle) between one of each. An integer root comes with a
+    logarithm. Where the prescribed slope jumps, as next to a moving wall, t log t and conj(t) log t join them. In slow
+    flow w is the stream function and the clamped edges are walls.
     """
 
     more: bool = False  # whether the equation has other terms than the biharmonic ones
+    edges: tuple[str, str] = ("clamped", "clamped")
+
+    def _relation(self, p: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """The function whose roots are the powers, and its derivative."""
+        w = self.angle
+        if self.edges == ("clamped", "clamped"):
+            return np.sin(p * w) ** 2 - (p * np.sin(w)) ** 2, w * np.sin(2 * p * w) - 2 * p * np.sin(w) ** 2
+        if self.edges == ("supported", "supported"):
+            return np.sin(p * w) ** 2 - np.sin(w) ** 2, w * np.sin(2 * p * w)
+        return np.sin(2 * p * w) - p * np.sin(2 * w), 2 * w * np.cos(2 * p * w) - np.sin(2 * w)
 
     def roots(self, limit: float) -> list[complex]:
         w = self.angle
         re, im = np.meshgrid(np.arange(0.3, limit, 0.1), np.arange(0.0, 3.0, 0.25))
         p = (re + 1j * im).ravel()
         for _ in range(60):
-            f = np.sin(p * w) ** 2 - (p * np.sin(w)) ** 2
-            slope = w * np.sin(2 * p * w) - 2 * p * np.sin(w) ** 2
+            f, slope = self._relation(p)
             p = p - f / np.where(np.abs(slope) < 1e-12, 1e-12, slope)
             p = np.where(np.abs(p) < 4 * limit, p, 1.0)
-        good = np.abs(np.sin(p * w) ** 2 - (p * np.sin(w)) ** 2) < 1e-9 * np.exp(2 * w * np.abs(p.imag)) * (1 + np.abs(p) ** 2)
+        good = np.abs(self._relation(p)[0]) < 1e-9 * np.exp(2 * w * np.abs(p.imag)) * (1 + np.abs(p) ** 2)
         found: list[complex] = []
         for q in sorted(p[good & (p.real > 0.05) & (p.real < limit) & (p.imag > -1e-9)], key=lambda q: (q.real, q.imag)):
             q = complex(q.real, q.imag if abs(q.imag) > 1e-7 else 0.0)
@@ -209,11 +221,13 @@ class PlateCorner(Corner):
         for q in self.roots(limit):
             for r in {q, q.conjugate()}:
                 out += [(1, r), (0, r + 1)]
-        out = [(m, p, False) for m, p in out if p.imag or abs(p.real - round(p.real)) > 1e-9]
+        whole = {(m, round(p.real) + 0j, True) for m, p in out if not p.imag and abs(p.real - round(p.real)) < 1e-5}
+        out = [(m, p, False) for m, p in out if p.imag or abs(p.real - round(p.real)) > 1e-5]
         if self.jump:
-            out += [(1, k + 0j, True) for k in range(4)] + [(0, k + 1 + 0j, True) for k in range(4)]
+            whole |= {(1, k + 0j, True) for k in range(4)} | {(0, k + 1 + 0j, True) for k in range(4)}
+        out += sorted(whole, key=lambda e: (-e[0], e[1].real))
         if self.more:  # what the other terms of the equation make of the leading ones
-            first = [q for q in self.roots(3.0) if q.imag or abs(q.real - round(q.real)) > 1e-9][:2]
+            first = [q for q in self.roots(3.0) if q.imag or abs(q.real - round(q.real)) > 1e-5][:2]
             for q in first:
                 for r in {q, q.conjugate()}:
                     out += [(m, r + 1 + j - m, False) for j in (1, 2) for m in (2, 3)]

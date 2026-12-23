@@ -21,7 +21,8 @@ import numpy as np
 import sympy as sp
 
 from .ast_nodes import EquationSpec, ModelSpec
-from .jets import max_orders
+from .jets import Jet, max_orders
+from .onset import Onset, diffusion
 from .problem import Problem
 from .results import PolynomialResult, SolveFailure, TaylorConfig
 
@@ -33,6 +34,8 @@ COST = 2  # powers of time count twice, since a stretch can be short but the who
 def _value_at(fit, name: str, k: int, order: int, when: float) -> sp.Expr:
     """The unknown, or a derivative with respect to coordinate number k, at a moment: a polynomial in the others."""
     a, s = fit.ansatz, fit.ansatz.s
+    if fit.extra.n:
+        return _smooth(fit, name, k, order, when)
     rows = a.members(name)
     powers, c = a.exps[rows], fit.c[rows]
     tau, e = (when - s.centre[k]) / s.half[k], powers[:, k]
@@ -45,6 +48,20 @@ def _value_at(fit, name: str, k: int, order: int, when: float) -> sp.Expr:
     others = [m for m in range(len(s.names)) if m != k]
     scaled = [(s.symbols[m] - sp.Float(s.centre[m])) / sp.Float(s.half[m]) for m in others]
     return sp.Add(*[sp.Float(v) * sp.Mul(*[x ** int(p) for x, p in zip(scaled, q)]) for q, v in zip(found, sums) if v])
+
+
+def _smooth(fit, name: str, k: int, order: int, when: float) -> sp.Expr:
+    """The same where the solution also contains functions for contradicting start values, which are smooth by now."""
+    s = fit.ansatz.s
+    axes = s.space.field_axes(name)
+    x = np.tile(s.centre, (HIGHEST[2] + 1, 1))
+    nodes = np.cos(np.pi * (np.arange(len(x)) + 0.5) / len(x))
+    x[:, 1 - k], x[:, k] = s.centre[1 - k] + s.half[1 - k] * nodes, when
+    jet = Jet(name, tuple(order if m == k else 0 for m in range(2)), axes)
+    values = fit.ansatz.jet_matrix(jet, x) @ fit.c + fit.extra.matrix(jet, x) @ fit.q
+    powers = np.polynomial.chebyshev.cheb2poly(np.polynomial.chebyshev.chebfit(nodes, values, len(x) - 1))
+    scaled = (s.symbols[1 - k] - sp.Float(s.centre[1 - k])) / sp.Float(s.half[1 - k])
+    return sp.Add(*[sp.Float(v) * scaled**n for n, v in enumerate(powers) if v])
 
 
 def _stretch(model: ModelSpec, problem: Problem, orders: dict[str, int], lo: float, hi: float, before) -> ModelSpec:
@@ -102,13 +119,16 @@ def march(
         largest = max(size.values()) or 1.0
         return {n: g / (size[n] if size[n] > 1e-12 * largest else largest) for n, g in gap.items()}
 
-    def stretch(lo: float, hi: float, degrees: tuple[int, ...], before: list, limit: float = deadline):
+    diffuses = dims == 2 and bool(diffusion(_Setup(model)))
+
+    def stretch(lo: float, hi: float, degrees: tuple[int, ...], before: list, limit: float = deadline, onset: bool = False):
         """Both chains over one stretch, and the largest difference of every unknown."""
         fits = []
         for m, degree in enumerate(degrees):
             s = _Setup(_stretch(model, problem, orders, lo, hi, before[m]))
-            if s.layers:
+            if s.layers and (not onset or any(jumps for _, _, _, jumps, _ in s.layers.values())):
                 raise _Useless
+            s.layers, s.onset = {}, onset and before[m] is None
             s.cost[s.names.index(axis)] = COST if len(s.names) <= 3 else 1
             points = _inside_points(s, 400)
             s.probes = {f: points for f in s.fields}
@@ -119,16 +139,19 @@ def march(
         gap = {n: max(float(np.max(np.abs(v - low[n]))), fits[-1].boundary) for n, v in high.items()}
         return fits, gap
 
-    def chain(degrees: tuple[int, int], strict: float):
+    def chain(degrees: tuple[int, int], strict: float, onset: bool = False):
         before, fits, marks, gaps = [None, None], [], [start], []
         length, carried, earlier, failed = total / 64, 0.0, np.inf, set()
+        if onset:
+            length = min(length, Onset(_Setup(model), degrees[0]).reach())
+        shortest = min(total / 4000, length / 16)
         shorter = False  # shorten the stretch or raise the degree? The two measures take turns.
         while marks[-1] < domain.end - 1e-9 * total:
             lo, left = marks[-1], domain.end - marks[-1]
             hi = domain.end if left < 1.01 * length else lo + (0.5 * left if left < 2 * length else length)
             allowed = strict * cfg.tol * max(0.1, (hi - lo) / total)
             try:
-                now, gap = stretch(lo, hi, degrees, before)
+                now, gap = stretch(lo, hi, degrees, before, onset=onset)
                 error = max(relative(gap).values())
             except SolveFailure:
                 if clock.monotonic() > deadline:
@@ -141,7 +164,7 @@ def march(
             if not shorter and degrees[1] + step > HIGHEST[dims]:
                 failed.add(False)
                 shorter = True
-            stuck = failed == {True, False} or shorter and hi - lo < total / 4000
+            stuck = failed == {True, False} or shorter and hi - lo < shortest
             if error <= cfg.tol and (added <= allowed or stuck):
                 before, carried, failed = now, error, set()
                 if np.isfinite(earlier):
@@ -173,11 +196,15 @@ def march(
         except SolveFailure:
             size.clear()
         except _Useless:
-            return None
+            size.clear()
+            if not diffuses:
+                return None
     best, step = None, 8 // dims
-    for degrees, strict in ((DEGREES[dims], 1.0), ((HIGHEST[dims] - step, HIGHEST[dims]), 0.2)):
+    low, high = DEGREES[dims], (HIGHEST[dims] - step, HIGHEST[dims])
+    tries = [(low, 1.0, False), (high, 0.2, False), (low, 1.0, True), (high, 0.2, True)]
+    for degrees, strict, onset in tries if diffuses else tries[:2]:
         try:
-            best = chain(degrees, strict)
+            best = chain(degrees, strict, onset)
             break
         except _Useless:
             continue

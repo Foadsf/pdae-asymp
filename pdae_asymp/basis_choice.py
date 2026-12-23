@@ -170,6 +170,8 @@ def _check(model: ModelSpec, problem, wanted: Wanted) -> None:
 
 def solve_in_series(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialResult:
     """Solve with the chosen series; the number of their functions grows until two results agree to `tol`."""
+    if any(eq.whole for eq in model.all_equations):
+        raise NotApplicable("A condition with `integral(...)` is not possible with a chosen series yet; leave the series out.")
     if shared := share_coordinates(model):
         out = _solve(shared.small, cfg, {(f, shared.new_name(n)): v for (f, n), v in wanted.items()})
         lines = []

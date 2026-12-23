@@ -12,6 +12,7 @@ from scipy.spatial import cKDTree
 import sympy as sp
 
 from .expressions import parse_expression
+from .numeric import lambdify
 from .step_parser import (
     StepEntity,
     StepEnum,
@@ -44,6 +45,7 @@ class ManifoldPatch:
     implicit_eq: sp.Expr | None
     is_closed: tuple[bool, ...] = ()
     same_sense: bool = True
+    apex: sp.Expr | None = None  # second parameter at the tip of a cone
     _compiled: dict = field(default_factory=dict, repr=False, compare=False)
 
     def sample_points(
@@ -90,7 +92,7 @@ class ManifoldPatch:
                 return out
             key = tuple(vec)
             if key not in self._compiled:
-                self._compiled[key] = sp.lambdify([*self.param_symbols, *more], list(vec), modules="numpy")
+                self._compiled[key] = lambdify([*self.param_symbols, *more], list(vec), modules="numpy")
             fn = self._compiled[key]
             for j, col in enumerate(fn(*params.T, *(values[m] for m in more))):
                 out[:, j] = col
@@ -263,7 +265,7 @@ class StepGeometry:
             implicit = patch.implicit_eq.subs(values or {})
             if implicit.free_symbols - allowed:
                 continue
-            fn = sp.lambdify(self.coord_symbols, implicit, modules="numpy")
+            fn = lambdify(self.coord_symbols, implicit, modules="numpy")
             vals = np.broadcast_to(
                 np.asarray(
                     fn(*[coords[:, j] for j in range(len(self.coord_symbols))]),
@@ -692,8 +694,8 @@ class StepGeometryBuilder:
             self.consulted = known
             if not equations:
                 continue
-            f = sp.lambdify(axes, equations, "numpy")
-            jac = sp.lambdify(axes, [[sp.diff(e, a) for a in axes] for e in equations], "numpy")
+            f = lambdify(axes, equations, "numpy")
+            jac = lambdify(axes, [[sp.diff(e, a) for a in axes] for e in equations], "numpy")
             x = old[:n].copy()
             for _ in range(60):
                 step = np.linalg.lstsq(np.array(jac(*x), dtype=float), np.array(f(*x), dtype=float), rcond=1e-9)[0]
@@ -952,6 +954,12 @@ class StepGeometryBuilder:
             radial = sp.cos(s) * e1 + sp.sin(s) * e2
             pos3 = p0 + (R + w * sp.sin(alpha)) * radial + w * sp.cos(alpha) * e3
             n3 = sense * (sp.cos(alpha) * radial - sp.sin(alpha) * e3)
+            slope = sp.tan(alpha) if alpha.free_symbols else _to_exact(float(sp.tan(alpha)))
+            e3_a = self._project_vec(e3)
+            dx = x_vec - self._project_vec(p0)
+            along = dx.dot(e3_a)
+            perp = dx - along * e3_a
+            implicit = sp.expand(sense * (perp.dot(perp) - (R + along * slope) ** 2))
             w_rng = (0.0, 1.0)
             p0_n = self._eval_vec_numeric(p0)
             e3_n = self._eval_vec_numeric(e3)
@@ -973,7 +981,8 @@ class StepGeometryBuilder:
                 param_center=(sp.Integer(0), _to_exact(0.5 * (w_rng[0] + w_rng[1]))),
                 position=self._project_vec(pos3),
                 unit_normal=self._project_vec(n3),
-                implicit_eq=None,
+                implicit_eq=implicit,
+                apex=-R / sp.sin(alpha),
                 is_closed=(True, False),
                 same_sense=same_sense,
             )
@@ -1578,7 +1587,7 @@ class StepGeometryBuilder:
             size = np.ptp(pts, axis=0).max()
             inside = np.ones(len(pts), dtype=bool)
             for face in faces:
-                value = sp.lambdify(self.coord_symbols, face.subs(self.reference_values or {}), modules="numpy")
+                value = lambdify(self.coord_symbols, face.subs(self.reference_values or {}), modules="numpy")
                 inside &= np.broadcast_to(value(*pts.T), (len(pts),)) <= 1e-6 * max(size, size**2)
             if inside.any():
                 pts = np.vstack([pts[inside], np.reshape(corners, (-1, 3))])

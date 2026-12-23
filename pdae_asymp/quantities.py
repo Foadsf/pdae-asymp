@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import SimpleNamespace
 
 import numpy as np
-import sympy as sp
 
-from .jets import JetSpace, NotApplicable
-from .polynomial import _boundary, _Equation, solve_polynomial
+from .jets import Jet, JetSpace, NotApplicable
+from .numeric import lambdify
+from .polynomial import _boundary, _Equation, _outside, solve_polynomial
 from .problem import _classify
 from .results import PolynomialResult
 
@@ -113,6 +114,102 @@ def _values(fit, eq: _Equation, x: np.ndarray, normals: np.ndarray) -> np.ndarra
     return out
 
 
+def evaluate(solution, text: str, coordinates: Mapping[str, np.ndarray]) -> np.ndarray:
+    """Values of an expression, which may contain derivatives and values at fixed places, at many points."""
+    model = solution.model
+    if model.metadata.get("reader") is None:
+        raise NotApplicable("Expressions can be evaluated for models that were read from text.")
+    if unknown := sorted(set(coordinates) - set(model.domains)):
+        raise ValueError(f"Unknown coordinates {unknown}; the model has {list(model.domains)}.")
+    spec, space = model.metadata["reader"](text), JetSpace(model)
+    if spec.manifold_ref is not None:
+        raise NotApplicable("Values are given at points, not on faces; use `integral` or `extremes` for on(...).")
+    expr = space.lower(spec.residual)
+    jets, axes = space.jets_in(expr), space.axes
+    needed = {n for n, x in axes.items() if x in expr.free_symbols or any(x in j.point for _, j in jets)}
+    if missing := sorted(needed - set(coordinates)):
+        raise ValueError(f"{text!r} also needs {', '.join(missing)}.")
+    arrays = np.broadcast_arrays(*(np.asarray(v, dtype=float) for v in coordinates.values())) if coordinates else []
+    shape = arrays[0].shape if arrays else ()
+    points = {n: _into(model.domains[n], a.ravel()) for n, a in zip(coordinates, arrays)}
+    size = arrays[0].size if arrays else 1
+    values = []
+    for _, jet in jets:
+        args = model.fields[jet.field].domain_args
+        place = {a: points[a] if p == axes[a] else np.full(size, float(p)) for a, p in zip(args, jet.point)}
+        values.append(_jet_values(solution, jet.field, dict(zip(args, jet.orders)), place, size))
+    given = [n for n in axes if n in points]
+    f = lambdify([*(axes[n] for n in given), *(s for s, _ in jets)], expr, modules=["numpy", "scipy"])
+    with np.errstate(all="ignore"):
+        out = np.asarray(f(*(points[n] for n in given), *values))
+    return np.broadcast_to(out, (size,)).reshape(shape).copy()
+
+
+def _into(domain, values: np.ndarray) -> np.ndarray:
+    """Points that rounding has put just outside the domain, moved to its edge."""
+    slack = 1e-9 * (domain.end - domain.start)
+    if np.any(values < domain.start - slack) or np.any(values > domain.end + slack):
+        raise ValueError(f"{domain.name} must lie in [{domain.start:g}, {domain.end:g}]; a solution must not be extrapolated.")
+    return np.clip(values, domain.start, domain.end)
+
+
+def _jet_values(solution, field: str, orders: dict[str, int], place: dict[str, np.ndarray], size: int) -> np.ndarray:
+    """A derivative of one unknown at points of its own coordinates."""
+    model, raw = solution.model, solution.raw
+    if not isinstance(raw, PolynomialResult):
+        expr = solution.expressions[field]
+        for name, order in orders.items():
+            expr = expr.diff(model.domains[name].symbol, order) if order else expr
+        f = lambdify([model.domains[n].symbol for n in place], expr, modules=["numpy", "scipy"])
+        with np.errstate(all="ignore"):
+            return np.broadcast_to(np.asarray(f(*place.values())), (size,))
+    if raw.eigenvalues:
+        raise NotApplicable("Derivatives of modes are not available yet.")
+    if not raw.pieces and raw.fit is None and not raw.chain:  # numbers only
+        return np.broadcast_to(raw.evaluate({})[field], (size,))
+    factor, home = 1.0, {}
+    for name, values in place.items():
+        if raw.shared and name in raw.shared.lines:
+            new, slope, shift = raw.shared.lines[name]
+            factor /= float(slope) ** orders[name]
+            home[new] = (values - float(shift)) / float(slope), orders[name]
+        else:
+            home[name] = values, orders[name]
+    if raw.pieces:
+        t, order = home.get(raw.problem.time, (np.zeros(size), 0))
+        starts = np.array([p[0] for p in raw.pieces])
+
+        def on(k: int, here: np.ndarray) -> np.ndarray:
+            c = np.polynomial.polynomial.polyder(raw.pieces[k][2][field], order)
+            return np.polynomial.polynomial.polyval(t[here] - starts[k], c)
+    else:
+        fits = raw.chain or [raw.fit]
+        s = fits[0].ansatz.s
+        t = np.zeros(size)
+        starts = np.zeros(1)
+        if len(fits) > 1:
+            i = s.names.index(raw.problem.time)
+            starts = np.array([f.ansatz.s.lo[i] for f in fits])
+            t = home[raw.problem.time][0] if raw.problem.time in home else np.full(size, starts[0])
+
+        def on(k: int, here: np.ndarray) -> np.ndarray:
+            s = fits[k].ansatz.s
+            args = s.model.fields[field].domain_args
+            middle = np.zeros(int(here.sum()))
+            x = np.column_stack([home[n][0][here] if n in home else middle + c for n, c in zip(s.names, s.centre)])
+            out = fits[k].derivative(Jet(field, tuple(home[n][1] for n in args), s.space.field_axes(field)), x)
+            for p in s.parts or [s]:
+                if p.geometry and p.clock is None and field in p.fields:
+                    out[_outside(p, x)] = np.nan
+            return out
+
+    which = np.clip(np.searchsorted(starts, t, side="right") - 1, 0, len(starts) - 1)
+    out = np.empty(size)
+    for k in np.unique(which):
+        out[which == k] = on(k, which == k)
+    return factor * out
+
+
 def _in_time(solution, text: str):
     """For ODEs and DAEs: the expression as a function on each expansion, `[(start, length, f)]`; None for PDEs."""
     if len(solution.model.domains) != 1 or solution.model.metadata.get("reader") is None:
@@ -126,7 +223,7 @@ def _in_time(solution, text: str):
     expr = _classify(space, solution.model.metadata["reader"](text)).expr
     axis = raw.problem.time_symbol
     jets = space.jets_in(expr)
-    f = sp.lambdify([axis, *(s for s, _ in jets)], expr, modules=["numpy", "scipy"])
+    f = lambdify([axis, *(s for s, _ in jets)], expr, modules=["numpy", "scipy"])
 
     def value(jet, t: np.ndarray, piece) -> np.ndarray:
         if jet.point[0] != axis:  # a value at a fixed time

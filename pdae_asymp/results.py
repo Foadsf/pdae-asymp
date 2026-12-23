@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import numpy as np
 import sympy as sp
 
 from .ast_nodes import ModelSpec
 from .problem import Problem
+
+if TYPE_CHECKING:
+    from .watch import Progress
 
 
 class SolveFailure(RuntimeError):
@@ -31,6 +35,8 @@ class TaylorConfig:
     eigen_target: float = 0.0
     max_seconds: float = 300.0
     max_pieces: int = 20_000
+    # Called with a `Progress` every now and then; the run ends with the best result so far if it returns False.
+    progress: Callable[[Progress], object] | None = None
     basis: dict[str, str] | str | None = None  # series other than powers, e.g. {"x": "fourier"}, or one for the whole model
 
 

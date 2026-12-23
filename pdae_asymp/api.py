@@ -20,12 +20,14 @@ from .analytic import (
 )
 from .ast_nodes import DomainDecl, EquationSpec, FieldDecl, ModelSpec
 from .jets import JetSpace, NotApplicable
+from .numeric import lambdify
 from .polynomial import solve_polynomial
 from .problem import IllPosed
 from .results import PolynomialResult, SolveFailure, TaylorConfig
 from .solver import AsymptoticPdeSolve as _series_solve
 from .solver import SolveConfig, SolveResult
 from .systems import refuse_cuts
+from .watch import note, watching
 
 METHODS = _cli.METHODS
 EXACT_RESIDUAL = 1e-10
@@ -86,7 +88,7 @@ class Solution:
                 stray = expr.free_symbols - set(axes) | expr.atoms(sp.Indexed)
                 if stray:
                     raise ValueError(f"{name!r} still contains free parameters: {sorted(map(str, stray))[:6]}")
-                fn = sp.lambdify(axes, expr, modules=["numpy", "scipy"])
+                fn = lambdify(axes, expr, modules=["numpy", "scipy"])
                 with np.errstate(all="ignore"):
                     out = np.asarray(fn(*points.values()))
                 values[name] = np.broadcast_to(out, (size,)).copy()
@@ -99,6 +101,16 @@ class Solution:
         found = system.from_cartesian({n: arrays[n] for n in system.cartesian})
         others = {n: v for n, v in arrays.items() if n not in system.cartesian}
         return self(**others, **{n: v.reshape(shape) for n, v in found.items() if n not in system.hidden})
+
+    def evaluate(self, expression: str, /, **coordinates: float | np.ndarray) -> np.ndarray:
+        """Values of an expression at many points, such as `evaluate("k*pder(T, x)", x=[0, 1], y=0.5)`.
+
+        It may contain derivatives, several unknowns and values at fixed places. Coordinates on which it does not
+        depend may be left out. Outside a drawn part the values are NaN.
+        """
+        from .quantities import evaluate
+
+        return evaluate(self, expression, coordinates)
 
     def integral(self, expression: str) -> float:
         """Integral over a face, `on(Part.face): pder(T, n)`, or over the domain, `u^2 + v^2`."""
@@ -146,7 +158,7 @@ def integrate(expr: sp.Expr, limits: tuple[sp.Symbol, sp.Expr | float, sp.Expr |
         # Logarithms and fractional powers of holes and corners, with rounded coefficients: there is no closed form to find.
         from scipy.integrate import quad
 
-        numeric = sp.lambdify(x, rest, "numpy")
+        numeric = lambdify(x, rest, modules="numpy")
         total.append(sp.Float(quad(numeric, float(lo), float(hi), epsabs=1e-14, epsrel=1e-13, limit=400)[0]))
     elif others:
         total.append(sp.integrate(rest, (x, lo, hi)))
@@ -224,7 +236,8 @@ def solve(
         return _wrap(wkb(model, order or 2))
     if method == "exact":
         return _wrap(exact(model))
-    return _solve_auto(model, series or SolveConfig(), taylor)
+    with watching(taylor):  # the time for an exact series counts too
+        return _solve_auto(model, series or SolveConfig(), taylor)
 
 
 def _solve_auto(model: ModelSpec, series: SolveConfig, taylor: TaylorConfig | None) -> Solution:
@@ -238,6 +251,7 @@ def _solve_auto(model: ModelSpec, series: SolveConfig, taylor: TaylorConfig | No
     polynomial, linear = _shape(model) if not eigen and not splines and size <= 400 else (False, False)
     # A nonlinear problem can have several solutions; start values choose one, and only Newton's method follows them.
     guided = not linear and any(f.start is not None for f in model.fields.values() if f.domain_args)
+    note()
     if polynomial and not guided:
         try:
             trial = _wrap(_series_solve(model, replace(series, verify=True, solver="auto")))
@@ -248,7 +262,7 @@ def _solve_auto(model: ModelSpec, series: SolveConfig, taylor: TaylorConfig | No
                     trial.status = "converged"
                     trial.notes.append("The equations are nonlinear: other solutions may exist, and start= values lead to them.")
                 return trial
-        except (ValueError, NotApplicable) as exc:
+        except (ValueError, NotApplicable, ArithmeticError, TypeError) as exc:  # the last two if it cannot be evaluated
             notes.append(f"Exact power series not found: {exc}")
     try:
         out = _wrap(solve_polynomial(model, taylor))

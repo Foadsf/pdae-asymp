@@ -129,6 +129,9 @@ def tests() -> None:
     home, OUT = OUT, Path(__file__).parents[2] / "examples"
     export(flat(ring(1), ring(0.3)), "ring", ("outer", "inner"))
     export(flat(rectangle(-1, -0.8, 1, 0.8), rectangle(-0.5, -0.025, 0.5, 0.025)), "thin_plate", ("wall",) * 4 + ("plate",) * 4)
+    export(flat(outline([(0, 0), (2, 0), (0, 1)])), "wedge", ("bottom", "slope", "left"))
+    cone = cq.Workplane("XY").circle(1).workplane(offset=1).circle(0.5).loft()
+    export(cone, "frustum", ("side", "bottom", "top"))
     OUT = home
 
 

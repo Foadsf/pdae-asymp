@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from functools import partial
 import math
 from typing import Literal
 import numpy as np
@@ -19,6 +20,7 @@ from .ansatz import (
 from .ast_nodes import EquationSpec, ModelSpec, NormalDerivative
 from .geometry import StepGeometry
 from .jets import JetSpace, NotApplicable
+from .numeric import lambdify
 from .recurrence import RecurrenceRelation, extract_general_recurrences
 from .sparse_series import SeriesKernel, Unsupported, eliminate, to_expr
 
@@ -438,6 +440,18 @@ def _solve_pde_exact_bc_lsq(
     return final_map, True
 
 
+def _from_start(model: ModelSpec, ansatze: dict, known: dict, branch: dict) -> float:
+    """How far a branch is from the `start` values of the unknowns, in the middle of the domain."""
+    middle = {d.symbol: sp.Float((d.start + d.end) / 2) for d in model.domains.values()}
+    total = 0.0
+    for name, ans in ansatze.items():
+        if (start := model.fields[name].start) is None:
+            continue
+        gap = sp.N((ans.expr.subs(known).subs(branch) - start).subs(middle))
+        total += abs(complex(gap)) if gap.is_number else 0.0
+    return total
+
+
 def _solve_numeric_least_squares(
     eqs: list[sp.Expr],
     unknowns: list[sp.Basic],
@@ -449,8 +463,8 @@ def _solve_numeric_least_squares(
 
     res_vec = sp.Matrix(eqs_d)
     jac_mat = res_vec.jacobian(dummies)
-    f_res = sp.lambdify([dummies], res_vec, modules="numpy")
-    f_jac = sp.lambdify([dummies], jac_mat, modules="numpy")
+    f_res = lambdify([dummies], res_vec, modules="numpy")
+    f_jac = lambdify([dummies], jac_mat, modules="numpy")
 
     def fun(x: np.ndarray) -> np.ndarray:
         return np.asarray(f_res(x), dtype=float).ravel()
@@ -629,7 +643,7 @@ def _verify_residuals(
         if not dom_syms:
             pde_errs.append(abs(complex(res_expr.evalf())))
             continue
-        fn = sp.lambdify(dom_syms, res_expr, modules="numpy")
+        fn = lambdify(dom_syms, res_expr, modules="numpy")
         vals = fn(*[sample_pts[:, k] for k in range(n_dom)])
         arr = np.broadcast_to(np.asarray(vals, dtype=complex), (sample_pts.shape[0],))
         pde_errs.extend(np.abs(arr).tolist())
@@ -668,7 +682,7 @@ def _verify_residuals(
             if not dom_syms:
                 bc_errs.append(abs(complex(res_expr.evalf())))
             else:
-                fn = sp.lambdify(dom_syms, res_expr, modules="numpy")
+                fn = lambdify(dom_syms, res_expr, modules="numpy")
                 vals = fn(*[sample_pts[:, k] for k in range(n_dom)])
                 arr = np.broadcast_to(
                     np.asarray(vals, dtype=complex), (sample_pts.shape[0],)
@@ -718,7 +732,7 @@ def relative_domain_residual(model: ModelSpec, solutions: dict[str, sp.Expr]) ->
             return None
         terms = [space.to_expr(t, solutions) for t in sp.Add.make_args(sp.expand(lowered))]
         normals = list(space.normals[: len(space.normal_axes)])
-        fn = sp.lambdify([*axes, *normals], terms, modules=["numpy", "scipy"])
+        fn = lambdify([*axes, *normals], terms, modules=["numpy", "scipy"])
         for p, normal in where:
             extra = list(normal.T) if normal is not None else []
             with np.errstate(all="ignore"):
@@ -972,14 +986,16 @@ def AsymptoticPdeSolve(
                     sym_sols = sp.solve(rem_eqs, rem_unknowns, dict=True)
                     if sym_sols:
                         real = [s for s in sym_sols if all(v.is_real is not False for v in s.values())]
+                        key = None
+                        if any(model.fields[f].start is not None for f in ansatze):
+                            key = partial(_from_start, model, ansatze, before_branching)
+                            real.sort(key=key)
                         sym_sols = real + [s for s in sym_sols if s not in real]
                         chosen = sym_sols[0]
                         branches = sym_sols
                         if len(sym_sols) > 1:
-                            warnings.append(
-                                f"Nonlinear system yielded {len(sym_sols)} solution branches; "
-                                "selecting the first branch."
-                            )
+                            which = "first branch" if key is None else "one closest to the start values"
+                            warnings.append(f"Nonlinear system yielded {len(sym_sols)} solution branches; selecting the {which}.")
                         for k in list(solved_map.keys()):
                             solved_map[k] = sp.simplify(solved_map[k].subs(chosen))
                         solved_map.update(chosen)

@@ -21,9 +21,11 @@ import sympy as sp
 
 from .bases import Compiled, Expansion, Family, Interval, Point
 from .jets import Jet, NotApplicable
+from .numeric import lambdify
 from .polynomial import _boundary, _condition_rows, _Fit, _least_squares, _Setup
 from .results import SolveFailure, TaylorConfig, relative_change
 from .singular import Laurent
+from .watch import Stopped, limited, note, tick, too_long
 
 MAX_COUPLED = 4500  # coefficients that are computed together
 MAX_TOTAL = 40_000
@@ -155,8 +157,11 @@ class SeriesFit(_Fit):
     coupled = 0  # size of the largest group of coefficients that had to be computed together
 
     def values(self, name: str, x: np.ndarray) -> np.ndarray:
-        axes, out = self.ansatz.s.space.field_axes(name), np.empty(len(x))
-        jet = Jet(name, (0,) * len(axes), axes)
+        axes = self.ansatz.s.space.field_axes(name)
+        return self.derivative(Jet(name, (0,) * len(axes), axes), x)
+
+    def derivative(self, jet: Jet, x: np.ndarray) -> np.ndarray:
+        out = np.empty(len(x))
         for start in range(0, len(x), 2000):
             out[start : start + 2000] = self.ansatz.jet_values(jet, x[start : start + 2000], self.c)
         return out
@@ -532,7 +537,7 @@ def _some(s: _Setup, n: int = 7) -> np.ndarray:
 
 def _numbers(s: _Setup, e: sp.Expr, x: np.ndarray) -> np.ndarray:
     with np.errstate(all="ignore"):
-        out = sp.lambdify(s.symbols, e, modules=["numpy", "scipy"])(*x.T)
+        out = lambdify(s.symbols, e, modules=["numpy", "scipy"])(*x.T)
     return np.broadcast_to(np.asarray(out, dtype=float), (len(x),))
 
 
@@ -661,7 +666,7 @@ def start_values(a: SeriesAnsatz, cfg: TaylorConfig) -> np.ndarray:
             continue
         own = [a.families.get((name, k)) for k in s.names]
         space = [Point() if f is None else Interval(*span(s, k), f.reach()) for k, f in enumerate(own)]
-        value = Expansion.of(sp.lambdify(s.symbols, expr, modules=["numpy", "scipy"]), space).c
+        value = Expansion.of(lambdify(s.symbols, expr, modules=["numpy", "scipy"]), space).c
         for k, f in enumerate(own):
             if f is not None:
                 table = f.table(space[k], 0)
@@ -670,6 +675,7 @@ def start_values(a: SeriesAnsatz, cfg: TaylorConfig) -> np.ndarray:
     return c
 
 
+@limited
 def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.ndarray, deadline: float, more=()) -> SeriesFit:
     """Coefficients for one choice of functions. `more` holds additional linear equations: (matrix, right-hand side)."""
     missing = iterations = coupled = 0
@@ -679,8 +685,7 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
         columns = np.concatenate([a.members(f) for f in s.fields if f in block.fields])
         misfit, step, shorter, last, solver, slow = None, np.zeros(a.n), 0, np.inf, None, False
         for iteration in range(1, 42):
-            if clock.monotonic() > deadline:
-                raise SolveFailure("time limit reached")
+            tick()
             if iteration == 41:
                 raise SolveFailure("the Newton iteration for the coefficients did not converge")
             keep = solver is not None and solver.reusable and not slow
@@ -744,8 +749,9 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
     while True:
         a = SeriesAnsatz(s, make(sizes))
         began = clock.monotonic()
-        if a.n > MAX_TOTAL or best is not None and began + spent > deadline:
+        if a.n > MAX_TOTAL or best is not None and too_long(spent, deadline):
             break
+        note(degree=a.degree)
         try:
             c = start_values(a, cfg) if previous is None else a.carry(previous.ansatz, previous.c)
             now = fit(s, balances, a, cfg, c, deadline)
@@ -758,7 +764,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             continue
         except SolveFailure as exc:
             failure = exc
-            if best is not None or clock.monotonic() > deadline or len(history) > (0 if cfg.degree else 5):
+            if best is not None or isinstance(exc, Stopped) or len(history) > (0 if cfg.degree else 5):
                 break
             history.append(np.inf)
             sizes = make.then({k: grown(v, dims) for k, v in sizes.items()})
@@ -780,6 +786,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             history.append(worst)
             if best is None or worst < best[0]:
                 best = worst, now, errors
+            note(error=best[0])
             if worst <= cfg.tol and sizes == make.then(sizes) or cfg.degree:
                 break
             if impatient and now.coupled > 800 and spent > 0.1 * cfg.max_seconds and worst > 0.3 * max(history[-3:]):

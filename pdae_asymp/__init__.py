@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from .results import PolynomialResult, SolveFailure, TaylorConfig
     from .solver import SolveConfig, SolveResult
     from .step_parser import StepParseError
+    from .watch import Cancelled, Progress
 
 # SymPy and SciPy take a second or more to import, so a name is loaded when it is first used.
 _HOME = {
@@ -31,6 +32,7 @@ _HOME = {
     "results": "PolynomialResult SolveFailure TaylorConfig",
     "solver": "SolveConfig SolveResult",
     "step_parser": "StepParseError",
+    "watch": "Cancelled Progress",
 }
 _MODULE_OF = {name: module for module, names in _HOME.items() for name in names.split()}
 
@@ -48,11 +50,13 @@ def __dir__() -> list[str]:
 
 __all__ = [
     "AsymptoticPdeSolve",
+    "Cancelled",
     "GeometryError",
     "IllPosed",
     "NotApplicable",
     "ParseError",
     "PolynomialResult",
+    "Progress",
     "Solution",
     "SolveConfig",
     "SolveFailure",

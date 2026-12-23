@@ -23,9 +23,11 @@ import sympy as sp
 from .aliases import with_aliases, without_aliases
 from .events import Events
 from .jets import Jet, NotApplicable
+from .numeric import lambdify
 from .problem import IllPosed, Problem, build_problem, differentiate_rows
 from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
 from .tps import NOT_ANALYTIC, Series, compile_series
+from .watch import limited, note, tick
 
 
 class _DerivativeArray:
@@ -48,8 +50,8 @@ class _DerivativeArray:
         args = [problem.time_symbol or sp.Symbol("_t"), *ordered]
         self.index = np.array(list(ordered.values()), dtype=int)
         self.n = len(self.slots)
-        self._f = sp.lambdify(args, exprs, modules=["numpy", "scipy"], cse=True)
-        self._j = sp.lambdify(args, [[sp.diff(e, s) for s in ordered] for e in exprs], modules=["numpy", "scipy"], cse=True)
+        self._f = lambdify(args, exprs, modules=["numpy", "scipy"], cse=True)
+        self._j = lambdify(args, [[sp.diff(e, s) for s in ordered] for e in exprs], modules=["numpy", "scipy"], cse=True)
 
     def residual(self, t: float, v: np.ndarray) -> np.ndarray:
         with np.errstate(all="ignore"):
@@ -375,6 +377,7 @@ def _reach(a: list[np.ndarray], size: np.ndarray, rtol: float, h: float) -> floa
     return h
 
 
+@limited
 def _cover(problem: Problem, expander: _Expander, start: list[np.ndarray], hidden, order: int, rtol: float, cfg, deadline):
     """Pieces (centre, length, coefficients) from the start to the end of the interval."""
     t, t1, low = problem.t0, problem.t1, [v.copy() for v in start]
@@ -390,6 +393,8 @@ def _cover(problem: Problem, expander: _Expander, start: list[np.ndarray], hidde
         expander.events = events
         events.begin(expander._arguments(t, expander.expand(t, low, 2), 0))
     while t1 - t > 1e-14 * span:
+        note(expansions=len(pieces))
+        tick()
         if len(pieces) >= cfg.max_pieces or clock.monotonic() > deadline:
             raise SolveFailure(
                 f"{len(pieces)} expansions reached only {problem.time} = {t:.6g}; stiff problems need very many. "
@@ -543,7 +548,12 @@ def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialRe
             order += 4
         else:
             order = cfg.degree or int(np.clip(4 - 0.55 * math.log(rtol), 10, 30))
-        pieces = _cover(problem, expander, start, hidden, order, rtol, cfg, deadline)
+        try:
+            pieces = _cover(problem, expander, start, hidden, order, rtol, cfg, deadline)
+        except SolveFailure:
+            if errors:  # two runs have been compared already
+                break
+            raise
         if expander.events:
             jumps += expander.events.times
         values = _evaluator(problem, pieces)(grid)
@@ -553,6 +563,7 @@ def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialRe
                     column[np.abs(grid[problem.time] - when) <= 1e-7 * (problem.t1 - problem.t0)] = 0.0
         if previous is not None:
             errors = relative_change(previous, values)
+            note(error=max(errors.values()))
             if max(errors.values()) <= cfg.tol:
                 break
         previous = values

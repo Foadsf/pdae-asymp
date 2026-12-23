@@ -36,11 +36,13 @@ from .coordinates import in_own_coordinates, share_coordinates
 from .geometry import _inside_loops
 from .evolution import solve_algebraic, solve_evolution
 from .jets import Jet, JetSpace, NotApplicable
+from .numeric import lambdify
 from .problem import IllPosed, Row, _classify, build_problem, starts_singular
 from .onset import Onset
 from .singular import Corner, Laurent, Layers, PlateCorner, Slit
 from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
 from .tps import Series, compile_series, total_degree
+from .watch import Stopped, limited, note, tick, too_long, until, watching
 
 DEGREES = {
     1: (8, 14, 20, 28, 38, 50, 64, 90, 130, 180, 250, 350, 500),
@@ -61,6 +63,14 @@ def solve_polynomial(model: ModelSpec, config: TaylorConfig | None = None) -> Po
     cfg = config or TaylorConfig()
     if not 1e-13 <= cfg.tol < 1:
         raise ValueError("tol must lie in [1e-13, 1).")
+    with watching(cfg) as watch:
+        out = _solve(model, cfg)
+        if out.status == "not_converged" and (reason := watch.reason()) and reason not in out.warnings:
+            out.warnings.append(reason)
+        return out
+
+
+def _solve(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
     if cfg.basis or model.metadata.get("series"):
         from .basis_choice import requested, solve_in_series
 
@@ -834,7 +844,7 @@ def _check_solid(geometry) -> None:
     open_faces = sorted({p.name for p in geometry.patches if p.implicit_eq is None})
     if open_faces:
         raise NotApplicable(
-            f"Faces {open_faces} have no implicit equation; 3D bodies are limited to planes, cylinders and spheres."
+            f"Faces {open_faces} have no implicit equation; 3D bodies are limited to planes, cylinders, cones and spheres."
         )
     if geometry.metadata.get("num_solids", 0) > 1:
         raise NotApplicable("The STEP file contains several solids; export one body.")
@@ -899,7 +909,7 @@ class _Equation:
             parts = [p for s, p in self.partials.items() if s not in inner]
             if all(p.is_polynomial(*setup.symbols) for p in parts):
                 self.growth = max(sp.Poly(p, *setup.symbols).total_degree() for p in parts)
-        self._points = sp.lambdify(self.args, self.exprs, modules=["numpy", "scipy"], cse=True)
+        self._points = lambdify(self.args, self.exprs, modules=["numpy", "scipy"], cse=True)
         self._series = self._terms = None
 
     def fits(self, a: _Ansatz, n: int) -> bool:
@@ -1452,7 +1462,10 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
             parts = [sp.simplify(implicit.coeff(b, k)) for k in range(3)]
             if parts != [0, 0, 0]:  # a second face on the same surface
                 others.append(parts)
-        patch._compiled["edges", known] = sp.lambdify((a, *known), others, modules="numpy")
+        if patch.apex is not None:  # the surface goes on beyond the tip of a cone, the face does not
+            side = sp.sign(sum(patch.param_ranges[1]) / 2 - patch.apex)
+            others.append([side * patch.apex, -side, sp.Integer(0)])
+        patch._compiled["edges", known] = lambdify((a, *known), others, modules="numpy")
     edges, values = patch._compiled["edges", known], tuple((moment or {}).values())
     extent = max(hi - lo for lo, hi in geometry.bbox.values())
     reach = 4 * extent + max(abs(v) for r in geometry.bbox.values() for v in r)
@@ -1522,7 +1535,7 @@ def _trimmed_sphere(geometry, patch, n: int, moment: dict | None) -> tuple[np.nd
             return None
         others = [f for f in others if sp.expand(f - patch.implicit_eq) != 0]
         arguments = (*geometry.coord_symbols, *symbols)
-        patch._compiled["others", symbols] = sp.lambdify(arguments, others or [sp.Integer(-1)], modules="numpy")
+        patch._compiled["others", symbols] = lambdify(arguments, others or [sp.Integer(-1)], modules="numpy")
     extent = max(hi - lo for lo, hi in geometry.bbox.values())
     tiny = 1e-9 * max(extent, extent**2)
     (a0, a1), (b0, b1) = patch.param_ranges  # longitude, latitude
@@ -1697,7 +1710,7 @@ def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np
         implicit = sp.expand(patch.implicit_eq.subs(moment or {}))
         if not implicit.is_polynomial(x) or sp.degree(implicit, x) > 2:
             return None
-        faces.append(sp.lambdify((y, z), [implicit.coeff(x, k) for k in range(3)], modules="numpy"))
+        faces.append(lambdify((y, z), [implicit.coeff(x, k) for k in range(3)], modules="numpy"))
     (x0, x1), (y0, y1), (z0, z1) = (geometry.bbox[c] for c in geometry.coord_names)
     half = n // 2 + 3
     gy, wy = (np.concatenate(v) for v in zip(*(_gauss(a, b, half) for a, b in ((y0, (y0 + y1) / 2), ((y0 + y1) / 2, y1)))))
@@ -1922,6 +1935,7 @@ def _condition_rows(
 def _linearised(b: _Boundary, a: _Ansatz, extra, c, q, normalise: bool = True, fields=None, about: _Fit | None = None):
     """The same and the linear part of the condition for the present solution, which c and q or `about` describe."""
     s = a.s
+    tick()
 
     def unit(j: Jet) -> float:
         """Size of the domain to the power of the derivative; the sides of a box can differ by orders of magnitude."""
@@ -1977,8 +1991,11 @@ class _Fit:
         return {n: self.values(n, s.probes[n]) for n in s.fields}
 
     def values(self, name: str, x: np.ndarray) -> np.ndarray:
-        axes, out = self.ansatz.s.space.field_axes(name), np.empty(len(x))
-        jet = Jet(name, (0,) * len(axes), axes)
+        axes = self.ansatz.s.space.field_axes(name)
+        return self.derivative(Jet(name, (0,) * len(axes), axes), x)
+
+    def derivative(self, jet: Jet, x: np.ndarray) -> np.ndarray:
+        out = np.empty(len(x))
         for start in range(0, len(x), 5000):
             part = x[start : start + 5000]
             value = self.ansatz.jet_matrix(jet, part) @ self.c
@@ -1994,9 +2011,7 @@ class _Fit:
         x = np.column_stack([np.broadcast_to(np.asarray(points[n], dtype=float), (size,)) for n in s.names])
         out = {n: self.values(n, x) for n in s.fields}
         for p in s.parts:
-            # The outline is tested as a polygon, so points on an arc may lie just outside of it.
-            near = 2e-4 * max(hi - lo for lo, hi in p.geometry.bbox.values())
-            outside = ~p.geometry.contains_points(x[:, [s.names.index(c) for c in p.geometry.coord_names]], tol=near)
+            outside = _outside(p, x)
             for n in p.fields:
                 out[n][outside] = np.nan
         return out
@@ -2025,6 +2040,12 @@ class _Fit:
                 terms += self.extra.to_sympy(n, self.q)
             out[n] = sp.Add(*terms)
         return out
+
+
+def _outside(p: _Setup, x: np.ndarray) -> np.ndarray:
+    """Which points lie outside a part. Its outline is tested as a polygon, so points on an arc may be just outside of it."""
+    near = 2e-4 * max(hi - lo for lo, hi in p.geometry.bbox.values())
+    return ~p.geometry.contains_points(x[:, [p.names.index(c) for c in p.geometry.coord_names]], tol=near)
 
 
 def _initial_coefficients(a: _Ansatz, cfg: TaylorConfig) -> np.ndarray:
@@ -2104,7 +2125,9 @@ def _project_block(s: _Setup, a: _Ansatz, extra, boundary: list, c, q, cfg: Tayl
     size[size == 0] = 1.0
     reduced = sla.qr(np.column_stack([matrix / size, given]), mode="r", check_finite=False)[0][: matrix.shape[1] + 1]
     given = reduced[:, -1]
+    tick()
     left, values, right = sla.svd(reduced[:, :-1], full_matrices=True)
+    tick()
     rank = int(np.count_nonzero(values > ADMITTED * values[0]))
     base = right[:rank].T @ ((left[:, :rank].T @ given) / values[:rank]) / size
     inside = _residual_points(s, a.degree)
@@ -2147,7 +2170,7 @@ def _project_block(s: _Setup, a: _Ansatz, extra, boundary: list, c, q, cfg: Tayl
         if change < max(1e-10, 1e-3 * cfg.tol):
             break
         last, shorter, iteration = now, 0, iteration + 1
-        if iteration > 24 or clock.monotonic() > deadline:
+        if iteration > 24:
             raise SolveFailure("the Newton iteration for the coefficients did not converge")
         step = sla.solve(tests @ whole @ space, residual, check_finite=False)
         y = y + step
@@ -2195,8 +2218,7 @@ def _solve_block(
         iteration += 1
         if iteration > 40:
             raise SolveFailure("the Newton iteration for the coefficients did not converge")
-        if clock.monotonic() > deadline:
-            raise SolveFailure("time limit reached")
+        tick()
         if whole:  # functions for holes and corners exist only for equations that are linear inside
             hard, soft = whole[0], _Relations(whole[1].matrix, whole[1].rhs - whole[1].matrix @ c)
         else:
@@ -2226,6 +2248,7 @@ def _solve_block(
             soft = whole[1]
             rows = [(main, side, f + tangent, 0.0) for main, side, f, tangent in rows]
         c0, z, defect = _general_solution(hard, weight)
+        tick()
         blocks, rhs = [], []
         noise = np.zeros(z.shape[1] + extra.n)  # size that rounding alone can give a column
         for b, (main, side, f, _) in zip(boundary, rows):
@@ -2245,6 +2268,7 @@ def _solve_block(
         matrix, target = np.vstack(blocks), np.concatenate(rhs)
         size = np.linalg.norm(matrix, axis=0)
         used = size > 1e-14 * np.maximum(noise, 1e-300)
+        tick()
         step = np.zeros(matrix.shape[1])
         solution, rank = _least_squares(matrix[:, used] / size[used], target)
         step[used] = solution / size[used]
@@ -2275,6 +2299,7 @@ def _solve_block(
     return c, q, matrix.shape[1], int(matrix.shape[1] - rank), iteration, defect
 
 
+@limited
 def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadline: float, plain: bool = False) -> _Fit:
     if s.parts:
         a, extra = _JointAnsatz(s, degree), _JointLaurent(s, 0 if plain else degree)
@@ -2344,19 +2369,27 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
     best, previous, old, last = None, None, None, None
     failure: SolveFailure | None = None
     unique, history, balanced, rival = True, [], False, None
+    spent, known = 0.0, 1  # seconds that the last degree took, and its number of coefficients
     steps = list(ladder)
     while steps:
         degree = steps.pop(0)
         reach = MAX_COEFFICIENTS * (1 + all(b.homogeneous for b in s.blocks))
-        if _size(s, degree) > reach and best is not None and not cfg.degree:
+        size = _size(s, degree)
+        if size > reach and best is not None and not cfg.degree:
             break
+        if best is not None and too_long(spent * (size / known) ** 2, deadline):
+            break
+        note(degree=degree)
+        began = clock.monotonic()
         try:
             fit = _fit(s, degree, cfg, previous, deadline)
+        except Stopped as exc:
+            failure = exc
+            break
         except SolveFailure as exc:
             failure = exc
-            if clock.monotonic() > deadline:
-                break
             continue
+        spent, known = clock.monotonic() - began, size
         if previous is None and fit.nullity and len(s.blocks) > 1:  # some condition links the groups after all
             s.blocks = [_Block(set(s.fields), s.interior, s.conditions)]
             fit = _fit(s, degree, cfg, previous, deadline)
@@ -2382,6 +2415,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             history.append(worst)
             if best is None or worst < best[0]:
                 best = (worst, fit, errors)
+            note(error=best[0])
             if worst <= cfg.tol:
                 break
             if s.spare and (not steps or len(history) >= 2 and worst > 0.1 * history[-2] and worst > 10 * cfg.tol):
@@ -2490,21 +2524,26 @@ def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:
         s.cost = usual
 
 
+@limited
 def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float) -> tuple | None:
-    old, last, best = None, None, None
+    old, last, best, spent, known = None, None, None, 0.0, 1
     for degree in ladder:
-        if clock.monotonic() > deadline:
-            break
         a = _JointAnsatz(s, degree) if s.parts else _Ansatz(s, degree)
-        if a.n > MAX_COEFFICIENTS // 2:
+        if a.n > MAX_COEFFICIENTS // 2 or best is not None and too_long(spent * (a.n / known) ** 2, deadline):
             break
+        note(degree=degree)
+        began = clock.monotonic()
         extra = _JointLaurent(s, 0) if s.parts else Laurent(s, 0)
         c = np.zeros(a.n)
-        for block in s.blocks:
-            found = energy.balance(s, a, block, c)
-            if found is None:
-                return None
-            c = c + found
+        try:
+            for block in s.blocks:
+                found = energy.balance(s, a, block, c)
+                if found is None:
+                    return None
+                c = c + found
+        except Stopped:
+            break
+        spent, known = clock.monotonic() - began, a.n
         fit = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
         values = fit.at_probes()
         if old is not None:
@@ -2673,14 +2712,23 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
     methods = [by_energy, _projected_eigen, by_powers]
     if dims == 1:  # the ends are points, so nothing is lost, and rounding does not grow with the degree as in projections
         methods = [by_energy, by_powers, _projected_eigen]
-    bounds = None
+    bounds, running, spent, known = None, None, 0.0, 1
     for method, degree in [(m, d) for m in methods for d in ladder]:
         if degree == ladder[0]:
             if best is not None and len(best[1]) == wanted and best[4] <= cfg.tol:
                 break
             previous = None
         a = _Ansatz(s, degree)
-        found = method(s, a, s.eigen[0])
+        if best is not None and method is running and too_long(spent * (a.n / known) ** 2, deadline):
+            break
+        note(degree=degree)
+        began = clock.monotonic()
+        try:
+            with until(deadline):
+                found = method(s, a, s.eigen[0])
+        except Stopped:
+            break
+        spent, known, running = clock.monotonic() - began, a.n, method
         if found is None:
             continue
         values, vectors = found
@@ -2703,11 +2751,10 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
                 reach = np.max(np.abs(head[good] - target))
                 open_ = head[(drift > limit) & (drift < max(0.1, 5 * limit)) & (np.abs(head - target) < reach)]
                 best = (a, values[good], vectors[:, good], drift[good], worst, open_)
+                note(error=float(worst))
             if len(good) == wanted and worst <= cfg.tol:
                 break
         previous = values
-        if clock.monotonic() > deadline:
-            break
     if best is None:
         raise SolveFailure("No eigenvalue settled; raise the degree or change the target.")
     return _modes(model, cfg, s, best, {"degree": best[0].degree, "coefficients": best[0].n})

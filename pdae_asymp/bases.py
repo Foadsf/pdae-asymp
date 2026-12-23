@@ -24,6 +24,7 @@ from scipy.signal import fftconvolve
 import sympy as sp
 
 from .jets import NotApplicable
+from .numeric import lambdify
 from .tps import NOT_ANALYTIC, _Printer
 
 TINY = 1e-16  # share of the largest coefficient below which a term of a known function is left out
@@ -359,7 +360,7 @@ class Compiled:
                 kind = next(type(a).__name__ for a in sp.preorder_traversal(e) if isinstance(a, NOT_ANALYTIC))
                 raise NotApplicable(f"{kind} of an unknown is not smooth, so it has no series (abs, sign, min, max, if).")
         self.names = list(self.known.values())
-        self._functions = [sp.lambdify(self.axes, e, modules=["numpy", "scipy"]) for e in self.known]
+        self._functions = [lambdify(self.axes, e, modules=["numpy", "scipy"]) for e in self.known]
         self._rest = sp.lambdify([*self.names, *jets], self.exprs, modules=[FUNCTIONS, "math"], cse=True, printer=_Printer)
 
     def _split(self, e: sp.Expr) -> sp.Expr:

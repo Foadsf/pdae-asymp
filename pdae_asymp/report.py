@@ -12,6 +12,7 @@ import sympy as sp
 
 from .api import Solution
 from .geometry import _inside_loops, _joined, _outlines, _signed_area
+from .numeric import lambdify
 from .results import PolynomialResult
 
 
@@ -239,7 +240,7 @@ def compare(solution: Solution, reference: dict[str, sp.Expr], n: int = 500) -> 
     for name, expr in reference.items():
         if name not in values:
             raise ValueError(f"--compare: unknown field {name!r} (available: {', '.join(values)})")
-        fn = sp.lambdify([model.domains[a].symbol for a in names], expr, modules=["numpy", "scipy"])
+        fn = lambdify([model.domains[a].symbol for a in names], expr, modules=["numpy", "scipy"])
         ref = np.broadcast_to(np.asarray(fn(*points.values()), dtype=float), values[name].shape)
         size = np.max(np.abs(ref))
         out[name] = float(np.max(np.abs(values[name] - ref)) / (size if size > 0 else 1.0))

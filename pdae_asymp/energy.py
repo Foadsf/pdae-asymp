@@ -17,7 +17,9 @@ from __future__ import annotations
 import numpy as np
 import scipy.linalg as sla
 
+from .numeric import lambdify
 from .tps import total_degree
+from .watch import tick
 
 
 def owners(fields: list[str], equations: list) -> dict[str, int] | None:
@@ -277,9 +279,8 @@ def vanishes_inside(s, equation) -> bool:
     for patch in owner.geometry.resolve_selector(ref.selector):
         if patch.implicit_eq is None:
             return True
-        import sympy as sp
 
-        side = sp.lambdify(owner.geometry.coord_symbols, patch.implicit_eq, modules="numpy")
+        side = lambdify(owner.geometry.coord_symbols, patch.implicit_eq, modules="numpy")
         for p in touched:
             x = _inside_points(p, 300)[:, [p.names.index(c) for c in owner.geometry.coord_names]]
             v = np.broadcast_to(np.asarray(side(*x.T), dtype=float), (len(x),))
@@ -396,6 +397,7 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         raw = b.operators(part_block, c[place])
         if len(raw) != len(own):
             return None
+        tick()
         local = spread(p, b, orthonormal(p, b), own)
         full = np.zeros((a.n, local.shape[1]))
         full[place] = local
@@ -420,6 +422,7 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         order = max(sum(j.orders) for j in piece.eq.jets.values() if j.field in fields)
         if order > 1:
             return None
+        tick()
         main, _, f = _condition_rows(piece, a, none, known, np.zeros(0), normalise=False, fields=block.fields)
         (natural if order else essential).append((piece, main, f))
 

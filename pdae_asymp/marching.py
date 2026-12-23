@@ -25,6 +25,7 @@ from .jets import Jet, max_orders
 from .onset import Onset, diffusion
 from .problem import Problem
 from .results import PolynomialResult, SolveFailure, TaylorConfig
+from .watch import note
 
 DEGREES = {2: (14, 18), 3: (9, 11), 4: (5, 7)}
 HIGHEST = {2: 34, 3: 15, 4: 9}  # beyond, rounding errors grow faster than the accuracy
@@ -170,6 +171,7 @@ def march(
                 if np.isfinite(earlier):
                     shorter, earlier = not shorter, np.inf
                 fits.append(now[1])
+                note(expansions=len(fits), degree=degrees[1], error=error)
                 marks.append(hi)
                 gaps.append(gap)
                 expected = error + max(added, 0.0) * (domain.end - hi) / (hi - lo)

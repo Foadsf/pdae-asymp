@@ -1,0 +1,8 @@
+model Separable "A separable equation"
+  domain Real x(start=0, end=1);
+  field Real f(x);
+equation
+  f*pder(f,x) + x = 3*x*f^2;
+boundary equation
+  f(0) = 1;
+end Separable;

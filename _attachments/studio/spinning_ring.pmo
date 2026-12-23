@@ -1,0 +1,20 @@
+model SpinningRing "Steel ring turning at 10000 rpm, both rims free, plane stress; lengths in units of the outer radius of 60 mm"
+  parameter Real nu = 0.3;
+  parameter Real a = 1/6;
+  domain Real r(start=a, end=1);
+  domain Real f(start=0, end=pi/2) "angle; a quarter of the ring";
+  field Real u(r, f) "radial displacement * E / (rho Omega^2 b^3)";
+  field Real v(r, f) "tangential displacement";
+equation
+  r^2*pder(u,r,2) + r*pder(u,r) - u + (1 - nu)/2*pder(u,f,2) + (1 + nu)/2*r*pder(pder(v,r),f) - (3 - nu)/2*pder(v,f) = -(1 - nu^2)*r^3;
+  (1 - nu)/2*(r^2*pder(v,r,2) + r*pder(v,r) - v) + pder(v,f,2) + (1 + nu)/2*r*pder(pder(u,r),f) + (3 - nu)/2*pder(u,f) = 0;
+boundary equation
+  at(r=a): a*pder(u,r) + nu*(u + pder(v,f)) = 0;
+  at(r=a): pder(u,f) + a*pder(v,r) - v = 0;
+  at(r=1): pder(u,r) + nu*(u + pder(v,f)) = 0;
+  at(r=1): pder(u,f) + pder(v,r) - v = 0;
+  at(f=0): v = 0;
+  at(f=0): pder(u,f) = 0;
+  at(f=pi/2): v = 0;
+  at(f=pi/2): pder(u,f) = 0;
+end SpinningRing;

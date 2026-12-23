@@ -1,0 +1,11 @@
+model PairSquares "A system with squares"
+  domain Real x(start=0, end=2);
+  field Real f(x);
+  field Real g(x);
+equation
+  pder(f,x)^2 = g^2;
+  pder(g,x) = g;
+boundary equation
+  f(0) = 1;
+  g(0) = 1;
+end PairSquares;

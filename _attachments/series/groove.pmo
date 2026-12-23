@@ -1,0 +1,9 @@
+model Groove "Capillary flow in a groove"
+  domain Real x(start=0.2, end=1);
+  field Real f(x, start=(1-x)/2);
+equation
+  f*pder(f,x,2) + 2*pder(f,x)^2 + x*pder(f,x) + f = 0;
+boundary equation
+  f(1) = 0;
+  at(x=1): pder(f,x) = -0.5;
+end Groove;

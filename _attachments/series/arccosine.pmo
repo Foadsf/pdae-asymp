@@ -1,0 +1,9 @@
+model Arccosine "An equation whose solution is an arc cosine"
+  domain Real x(start=0.2, end=0.8);
+  field Real f(x);
+equation
+  3*x*sin(f)*pder(f,x) + 4*x^3*sin(f)*pder(f,x)^3 + 3*cos(f)*(1 + x^2*pder(f,x)^2) - x^2*sin(f)*pder(f,x,2) = 0;
+boundary equation
+  f(0.2) = 1.369438406004566;
+  at(x=0.2): pder(f,x) = -1.020620726159658;
+end Arccosine;

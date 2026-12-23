@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Examples from three more collections :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/collections/">
+    <link rel="prev" href="../comsol/">
+    <link rel="next" href="../tutorials/first-model/">
+    <meta name="description" content="Examples of the ElmerStudio site, of documents about series solutions, and of documents about Elmer, solved with this program and compared with exact or published values.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../_/css/site.css">
+    <link rel="stylesheet" href="../_/css/tabs.css">
+    <link rel="stylesheet" href="../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Examples from three more collections">
+    <meta property="og:description" content="Examples of the ElmerStudio site, of documents about series solutions, and of documents about Elmer, solved with this program and compared with exact or published values.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article wide">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../install/">Install</a>
+        <a class="navbar-item" href="../tutorials/first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../comsol/">Examples from COMSOL documents</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Examples from three more collections</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/python/">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/choose-series/">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/choose-coordinates/">Choose coordinates</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/heated-layers/">Two thin layers, one of them hot</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/events/">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/house-wall/">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/assignments/">Conditions as assignments</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/catalyst/">From one grain to a reactor</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tutorials/pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../">pdae-asymp</a></li>
+    <li><a href="./">Examples from three more collections</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/collections.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Examples from three more collections</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>The pages <a href="../elmer/" class="xref page">Compared with Elmer</a> and <a href="../comsol/" class="xref page">Examples from COMSOL documents</a> go through two lists that other people made.
+This page adds three more:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>the tutorials, library models and checks of <a href="https://altelmer.github.io/ElmerStudio/">ElmerStudio</a>,</p>
+</li>
+<li>
+<p>documents about series solutions of differential equations: lecture notes, manuals of computer algebra systems, encyclopedia articles,</p>
+</li>
+<li>
+<p>documents about Elmer besides its tutorials: talks, manuals and a thesis.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Every example that was found has a row, also those without a solution.
+The work is not finished: "Not tried yet" means just that.</p>
+</div>
+<div class="paragraph">
+<p>"Exact" in the column of the reference means a formula or the root of one equation, evaluated separately.
+"Estimated error" is what the program itself reports for its solution as a whole, and it says so where the tolerance was not reached.
+The name of a case is a link to its model. Models with a STEP file need that file in the same folder; they are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/modules/ROOT/attachments">all together on GitHub</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="elmerstudio"><a class="anchor" href="#elmerstudio"></a>ElmerStudio</h2>
+<div class="sectionbody">
+<div class="openblock scroll">
+<div class="content">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 14.2857%;">
+<col style="width: 21.4285%;">
+<col style="width: 21.4285%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 7.1428%;">
+<col style="width: 7.1431%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Where</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Quantity</th>
+<th class="tableblock halign-left valign-top">Reference</th>
+<th class="tableblock halign-left valign-top">Here</th>
+<th class="tableblock halign-left valign-top">Estimated error</th>
+<th class="tableblock halign-left valign-top">Time (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Quick start, Scripting</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/copper_bar.pmo" class="xref attachment">Copper bar</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">highest temperature (°C)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">45.000000 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">45.000000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Verification, Postprocessing</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/heat_block.pmo" class="xref attachment">Block between 300 and 400 K</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature at x = 10 mm (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">325.000000 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">325.000000</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation from a line (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0e+00</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/heat_slab.pmo" class="xref attachment">Slab with a heat source</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">highest temperature (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">28.089888 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">28.089888</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/cantilever_tip.pmo" class="xref attachment">Cantilever with a load at the end</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">deflection of the end (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.40312 (beam theory with shear)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.40110</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-02, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">89</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Library, Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/cantilever_modes.pmo" class="xref attachment">Cantilever, eigenfrequencies in 3D</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">first frequency (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">40.80 (Elmer; 40.77 from beam theory)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">40.89</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-03, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">119</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">NASTRAN-95</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/pulled_bar3d.pmo" class="xref attachment">Bar pulled with 10 kN, 3D</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">elongation (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.09980 (Elmer; 0.1 for a bar free to narrow at its end)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.09983</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-01, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">90</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/plate_clamped.pmo" class="xref attachment">Clamped square plate</a><br>
+Thin plate; Elmer&#8217;s elements include shear.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">deflection of the centre (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.19739 (published coefficient 0.0012653)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.19739</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/plate_supported.pmo" class="xref attachment">Simply supported square plate</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">deflection of the centre (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.633727 (series of Navier)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.633727</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/plate_foundation.pmo" class="xref attachment">Plate on an elastic foundation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">deflection of the centre (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.448423 (series of Navier)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.448424</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/plate_strip.pmo" class="xref attachment">Strip of a plate, held at one end</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">deflection of the end (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">21.42857 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">21.42857</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock"><a href="../_attachments/studio/plate_modes_supported.pmo" class="xref attachment">Modes of a simply supported plate</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">frequency 1 (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">48.4067 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">48.4067</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">1e-10</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">frequency 2 (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">121.0168 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">121.0168</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">frequency 3 (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">121.0168 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">121.0168</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">frequency 4 (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">193.6269 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">193.6269</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/plate_modes_clamped.pmo" class="xref attachment">Modes of a clamped plate</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">first frequency (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">88.2470 (published value 35.985)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">88.2470</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-06, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/plate_capacitor.pmo" class="xref attachment">Parallel plates</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation from a line (V)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0e+00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/diffusion_strip.pmo" class="xref attachment">Diffusion through a strip</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation from a line</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0e+00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Verification</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/acoustic_duct.pmo" class="xref attachment">Sound in a duct</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation (Pa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Verification, Postprocessing</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/studio/spinning_ring.pmo" class="xref attachment">Spinning ring</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">hoop stress at the bore (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">25.71786 (exact, Lamé)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">25.71786</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">3e-10</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">hoop stress at the rim (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.13355 (exact, Lamé)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.13355</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">displacement of the rim (µm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.840064 (exact, Lamé)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.840064</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Acoustics</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/pulsating_sphere.pmo" class="xref attachment">Pulsating sphere, 250 to 1000 Hz</a><br>
+Unbounded air; the frequency is a coordinate, so one solution holds for all.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation of the pressure</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Library, Acoustics</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/sphere_scatter.pmo" class="xref attachment">Hard sphere in a sound wave, 500 Hz</a><br>
+Unbounded air.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Library, Acoustics</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/sphere_scatter.pmo" class="xref attachment">Hard sphere in a sound wave, 1400 Hz</a><br>
+Unbounded air.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="5"><p class="tableblock">Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top" rowspan="5"><p class="tableblock"><a href="../_attachments/studio/cell_kinetics.pmo" class="xref attachment">Cell with five laws for the current</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density, ideal electrode (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10000.000000 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10000.000000</p></td>
+<td class="tableblock halign-left valign-top" rowspan="5"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="5"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density, linear law (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">190.893763 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">190.893763</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density, Butler-Volmer (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">321.244875 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">321.244875</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density, Tafel (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">329.962587 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">329.962587</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density, limited current (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">70.790056 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">70.790056</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="5"><p class="tableblock">Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top" rowspan="5"><p class="tableblock"><a href="../_attachments/studio/polarization.pmo" class="xref attachment">Polarization curve</a><br>
+The voltage is a coordinate.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density at 0.05 V (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">110.18642 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">110.18642</p></td>
+<td class="tableblock halign-left valign-top" rowspan="5"><p class="tableblock">2e-12</p></td>
+<td class="tableblock halign-left valign-top" rowspan="5"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density at 0.1 V (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">321.24488 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">321.24488</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density at 0.15 V (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">790.96443 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">790.96443</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density at 0.2 V (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1744.05514 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1744.05514</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density at 0.25 V (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3366.99111 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3366.99111</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/tabulated.pmo" class="xref attachment">Current that follows a table</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1754.38596 (root of one equation)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1754.38596</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/tertiary.pmo" class="xref attachment">Anode with a diffusion layer</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1826.48402 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1826.48402</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1e-10</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">concentration at the anode (mol/m³)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">684.640 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">684.642</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Library</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/quenched_sphere.pmo" class="xref attachment">Quenching of a steel sphere</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">centre after 60 s (°C)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">215.05229 (exact series)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">215.05229</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">5e-08</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">12</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">centre after 300 s (°C)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">21.92959 (exact series)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">21.92959</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/disc_electrode.pmo" class="xref attachment">Disc electrode (Newman)</a><br>
+In coordinates of the disc the edge is no longer a singular point. The counter electrode is a spheroid that differs from a half sphere by 0.06 % of its radius.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">cell resistance (Ω)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">48.9390 (formula of Newman)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">48.9394</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Electrostatics</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/two_balls.pmo" class="xref attachment">Capacitance of two balls</a><br>
+In coordinates of the two balls, with unbounded space around them. Elmer: 5.0428 and 1.6917 within 0.02 % and 1.1 %.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">self capacitance / ε₀ (m)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.042778 (exact series)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.042778</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3e-12</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mutual capacitance / ε₀ (m)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.691675 (exact series)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.691675</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Nonlinear mechanics</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/elastica.pmo" class="xref attachment">Cantilever with large rotation</a><br>
+Slender beam that does not stretch; Elmer solves the 2D body.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">deflection / length</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.493457 (elastica)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.493457</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3e-12</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">shortening / length</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.160640 (elastica)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.160642</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Nonlinear mechanics</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/stretched_bar.pmo" class="xref attachment">Bar pulled to 1.5 times its length</a><br>
+The load is a coordinate, so one solution holds for all load steps.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">elongation / length</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.500000 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.500000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Nonlinear mechanics</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/inflated_block.pmo" class="xref attachment">Block under a pressure that follows its surface</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">elongation / length</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.414214 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.414214</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">27</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Nonlinear mechanics</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/studio/beam_modes.pmo" class="xref attachment">Beam on two pins</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 1 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">82630 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">82633</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">1e-06</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 3 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.634e+06 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.6341e+06</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 5 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.03e+07 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.0305e+07</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Nonlinear mechanics</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/studio/beam_modes.pmo" class="xref attachment">Beam with a tension of 30 MPa</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 1 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.2031e+05 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.2035e+05</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">1e-06</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 3 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.9701e+06 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.9736e+06</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 5 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.1214e+07 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.1248e+07</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Nonlinear mechanics</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/studio/beam_modes.pmo" class="xref attachment">Beam with a compression of 30 MPa</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 1 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">44957 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">44915</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">1e-06</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 3 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.2979e+06 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.2946e+06</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 5 (1/s²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.938e+07 (Timoshenko beam)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.9362e+07</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Nonlinear mechanics</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/studio/beam_buckling.pmo" class="xref attachment">Buckling of a column</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">stress of mode 1 (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">65.724 (Elmer; 65.745 from beam theory with shear)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">65.724</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">1e-06</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">stress of mode 3 (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">586.3 (Elmer; 588.0 from beam theory with shear)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">586.29</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">stress of mode 5 (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1600 (Elmer; 1613 from beam theory with shear)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1600.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Library</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/studio/pulley.pmo" class="xref attachment">Pulley with six openings, spinning</a><br>
+Elmer&#8217;s largest value is an average over the elements around a point, which cuts off the peak at the openings.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">change of the diameter at 2000 rpm (µm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.2094 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.2100</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">173</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">equivalent stress at (19, 54) mm, 8000 rpm (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.947 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.940</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest equivalent stress at 8000 rpm (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.135 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.409</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Library</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/capacitor.pmo" class="xref attachment">Capacitor with fringe field</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">field in the middle between the plates (V/m)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">500000 (voltage / distance)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">500000</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">18</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">capacitance / permittivity</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none given</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.642603</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Tutorials, Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/wavy_anode.pmo" class="xref attachment">Wavy anode</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density at the crest (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2126.0 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2125.9</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-10</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">9</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">current density in the trough (A/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1875.0 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1874.7</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tutorials, Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/dissolving_anode.pmo" class="xref attachment">Flat anode that dissolves for ten minutes</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">removed metal (µm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">34.758498 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">34.758498</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Tutorials, Fluid</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/channel.pmo" class="xref attachment">Flow between plates with an even inlet</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">velocity in the middle of the outlet / mean velocity</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.50000 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.50002</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">7e-05</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">30</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">velocity half a height behind the inlet, in the middle</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none given</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.39829</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">NASTRAN-95</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/studio/pulled_strip.pmo" class="xref attachment">Bar pulled with 20 MPa, 2D</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">elongation (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.09990 (Elmer; 0.1 for a bar free to narrow at its end)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.09994</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">17</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">NASTRAN-95</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/studio/strip_modes.pmo" class="xref attachment">Cantilever, frequencies in 2D</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">first frequency (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">40.72 (Elmer; 40.77 from beam theory)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">40.72</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1e-04, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">26</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">second frequency (Hz)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">252.3 (Elmer; 255.5 from beam theory)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">252.3</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="without-a-solution"><a class="anchor" href="#without-a-solution"></a>Without a solution</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 8.3333%;">
+<col style="width: 41.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Where</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Status</th>
+<th class="tableblock halign-left valign-top">Remark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tutorials, Fluid</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Flow past a cylinder in a channel</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tutorials, Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Plate electrode in a bath, 3D</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tutorials, Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rough anode that dissolves for ten minutes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tutorials, Electrochemistry</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Cylinder of electrolyte with a full electrode and with a disc</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Library</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Coil with an iron core</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Library, Tutorials</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Busbar with bolts, also for several widths</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Library</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Heat sink with six fins</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Library</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Loudspeaker in a box, unbounded air</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Library</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wrench</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">NASTRAN-95</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Plate with two temperatures</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">solved in another row</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The same problem as the block between 300 and 400 K above.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenCourant</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Elastic wave in a bar with a jump</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenCourant</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Elastic-plastic bar, two cases, and a strip in plane strain</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="series-solutions"><a class="anchor" href="#series-solutions"></a>Series solutions</h2>
+<div class="sectionbody">
+<div class="openblock scroll">
+<div class="content">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 14.2857%;">
+<col style="width: 21.4285%;">
+<col style="width: 21.4285%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 7.1428%;">
+<col style="width: 7.1431%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Where</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Quantity</th>
+<th class="tableblock halign-left valign-top">Reference</th>
+<th class="tableblock halign-left valign-top">Here</th>
+<th class="tableblock halign-left valign-top">Estimated error</th>
+<th class="tableblock halign-left valign-top">Time (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/exact.pmo" class="xref attachment">cos f - (x sin f - f²) f' = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error in the exact relation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/homogeneous.pmo" class="xref attachment">2 x f + (x² + f²) f' = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error in the exact relation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/linear.pmo" class="xref attachment">x f' - f = x² sin x</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/riccati.pmo" class="xref attachment">Riccati equation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations; Dedalus</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/airy.pmo" class="xref attachment">Airy&#8217;s equation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations; Dedalus</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/bessel.pmo" class="xref attachment">Bessel&#8217;s equation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/bernoulli.pmo" class="xref attachment">Bernoulli equation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/liouville.pmo" class="xref attachment">Liouville equation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/fifth.pmo" class="xref attachment">Fifth order, constant coefficients</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/fourth.pmo" class="xref attachment">Fourth order, constant coefficients</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/undetermined.pmo" class="xref attachment">f'' + 2 f' + f = 4 x² exp(-x) - cos 2x</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/variation.pmo" class="xref attachment">Third order with exp(x) log x</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/euler.pmo" class="xref attachment">4 x² f'' + f = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/euler2.pmo" class="xref attachment">x² f'' - 4 x f' + 6 f = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/euler3.pmo" class="xref attachment">x² f'' - 2 x f' + 2 f = x⁴</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/euler4.pmo" class="xref attachment">x² f'' - 2 x f' + 2 f = log x</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/algebraic.pmo" class="xref attachment">f (f'² - 1) = 0</a><br>
+One of several solutions; the start values choose it.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0e+00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/reducible.pmo" class="xref attachment">f'' + x f'² = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/separable.pmo" class="xref attachment">f f' + x = 3 x f²</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/almost.pmo" class="xref attachment">x f' + x f + 1 = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/coefficients.pmo" class="xref attachment">(x + f + 1) f' + f - 6 x + 1 = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/reduced.pmo" class="xref attachment">(x - x² f) f' - f = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/lie.pmo" class="xref attachment">f' + 2 x f = x exp(-x²)</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/hypergeometric.pmo" class="xref attachment">Hypergeometric equation</a><br>
+The singular point x = 0 lies inside; the polynomial passes through it.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/first_series.pmo" class="xref attachment">exp(x) f' = f</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/second_series.pmo" class="xref attachment">f'' + f = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/regular_point.pmo" class="xref attachment">x f'' + 2 f' + x f = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Blog on power series in SymPy</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/sine_product.pmo" class="xref attachment">f' = sin(x f) about x = 2</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (Runge-Kutta)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/series/pair.pmo" class="xref attachment">f' = g</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-16</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of g</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-16</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/series/pair_constant.pmo" class="xref attachment">x' = x + y + 1</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-14</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of g</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-14</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/series/pair_fast.pmo" class="xref attachment">f' = 7 f + 12 g</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-13</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of g</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-13</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/series/pair_turning.pmo" class="xref attachment">f' = f + x g</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-16</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of g</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-16</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/pair_apart.pmo" class="xref attachment">f' = f + x g</a><br>
+SymPy refuses this one because the coefficients do not commute.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (Runge-Kutta)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/series/pair_squares.pmo" class="xref attachment">f'² = g²</a><br>
+The other solution is f = 2 - exp(x).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-16</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of g</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-16</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/series/pair_roots.pmo" class="xref attachment">f'² - 2 f' + 1 = 4</a><br>
+The other solution has f' = -1; the start value chooses.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0e+00</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of g</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-16</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/series/pair_mixed.pmo" class="xref attachment">x'' = x' + x</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (Runge-Kutta)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of g</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (Runge-Kutta)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">SymPy manual, ordinary differential equations</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/series/pair_nonlinear.pmo" class="xref attachment">x' = x + y</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (Runge-Kutta)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-14</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of g</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (Runge-Kutta)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Mathematica Stack Exchange</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/series15.pmo" class="xref attachment">x'' - t x' + sin t = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (Runge-Kutta)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Mathematica Stack Exchange</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/catenary.pmo" class="xref attachment">x x'' - 1 - x'² = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Mathematica Stack Exchange</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/arccosine.pmo" class="xref attachment">Equation of an arc cosine</a><br>
+The equation is singular at 0, so the start values are given at 0.2.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Mathematica Stack Exchange</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/log_potential.pmo" class="xref attachment">-f'' - f'/r + (log r + a) f = 0</a><br>
+With a = 1 on a finite interval.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (collocation, tolerance 1e-11)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wikipedia, method of Frobenius</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/frobenius.pmo" class="xref attachment">z² f'' - z f' + (1 - z) f = 0</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wikipedia, method of Frobenius</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/kummer.pmo" class="xref attachment">Kummer&#8217;s equation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wikipedia, power series solution</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/hermite.pmo" class="xref attachment">Hermite&#8217;s equation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wikipedia, power series solution</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/groove.pmo" class="xref attachment">Capillary flow in a groove</a><br>
+The factor of the highest derivative vanishes at 1, and the solution ends with a vertical slope at 0.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (Runge-Kutta from a series at 1)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chebfun guide</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/airy_layer.pmo" class="xref attachment">0.01 u'' - x u = 1</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error of f</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact, Airy functions)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Question on algorithms for power series</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/series/wave_powers.pmo" class="xref attachment">Wave equation with polynomial data</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest error</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="without-a-solution-2"><a class="anchor" href="#without-a-solution-2"></a>Without a solution</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 8.3333%;">
+<col style="width: 41.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Where</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Status</th>
+<th class="tableblock halign-left valign-top">Remark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dedalus manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rayleigh-Bénard convection</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">solved on another page</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../elmer/" class="xref page">Elmer, GUI 26</a> and <a href="../tutorials/onset/" class="xref page">When does a pan of water start to move?</a> have the onset and steady cells. The turbulent run of the manual is out of reach.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dedalus manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Korteweg-de Vries and Burgers equation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet. <a href="../tutorials/solitons/" class="xref page">One wave overtakes another</a> solves the equation without viscosity.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dedalus manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Kelvin-Helmholtz instability</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Many small vortices; one polynomial, or a chain in time, needs more coefficients than memory allows.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dedalus manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Taylor-Couette flow</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dedalus slides</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wave equation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet; the slides give no start values.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dedalus slides</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Flow in a ball; vortices behind a cylinder; stellar convection</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Turbulent or unsteady flow with many scales.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Spectral method, Wikipedia</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Poisson equation with periodic sides</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Spectral method, Wikipedia</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Burgers equation with periodic ends</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WKB approximation, Wikipedia</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ε² y'' = Q(x) y, and the Schrödinger equation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">solved on another page</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../tutorials/tunnelling/" class="xref page">Through the wall</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Paper on nonlinear equations with Laurent series in several variables</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The worked example</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet. The solution has negative and fractional powers of the coordinates.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Question on PDEs with Taylor series</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">General system</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nothing to solve</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No equations are given.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Cauchy-Kovalevskaya theorem, Wikipedia</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Heat equation with the start value 1/(1+x²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet. The series in time has no radius of convergence.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev polynomials, Runge&#8217;s phenomenon, formal power series, Broyden&#8217;s method, Cauchy-Hadamard</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Formulas and algorithms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nothing to solve</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">These sources contain no differential equation.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LibPoly, Polynomial class, SymPy and FriCAS notes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Algebra with polynomials</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nothing to solve</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">These sources are about software.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="documents-about-elmer"><a class="anchor" href="#documents-about-elmer"></a>Documents about Elmer</h2>
+<div class="sectionbody">
+<div class="openblock scroll">
+<div class="content">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 14.2857%;">
+<col style="width: 21.4285%;">
+<col style="width: 21.4285%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 7.1428%;">
+<col style="width: 7.1431%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Where</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Quantity</th>
+<th class="tableblock halign-left valign-top">Reference</th>
+<th class="tableblock halign-left valign-top">Here</th>
+<th class="tableblock halign-left valign-top">Estimated error</th>
+<th class="tableblock halign-left valign-top">Time (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">pyelmer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/water_air.pmo" class="xref attachment">Water below air</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature between them (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">350.66966 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">350.66966</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Solver manual</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/wave_source.pmo" class="xref attachment">Insulated square with a source that averages to zero</a><br>
+The equations leave a constant free; here the mean along the line y = 0.5 is zero.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">T at (0, 0)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.01261793 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.01261793</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">T at (0.5, 0.25)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.01517950 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.01517950</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">ElmerParam</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/rosenbrock.pmo" class="xref attachment">Lowest point of the function of Rosenbrock</a><br>
+Both derivatives are set to zero, instead of a search that calls a program.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">a</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.000000 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.000000</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">b</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.000000 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.000000</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Guided examples</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/beam2d.pmo" class="xref attachment">Beam in 2D, load rising to 100 MPa</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest displacement (m)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.5755 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.5758</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Guided examples</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/beam2d.pmo" class="xref attachment">Beam in 2D, load rising to 1 GPa</a><br>
+Linear theory, as there; the document itself says that it does not hold for such a load.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest displacement (m)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.755 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.758</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Guided examples</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/beam3d.pmo" class="xref attachment">Beam in 3D with gravity along its axis</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">deflection of the end (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none given; 64.0 from beam theory</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">63.43</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">71</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Guided examples</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/both_ends.pmo" class="xref attachment">Beam in 2D with both ends fixed</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">largest displacement (mm)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none given</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.9112</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/hot_edge.pmo" class="xref attachment">Plate of 2 m with one hot edge</a><br>
+The thesis has 504.13 and 295.39 from an exact formula, probably after few terms, and 504.91 and 295.35 from Elmer.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature at (2/3, 4/3) (°C)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">504.5747 (exact series)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">504.5747</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">5e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature at (2/3, 2/3) (°C)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">295.4253 (exact series)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">295.4253</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/elmer/ring_fin.pmo" class="xref attachment">Cooling fin around a cylinder</a><br>
+The thesis has 498.378, 490.899 and 483.809 K, which do not follow from the thickness of 6 mm that it gives.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature at 25 mm (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">498.939 (exact, Bessel functions)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">498.939</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">3e-09</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature at 35 mm (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">495.601 (exact, Bessel functions)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">495.601</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature at 45 mm (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">494.650 (exact, Bessel functions)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">494.650</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/ring_fin3d.pmo" class="xref attachment">The same fin with its thickness</a><br>
+The thesis does not say how the rim and the sides of its solid model were cooled.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature of the middle at 25 mm (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">499.242 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">498.773</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-06</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">temperature of the middle at 35 mm (K)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">494.907 (Elmer)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">494.672</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Code development</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock"><a href="../_attachments/elmer/poisson_line.pmo" class="xref attachment">Poisson equation on a line, constant source and source from a table</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value in the middle, constant source</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.500000 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.500000</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value in the middle, source from the table</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.333333 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.333333</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Code development</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/poisson_square.pmo" class="xref attachment">Poisson equation on a square, source sin(2πx) cos(2πy)</a><br>
+The document leaves the shape open.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value at (0.25, 0.5)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none given</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.0137577</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Solver manual</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/simple_radiation.pmo" class="xref attachment">Radiation law programmed by the user</a><br>
+The manual gives no result, and temperatures in its example that mean nothing physically; size of the square assumed.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">highest temperature</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none given</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.38270</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/deep_cantilever.pmo" class="xref attachment">Deep cantilever, 4 m long and 4 m high</a><br>
+The thesis does not give the stiffness that belongs to its displacements.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">stress at the top, 1 m from the clamped end (kg/m²)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">575620 (Elmer; 562245 from beam theory)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">564216</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock"><a href="../_attachments/elmer/pulled_plate.pmo" class="xref attachment">Plate with a round hole, pulled with 2 MPa</a><br>
+The plate is ten times as wide as the radius of the hole, so its stress is a little higher than in an infinite one.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">stress across the hole, 5 cm from its centre (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.0000 (exact for an infinite plate)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.7008</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">6e-04, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">31</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">stress across the hole, 11 cm from its centre (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.3347 (exact for an infinite plate)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.4812</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">stress across the hole, 25 cm from its centre (MPa)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.0448 (exact for an infinite plate)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">38.1453</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock"><a href="../_attachments/elmer/step20.pmo" class="xref attachment">Flow over a step, Reynolds number 100</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">speed at (-9.58, 0.5) (m/s)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.0167 (Elmer; 1.0206 from Fluent)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.0107</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">3e-03, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">541</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">speed at (-5.55, 0.5) (m/s)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.2444 (Elmer; 1.2614 from Fluent)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.2554</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">speed at (-1.91, 0.5) (m/s)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.1412 (Elmer; 1.1474 from Fluent)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.1252</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">speed at (1.87, 0.5) (m/s)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.9355 (Elmer; 0.9318 from Fluent)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.9375</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="without-a-solution-3"><a class="anchor" href="#without-a-solution-3"></a>Without a solution</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 8.3333%;">
+<col style="width: 41.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Where</th>
+<th class="tableblock halign-left valign-top">Case</th>
+<th class="tableblock halign-left valign-top">Status</th>
+<th class="tableblock halign-left valign-top">Remark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Guided examples</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Beam in 2D, load that starts suddenly</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not tried yet. The document gives no result.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Flow over a step with turbulence</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Models of turbulence are not available, see <a href="../reference/limits/" class="xref page">Limits</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Heated water in a pipe, Reynolds number 20404</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Turbulent, as above.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thesis, UPS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Flow past a circle, Reynolds number about 100</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The document lacks the size of the channel; the flow is unsteady as well.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Get started</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Electroplating cell</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The document lacks data for the electrodes.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Applications</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Artery with its wall, and its outlets</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">open</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The document gives no numbers for the walls and the flow.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../comsol/">Examples from COMSOL documents</a></span>
+  <span class="next"><a href="../tutorials/first-model/">Your first model</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
+<script async src="../_/js/vendor/highlight.js"></script>
+<script src="../_/js/tabs.js"></script>
+<script src="../_/js/vendor/lunr.js"></script>
+<script src="../_/js/search-ui.js" id="search-ui-script" data-site-root-path=".." data-snippet-length="100" data-stylesheet="../_/css/search.css"></script>
+<script async src="../search-index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+model Ring "Heat conduction between two circles"
+  domain Real r(start = 1, end = 2);
+  domain Real phi(end = 2*pi);
+  coordinates (x, y) = polar(r, phi);
+  field Real T(r, phi);
+equation
+  laplacian(T) = 0;
+boundary equation
+  at(r=1): T = x;
+  at(r=2): pder(T, n) = 0;
+end Ring;

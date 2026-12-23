@@ -7,7 +7,7 @@
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/language/">
     <link rel="prev" href="../method/">
     <link rel="next" href="../command-line/">
-    <meta name="description" content="Declarations, equations, assignments, functions, components, events and STEP geometry.">
+    <meta name="description" content="Declarations, equations, coordinate systems, assignments, functions, components, events and STEP geometry.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
     <link rel="stylesheet" href="../../_/css/tabs.css">
@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#1d1c1a">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="Language">
-    <meta property="og:description" content="Declarations, equations, assignments, functions, components, events and STEP geometry.">
+    <meta property="og:description" content="Declarations, equations, coordinate systems, assignments, functions, components, events and STEP geometry.">
     <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
     <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
   </head>
@@ -83,6 +83,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../collections/">Examples from three more collections</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -100,6 +103,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/choose-series/">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/choose-coordinates/">Choose coordinates</a>
   </li>
 </ul>
   </li>
@@ -295,7 +301,7 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (<code>domain</code>), fields of several coordinates (<code>field</code>), partial derivatives (<code>pder</code>), boundary conditions, shapes from STEP files (<code>transclude</code>), and assignments with <code>:=</code> for initial and boundary conditions. <a href="#not-supported">What is missing</a> is listed at the end.</p>
+<p>The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (<code>domain</code>), coordinate systems (<code>coordinates</code>), fields of several coordinates (<code>field</code>), partial derivatives (<code>pder</code>), boundary conditions, shapes from STEP files (<code>transclude</code>), and assignments with <code>:=</code> for initial and boundary conditions. <a href="#not-supported">What is missing</a> is listed at the end.</p>
 </div>
 <div class="paragraph">
 <p>Files end in <code>.mo</code> or <code>.pmo</code>; comments are <code>//</code> and <code>/* */</code>.</p>
@@ -416,6 +422,100 @@ end Name;</code></pre>
 </div>
 </div>
 <div class="sect1">
+<h2 id="coordinate-systems"><a class="anchor" href="#coordinate-systems"></a>Coordinate systems</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model Ring "Heat conduction between two circles"
+  domain Real r(start = 1, end = 2);
+  domain Real phi(end = 2*pi);
+  coordinates (x, y) = polar(r, phi);
+  field Real T(r, phi);
+equation
+  laplacian(T) = 0;
+boundary equation
+  at(r=1): T = x;
+  at(r=2): pder(T, n) = 0;
+end Ring;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The line <code>coordinates</code> stands after the domains and says how <code>x</code>, <code>y</code> (and <code>z</code>) follow from them. Without it, coordinates are what they are called, and nothing is changed. <a href="../../tutorials/choose-coordinates/" class="xref page">A tutorial</a> shows when it helps.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 40%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">System</th>
+<th class="tableblock halign-left valign-top">Map</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>polar(r, phi)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>x = r*cos(phi)</code>, <code>y = r*sin(phi)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cylindrical(r, phi, z)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">the same, with <code>z</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>spherical(r, th, phi)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>th</code> is the angle from the z axis: <code>x = r*sin(th)*cos(phi)</code>, <code>y = r*sin(th)*sin(phi)</code>, <code>z = r*cos(th)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>elliptic(mu, nu, c)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>x = c*cosh(mu)*cos(nu)</code>, <code>y = c*sinh(mu)*sin(nu)</code>; <code>c</code> is the distance of a focus from the centre</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>parabolic(s, t)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>x = s*t</code>, <code>y = (t^2 - s^2)/2</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bipolar(tau, sigma, a)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>x = a*sinh(tau)/w</code>, <code>y = a*sin(sigma)/w</code> with <code>w = cosh(tau) - cos(sigma)</code>; <code>a</code> is half the distance of the two poles</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>toroidal(tau, sigma, phi, a)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">bipolar coordinates turned about the z axis; <code>a</code> is the radius of the circle of poles</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>(x, y) = (s^3*cos(phi), s^3*sin(phi))</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">your own map, if it is smooth and can be inverted</p></td>
+</tr>
+</tbody>
+</table>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Operators</strong>: <code>laplacian(T)</code>, <code>grad(T)</code>, <code>div(v)</code> and <code>curl(v)</code>. Vectors have their physical components along the coordinates; if these are not orthogonal, Cartesian ones. <code>grad(v)[i, j]</code> is the change of component <code>i</code> in direction <code>j</code>. Without the line <code>coordinates</code> the operators use <code>x</code>, <code>y</code>, <code>z</code>.</p>
+</li>
+<li>
+<p><strong>Derivatives</strong>: <code>pder(T, r)</code> stays the plain partial derivative. After <code>at(r=2):</code>, <code>pder(T, n)</code> is the slope in the outward direction.</p>
+</li>
+<li>
+<p><strong>Places</strong>: <code>x</code>, <code>y</code> and <code>z</code> may stand in every expression.</p>
+</li>
+<li>
+<p><strong>Symmetry</strong>: nothing depends on a coordinate without a <code>domain</code>. Integrals still go over its whole range.</p>
+</li>
+<li>
+<p><strong>Closed coordinates</strong>, such as an angle over a full turn, need no conditions. Nor do an axis and a pole.</p>
+</li>
+<li>
+<p><strong>STEP parts</strong>: <code>coordinates (x, y) = polar(r, phi);</code> after <code>geometry P = transclude(&#8230;&#8203;)</code> works if every face is a surface on which one coordinate is constant. No <code>domain</code> is needed then, and <code>on(P.outer)</code> can be used as usual. Otherwise the program names the face and refuses.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><code>--check</code> prints the map, the closed coordinates and the symmetry.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="conditions"><a class="anchor" href="#conditions"></a>Conditions</h2>
 <div class="sectionbody">
 <div class="paragraph">
@@ -439,6 +539,9 @@ at(x = 1): pder(u, x) = -2 * u;</code></pre>
 </li>
 <li>
 <p><strong>Free scalars</strong>: one extra condition per scalar unknown determines it, for example an unknown rate <code>Real k;</code> in a boundary value problem.</p>
+</li>
+<li>
+<p><strong>Integral conditions</strong>: <code>on(Wire.skin): integral(pder(V, n)) = Q;</code> with an unknown number <code>Real c;</code> and <code>on(Wire.skin): V = c;</code> gives a conductor its charge instead of its potential. <code>integral(u) = 6;</code> without a place goes over the whole domain. Such conditions need a problem without time.</p>
 </li>
 <li>
 <p><strong>Coupling</strong>: a field of <code>t</code> only can appear in the boundary conditions of a PDE and have its own <code>der</code> equation.</p>

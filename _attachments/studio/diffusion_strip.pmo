@@ -1,0 +1,12 @@
+model DiffusionStrip "A dissolved substance diffuses from one end of a strip to the other"
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=0.1);
+  field Real c(x, y);
+equation
+  pder(c,x,2) + pder(c,y,2) = 0;
+boundary equation
+  c(0, y) = 1;
+  c(1, y) = 0;
+  at(y=0): pder(c,y) = 0;
+  at(y=0.1): pder(c,y) = 0;
+end DiffusionStrip;

@@ -1,0 +1,9 @@
+model LogPotential "A radial equation with a logarithm"
+  domain Real x(start=0.2, end=5);
+  field Real f(x);
+equation
+  -pder(f,x,2) - pder(f,x)/x + (log(x) + 1)*f = 0;
+boundary equation
+  f(0.2) = 1;
+  f(5) = 0;
+end LogPotential;

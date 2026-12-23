@@ -1,0 +1,11 @@
+model WavyAnode "Primary current over a wavy anode, amplitude 1 um, wave 100 um, gap 200 um; lengths in units of the wave, half a wave"
+  domain geometry Cell = transclude("wavy.step", coords=(x, y));
+  field Real V(Cell) "potential / voltage of the cell";
+equation
+  pder(V,x,2) + pder(V,y,2) = 0;
+boundary equation
+  on(Cell.anode): V = 0;
+  on(Cell.cathode): V = -1;
+  on(Cell.left): pder(V,n) = 0;
+  on(Cell.right): pder(V,n) = 0;
+end WavyAnode;

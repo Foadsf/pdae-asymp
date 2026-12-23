@@ -1,0 +1,12 @@
+model Fifth "Fifth order with constant coefficients"
+  domain Real x(start=0, end=1);
+  field Real f(x);
+equation
+  pder(f,x,5) + 10*pder(f,x) - 2*f = 0;
+boundary equation
+  f(0) = 1;
+  at(x=0): pder(f,x) = 0;
+  at(x=0): pder(f,x,2) = 0;
+  at(x=0): pder(f,x,3) = 0;
+  at(x=0): pder(f,x,4) = 0;
+end Fifth;

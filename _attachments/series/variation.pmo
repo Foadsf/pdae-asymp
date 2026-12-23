@@ -1,0 +1,10 @@
+model Variation "Third order with a logarithm"
+  domain Real x(start=1, end=3);
+  field Real f(x);
+equation
+  pder(f,x,3) - 3*pder(f,x,2) + 3*pder(f,x) - f = exp(x)*log(x);
+boundary equation
+  f(1) = -11*exp(1)/36;
+  at(x=1): pder(f,x) = -38*exp(1)/36;
+  at(x=1): pder(f,x,2) = -101*exp(1)/36;
+end Variation;

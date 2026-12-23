@@ -1,0 +1,12 @@
+model RingFin3D "The same fin with its thickness of 6 mm, half of it, cooled at its rim as well; lengths in mm"
+  domain Real r(start=23, end=45);
+  domain Real z(start=0, end=3);
+  field Real T(r, z);
+equation
+  r*pder(T,r,2) + pder(T,r) + r*pder(T,z,2) = 0;
+boundary equation
+  at(r=23): T = 500;
+  at(r=45): -186*pder(T,r) = 0.05*(T - 300);
+  at(z=0): pder(T,z) = 0;
+  at(z=3): -186*pder(T,z) = 0.05*(T - 300);
+end RingFin3D;

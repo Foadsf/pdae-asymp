@@ -83,6 +83,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../collections/">Examples from three more collections</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -100,6 +103,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../choose-series/">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-coordinates/">Choose coordinates</a>
   </li>
 </ul>
   </li>
@@ -328,12 +334,12 @@ Degree        : 50
 Coefficients  : 51
 
 --- Deviation from the given reference (relative) ---
-  u: 7.67e-10</code></pre>
+  u: 8.79e-12</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>One polynomial of degree 50 represents a layer of 1/100 of the domain.
-With <code>--degree 75</code> the error is at machine precision, 4e-15:</p>
+With <code>--degree 75</code> the error is at machine precision, 2e-15:</p>
 </div>
 <div class="imageblock">
 <div class="content">
@@ -343,32 +349,32 @@ With <code>--degree 75</code> the error is at machine precision, 4e-15:</p>
 <div class="paragraph">
 <p>The left picture also shows the price.
 Nothing useful happens until the degree is high enough, and that degree grows as the layer gets thinner.
-For <code>eps = 0.001</code> it takes 500.</p>
+For <code>eps = 0.001</code> it takes 180, and for <code>eps = 0.0001</code> about 500, where the program stops.</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="chebyshev-the-same-polynomials-without-the-rounding"><a class="anchor" href="#chebyshev-the-same-polynomials-without-the-rounding"></a>Chebyshev: the same polynomials without the rounding</h2>
+<h2 id="chebyshev-a-little-further"><a class="anchor" href="#chebyshev-a-little-further"></a>Chebyshev: a little further</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>For <code>eps = 0.0001</code> powers fail.
-The degree would have to be higher, but then the coefficients of the powers become so large that rounding wins.
-Written with Chebyshev polynomials, the same kind of sum has small coefficients:</p>
+<p>Chebyshev polynomials are the same polynomials in another form.
+The program goes to higher degrees with them, so a layer of 1/20,000 of the domain is still possible:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/boundary_layer.pmo -p eps=1e-4 --basis x=chebyshev --compare "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/boundary_layer.pmo -p eps=5e-5 --basis x=chebyshev --compare "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
 Status        : converged
-Est. rel. err : 9.7e-09
-Series        : x: Chebyshev polynomials, degree 692 (chosen as an option)
-Coefficients  : 693
+Est. rel. err : 4.2e-12
+Series        : x: Chebyshev polynomials, degree 1178 (chosen as an option)
+Coefficients  : 1179
 
 --- Deviation from the given reference (relative) ---
-  u: 3.44e-15</code></pre>
+  u: 3.55e-15</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>A layer ten times thinner is out of reach for them too.
+<p>At 1/30,000 this ends as well.
+In two dimensions the gain is larger: there, powers stop at much lower degrees.
 You have to ask for this series, see <a href="../choose-series/" class="xref page">Choose a series</a>.</p>
 </div>
 </div>

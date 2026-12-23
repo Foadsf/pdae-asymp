@@ -1,0 +1,8 @@
+model FirstSeries "A power series of first order"
+  domain Real x(start=0, end=3);
+  field Real f(x);
+equation
+  exp(x)*pder(f,x) - f = 0;
+boundary equation
+  f(0) = 1;
+end FirstSeries;

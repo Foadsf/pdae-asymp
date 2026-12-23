@@ -82,6 +82,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../collections/">Examples from three more collections</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -99,6 +102,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/choose-series/">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/choose-coordinates/">Choose coordinates</a>
   </li>
 </ul>
   </li>
@@ -314,7 +320,7 @@ This page helps you to know in advance.</p>
 <p>Smooth solutions on boxes and on parts made of lines, circles and other analytic curves.</p>
 </li>
 <li>
-<p>Flat parts with inward corners, for heat conduction, potentials, waves, clamped plates and moderate flow; with several materials, for the first three.</p>
+<p>Flat parts with corners and holes, for heat conduction, potentials, plane elasticity, thin plates and slow flow; corners also for waves and moderate flow. Several materials for heat conduction, potentials and waves.</p>
 </li>
 <li>
 <p>Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.</p>
@@ -353,8 +359,8 @@ This page helps you to know in advance.</p>
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Boundary layers thinner than about 1/1000 of the domain; in two or three dimensions much earlier</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not_converged</code> with powers. In one-dimensional problems <code>--basis x=chebyshev</code> reaches 1/10,000, but not 1/100,000. For linear second-order equations try <code>-m wkb</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Boundary layers thinner than about 1/10,000 of the domain; in two or three dimensions much earlier</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not_converged</code>. In one-dimensional problems <code>--basis x=chebyshev</code> still reaches 1/20,000, but not 1/30,000. For linear second-order equations try <code>-m wkb</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements or volumes with a refined mesh</p></td>
 </tr>
 <tr>
@@ -378,13 +384,13 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements with local refinement</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Corners in plane elasticity and in equations with variable coefficients or transport (first derivatives)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Corners in equations with variable coefficients or transport (first derivatives), and corners between two elastic materials</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements with local refinement</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Contradicting start and boundary values, except for the heat equation in one dimension</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence, errors of 1e-2 to 1e-4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Contradicting start and boundary values, except for linear diffusion in one coordinate (also the radius of a cylinder or ball)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence, or no useful result; the estimate shows it</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements or volumes</p></td>
 </tr>
 <tr>
@@ -398,7 +404,7 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements, if you need more</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Holes, except for the Laplace and Poisson equations in two dimensions</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Holes, except for potentials, heat conduction, plane elasticity, thin plates and slow flow in two dimensions</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Works if the solution is smooth enough, otherwise <code>not_converged</code>. Eigenvalue problems are refused</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements</p></td>
 </tr>
@@ -416,6 +422,11 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Large Modelica models, or models that use the Modelica Standard Library</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Classes, <code>connect</code>, functions and <code>when</code> work, but all classes must be in one file; hundreds of coupled states are slow</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">OpenModelica</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Narrow humps in a given source, such as <code>exp(-20*x - 0.4)^2 + y^2</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not_converged</code> with powers, even in a box, and the values are useless. In a box <code>--basis chebyshev</code> reaches 1e-12; in a disk, polar coordinates with a Fourier series reached 5e-6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements with local refinement</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Waves much shorter than the part</p></td>
@@ -472,6 +483,38 @@ An unbounded domain works if you write the equations in a coordinate such as <co
 <div class="paragraph">
 <p><a href="../../tutorials/choose-series/#all-comparisons" class="xref page">A table</a> compares the series on 13 problems, failures included.</p>
 </div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="other-coordinates"><a class="anchor" href="#other-coordinates"></a>Other coordinates</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>Moving parts and models with several STEP parts: only <code>x</code>, <code>y</code>, <code>z</code>.</p>
+</li>
+<li>
+<p>A STEP part is refused if one of its faces is no surface on which a coordinate is constant.</p>
+</li>
+<li>
+<p>A line inside the domain where the coordinates fold, such as <code>mu = 0</code> in an ellipse, needs a Fourier series for the angle. Otherwise the model is refused with the reason.</p>
+</li>
+<li>
+<p>Powers in an angle make the axis a weak point. In a disk <code>x</code> and <code>y</code> are then better.</p>
+</li>
+<li>
+<p>A full ball in <code>r</code>, <code>th</code> and <code>phi</code> is slow; use <code>x</code>, <code>y</code>, <code>z</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><a href="../../tutorials/choose-coordinates/#when-x-and-y-are-better" class="xref page">A table</a> compares both ways on nine problems.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="not-offered"><a class="anchor" href="#not-offered"></a>Not offered</h2>
+<div class="sectionbody">
 <div class="paragraph">
 <p>Fractions of two polynomials for the unknown itself were tried and left out. They could describe poles and fronts, but in four test problems Newton&#8217;s method failed in most runs, and the denominator became zero inside the domain where the solution has no pole. <code>--pade</code> for exact series is not affected by this.</p>
 </div>

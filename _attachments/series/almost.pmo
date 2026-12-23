@@ -1,0 +1,8 @@
+model Almost "An almost linear equation"
+  domain Real x(start=1, end=3);
+  field Real f(x);
+equation
+  x*pder(f,x) + x*f + 1 = 0;
+boundary equation
+  f(1) = 0;
+end Almost;

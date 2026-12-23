@@ -1,0 +1,9 @@
+model Bessel "Bessel's equation of order 2"
+  domain Real x(start=1, end=20);
+  field Real f(x);
+equation
+  x^2*pder(f,x,2) + x*pder(f,x) + (x^2 - 4)*f = 0;
+boundary equation
+  f(1) = 0.1149034849319005;
+  at(x=1): pder(f,x) = 0.2102436158811326;
+end Bessel;

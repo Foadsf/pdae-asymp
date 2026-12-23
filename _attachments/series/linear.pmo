@@ -1,0 +1,8 @@
+model Linear "A linear equation"
+  domain Real x(start=1, end=4);
+  field Real f(x);
+equation
+  x*pder(f,x) - f = x^2*sin(x);
+boundary equation
+  f(1) = 2 - cos(1);
+end Linear;

@@ -1,0 +1,8 @@
+model SineProduct "A power series about x = 2"
+  domain Real x(start=2, end=6);
+  field Real f(x);
+equation
+  pder(f,x) = sin(x*f);
+boundary equation
+  f(2) = 2;
+end SineProduct;

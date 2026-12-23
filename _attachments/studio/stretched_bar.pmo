@@ -1,0 +1,10 @@
+model StretchedBar "Bar of a St Venant-Kirchhoff material without lateral contraction, pulled by a load that grows"
+  domain Real x(start=0, end=1);
+  domain Real P(start=0, end=0.9375);  // load per original area / modulus
+  field Real u(x, P);
+equation
+  pder(0.5*(1+pder(u,x))*((1+pder(u,x))^2 - 1), x) = 0;
+boundary equation
+  u(0, P) = 0;
+  at(x=1): 0.5*(1+pder(u,x))*((1+pder(u,x))^2 - 1) = P;
+end StretchedBar;

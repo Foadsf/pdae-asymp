@@ -1,0 +1,16 @@
+// Heat through the insulation of a pipe that does not sit in the middle.
+model OffCentre "Two circles, one inside the other"
+  parameter Real ri = 1 "radius of the pipe";
+  parameter Real ro = 2 "outer radius of the insulation";
+  parameter Real e = 0.5 "distance of the two centres";
+  parameter Real a = sqrt((ro^2 - ri^2 - e^2)^2 - 4*e^2*ri^2)/(2*e);
+  domain Real tau(start = asinh(a/ro), end = asinh(a/ri));
+  domain Real sigma(end = 2*pi);
+  coordinates (x, y) = bipolar(tau, sigma, a);
+  field Real T(tau, sigma);
+equation
+  laplacian(T) = 0;
+boundary equation
+  at(tau = asinh(a/ri)): T = 1;
+  at(tau = asinh(a/ro)): T = 0;
+end OffCentre;

@@ -1,0 +1,14 @@
+model Polarization "Current through the cell for every voltage from 0.05 to 0.25 V; Butler-Volmer law, micrometres and volts"
+  parameter Real F = 96485.33212;
+  parameter Real f = F/(8.314462618*298.15);
+  parameter Real s = 20e6;
+  parameter Real i0 = 50;
+  domain Real y(start=0, end=200);
+  domain Real V(start=0.05, end=0.25);
+  field Real p(y, V);
+equation
+  pder(p,y,2) = 0;
+boundary equation
+  at(y=0): -s*pder(p,y) = i0*(exp(0.5*f*(V - p)) - exp(-0.5*f*(V - p)));
+  p(200, V) = 0;
+end Polarization;

@@ -1,0 +1,10 @@
+model RingFin "Cooling fin around a cylinder, 23 to 45 mm, thin: temperature depends on the radius only"
+  parameter Real m2 = 2*50/(186*0.006) "2 h / (k thickness), 1/m2";
+  domain Real r(start=0.023, end=0.045);
+  field Real T(r);
+equation
+  r*pder(T,r,2) + pder(T,r) = m2*r*(T - 300);
+boundary equation
+  T(0.023) = 500;
+  pder(T,r)(0.045) = 0;
+end RingFin;

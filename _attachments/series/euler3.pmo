@@ -1,0 +1,9 @@
+model Euler3 "Euler's equation with a power on the right"
+  domain Real x(start=1, end=3);
+  field Real f(x);
+equation
+  x^2*pder(f,x,2) - 2*x*pder(f,x) + 2*f = x^4;
+boundary equation
+  f(1) = 13/6;
+  at(x=1): pder(f,x) = 11/3;
+end Euler3;

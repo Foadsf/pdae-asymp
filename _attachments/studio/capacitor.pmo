@@ -1,0 +1,10 @@
+model Capacitor "Two plates at 1 kV, 2 mm apart, in a box of 40 x 30 mm; lengths in units of 10 mm, V in kV"
+  domain geometry Air = transclude("capacitor.step", coords=(x, y));
+  field Real V(Air);
+equation
+  pder(V,x,2) + pder(V,y,2) = 0;
+boundary equation
+  on(Air.upper): V = 1;
+  on(Air.lower): V = 0;
+  on(Air.wall): pder(V,n) = 0;
+end Capacitor;

@@ -1,0 +1,16 @@
+model QuenchedSphere "Steel sphere of 2 cm radius at 600 degrees, cooled for 300 s; metres, seconds, degrees Celsius"
+  parameter Real k = 44.5;
+  parameter Real rho = 7850;
+  parameter Real cp = 475;
+  parameter Real h = 500 "heat transfer coefficient";
+  parameter Real R = 0.02;
+  domain Real r(start=0, end=R);
+  domain Real t(start=0, end=300);
+  field Real T(r, t);
+equation
+  rho*cp*r*pder(T,t) = k*(r*pder(T,r,2) + 2*pder(T,r));
+initial equation
+  T(r, 0) = 600;
+boundary equation
+  at(r=R): -k*pder(T,r) = h*(T - 20);
+end QuenchedSphere;

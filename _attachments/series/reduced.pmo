@@ -1,0 +1,8 @@
+model Reduced "A separable reduced equation"
+  domain Real x(start=1, end=4);
+  field Real f(x);
+equation
+  (x - x^2*f)*pder(f,x) - f = 0;
+boundary equation
+  f(1) = 1 - sqrt(2);
+end Reduced;

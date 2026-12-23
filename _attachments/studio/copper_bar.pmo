@@ -1,0 +1,18 @@
+model CopperBar "Heat enters one end of a copper bar, the other end is held at 20 degrees; SI units, degrees Celsius"
+  parameter Real k = 400 "conductivity";
+  parameter Real q0 = 1e5 "heat flux into the hot end";
+  parameter Real T0 = 20;
+  domain Real x(start=0, end=0.1);
+  domain Real y(start=0, end=0.02);
+  domain Real z(start=0, end=0.01);
+  field Real T(x, y, z);
+equation
+  pder(k*pder(T,x),x) + pder(k*pder(T,y),y) + pder(k*pder(T,z),z) = 0;
+boundary equation
+  T(0, y, z) = T0;
+  at(x=0.1): k*pder(T,x) = q0;
+  at(y=0): pder(T,y) = 0;
+  at(y=0.02): pder(T,y) = 0;
+  at(z=0): pder(T,z) = 0;
+  at(z=0.01): pder(T,z) = 0;
+end CopperBar;

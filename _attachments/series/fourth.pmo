@@ -1,0 +1,11 @@
+model Fourth "Fourth order with constant coefficients"
+  domain Real x(start=0, end=2);
+  field Real f(x);
+equation
+  pder(f,x,4) + 2*pder(f,x,3) - 2*pder(f,x,2) - 6*pder(f,x) + 5*f = 0;
+boundary equation
+  f(0) = 1;
+  at(x=0): pder(f,x) = -1;
+  at(x=0): pder(f,x,2) = 5;
+  at(x=0): pder(f,x,3) = 1;
+end Fourth;

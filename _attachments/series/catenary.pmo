@@ -1,0 +1,9 @@
+model Catenary "A nonlinear equation that hides cosh"
+  domain Real x(start=0, end=3);
+  field Real f(x);
+equation
+  f*pder(f,x,2) - 1 - pder(f,x)^2 = 0;
+boundary equation
+  f(0) = 1;
+  at(x=0): pder(f,x) = 0;
+end Catenary;

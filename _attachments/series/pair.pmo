@@ -1,0 +1,11 @@
+model Pair "Two coupled equations"
+  domain Real x(start=0, end=2);
+  field Real f(x);
+  field Real g(x);
+equation
+  pder(f,x) = g;
+  pder(g,x) = f;
+boundary equation
+  f(0) = 1;
+  g(0) = 0;
+end Pair;

@@ -1,0 +1,15 @@
+model PulsatingSphere "Sound of a sphere of 0.1 m that swells and shrinks, in unbounded air, for every frequency from 250 to 1000 Hz"
+  // pressure = (a + i b) * (radius/distance) * exp(-i k (distance - radius)), in units of density * acceleration * radius
+  parameter Real R = 0.1;
+  parameter Real c = 343;
+  domain Real s(start=0, end=1) "radius / distance";
+  domain Real F(start=250, end=1000) "frequency in Hz";
+  field Real a(s, F);
+  field Real b(s, F);
+equation
+  s^2*pder(a,s,2) + 2*s*pder(a,s) - 2*(2*pi*F*R/c)*pder(b,s) = 0;
+  s^2*pder(b,s,2) + 2*s*pder(b,s) + 2*(2*pi*F*R/c)*pder(a,s) = 0;
+boundary equation
+  at(s=1): pder(a,s) + a - (2*pi*F*R/c)*b = 1;
+  at(s=1): pder(b,s) + b + (2*pi*F*R/c)*a = 0;
+end PulsatingSphere;

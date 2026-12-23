@@ -1,0 +1,11 @@
+model PairNonlinear "A nonlinear system"
+  domain Real x(start=0, end=0.6);
+  field Real f(x);
+  field Real g(x);
+equation
+  pder(f,x) = f + g;
+  pder(g,x) = g^2 + f;
+boundary equation
+  f(0) = 1;
+  g(0) = 0;
+end PairNonlinear;

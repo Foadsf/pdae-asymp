@@ -1,0 +1,19 @@
+model PlateClamped "Square aluminium plate, clamped all round, under an even load; thin plate, SI units"
+  parameter Real E = 70e9;
+  parameter Real h = 0.01 "thickness";
+  parameter Real nu = 0.3;
+  parameter Real D = E*h^3/(12*(1-nu^2));
+  parameter Real q = 1000 "load in Pa";
+  parameter Real K = 0 "stiffness of the foundation in N/m3";
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=1);
+  field Real w(x, y);
+equation
+  pder(w,x,4) + 2*pder(w,x,2,y,2) + pder(w,y,4) = (q - K*w)/D;
+boundary equation
+  w(0, y) = 0;  w(1, y) = 0;  w(x, 0) = 0;  w(x, 1) = 0;
+  at(x=0): pder(w,x,1) = 0;
+  at(x=1): pder(w,x,1) = 0;
+  at(y=0): pder(w,y,1) = 0;
+  at(y=1): pder(w,y,1) = 0;
+end PlateClamped;

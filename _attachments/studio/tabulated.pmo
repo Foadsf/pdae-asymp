@@ -1,0 +1,22 @@
+// Measured polarization data, joined by straight lines.
+function table "current density in A/m2 for the overpotential e in V"
+  input Real e;
+  output Real i;
+algorithm
+  i := if e < 0.05 then 800*e elseif e < 0.1 then 40 + 2200*(e - 0.05) elseif e < 0.2 then 150 + 4500*(e - 0.1) else 600 + 14000*(e - 0.2);
+end table;
+
+model Tabulated "Electrolyte with an anode whose current follows a table; micrometres and volts"
+  parameter Real s = 20e6;
+  parameter Real V = 0.3;
+  domain Real x(start=0, end=100);
+  domain Real y(start=0, end=200);
+  field Real p(x, y);
+equation
+  pder(p,x,2) + pder(p,y,2) = 0;
+boundary equation
+  at(y=0): -s*pder(p,y) = table(V - p);
+  p(x, 200) = 0;
+  at(x=0): pder(p,x) = 0;
+  at(x=100): pder(p,x) = 0;
+end Tabulated;

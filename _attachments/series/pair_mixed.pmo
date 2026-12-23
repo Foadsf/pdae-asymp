@@ -1,0 +1,12 @@
+model PairMixed "A system of mixed order"
+  domain Real x(start=0, end=2);
+  field Real f(x);
+  field Real g(x);
+equation
+  pder(f,x,2) = pder(f,x) + f;
+  pder(g,x) = g + f;
+boundary equation
+  f(0) = 1;
+  at(x=0): pder(f,x) = 0;
+  g(0) = 0;
+end PairMixed;

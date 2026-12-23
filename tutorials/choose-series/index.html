@@ -6,7 +6,7 @@
     <title>Choose a series :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/choose-series/">
     <link rel="prev" href="../python/">
-    <link rel="next" href="../laser/">
+    <link rel="next" href="../choose-coordinates/">
     <meta name="description" content="When Fourier, sine, Chebyshev, exponential or plane-wave series beat powers, when they do not, and how to ask for them.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
@@ -83,6 +83,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../collections/">Examples from three more collections</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -100,6 +103,9 @@
   </li>
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="./">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-coordinates/">Choose coordinates</a>
   </li>
 </ul>
   </li>
@@ -411,7 +417,7 @@ A small swing takes 6.283, so this one takes a third longer.</p>
 </div>
 <div class="paragraph">
 <p>An option on the command line counts more than the annotation.
-<code>--basis s=taylor</code> goes back to powers, and they do not find this period: the estimated error stays at 19 %.</p>
+<code>--basis s=taylor</code> goes back to powers, and they do not find this period: the estimated error stays near 20 %.</p>
 </div>
 </div>
 </div>
@@ -604,16 +610,16 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Daily temperature wave in a wall</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-14</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1326</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.9</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>t</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">9e-16</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">306</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">String over 3 periods</p></td>
@@ -621,43 +627,43 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-11</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">6532</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">38.7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">29.2</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-15</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">553</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code>, exponential in <code>t</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-14</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.3</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">String over 20 periods</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.4</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">210</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">60</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">66</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">60.1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-13</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2828</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.7</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code>, exponential in <code>t</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.5</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">String over 100 periods</p></td>
@@ -665,65 +671,65 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.6</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">66</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">60.7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">60.2</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.33</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4249</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">60.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">60.1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code>, exponential in <code>t</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">8e-13</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.7</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Helmholtz equation, wave number 30.3</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-8</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1326</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">26.3</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-15</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2056</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">plane waves</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">92</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.3</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Helmholtz equation, wave number 120.3</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2.2</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">351</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1326</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">32.4</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4011</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">39.2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">33.7</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">plane waves</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">9e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">292</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Mathieu&#8217;s equation, q = 25, six lowest values</p></td>
@@ -731,21 +737,21 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-4</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">41</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.5</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-14</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">140</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">95</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.8</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Laplace equation in a ring, polar coordinates</p></td>
@@ -753,14 +759,14 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4e-11</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">861</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>p</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">351</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.9</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Duffing oscillator, unknown period</p></td>
@@ -768,66 +774,66 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.4</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">60.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">18.2</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>s</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-15</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">56</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Burgers' equation, periodic</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.27</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">210</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">150.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.42</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">66</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">150.2</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8125</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">113.9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3102</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">22.4</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Steep front tanh(30 x) in a plane</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e16</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">120</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">66</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.3</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-13</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2764</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">11.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7.4</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fourier and powers in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">36</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">210</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">44.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">39.3</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Boundary layer of thickness 1e-4</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.83</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-12</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">501</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1179</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">Smooth, not periodic: <code>u'' + 9 u</code> = exp(x)</p></td>
@@ -835,21 +841,21 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5e-15</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">21</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-16</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">28</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.2</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>x</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.92</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">17</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fourier and powers in <code>x</code></p></td>
@@ -873,6 +879,9 @@ The computer was busy with other things, so the times are upper limits.</p>
 </li>
 <li>
 <p>Sine series over 100 periods: not within a minute, because the time still consists of powers. With five minutes it converges, in 729 stretches of time and with 95,000 coefficients.</p>
+</li>
+<li>
+<p>"No" is not always a bad result. In the boundary layer powers are right to 2e-12, but the program could not confirm the tolerance.</p>
 </li>
 <li>
 <p>An error above 1 means that the result is useless. In such a case the estimated error only says that the run has failed; the true one can be far larger.</p>
@@ -928,7 +937,7 @@ print(round(float(solution(x=0.5, t=200)["u"]), 9))       # 0.7</code></pre>
 </div>
 <nav class="pagination">
   <span class="prev"><a href="../python/">Working in Python</a></span>
-  <span class="next"><a href="../laser/">A laser moves over steel</a></span>
+  <span class="next"><a href="../choose-coordinates/">Choose coordinates</a></span>
 </nav>
 </article>
   </div>

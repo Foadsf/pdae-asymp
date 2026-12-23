@@ -1,0 +1,11 @@
+model PairConstant "Two coupled equations with a constant"
+  domain Real x(start=0, end=2);
+  field Real f(x);
+  field Real g(x);
+equation
+  pder(f,x) = f + g + 1;
+  pder(g,x) = f - g;
+boundary equation
+  f(0) = 1;
+  g(0) = 0;
+end PairConstant;

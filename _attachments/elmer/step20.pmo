@@ -1,0 +1,17 @@
+model Step20 "Even flow of 1 m/s into a channel with a step at its floor; lengths in heights of the step, f is the stream function"
+  parameter Real Re = 100 "velocity * height of the step / viscosity";
+  domain geometry C = transclude("step20.step", coords=(x, y));
+  field Real f(C);
+equation
+  (pder(f,x,4) + 2*pder(f,x,2,y,2) + pder(f,y,4))/Re
+    = pder(f,y)*(pder(f,x,3) + pder(f,x,1,y,2)) - pder(f,x)*(pder(f,x,2,y,1) + pder(f,y,3));
+boundary equation
+  on(C.inlet): f = y + 0.5;
+  on(C.inlet): pder(f,n) = 0;
+  on(C.floor): f = 0;
+  on(C.floor): pder(f,n) = 0;
+  on(C.roof): f = 2;
+  on(C.roof): pder(f,n) = 0;
+  on(C.outlet): pder(f,x) = 0;
+  on(C.outlet): pder(f,x,3) = 0;
+end Step20;

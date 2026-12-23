@@ -1,0 +1,8 @@
+model RegularPoint "A regular singular point"
+  domain Real x(start=0, end=10);
+  field Real f(x);
+equation
+  x*pder(f,x,2) + 2*pder(f,x) + x*f = 0;
+boundary equation
+  f(0) = 1;
+end RegularPoint;

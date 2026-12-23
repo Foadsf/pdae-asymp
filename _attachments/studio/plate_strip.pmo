@@ -1,0 +1,21 @@
+model PlateStrip "Strip of a plate held at one end, the other edges free, under an even load; nu = 0, SI units"
+  parameter Real E = 70e9;
+  parameter Real h = 0.01;
+  parameter Real nu = 0;
+  parameter Real D = E*h^3/(12*(1-nu^2));
+  parameter Real q = 1000;
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=0.2);
+  field Real w(x, y);
+equation
+  pder(w,x,4) + 2*pder(w,x,2,y,2) + pder(w,y,4) = q/D;
+boundary equation
+  w(0, y) = 0;
+  at(x=0): pder(w,x) = 0;
+  at(x=1): pder(w,x,2) + nu*pder(w,y,2) = 0;
+  at(x=1): pder(w,x,3) + (2-nu)*pder(w,x,1,y,2) = 0;
+  at(y=0): pder(w,y,2) + nu*pder(w,x,2) = 0;
+  at(y=0): pder(w,y,3) + (2-nu)*pder(w,x,2,y,1) = 0;
+  at(y=0.2): pder(w,y,2) + nu*pder(w,x,2) = 0;
+  at(y=0.2): pder(w,y,3) + (2-nu)*pder(w,x,2,y,1) = 0;
+end PlateStrip;

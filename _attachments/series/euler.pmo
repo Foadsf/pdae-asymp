@@ -1,0 +1,9 @@
+model Euler "Euler's equation"
+  domain Real x(start=1, end=5);
+  field Real f(x);
+equation
+  4*x^2*pder(f,x,2) + f = 0;
+boundary equation
+  f(1) = 1;
+  at(x=1): pder(f,x) = 1.5;
+end Euler;

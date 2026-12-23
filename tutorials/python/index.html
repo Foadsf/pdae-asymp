@@ -83,6 +83,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../collections/">Examples from three more collections</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -100,6 +103,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../choose-series/">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-coordinates/">Choose coordinates</a>
   </li>
 </ul>
   </li>
@@ -310,7 +316,8 @@ values = solution(x=[0.0, 1.0], y=[1.5, 1.0])["u"]     # NumPy array: 0.585, 0.5
 <code>converged</code> and <code>unique</code> are good; <code>not_converged</code> returns the best polynomial found together with its estimated error.</p>
 </div>
 <div class="paragraph">
-<p>A series other than powers is chosen with <code>TaylorConfig(basis={"t": "fourier"})</code>, see <a href="../choose-series/#in-python" class="xref page">Choose a series</a>.</p>
+<p>A series other than powers is chosen with <code>TaylorConfig(basis={"t": "fourier"})</code>, see <a href="../choose-series/#in-python" class="xref page">Choose a series</a>.
+A solution in <a href="../choose-coordinates/#in-python" class="xref page">other coordinates</a> can be asked for <code>x</code> and <code>y</code> too.</p>
 </div>
 </div>
 </div>
@@ -330,11 +337,54 @@ print(float(integrate(u.subs(y, 0), (x, 1, 2))))       # 0.5573... = 2 - 1/log 2
 </div>
 </div>
 <div class="paragraph">
+<p>Values of an expression with derivatives, at many points at once, do not need SymPy:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">slope = solution.evaluate("pder(u, x)", x=[1.0, 1.2], y=1.0)
+print(slope.round(4))                                  # [0.7213 0.7095]</code></pre>
+</div>
+</div>
+<div class="paragraph">
 <p><code>integrate</code> does the same as SymPy&#8217;s function of that name, but knows the form of these polynomials and is much faster for high degrees.</p>
 </div>
 <div class="paragraph">
 <p>A solution over a long time can consist of several polynomials, for ODEs and also for PDEs in boxes.
 Then <code>polynomials()</code> stops with an error. Evaluate the solution by calling it, for example <code>solution(time=&#8230;&#8203;)</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="watch-a-long-run"><a class="anchor" href="#watch-a-long-run"></a>Watch a long run</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">def report(p):
+    print(p.seconds, p.degree, p.error)                # error is None until there is a first estimate
+    return p.error is None or p.error &gt; 1e-3           # False ends the run with the best result so far
+
+solution = solve(parse_modelica_file("examples/annulus.pmo"), taylor=TaylorConfig(tol=1e-8, progress=report))
+print(solution.status)</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="watch-a-long-run-2"><a class="anchor" href="#watch-a-long-run-2"></a>Watch a long run</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">def report(p):
+    print(p.seconds, p.degree, p.error)     # the error is None until there is a first estimate
+    return p.error is None or p.error &gt; 1e-3
+
+model = parse_modelica_file("examples/annulus.pmo")
+early = solve(model, taylor=TaylorConfig(tol=1e-8, progress=report))
+print(early.status)                         # not_converged</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If the function returns <code>False</code>, the run ends with the best result so far.</p>
 </div>
 </div>
 </div>

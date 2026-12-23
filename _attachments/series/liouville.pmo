@@ -1,0 +1,9 @@
+model Liouville "A Liouville equation"
+  domain Real x(start=1, end=5);
+  field Real f(x);
+equation
+  pder(f,x,2) + pder(f,x)^2/f + pder(f,x)/x = 0;
+boundary equation
+  f(1) = 1;
+  at(x=1): pder(f,x) = 0.5;
+end Liouville;

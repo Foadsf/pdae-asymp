@@ -1,0 +1,20 @@
+model PulledPlate "Square plate of 50 cm with a round hole of radius 5 cm, pulled with 2 MPa; one quarter, lengths in units of the radius"
+  parameter Real nu = 0.33;
+  domain geometry B = transclude("quarter_hole.step", coords=(x, y));
+  field Real u(B) "displacement * E / (2 MPa * radius)";
+  field Real v(B);
+equation
+  pder(u,x,2) + (1-nu)/2*pder(u,y,2) + (1+nu)/2*pder(v,x,1,y,1) = 0;
+  pder(v,y,2) + (1-nu)/2*pder(v,x,2) + (1+nu)/2*pder(u,x,1,y,1) = 0;
+boundary equation
+  on(B.west): u = 0;
+  on(B.west): pder(u,y) + pder(v,x) = 0;
+  on(B.south): v = 0;
+  on(B.south): pder(u,y) + pder(v,x) = 0;
+  on(B.east): pder(u,x) + nu*pder(v,y) = 1 - nu^2;
+  on(B.east): pder(u,y) + pder(v,x) = 0;
+  on(B.north): pder(v,y) + nu*pder(u,x) = 0;
+  on(B.north): pder(u,y) + pder(v,x) = 0;
+  on(B.hole): (pder(u,x) + nu*pder(v,y))*pder(x,n) + (1-nu)/2*(pder(u,y) + pder(v,x))*pder(y,n) = 0;
+  on(B.hole): (pder(v,y) + nu*pder(u,x))*pder(y,n) + (1-nu)/2*(pder(u,y) + pder(v,x))*pder(x,n) = 0;
+end PulledPlate;

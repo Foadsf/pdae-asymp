@@ -31,7 +31,7 @@ The unknowns are scaled to a size of about one:
 ----
 $ pdae-asymp busbar.pmo --degree 12 --tol 2e-2 --eval x=14.142,y=14.142,z=3
 Status        : converged
-Est. rel. err : 1.7e-02
+Est. rel. err : 1.5e-02
 Degree        : 12
 Coefficients  : 2275
 ----
@@ -56,8 +56,8 @@ T + b T^2 / 2 = 1      so      T = 0.7797 for b = 0.725
 |===
 |Highest temperature |computed |exact
 |along the inner radius |0.7790 |0.7797
-|along the middle |0.7790 |0.7797
-|along the outer radius |0.7791 |0.7797
+|along the middle |0.7789 |0.7797
+|along the outer radius |0.7790 |0.7797
 |===
 
 That is 145 K above the terminals, and the error is 0.1 K.

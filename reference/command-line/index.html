@@ -340,16 +340,20 @@ These are the ones you will need most.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Print unknowns, DAE index and conditions, and stop.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>-p k=3</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Change a parameter. Repeat for more.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>-p k=3</code>, <code>-p r1.R=5</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Change a parameter, also of a component. Repeat for more.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--model Name</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Solve this model if the file holds several (default: the last one).</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--inspect-step</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">List edges, faces, names and units of the STEP file.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">List edges, faces, names, dimensions and units of the STEP file.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--step-param R=2</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Change a dimension in the STEP file. <code>R=R</code> keeps it as a symbol.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--step-param R=2</code>, <code>--step-param "#20.radius=2"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Change a dimension in the STEP file, by its name or its place. <code>R=R</code> keeps it as a symbol.</p></td>
 </tr>
 </tbody>
 </table>
@@ -440,7 +444,7 @@ These are the ones you will need most.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--integral "on(Part.hot): pder(T,n)"</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Integral over a face, here the heat flow. Without <code>on(&#8230;&#8203;)</code>, over the whole domain: <code>--integral "u^2"</code>. Repeat for more.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Integral over a face, here the heat flow. Without <code>on(&#8230;&#8203;)</code>, over the whole domain: <code>--integral "u^2"</code>, or over time for ODEs and DAEs. Repeat for more.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--range "sqrt(u<sup>2+v</sup>2)"</code></p></td>

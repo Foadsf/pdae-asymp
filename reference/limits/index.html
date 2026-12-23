@@ -300,7 +300,7 @@ This page helps you to know in advance.</p>
 <p>Parts whose dimensions change with time.</p>
 </li>
 <li>
-<p>Mechanisms and circuits with constraints, of any index.</p>
+<p>Mechanisms and circuits with constraints, of any index, also put together from components, with events.</p>
 </li>
 <li>
 <p>Reference solutions for testing other programs.</p>
@@ -387,9 +387,14 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">A finite element program</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Large Modelica models with libraries, <code>connect</code> and events</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The language subset does not cover them</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Large Modelica models, or models that use the Modelica Standard Library</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Classes, <code>connect</code>, functions and <code>when</code> work, but all classes must be in one file; hundreds of coupled states are slow</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">OpenModelica</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Partial differential equations with <code>when</code> clauses</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Refused</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A program that steps through time</p></td>
 </tr>
 </tbody>
 </table>

@@ -304,6 +304,9 @@
 <div class="paragraph">
 <p>If a differential equation is nonlinear, the relations between the coefficients are nonlinear too: <code>u*u'</code> contains products such as <code>a[0]*a[1]</code>. Newton&#8217;s method turns them into a sequence of linear problems. Products, quotients and elementary functions of truncated power series are again truncated power series (<code>tps.py</code>).</p>
 </div>
+<div class="paragraph">
+<p>At high degrees the coefficients of the powers are far larger than the polynomial itself, and rounding would spoil such products. With one or two coordinates, products of unknowns are therefore formed from the same polynomials written as sums of Chebyshev polynomials. The unknowns remain the coefficients of the powers.</p>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -439,6 +442,12 @@
 </div>
 <div class="paragraph">
 <p>One Taylor series is valid only up to the nearest singularity in the complex plane. The ratio of the last coefficients shows how far that is. Longer intervals are covered by expanding again about a new point (analytic continuation). At an <code>if</code>, <code>abs</code>, <code>min</code> or <code>max</code> the switching time is a root of a polynomial and the next expansion starts exactly there.</p>
+</div>
+<div class="paragraph">
+<p>A <code>when</code> clause works in the same way: its moment is a root of a polynomial, the variables receive their new values, and the next expansion starts there. If a mechanism is pushed, the velocities that its constraints tie to the changed one follow; positions stay.</p>
+</div>
+<div class="paragraph">
+<p>Connections between components give many equations such as <code>a = b</code> or <code>v = R*i</code>. Unknowns that they express by another one are removed first and computed afterwards.</p>
 </div>
 <div class="paragraph">
 <p>A structurally singular system, or one with more index than its structure shows, is refused.</p>

@@ -7,7 +7,7 @@
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/language/">
     <link rel="prev" href="../method/">
     <link rel="next" href="../command-line/">
-    <meta name="description" content="Declarations, expressions, conditions, loops and STEP geometry.">
+    <meta name="description" content="Declarations, equations, assignments, functions, components, events and STEP geometry.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
     <link rel="stylesheet" href="../../_/css/tabs.css">
@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#1d1c1a">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="Language">
-    <meta property="og:description" content="Declarations, expressions, conditions, loops and STEP geometry.">
+    <meta property="og:description" content="Declarations, equations, assignments, functions, components, events and STEP geometry.">
     <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
     <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
   </head>
@@ -271,7 +271,10 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>A model is a subset of Modelica plus a few keywords for partial differential equations. Files end in <code>.mo</code> or <code>.pmo</code>; comments are <code>//</code> and <code>/* */</code>.</p>
+<p>The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (<code>domain</code>), fields of several coordinates (<code>field</code>), partial derivatives (<code>pder</code>), boundary conditions, shapes from STEP files (<code>transclude</code>), and assignments with <code>:=</code> for initial and boundary conditions. <a href="#not-supported">What is missing</a> is listed at the end.</p>
+</div>
+<div class="paragraph">
+<p>Files end in <code>.mo</code> or <code>.pmo</code>; comments are <code>//</code> and <code>/* */</code>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -285,6 +288,9 @@ initial equation
   // initial conditions
 end Name;</code></pre>
 </div>
+</div>
+<div class="paragraph">
+<p>Each section can also be an <code>algorithm</code>: <code>algorithm</code>, <code>boundary algorithm</code>, <code>initial algorithm</code>. An <code>equation</code> states that two things are equal and does not say which follows from which; the order is irrelevant. An assignment <code>:=</code> gives the left side the value of the right side; assignments run in the order in which they are written.</p>
 </div>
 </div>
 </div>
@@ -421,6 +427,199 @@ at(x = 1): pder(u, x) = -2 * u;</code></pre>
 </div>
 </div>
 <div class="sect1">
+<h2 id="assignments"><a class="anchor" href="#assignments"></a>Assignments</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">// Initial and boundary conditions given by assignments and a function.
+function bump "half a wave, 0 at both ends and 1 in the middle"
+  input Real s;
+  output Real y;
+algorithm
+  y := sin(pi*s);
+end bump;
+
+model CausalConditions "A rod that was heated in the middle cools down"
+  parameter Real T0 = 20 "temperature of the surroundings";
+  parameter Real rise = 60;
+  domain Real x(start = 0, end = 1);
+  domain Real t(start = 0, end = 1);
+  field Real T(x, t);
+equation
+  pder(T, t) = 0.2*pder(T, x, 2);
+initial algorithm
+  T(x, 0) := T0;
+  T(x, 0) := T(x, 0) + rise*bump(x);
+boundary algorithm
+  T(0, t) := T0;
+  T(1, t) := T(0, t);
+end CausalConditions;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The left side of <code>:=</code> is an unknown, one of its derivatives, or its value at a boundary. The right side is worked out when the model is read: what has been assigned before is inserted. In the end each left side has one value, the last one, and that becomes the condition that the polynomial has to satisfy. A value that is used before it has been assigned is an error.</p>
+</div>
+<div class="paragraph">
+<p>On a STEP part a later assignment replaces an earlier one on the faces that both name. This gives a value to the whole boundary with exceptions:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">boundary algorithm
+  on(Omega): u := 0;
+  on(Omega.inlet): u := 1;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>if</code>, <code>for</code>, <code>while</code>, <code>break</code> and <code>return</code> work as in Modelica. If a condition depends on the unknowns, the result is an <code>if</code> expression and every branch must assign the variable. <code>:=</code> is also allowed between the equations of a section; those assignments then run in their order.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="functions"><a class="anchor" href="#functions"></a>Functions</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">function horner "value of a polynomial"
+  input Real c[:];
+  input Real x;
+  output Real y;
+algorithm
+  y := 0;
+  for k in size(c, 1):-1:1 loop
+    y := y*x + c[k];
+  end for;
+end horner;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Functions stand before the model or inside it. A call is replaced by the expression that the function computes, so derivatives of it are exact. Several outputs are received with <code>(a, b) = f(x)</code> or <code>(a, b) := f(x)</code>. Recursion and <code>while</code> need an end that does not depend on the unknowns.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="components"><a class="anchor" href="#components"></a>Components</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">// A circuit put together from components, as in the Modelica Standard Library.
+connector Pin
+  Real v "potential";
+  flow Real i "current into the component";
+end Pin;
+
+partial model TwoPin
+  Pin p, n;
+  Real v, i;
+equation
+  v = p.v - n.v;
+  i = p.i;
+  p.i + n.i = 0;
+end TwoPin;
+
+model Resistor
+  extends TwoPin;
+  parameter Real R = 1;
+equation
+  v = R*i;
+end Resistor;
+
+model Inductor
+  extends TwoPin;
+  parameter Real L = 1;
+equation
+  L*der(i) = v;
+end Inductor;
+
+model Capacitor
+  extends TwoPin;
+  parameter Real C = 1;
+equation
+  C*der(v) = i;
+end Capacitor;
+
+model StepVoltage
+  extends TwoPin;
+  parameter Real V = 1;
+equation
+  v = V;
+end StepVoltage;
+
+model Ground
+  Pin p;
+equation
+  p.v = 0;
+end Ground;
+
+model Circuit "Resistor, inductor and capacitor in series: a damped oscillation"
+  Resistor r(R = 0.4);
+  Inductor l(L = 1, i(start = 0, fixed = true));
+  Capacitor c(C = 0.25, v(start = 0, fixed = true));
+  StepVoltage source(V = 1);
+  Ground ground;
+equation
+  connect(source.p, r.p);
+  connect(r.n, l.p);
+  connect(l.n, c.p);
+  connect(c.n, source.n);
+  connect(source.n, ground.p);
+  annotation(experiment(StopTime = 10));
+end Circuit;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The variable <code>v</code> of component <code>c</code> is called <code>c.v</code>, on the command line too: <code>--eval time=2</code>, <code>-p r.R=0.1</code>, <code>--range c.v</code>. In <code>connect</code>, variables of the connector become equal, and those marked <code>flow</code> add up to zero; a flow that is not connected is zero.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>extends Base(R = 2);</code> takes over everything from another class. <code>model Fast = Slow(tau = 0.1);</code> is a short form of it.</p>
+</li>
+<li>
+<p><code>Cell cell[10](each C = 0.5);</code> makes ten components, <code>cell[3].T</code> is a variable of the third.</p>
+</li>
+<li>
+<p><code>package</code> groups classes and constants. <code>inner</code> and <code>outer</code> share one component with everything inside a model.</p>
+</li>
+<li>
+<p>A component may contain a field with its own coordinates, and be connected to components without. A coordinate <code>t</code> declared in the model is the time of all its components.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A file may hold several classes. The last complete model is solved, or the one named with <code>--model</code>. All classes must be in the same file; there is no Modelica Standard Library.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="events"><a class="anchor" href="#events"></a>Events</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model BouncingBall "A ball loses a fifth of its speed at every bounce"
+  parameter Real e = 0.8 "speed after a bounce divided by the speed before";
+  Real h(start = 1, fixed = true) "height";
+  Real v(start = 0, fixed = true) "velocity, upwards";
+  discrete Integer bounces(start = 0);
+equation
+  der(h) = v;
+  der(v) = -9.81;
+  when h &lt;= 0 then
+    reinit(v, -e*pre(v));
+    bounces = pre(bounces) + 1;
+  end when;
+  annotation(experiment(StopTime = 3));
+end BouncingBall;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A <code>when</code> clause acts at the moment at which its condition becomes true. That moment is a root of a polynomial and is found to rounding accuracy. <code>reinit(x, value)</code> sets a state, <code>pre(x)</code> is the value just before. Other variables set in a <code>when</code> clause keep their value between events. <code>elsewhen</code>, several conditions <code>when {a, b} then</code>, <code>sample(start, interval)</code> and <code>Boolean</code> variables (shown as 0 and 1) are supported.</p>
+</div>
+<div class="paragraph">
+<p>Events need a model that depends on time only. If they follow each other ever faster, as when a ball comes to rest, the program stops and says where.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="which-coordinate-is-time"><a class="anchor" href="#which-coordinate-is-time"></a>Which coordinate is time?</h2>
 <div class="sectionbody">
 <div class="paragraph">
@@ -437,6 +636,25 @@ at(x = 1): pder(u, x) = -2 * u;</code></pre>
   der(T[i]) = G * (T[i-1] - 2*T[i] + T[i+1]);
 end for;</code></pre>
 </div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="arrays"><a class="anchor" href="#arrays"></a>Arrays</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model Oscillator
+  parameter Real A[2, 2] = {{0, 1}, {-4, 0}};
+  Real x[2](start = {1, 0}, each fixed = true);
+  Real energy = x*{{4, 0}, {0, 1}}*x/2;
+equation
+  der(x) = A*x;
+end Oscillator;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>An equation between arrays stands for one equation per element. <code>*</code> of two arrays is the matrix or scalar product, <code>.*</code>, <code>./</code> and <code>.^</code> work on single elements. <code>A[2, :]</code> and <code>x[1:3]</code> are parts of arrays. Functions: <code>sum</code>, <code>product</code>, <code>min</code>, <code>max</code>, <code>transpose</code>, <code>cross</code>, <code>diagonal</code>, <code>identity</code>, <code>fill</code>, <code>zeros</code>, <code>ones</code>, <code>linspace</code>, <code>size</code>. Fields can be arrays as well: <code>field Real u[2](x, t);</code>.</p>
 </div>
 </div>
 </div>
@@ -497,6 +715,25 @@ boundary equation
 <div class="paragraph">
 <p>Formulas in STEP files use the expression syntax above and are never executed as code.</p>
 </div>
+<div class="paragraph">
+<p>Files from CAD programs carry no such parameters. Their dimensions are set by their place in the file, which <code>--inspect-step</code> lists:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">domain geometry Omega = transclude("quarter_annulus.step", coords=(x, y), params=(#30.radius = 3, #31.radius = R/2));</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Radii, semi-axes, cone angles (<code>semi_angle</code>) and the points that place lines and planes (<code>#74.coordinates[2]</code>, counted from 0) can be changed. The corners of the part move to where its edges or faces meet then. If they no longer meet, or if the entity has no influence on the shape, the program says so.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="not-supported"><a class="anchor" href="#not-supported"></a>Not supported</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Compared with Modelica: the Modelica Standard Library, several files, <code>redeclare</code>, <code>stream</code> connectors, enumerations, external functions, whole records in equations, overloaded operators, clocks and state machines, and the check of units. <code>assert</code> is checked if its condition does not depend on the solution. In partial differential equations: <code>when</code>, delays and integrals over an unknown.</p>
 </div>
 </div>
 </div>

@@ -72,7 +72,7 @@ The exact period is an elliptic integral, and all these digits agree with it.
 A small swing takes 6.283, so this one takes a third longer.
 
 An option on the command line counts more than the annotation.
-`--basis s=taylor` goes back to powers, and they do not find this period: the estimated error stays at 19 %.
+`--basis s=taylor` goes back to powers, and they do not find this period: the estimated error stays near 20 %.
 
 == A day that repeats
 
@@ -193,6 +193,7 @@ What the table shows:
 * No series wins everywhere. For a smooth problem of ordinary length, powers are fine.
 * Fourier series for something that is not periodic: no result. With powers added it works in one coordinate, but not for the steep front in a plane.
 * Sine series over 100 periods: not within a minute, because the time still consists of powers. With five minutes it converges, in 729 stretches of time and with 95,000 coefficients.
+* "No" is not always a bad result. In the boundary layer powers are right to 2e-12, but the program could not confirm the tolerance.
 * An error above 1 means that the result is useless. In such a case the estimated error only says that the run has failed; the true one can be far larger.
 
 The models are in `docs/tools/series_cases.py`, which runs them all.

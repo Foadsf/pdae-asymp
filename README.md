@@ -72,7 +72,7 @@ The degree grows until the requested tolerance is met. ODEs and DAEs are solved 
 | Heated L-shaped plate, with its inward corner | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | estimated error 3e-7 |
 | Copper wire with alternating current, in air | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | true error below 1e-9 |
 | Vibration modes of a STEP disk | `drum.pmo` | six eigenvalues to 3e-7 |
-| Boundary layer of 1/100 of the domain | `boundary_layer.pmo -p eps=0.01` | degree 50, true error 8e-10; 4e-15 at degree 75 |
+| Boundary layer of 1/100 of the domain | `boundary_layer.pmo -p eps=0.01` | degree 50, true error 9e-12; 2e-15 at degree 75 |
 | Heat conduction on a part that changes size | `breathing_disk.pmo` | one polynomial in x, y and t |
 | Pendulum as an index-3 DAE | `pendulum.mo` | 29 expansions, true error below 1e-9 |
 | Bouncing ball with events | `bouncing_ball.mo` | position after each bounce to 1e-12 |
@@ -107,7 +107,7 @@ Powers are not always the best functions. You can name others for a coordinate, 
 
 ```bash
 pdae-asymp long_string.pmo --basis x=sine,t=exponential        # a string over 100 periods: 16 coefficients, true error 8e-13
-pdae-asymp boundary_layer.pmo -p eps=1e-4 --basis x=chebyshev # a layer of 1/10,000 of the domain
+pdae-asymp boundary_layer.pmo -p eps=5e-5 --basis x=chebyshev # a layer of 1/20,000 of the domain
 pdae-asymp shaken_pool.pmo --basis plane-waves                 # short waves on a STEP part
 ```
 
@@ -178,20 +178,20 @@ AsymptoticPdeSolve(eqs, [u(x, t)], [x, t], (4, 4))   # {u(x, t): t**2 + 2*t*x + 
 
 A global series is excellent for smooth (analytic) solutions and poor for others. The program reports this instead of guessing:
 
-* Boundary layers thinner than about 1/1000 of the domain, or 1/10,000 with `--basis x=chebyshev` (in 2D and 3D much earlier), and stiff systems whose rates differ by more than about 10,000. Use `-m wkb`, `--perturb`, or another tool.
-* Inward corners in two dimensions: supported for potentials, heat conduction, waves, clamped plates and incompressible flow. Abrupt changes of material: one part per material, for potentials, heat conduction and waves. Both are slow (1e-2 to 1e-3) in 3D, in plane elasticity and for variable coefficients. 3D bodies with inward edges are refused as one part.
-* Contradicting start and boundary values: exact treatment for the heat equation in one dimension, slow otherwise.
-* Holes: logarithmic and negative powers for the Laplace and Poisson equations in two dimensions; eigenvalue problems on parts with holes are refused.
+* Boundary layers thinner than about 1/10,000 of the domain, or 1/20,000 with `--basis x=chebyshev` (in 2D and 3D much earlier), and stiff systems whose rates differ by more than about 10,000. Use `-m wkb`, `--perturb`, or another tool.
+* Corners in two dimensions: supported for potentials, heat conduction, waves, plane elasticity, thin plates and incompressible flow. Abrupt changes of material: one part per material, for potentials, heat conduction and waves. Both are slow (1e-2 to 1e-3) in 3D and for variable coefficients. 3D bodies with inward edges are refused as one part.
+* Contradicting start and boundary values: exact treatment for linear diffusion in one coordinate, slow or useless otherwise.
+* Holes: exact functions for potentials, heat conduction, plane elasticity, thin plates and slow flow in two dimensions; eigenvalue problems on parts with holes are refused.
 * Shocks, turbulence, contact, free surfaces and radiation between surfaces are out of reach.
 * Strongly nonlinear PDEs: Newton's method may not converge from a poor `start` value.
-* 3D STEP bodies must be intersections of planar, cylindrical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
+* 3D STEP bodies must be intersections of planar, cylindrical, conical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
 * Series other than powers: not on STEP parts, except `plane-waves`, and not in models with `when`.
 * Other coordinates than x, y, z: not for moving parts or models with several STEP parts.
 * Delay, integro-differential and stochastic equations, `when` in partial differential equations, the Modelica Standard Library. Unbounded domains need a coordinate such as `1/r`.
 
 ## Documentation
 
-The [site](https://foadsf.github.io/pdae-asymp/) has 38 tutorials, comparisons with Elmer and COMSOL examples, and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
+The [site](https://foadsf.github.io/pdae-asymp/) has 38 tutorials, comparisons with Elmer and COMSOL examples and [three more collections](https://foadsf.github.io/pdae-asymp/collections/), and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
 
 ## Development
 

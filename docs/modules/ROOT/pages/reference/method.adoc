@@ -80,15 +80,19 @@ Where the factor of the highest derivative is zero, no boundary condition is nee
 
 == Holes
 
-A polynomial cannot represent `log(r)` or `1/r` around a hole. For the Laplace and Poisson equations in two dimensions each hole gets a centre with terms `log(r)`, `r^-n cos(n phi)` and `r^-n sin(n phi)`, which also satisfy the equation identically.
+A polynomial cannot represent `log(r)` or `1/r` around a hole. For the Laplace and Poisson equations in two dimensions each hole gets a centre with terms `log(r)`, `r^-n cos(n phi)` and `r^-n sin(n phi)`, which also satisfy the equation identically. A long, straight hole gets the series that belongs to a slit instead of one centre.
+
+Plane elasticity has such functions too. Every displacement without body forces follows from two analytic functions (Kolosov), and around a hole these have negative powers and logarithms. Thin plates and slow flow, written with the stream function, have their own set. If a hole is close to a straight wall, its mirror image behind the wall gets the same functions.
 
 == Corners
 
 In an inward corner the slope of the solution is infinite, and no polynomial can follow it. How the solution behaves there is known. For the Laplace, Poisson and Helmholtz equations it consists of the powers `r^p`, with `p` a multiple of `pi / angle`, and of logarithms if `p` is a whole number or if the prescribed values jump. The program reads the angle from the outline, picks the powers that fit the conditions on both sides, and adds these functions to the polynomial. They satisfy the equation, so again only the boundary has to be fitted.
 
-Clamped plates and flow along walls have their own corner functions, with complex powers `p` from `sin(p angle)^2 = p^2 sin(angle)^2`. For the Navier-Stokes equations, written with the stream function, they describe the leading behaviour. The equation is then satisfied in the mean, tested with every function of the solution (Galerkin's method), and the inertia of the fluid is brought in step by step.
+A box can have such corners as well: on a square, the Poisson equation has a logarithm in every corner.
 
-In one dimension, a jump between start and boundary values of the heat equation, or within the start values, is handled in the same way with repeated integrals of the error function.
+In plane elasticity the powers `p` depend on the angle and on how both sides are held (Williams). Clamped or supported plates and flow along walls have their own corner functions, with complex powers `p` from `sin(p angle)^2 = p^2 sin(angle)^2`. For the Navier-Stokes equations, written with the stream function, they describe the leading behaviour. The equation is then satisfied in the mean, tested with every function of the solution (Galerkin's method), and the inertia of the fluid is brought in step by step.
+
+In one dimension, a jump between start and boundary values, or within the start values, is handled in the same way with repeated integrals of the error function. If the coefficients of the equation vary, as for the radius of a cylinder or a ball, these functions are multiplied by powers of the distance from the end and serve for the first stretch of time.
 
 == Several parts
 
@@ -105,7 +109,7 @@ The least error on the boundary is a poor guide for a slender beam: a small erro
 * *Time* is divided into stretches for ODEs, DAEs, and PDEs with long times. Each has its own polynomial.
 * *Parts* have one polynomial each if a model consists of several. For a few of the xref:elmer.adoc[Elmer cases] a body was cut into boxes by hand, which is close to using a few very large elements.
 * *Series other than powers*: given functions are expanded with quadrature points inside the domain. The equation itself is compared by coefficients.
-* *Boundary conditions* are integrated with Gauss quadrature on lines and faces.
+* *Boundary conditions* are integrated with Gauss quadrature on lines and faces. A condition with `integral(...)` fixes such an integral.
 * *Energies*, the mean square on STEP parts, and the equation itself where the corner functions satisfy only a part of it (clamped plates with further terms, Navier-Stokes), are integrated with quadrature points inside the part.
 * *Weights* of the equations come from the largest of nine values per coordinate of each factor.
 * *Error estimates* compare values at 400 points.

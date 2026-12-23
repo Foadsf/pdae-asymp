@@ -30,37 +30,37 @@ Degree        : 50
 Coefficients  : 51
 
 --- Deviation from the given reference (relative) ---
-  u: 7.67e-10
+  u: 8.79e-12
 ----
 
 One polynomial of degree 50 represents a layer of 1/100 of the domain.
-With `--degree 75` the error is at machine precision, 4e-15:
+With `--degree 75` the error is at machine precision, 2e-15:
 
 image::limits.webp[Left: the error for three layer widths against the degree. Right: the error of WKB approximations of the Airy function]
 
 The left picture also shows the price.
 Nothing useful happens until the degree is high enough, and that degree grows as the layer gets thinner.
-For `eps = 0.001` it takes 500.
+For `eps = 0.001` it takes 180, and for `eps = 0.0001` about 500, where the program stops.
 
-== Chebyshev: the same polynomials without the rounding
+== Chebyshev: a little further
 
-For `eps = 0.0001` powers fail.
-The degree would have to be higher, but then the coefficients of the powers become so large that rounding wins.
-Written with Chebyshev polynomials, the same kind of sum has small coefficients:
+Chebyshev polynomials are the same polynomials in another form.
+The program goes to higher degrees with them, so a layer of 1/20,000 of the domain is still possible:
 
 [source,console]
 ----
-$ pdae-asymp examples/boundary_layer.pmo -p eps=1e-4 --basis x=chebyshev --compare "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
+$ pdae-asymp examples/boundary_layer.pmo -p eps=5e-5 --basis x=chebyshev --compare "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
 Status        : converged
-Est. rel. err : 9.7e-09
-Series        : x: Chebyshev polynomials, degree 692 (chosen as an option)
-Coefficients  : 693
+Est. rel. err : 4.2e-12
+Series        : x: Chebyshev polynomials, degree 1178 (chosen as an option)
+Coefficients  : 1179
 
 --- Deviation from the given reference (relative) ---
-  u: 3.44e-15
+  u: 3.55e-15
 ----
 
-A layer ten times thinner is out of reach for them too.
+At 1/30,000 this ends as well.
+In two dimensions the gain is larger: there, powers stop at much lower degrees.
 You have to ask for this series, see xref:tutorials/choose-series.adoc[Choose a series].
 
 == WKB: exponentials instead of powers

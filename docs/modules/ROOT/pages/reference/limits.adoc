@@ -12,7 +12,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 == Problems that suit it
 
 * Smooth solutions on boxes and on parts made of lines, circles and other analytic curves.
-* Flat parts with inward corners, for heat conduction, potentials, waves, clamped plates and moderate flow; with several materials, for the first three.
+* Flat parts with corners and holes, for heat conduction, potentials, plane elasticity, thin plates and slow flow; corners also for waves and moderate flow. Several materials for heat conduction, potentials and waves.
 * Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.
 * Waves and other processes that take long compared with the time they need to cross the domain, in boxes.
 * Parts whose dimensions change with time.
@@ -25,8 +25,8 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |===
 |Problem |What happens here |Better choice
 
-|Boundary layers thinner than about 1/1000 of the domain; in two or three dimensions much earlier
-|`not_converged` with powers. In one-dimensional problems `--basis x=chebyshev` reaches 1/10,000, but not 1/100,000. For linear second-order equations try `-m wkb`
+|Boundary layers thinner than about 1/10,000 of the domain; in two or three dimensions much earlier
+|`not_converged`. In one-dimensional problems `--basis x=chebyshev` still reaches 1/20,000, but not 1/30,000. For linear second-order equations try `-m wkb`
 |Finite elements or volumes with a refined mesh
 
 |Very stiff ODEs, with rates that differ by more than about 10,000
@@ -45,12 +45,12 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Slow convergence, errors of 1e-2 to 1e-3
 |Finite elements with local refinement
 
-|Corners in plane elasticity and in equations with variable coefficients or transport (first derivatives)
+|Corners in equations with variable coefficients or transport (first derivatives), and corners between two elastic materials
 |Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows
 |Finite elements with local refinement
 
-|Contradicting start and boundary values, except for the heat equation in one dimension
-|Slow convergence, errors of 1e-2 to 1e-4
+|Contradicting start and boundary values, except for linear diffusion in one coordinate (also the radius of a cylinder or ball)
+|Slow convergence, or no useful result; the estimate shows it
 |Finite elements or volumes
 
 |Narrow pulses and steep fronts that move through a long domain
@@ -61,7 +61,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Works, to about 1 % or better
 |Finite elements, if you need more
 
-|Holes, except for the Laplace and Poisson equations in two dimensions
+|Holes, except for potentials, heat conduction, plane elasticity, thin plates and slow flow in two dimensions
 |Works if the solution is smooth enough, otherwise `not_converged`. Eigenvalue problems are refused
 |Finite elements
 

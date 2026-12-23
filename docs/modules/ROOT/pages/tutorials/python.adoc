@@ -33,10 +33,45 @@ print(float(flux.subs({x: 1, y: 1})))                  # 0.7213... = 1/(2 log 2)
 print(float(integrate(u.subs(y, 0), (x, 1, 2))))       # 0.5573... = 2 - 1/log 2
 ----
 
+Values of an expression with derivatives, at many points at once, do not need SymPy:
+
+[source,python]
+----
+slope = solution.evaluate("pder(u, x)", x=[1.0, 1.2], y=1.0)
+print(slope.round(4))                                  # [0.7213 0.7095]
+----
+
 `integrate` does the same as SymPy's function of that name, but knows the form of these polynomials and is much faster for high degrees.
 
 A solution over a long time can consist of several polynomials, for ODEs and also for PDEs in boxes.
 Then `polynomials()` stops with an error. Evaluate the solution by calling it, for example `solution(time=...)`.
+
+== Watch a long run
+
+[source,python]
+----
+def report(p):
+    print(p.seconds, p.degree, p.error)                # error is None until there is a first estimate
+    return p.error is None or p.error > 1e-3           # False ends the run with the best result so far
+
+solution = solve(parse_modelica_file("examples/annulus.pmo"), taylor=TaylorConfig(tol=1e-8, progress=report))
+print(solution.status)
+----
+
+== Watch a long run
+
+[source,python]
+----
+def report(p):
+    print(p.seconds, p.degree, p.error)     # the error is None until there is a first estimate
+    return p.error is None or p.error > 1e-3
+
+model = parse_modelica_file("examples/annulus.pmo")
+early = solve(model, taylor=TaylorConfig(tol=1e-8, progress=report))
+print(early.status)                         # not_converged
+----
+
+If the function returns `False`, the run ends with the best result so far.
 
 == Start from SymPy
 

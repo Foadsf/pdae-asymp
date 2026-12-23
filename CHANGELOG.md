@@ -12,10 +12,12 @@
 * Events in models that depend on time only: `when`/`elsewhen`, `reinit`, `pre`, `sample`, discrete and `Boolean` variables.
 * Array equations, matrix products, slices, and `sum`, `transpose`, `cross` and others.
 * Any radius or position in a STEP file can be changed by its place, `params=(#20.radius = R)`; the corners of the part follow.
-* Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped plates and for flow along walls (Stokes and Navier-Stokes in stream-function form).
+* Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped and supported plates, for plane elasticity and for flow along walls (Stokes and Navier-Stokes in stream-function form). On STEP parts and on boxes.
 * Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`.
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly, as for slender beams; also for eigenvalues.
-* Start values that jump or contradict the boundary values (heat equation in one dimension).
+* Start values that jump or contradict the boundary values (linear diffusion in one coordinate, also with variable coefficients).
+* Conditions with integrals, `on(Wire.skin): integral(pder(V, n)) = Q;`.
+* Python: `Solution.evaluate("pder(u, x)", x=..., y=...)` for values of expressions, and `TaylorConfig(progress=...)` to follow and to end a run.
 * `--integral` and `--range`, `Solution.integral` and `Solution.extremes`: fluxes, forces, energies and extreme values.
 * PDEs over long times: a chain of polynomials follows the solution when one is not enough. Integrals and extreme values work for chains too, and for ODEs and DAEs.
 * Fields that each have their own coordinate, such as the layers of a wall as components, are solved in one shared coordinate. The number of layers no longer raises the number of dimensions.
@@ -23,9 +25,10 @@
 * No boundary condition is demanded where the highest derivative drops out: on axes, at poles, and infinitely far away in a coordinate such as `1/r`.
 * Coordinates other than time can play its part, also if only an unknown on a part of the coordinates changes along them, as in a packed bed.
 * The syntax for PDEs of OpenModelica (`DomainLineSegment1D`, `indomain`).
-* Comparisons with all 42 tutorials of Elmer and with the examples of a collection of COMSOL documents (`docs/tools/elmer_cases.py`, `docs/tools/comsol_cases.py`).
+* Comparisons with all 42 tutorials of Elmer and with the examples of a collection of COMSOL documents (`docs/tools/elmer_cases.py`, `docs/tools/comsol_cases.py`), and with three more collections: ElmerStudio, documents about series, documents about Elmer (`docs/tools/replicate.py`).
 * Taylor polynomials over the whole domain for linear and nonlinear PDEs in any number of variables: coefficient recurrences from the equations, boundary conditions by the least boundary integral, automatic degree and an error estimate. On boxes and on STEP geometries, including parts that move or change size in time.
-* Logarithmic and negative powers for parts with holes (Laplace and Poisson equations).
+* Exact functions for parts with holes: Laplace and Poisson equations, also for long holes, plane elasticity, thin plates and slow flow.
+* Conical faces of STEP bodies.
 * Linear and quadratic eigenvalue problems (`eigenvalue Real k;`).
 * ODEs and DAEs of any structural index by Taylor series, solved order by order without index reduction, with automatic re-expansion and exact switching of `if` branches.
 * `--method auto|polynomial|series|taylor|frobenius|wkb|exact`, `--perturb`, `--check`, `--compare`, `--plot`, `-p/--param`, repeated `--eval`, and exit codes that distinguish invalid input, ill-posed models and missed tolerances.
@@ -44,6 +47,9 @@
 
 ### Fixed
 
+* The time limit was looked at between two degrees only, so a long step could not be ended.
+* High degrees in one coordinate lost their digits; they are now computed with Legendre polynomials.
+* Integrals over round 3D bodies are exact, and large whole numbers in exact expressions no longer stop the evaluation.
 * Exponentials, sines and cosines in Taylor series of a degree above 170 stopped with an overflow.
 * `--plot` stopped with an error for vibration modes.
 * The result `unique` was reported for nonlinear problems with several solutions, and `start=` was ignored when an exact series existed.

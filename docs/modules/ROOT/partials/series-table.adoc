@@ -3,63 +3,63 @@
 |Problem |Series |Converged |True error |Coefficients |Seconds
 
 .2+|Daily temperature wave in a wall
-|powers |yes |7e-14 |1326 |1.6
-|Fourier in `t` |yes |9e-16 |306 |1.8
+|powers |yes |2e-14 |1326 |0.9
+|Fourier in `t` |yes |9e-16 |306 |0.6
 
 .3+|String over 3 periods
-|powers |yes |1e-11 |6532 |38.7
-|sine in `x` |yes |6e-15 |553 |1.1
-|sine in `x`, exponential in `t` |yes |2e-14 |16 |0.4
+|powers |yes |1e-11 |6532 |29.2
+|sine in `x` |yes |8e-15 |553 |0.6
+|sine in `x`, exponential in `t` |yes |2e-14 |16 |0.3
 
 .3+|String over 20 periods
-|powers |**no** |1.4 |210 |60
-|sine in `x` |yes |2e-13 |2828 |2.5
-|sine in `x`, exponential in `t` |yes |1e-13 |16 |0.4
+|powers |**no** |1.6 |66 |60.1
+|sine in `x` |yes |2e-13 |2828 |5.7
+|sine in `x`, exponential in `t` |yes |1e-13 |16 |0.5
 
 .3+|String over 100 periods
-|powers |**no** |1.6 |66 |60.7
-|sine in `x` |**no** |0.33 |4249 |60.3
-|sine in `x`, exponential in `t` |yes |8e-13 |16 |0.4
+|powers |**no** |1.6 |66 |60.2
+|sine in `x` |**no** |0.33 |4249 |60.1
+|sine in `x`, exponential in `t` |yes |8e-13 |16 |0.7
 
 .3+|Helmholtz equation, wave number 30.3
-|powers |**no** |1e-5 |1326 |4
-|Chebyshev |yes |1e-14 |2056 |3.8
-|plane waves |yes |1e-14 |92 |0.3
+|powers |**no** |2e-8 |1326 |26.3
+|Chebyshev |yes |9e-15 |2056 |8
+|plane waves |yes |1e-14 |92 |1.3
 
 .3+|Helmholtz equation, wave number 120.3
-|powers |**no** |2.2 |351 |5.8
-|Chebyshev |**no** |1.5 |4011 |39.2
-|plane waves |yes |9e-14 |292 |0.8
+|powers |**no** |16 |1326 |32.4
+|Chebyshev |**no** |1.5 |4011 |33.7
+|plane waves |yes |1e-13 |292 |1.1
 
 .3+|Mathieu's equation, q = 25, six lowest values
-|powers |**no** |1e-4 |41 |1.3
-|Chebyshev in `x` |yes |1e-14 |140 |1.4
-|Fourier in `x` |yes |1e-14 |95 |1.2
+|powers |**no** |1e-4 |41 |1.5
+|Chebyshev in `x` |yes |2e-14 |140 |6.6
+|Fourier in `x` |yes |1e-14 |95 |4.8
 
 .2+|Laplace equation in a ring, polar coordinates
-|powers |yes |4e-11 |861 |1.5
-|Fourier in `p` |yes |1e-13 |351 |1.6
+|powers |yes |4e-11 |861 |4.6
+|Fourier in `p` |yes |1e-13 |351 |2.9
 
 .2+|Duffing oscillator, unknown period
-|powers |**no** |1.4 |16 |60.8
-|Fourier in `s` |yes |3e-15 |56 |0.8
+|powers |**no** |1.4 |16 |18.2
+|Fourier in `s` |yes |3e-15 |56 |0.4
 
 .2+|Burgers' equation, periodic
-|powers |**no** |0.27 |210 |150.5
-|Fourier in `x` |yes |1e-10 |8125 |113.9
+|powers |**no** |0.42 |66 |150.2
+|Fourier in `x` |yes |1e-9 |3102 |22.4
 
 .3+|Steep front tanh(30 x) in a plane
-|powers |**no** |3e16 |120 |2.3
-|Chebyshev in `x` |yes |2e-13 |2764 |11.4
-|Fourier and powers in `x` |**no** |36 |210 |44.5
+|powers |**no** |2e11 |66 |6.3
+|Chebyshev in `x` |yes |2e-13 |2764 |7.4
+|Fourier and powers in `x` |**no** |36 |210 |39.3
 
 .2+|Boundary layer of thickness 1e-4
-|powers |**no** |0.83 |501 |0.8
-|Chebyshev in `x` |yes |2e-15 |1179 |3.4
+|powers |**no** |2e-12 |501 |1
+|Chebyshev in `x` |yes |2e-15 |1179 |2.6
 
 .4+|Smooth, not periodic: `+u'' + 9 u+` = exp(x)
-|powers |yes |5e-15 |21 |0.4
-|Chebyshev in `x` |yes |2e-15 |28 |0.4
-|Fourier in `x` |**no** |0.92 |17 |5.8
+|powers |yes |5e-15 |21 |0.1
+|Chebyshev in `x` |yes |8e-16 |28 |0.2
+|Fourier in `x` |**no** |0.92 |17 |4.1
 |Fourier and powers in `x` |yes |4e-11 |23 |0.1
 |===

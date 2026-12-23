@@ -170,7 +170,7 @@ What the table shows:
 * *Fewer coordinates help most.* The thick pipe needs 21 coefficients instead of 2652 when only the radius counts.
 * *A map can remove a corner*, but in `x` and `y` the program knows the corner functions of the Laplace equation by itself.
 * *A round edge is no reason.* In a ring, a disk and an ellipse `x` and `y` are as good and need fewer coefficients, because the program takes the exact outline from the STEP file.
-* *Polar coordinates with powers in the angle* are worse than `x` and `y`. Choose Fourier for an angle that closes.
+* *Polar coordinates with powers in the angle* need more coefficients than `x` and `y`, or miss the tolerance. Choose Fourier for an angle that closes.
 * *A full ball in all three coordinates* does not reach the tolerance within a minute; `x`, `y`, `z` do.
 * *A narrow heat source* beside the centre misses the tolerance in all three versions. Only the Fourier series in the angle comes near, with 5e-6. An error above 1 means that the result is useless.
 

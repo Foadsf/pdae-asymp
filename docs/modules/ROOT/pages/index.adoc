@@ -112,7 +112,7 @@ image::crane-still.webp[A crane and the path of its load,link=tutorials/crane/,t
 --
 
 These are examples that suit the method.
-For selections that somebody else made, see xref:elmer.adoc[the 42 tutorials of Elmer] and xref:comsol.adoc[the examples in a collection of COMSOL documents], with every result and every failure.
+For selections that somebody else made, see xref:elmer.adoc[the 42 tutorials of Elmer], xref:comsol.adoc[the examples in a collection of COMSOL documents] and xref:collections.adoc[three more collections], with every result and every failure.
 
 == A complete example
 

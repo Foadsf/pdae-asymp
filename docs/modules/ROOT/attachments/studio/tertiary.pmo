@@ -1,0 +1,26 @@
+model Tertiary "Anode with a thin diffusion layer; the dissolved product slows the current down; micrometres, volts, mol/m3"
+  parameter Real F = 96485.33212;
+  parameter Real RT = 8.314462618*298.15;
+  parameter Real sigma = 20 "S/m";
+  parameter Real V = 0.02;
+  parameter Real Lam = 15 "polarization length";
+  parameter Real D = 1e-9 "m2/s";
+  parameter Real n = 2 "electrons per reaction";
+  parameter Real d = 2 "thickness of the layer";
+  parameter Real cb = sigma*RT/(n^2*F^2*D*2);
+  domain Real x(start=0, end=20);
+  domain Real y(start=0, end=200) "electrolyte";
+  domain Real z(start=0, end=d) "layer, measured from the anode as well";
+  field Real p(x, y) "potential";
+  field Real c(x, z) "concentration in the layer";
+equation
+  pder(p,x,2) + pder(p,y,2) = 0;
+  pder(c,x,2) + pder(c,z,2) = 0;
+boundary equation
+  at(y=0): -Lam*pder(p,y) = V - p - RT/(n*F)*(c(x, 0) - cb)/cb;
+  p(x, 200) = 0;
+  at(z=0): -D*1e6*pder(c,z) = -sigma*1e6*pder(p,y)(x, 0)/(n*F);
+  c(x, d) = cb;
+  at(x=0): pder(p,x) = 0;  at(x=20): pder(p,x) = 0;
+  at(x=0): pder(c,x) = 0;  at(x=20): pder(c,x) = 0;
+end Tertiary;

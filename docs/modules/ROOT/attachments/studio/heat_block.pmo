@@ -1,0 +1,20 @@
+model HeatBlock "A block between two fixed temperatures; metres and kelvin"
+  parameter Real Lx = 0.04;
+  parameter Real Ly = 0.02;
+  parameter Real Lz = 0.01;
+  parameter Real Tleft = 300;
+  parameter Real Tright = 400;
+  domain Real x(start=0, end=Lx);
+  domain Real y(start=0, end=Ly);
+  domain Real z(start=0, end=Lz);
+  field Real T(x, y, z);
+equation
+  pder(T,x,2) + pder(T,y,2) + pder(T,z,2) = 0;
+boundary equation
+  T(0, y, z) = Tleft;
+  T(Lx, y, z) = Tright;
+  at(y=0): pder(T,y) = 0;
+  at(y=Ly): pder(T,y) = 0;
+  at(z=0): pder(T,z) = 0;
+  at(z=Lz): pder(T,z) = 0;
+end HeatBlock;

@@ -1,0 +1,12 @@
+model PlateCapacitor "Air between two plates, 10 mm apart, 100 V; metres"
+  domain Real x(start=0, end=0.1);
+  domain Real y(start=0, end=0.01);
+  field Real V(x, y);
+equation
+  pder(V,x,2) + pder(V,y,2) = 0;
+boundary equation
+  V(x, 0) = 0;
+  V(x, 0.01) = 100;
+  at(x=0): pder(V,x) = 0;
+  at(x=0.1): pder(V,x) = 0;
+end PlateCapacitor;

@@ -1,0 +1,33 @@
+model CellKinetics "Electrolyte between two electrodes, five laws for the current at the anode; micrometres and volts"
+  parameter Real F = 96485.33212;
+  parameter Real f = F/(8.314462618*298.15);
+  parameter Real sigma = 20 "S/m";
+  parameter Real s = sigma*1e6 "current density in A/m2 for 1 V per micrometre";
+  parameter Real i0 = 50 "A/m2";
+  parameter Real V = 0.1;
+  domain Real x(start=0, end=100);
+  domain Real y(start=0, end=200);
+  field Real p1(x, y) "ideal electrode";
+  field Real p2(x, y) "linear law";
+  field Real p3(x, y) "Butler-Volmer";
+  field Real p4(x, y) "Tafel";
+  field Real p5(x, y) "limited current";
+equation
+  pder(p1,x,2) + pder(p1,y,2) = 0;
+  pder(p2,x,2) + pder(p2,y,2) = 0;
+  pder(p3,x,2) + pder(p3,y,2) = 0;
+  pder(p4,x,2) + pder(p4,y,2) = 0;
+  pder(p5,x,2) + pder(p5,y,2) = 0;
+boundary equation
+  p1(x, 0) = V;
+  at(y=0): -s*pder(p2,y) = i0*f*(V - p2);
+  at(y=0): -s*pder(p3,y) = i0*(exp(0.5*f*(V - p3)) - exp(-0.5*f*(V - p3)));
+  at(y=0): -s*pder(p4,y) = i0*10^((V - p4)/0.118);
+  at(y=0): -s*pder(p5,y) = i0*exp(0.5*f*(V - p5))/(1 + i0*exp(0.5*f*(V - p5))/100) - i0*exp(-0.5*f*(V - p5))/(1 + i0*exp(-0.5*f*(V - p5))/100);
+  p1(x, 200) = 0;  p2(x, 200) = 0;  p3(x, 200) = 0;  p4(x, 200) = 0;  p5(x, 200) = 0;
+  at(x=0): pder(p1,x) = 0;  at(x=100): pder(p1,x) = 0;
+  at(x=0): pder(p2,x) = 0;  at(x=100): pder(p2,x) = 0;
+  at(x=0): pder(p3,x) = 0;  at(x=100): pder(p3,x) = 0;
+  at(x=0): pder(p4,x) = 0;  at(x=100): pder(p4,x) = 0;
+  at(x=0): pder(p5,x) = 0;  at(x=100): pder(p5,x) = 0;
+end CellKinetics;

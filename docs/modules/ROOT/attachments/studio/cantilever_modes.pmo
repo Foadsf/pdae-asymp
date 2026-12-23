@@ -1,0 +1,35 @@
+model CantileverModes "Steel beam of 1 m held at one end; k = omega^2 rho / E"
+  parameter Real nu = 0.3;
+  parameter Real m = 1/(2*(1+nu)) "elastic constants divided by E";
+  parameter Real l = nu/((1+nu)*(1-2*nu));
+  parameter Real b = 0.05;
+  parameter Real h = 0.05;
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=b);
+  domain Real z(start=0, end=h);
+  eigenvalue Real k;
+  field Real u(x,y,z);
+  field Real v(x,y,z);
+  field Real w(x,y,z);
+equation
+  (l+2*m)*pder(u,x,2) + m*(pder(u,y,2)+pder(u,z,2)) + (l+m)*(pder(v,x,1,y,1)+pder(w,x,1,z,1)) = -k*u;
+  (l+2*m)*pder(v,y,2) + m*(pder(v,x,2)+pder(v,z,2)) + (l+m)*(pder(u,x,1,y,1)+pder(w,y,1,z,1)) = -k*v;
+  (l+2*m)*pder(w,z,2) + m*(pder(w,x,2)+pder(w,y,2)) + (l+m)*(pder(u,x,1,z,1)+pder(v,y,1,z,1)) = -k*w;
+boundary equation
+  u(0,y,z) = 0;  v(0,y,z) = 0;  w(0,y,z) = 0;
+  at(x=1): (l+2*m)*pder(u,x) + l*(pder(v,y)+pder(w,z)) = 0;
+  at(x=1): m*(pder(u,y)+pder(v,x)) = 0;
+  at(x=1): m*(pder(u,z)+pder(w,x)) = 0;
+  at(y=0): (l+2*m)*pder(v,y) + l*(pder(u,x)+pder(w,z)) = 0;
+  at(y=0): pder(u,y)+pder(v,x) = 0;
+  at(y=0): pder(v,z)+pder(w,y) = 0;
+  at(y=b): (l+2*m)*pder(v,y) + l*(pder(u,x)+pder(w,z)) = 0;
+  at(y=b): pder(u,y)+pder(v,x) = 0;
+  at(y=b): pder(v,z)+pder(w,y) = 0;
+  at(z=0): (l+2*m)*pder(w,z) + l*(pder(u,x)+pder(v,y)) = 0;
+  at(z=0): pder(u,z)+pder(w,x) = 0;
+  at(z=0): pder(v,z)+pder(w,y) = 0;
+  at(z=h): (l+2*m)*pder(w,z) + l*(pder(u,x)+pder(v,y)) = 0;
+  at(z=h): pder(u,z)+pder(w,x) = 0;
+  at(z=h): pder(v,z)+pder(w,y) = 0;
+end CantileverModes;

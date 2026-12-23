@@ -1,0 +1,17 @@
+model HeatSlab "Steel slab heated evenly inside, both ends at 0; SI units"
+  parameter Real k = 44.5;
+  parameter Real Q = 1e6 "heat source in W/m3";
+  domain Real x(start=0, end=0.1);
+  domain Real y(start=0, end=0.02);
+  domain Real z(start=0, end=0.02);
+  field Real T(x, y, z);
+equation
+  k*(pder(T,x,2) + pder(T,y,2) + pder(T,z,2)) = -Q;
+boundary equation
+  T(0, y, z) = 0;
+  T(0.1, y, z) = 0;
+  at(y=0): pder(T,y) = 0;
+  at(y=0.02): pder(T,y) = 0;
+  at(z=0): pder(T,z) = 0;
+  at(z=0.02): pder(T,z) = 0;
+end HeatSlab;

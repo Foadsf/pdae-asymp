@@ -1,0 +1,186 @@
+"""The tutorials, library models and checks of the ElmerStudio site, https://altelmer.github.io/ElmerStudio/.
+
+Reference values are exact solutions where one exists, otherwise the number printed on that site ("Elmer").
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from scipy.optimize import brentq
+
+from replicate import Case, Open, Want
+
+EXACT = "exact"
+
+
+def at(name: str, **place):
+    return lambda s: float(s(**place)[name])
+
+
+def largest(expression: str, scale: float = 1.0):
+    return lambda s: scale * s.extremes(expression)[1][0]
+
+
+def deviation(name: str, exact, **axes):
+    """Largest difference from an exact solution on a grid of points."""
+
+    def value(solution) -> float:
+        names = list(axes)
+        grid = dict(zip(names, np.meshgrid(*(np.asarray(axes[n], dtype=float) for n in names), indexing="ij")))
+        return float(np.abs(solution(**grid)[name] - exact(**grid)).max())
+
+    return value
+
+
+def mode(k: int, scale: float = 1.0):
+    """Frequency in Hz of the k-th mode, for an eigenvalue proportional to the square of the frequency."""
+    return lambda s: math.sqrt(abs(sorted(np.real(s.eigenvalues))[k - 1]) * scale) / (2 * math.pi)
+
+
+# ------------------------------------------------------------------ plates and beams
+STEEL, RHO = 200e9, 7850.0
+D = 70e9 * 1e-6 / (12 * (1 - 0.3**2))
+PLATE = D / (2700 * 0.01)
+
+
+def navier(k: float) -> float:
+    m, n = np.meshgrid(np.arange(1, 400, 2), np.arange(1, 400, 2))
+    sign = np.where((m + n) // 2 % 2 == 1, 1.0, -1.0)
+    return float((16e3 / (np.pi**2 * m * n) * sign / (D * np.pi**4 * (m**2 + n**2) ** 2 + k)).sum())
+
+
+def timoshenko_tip() -> float:
+    inertia, area = 0.05 * 0.1**3 / 12, 0.05 * 0.1
+    return 1e3 * (1000 / (3 * STEEL * inertia) + 1000 / (5 / 6 * STEEL / 2.6 * area))
+
+
+# ------------------------------------------------------------------ electrochemistry
+F = 96485.33212 / (8.314462618 * 298.15)
+LAWS = {
+    "ideal electrode": lambda e: 1e30 * e,
+    "linear law": lambda e: 50 * F * e,
+    "Butler-Volmer": lambda e: 100 * math.sinh(0.5 * F * e),
+    "Tafel": lambda e: 50 * 10 ** (e / 0.118),
+    "limited current": lambda e: (lambda a, b: a / (1 + a / 100) - b / (1 + b / 100))(50 * math.exp(F * e / 2), 50 * math.exp(-F * e / 2)),
+}
+
+
+def current(law, volts: float) -> float:
+    return brentq(lambda i: law(volts - i * 1e-5) - i, 0, volts * 1e5, xtol=1e-12, rtol=1e-15)
+
+
+def table(e: float) -> float:
+    return float(np.interp(e, [0, 0.05, 0.1, 0.2, 0.3], [0, 40, 150, 600, 2000]))
+
+
+def cell(k: int):
+    return lambda s: (s(x=50, y=0)[f"p{k}"] - s(x=50, y=200)[f"p{k}"]) * 20e6 / 200
+
+
+# ------------------------------------------------------------------ sound and heat
+def pulsating(solution) -> float:
+    s, f = np.meshgrid(np.linspace(0.02, 1, 80), np.linspace(250, 1000, 61))
+    k = 2 * np.pi * f * 0.1 / 343
+    v = solution(s=s, F=f)
+    exact = 1 / (1 + 1j * k)
+    return float(np.abs(v["a"] + 1j * v["b"] - exact).max())
+
+
+def quench(t: float) -> float:
+    """Temperature in the centre of the sphere, from the series of eigenfunctions."""
+    bi, fo = 500 * 0.02 / 44.5, 44.5 / (7850 * 475) * t / 0.02**2
+    roots = [brentq(lambda z: z * math.cos(z) - (1 - bi) * math.sin(z), n * math.pi + 1e-9, (n + 1) * math.pi - 1e-9) for n in range(30)]
+    return 20 + 580 * sum(4 * (math.sin(z) - z * math.cos(z)) / (2 * z - math.sin(2 * z)) * math.exp(-z * z * fo) for z in roots)
+
+
+RING = RHO * (10000 * 2 * np.pi / 60) ** 2 * 0.06**2  # rho Omega^2 b^2 in Pa
+
+
+def hoop(r: float) -> float:
+    nu, a = 0.3, 1 / 6
+    return RING / 1e6 * ((3 + nu) / 8 * (1 + a * a + a * a / r**2) - (1 + 3 * nu) / 8 * r * r)
+
+
+def ring_hoop(r: float):
+    """sigma_theta = E/(1-nu^2) (u/r + nu du/dr); with a free rim the radial stress is zero, so it is E u / r."""
+    return lambda s: float(s(r=r, f=0.7)["u"]) / r * RING / 1e6
+
+
+CASES = [
+    Case("bar", "Quick start, Scripting", "Copper bar", "studio/copper_bar.pmo",
+         [Want("highest temperature (°C)", 45.0, EXACT, at("T", x=0.1, y=0.01, z=0.005), ".6f")]),
+    Case("block", "Verification, Postprocessing", "Block between 300 and 400 K", "studio/heat_block.pmo",
+         [Want("temperature at x = 10 mm (K)", 325.0, EXACT, at("T", x=0.01, y=0.01, z=0.005), ".6f"),
+          Want("largest deviation from a line (K)", 0.0, EXACT,
+               deviation("T", lambda x, y, z: 300 + 2500 * x, x=np.linspace(0, 0.04, 9), y=[0, 0.02], z=[0, 0.01]), ".0e")]),
+    Case("slab", "Verification", "Slab with a heat source", "studio/heat_slab.pmo",
+         [Want("highest temperature (K)", 1e6 * 0.01 / (8 * 44.5), EXACT, at("T", x=0.05, y=0.01, z=0.01), ".6f")]),
+    Case("tip", "Verification", "Cantilever with a load at the end", "studio/cantilever_tip.pmo",
+         [Want("deflection of the end (mm)", timoshenko_tip(), "beam theory with shear",
+               lambda s: -1e3 * 1000 / (0.05 * 0.1) / STEEL * float(s(x=1, y=0.025, z=0.05)["w"]), ".5f")], {"tol": 1e-3}),
+    Case("modes", "Library, Verification", "Cantilever, eigenfrequencies in 3D", "studio/cantilever_modes.pmo",
+         [Want("first frequency (Hz)", 40.80, "Elmer; 40.77 from beam theory", mode(1, STEEL / RHO), ".2f")], {"tol": 1e-3}),
+    Case("bar3d", "NASTRAN-95", "Bar pulled with 10 kN, 3D", "studio/pulled_bar3d.pmo",
+         [Want("elongation (mm)", 0.0998, "Elmer; 0.1 for a bar free to narrow at its end",
+               lambda s: 1e3 * 20e6 / STEEL * float(s(x=1, y=0.005, z=0.025)["u"]), ".5f")], {"tol": 1e-3}),
+    Case("plate", "Verification", "Clamped square plate", "studio/plate_clamped.pmo",
+         [Want("deflection of the centre (mm)", 1e3 * 0.00126532 * 1000 / D, "published coefficient 0.0012653", lambda s: 1e3 * float(s(x=0.5, y=0.5)["w"]), ".5f")],
+         remark="Thin plate; Elmer's elements include shear."),
+    Case("supported", "Verification", "Simply supported square plate", "studio/plate_supported.pmo",
+         [Want("deflection of the centre (mm)", 1e3 * navier(0), "series of Navier", lambda s: 1e3 * float(s(x=0.5, y=0.5)["w"]), ".6f")]),
+    Case("foundation", "Verification", "Plate on an elastic foundation", "studio/plate_foundation.pmo",
+         [Want("deflection of the centre (mm)", 1e3 * navier(1e6), "series of Navier", lambda s: 1e3 * float(s(x=0.5, y=0.5)["w"]), ".6f")]),
+    Case("strip", "Verification", "Strip of a plate, held at one end", "studio/plate_strip.pmo",
+         [Want("deflection of the end (mm)", 1e3 * 1000 / (8 * 70e9 * 1e-6 / 12), EXACT, lambda s: 1e3 * float(s(x=1, y=0.1)["w"]), ".5f")]),
+    Case("platemodes", "Verification", "Modes of a simply supported plate", "studio/plate_modes_supported.pmo",
+         [Want(f"frequency {k} (Hz)", math.pi / 2 * math.sqrt(PLATE) * n, EXACT, mode(k, PLATE), ".4f") for k, n in ((1, 2), (2, 5), (3, 5), (4, 8))],
+         {"n_eigenvalues": 4}),
+    Case("clampedmodes", "Verification", "Modes of a clamped plate", "studio/plate_modes_clamped.pmo",
+         [Want("first frequency (Hz)", 35.98519 / (2 * math.pi) * math.sqrt(PLATE), "published value 35.985", mode(1, PLATE), ".4f")], {"n_eigenvalues": 2}),
+    Case("platescap", "Verification", "Parallel plates", "studio/plate_capacitor.pmo",
+         [Want("largest deviation from a line (V)", 0.0, EXACT, deviation("V", lambda x, y: 1e4 * y, x=np.linspace(0, 0.1, 9), y=np.linspace(0, 0.01, 9)), ".0e")]),
+    Case("diffusion", "Verification", "Diffusion through a strip", "studio/diffusion_strip.pmo",
+         [Want("largest deviation from a line", 0.0, EXACT, deviation("c", lambda x, y: 1 - x, x=np.linspace(0, 1, 9), y=[0, 0.1]), ".0e")]),
+    Case("duct", "Verification", "Sound in a duct", "studio/acoustic_duct.pmo",
+         [Want("largest deviation (Pa)", 0.0, EXACT,
+               deviation("p", lambda x, y: np.sin(2 * np.pi * 100 / 343.2 * (1 - x)) / np.sin(2 * np.pi * 100 / 343.2), x=np.linspace(0, 1, 101), y=[0, 0.05]), ".0e")],
+         {"tol": 1e-9}),
+    Case("ring", "Verification, Postprocessing", "Spinning ring", "studio/spinning_ring.pmo",
+         [Want("hoop stress at the bore (MPa)", hoop(1 / 6), "exact, Lamé", ring_hoop(1 / 6), ".5f"),
+          Want("hoop stress at the rim (MPa)", hoop(1.0), "exact, Lamé", ring_hoop(1.0), ".5f"),
+          Want("displacement of the rim (µm)", hoop(1.0) * 0.06 / STEEL * 1e12, "exact, Lamé", lambda s: float(s(r=1, f=0.7)["u"]) * RING * 0.06 / STEEL * 1e6, ".6f")]),
+    Case("pulsating", "Acoustics", "Pulsating sphere, 250 to 1000 Hz", "studio/pulsating_sphere.pmo",
+         [Want("largest deviation of the pressure", 0.0, EXACT, pulsating, ".0e")],
+         remark="Unbounded air; the frequency is a coordinate, so one solution holds for all."),
+    *(Case(f"scatter{f}", "Library, Acoustics", f"Hard sphere in a sound wave, {f} Hz", "comsol/sphere_scatter.pmo",
+           [Want("largest deviation", 0.0, EXACT, lambda s, ka=2 * math.pi * f * 0.25 / 343: scattering(s, ka), ".0e")],
+           {"tol": 1e-5}, {"ka": 2 * math.pi * f * 0.25 / 343}, "Unbounded air.") for f in (500, 1400)),
+    Case("kinetics", "Electrochemistry", "Cell with five laws for the current", "studio/cell_kinetics.pmo",
+         [Want(f"current density, {name} (A/m²)", current(law, 0.1), "root of one equation", cell(k), ".6f") for k, (name, law) in enumerate(LAWS.items(), 1)]),
+    Case("polarization", "Electrochemistry", "Polarization curve", "studio/polarization.pmo",
+         [Want(f"current density at {v} V (A/m²)", current(LAWS["Butler-Volmer"], v), "root of one equation",
+               lambda s, v=v: float(s(y=0, V=v)["p"]) * 1e5, ".5f") for v in (0.05, 0.1, 0.15, 0.2, 0.25)], {"tol": 1e-9},
+         remark="The voltage is a coordinate."),
+    Case("tabulated", "Electrochemistry", "Current that follows a table", "studio/tabulated.pmo",
+         [Want("current density (A/m²)", current(table, 0.3), "root of one equation", lambda s: float(s(x=50, y=0)["p"]) * 1e5, ".5f")]),
+    Case("tertiary", "Electrochemistry", "Anode with a diffusion layer", "studio/tertiary.pmo",
+         [Want("current density (A/m²)", 20 * 0.02 / (200e-6 + 15e-6 + 4e-6), EXACT, lambda s: float(s(x=10, y=0, z=0)["p"]) * 1e5, ".5f"),
+          Want("concentration at the anode (mol/m³)", 684.64, "Elmer", at("c", x=10, y=0, z=0), ".3f")], {"tol": 1e-9}),
+    Case("quench", "Library", "Quenching of a steel sphere", "studio/quenched_sphere.pmo",
+         [Want("centre after 60 s (°C)", quench(60), "exact series", at("T", r=0, t=60), ".5f"),
+          Want("centre after 300 s (°C)", quench(300), "exact series", at("T", r=0, t=300), ".5f")]),
+]  # fmt: skip
+
+
+def scattering(solution, ka: float) -> float:
+    from comsol_cases import scattered
+
+    s, m = np.meshgrid(np.linspace(0.05, 1, 60), np.linspace(-1, 1, 61), indexing="ij")
+    v = solution(s=s, m=m)
+    exact = scattered(ka, s, m)
+    return float(np.abs(v["a"] + 1j * v["b"] - exact).max() / np.abs(exact).max())
+
+
+OPEN: list[Open] = []

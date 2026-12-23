@@ -1,0 +1,15 @@
+model AcousticDuct "Standing sound wave of 100 Hz in a duct of 1 m; pressure 1 Pa at one end, 0 at the other"
+  parameter Real f = 100;
+  parameter Real c = 343.2;
+  parameter Real k = 2*pi*f/c;
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=0.05);
+  field Real p(x, y);
+equation
+  pder(p,x,2) + pder(p,y,2) + k^2*p = 0;
+boundary equation
+  p(0, y) = 1;
+  p(1, y) = 0;
+  at(y=0): pder(p,y) = 0;
+  at(y=0.05): pder(p,y) = 0;
+end AcousticDuct;

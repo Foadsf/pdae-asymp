@@ -181,3 +181,42 @@ def test_an_extreme_at_the_start_is_reported_there() -> None:
     low, high = solve(model, taylor=TaylorConfig(tol=1e-6)).extremes("V(1,t)")
     assert high[1]["t"] == 0.0 and high[0] == pytest.approx(1.0, abs=1e-6)
     assert low[0] == pytest.approx(-1.0, abs=1e-6) and low[1]["t"] == pytest.approx(2.0, abs=1e-3)
+
+
+def test_products_of_unknowns_keep_their_digits_at_a_high_degree():
+    """The powers in T_24 have factors up to 1e8, so a product formed from them has no correct digit left."""
+    model = parse_modelica_source(
+        "model M domain Real x(start=-1, end=1); domain Real t(start=0, end=1); field Real u(x, t); "
+        "equation u*pder(u, x) + u*pder(u, t) = 0; initial equation u(x, 0) = 1; end M;"
+    )
+    a = polynomial._Ansatz(polynomial._Setup(model), 24)
+    c, powers = np.zeros(a.n), np.polynomial.chebyshev.cheb2poly([0] * 24 + [1])
+    for k, (i, j) in enumerate(a.exps):
+        c[k] = powers[i] if j == 0 else 0.0
+    relations = polynomial._coefficient_equations(a, c, a.s.blocks[0])[1]
+    # The equation is quadratic in u, so its derivative in the direction of u is twice the residual.
+    assert np.linalg.norm(relations.matrix @ c + 2 * relations.rhs) < 1e-5 * np.linalg.norm(relations.rhs)
+
+
+def test_steep_waves_in_shallow_water_converge_at_the_highest_degree():
+    model = parse_modelica_source("""
+model Wave
+  domain Real x(start=-1, end=1);
+  domain Real t(start=0, end=0.05);
+  field Real h(x, t);
+  field Real v(x, t);
+equation
+  pder(h,t) + pder((1 - 0.6*x + h)*v, x) = 0;
+  pder(v,t) + v*pder(v,x) + pder(h,x) = 0.01*pder(v,x,2);
+initial equation
+  h(x,0) = 0.2*exp(-20*(x - 0.2)^2);
+  v(x,0) = 0;
+boundary equation
+  v(-1,t) = 0;
+  v(1,t) = 0;
+end Wave;""")
+    s = polynomial._Setup(model)
+    s.cost[1] = marching.COST
+    s.probes = {f: polynomial._inside_points(s, 400) for f in s.fields}
+    fit = polynomial._fit(s, marching.HIGHEST[2], TaylorConfig(tol=1e-3), None, math.inf, plain=True)
+    assert fit.iterations <= 6 and fit.boundary < 2e-5

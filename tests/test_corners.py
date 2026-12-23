@@ -170,3 +170,15 @@ def test_integrate_without_closed_form() -> None:
     z, w = np.polynomial.legendre.leggauss(60)
     numbers = sp.lambdify(x, f, "numpy")(0.5 + 0.5 * z)
     assert float(integrate(f, (x, 0, 1))) == pytest.approx(0.5 * w @ numbers, abs=1e-12)
+
+
+def test_a_nonlinear_junction_does_not_depend_on_rounding() -> None:
+    """The powers at a junction change a little with every degree. Large coefficients that belong to the old ones must
+    not leak into the next start: the result then changed by 1e-3 with the number of threads."""
+    out = load("bedrock", tol=1e-3)
+    assert out.status == "converged" and out.raw.info["boundary_error"] < 1e-4
+    assert out.raw.info["newton_iterations"] <= 8
+    # reference: the same model with --tol 1e-5
+    rock = out(x=[-2, 0.25, 2.5, 7], y=[-2, -0.4, -1.2, -2])["R"]
+    assert rock == pytest.approx([4.581347, -4.502687, 5.315120, 12.972606], abs=5e-4)
+    assert out(x=[0.25, 2.5, 4.75], y=[0.4] * 3)["U"] == pytest.approx([1.0545841, 1.0288402, 1.0217263], abs=1e-5)

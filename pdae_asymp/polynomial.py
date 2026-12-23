@@ -27,6 +27,7 @@ import time as clock
 import numpy as np
 from scipy import sparse
 import scipy.linalg as sla
+from scipy.signal import fftconvolve
 import sympy as sp
 
 from . import energy
@@ -747,7 +748,19 @@ class _Equation:
             if all(p.is_polynomial(*setup.symbols) for p in parts):
                 self.growth = max(sp.Poly(p, *setup.symbols).total_degree() for p in parts)
         self._points = sp.lambdify(self.args, self.exprs, modules=["numpy", "scipy"], cse=True)
-        self._series = None
+        self._series = self._terms = None
+
+    def fits(self, a: _Ansatz, n: int) -> bool:
+        """Whether the residual is a polynomial of degree n at most for unknowns of the degree of the ansatz."""
+        if self._terms is None:
+            names = [*self.args[: -len(self.jets) - 3], *self.jets]
+            fine = self.row.expr.is_polynomial(*names) and self.row.expr.free_symbols <= set(names)
+            powers = np.array(sp.Poly(self.row.expr, *names).monoms() if fine else np.zeros((0, len(names))), dtype=int)
+            self._terms = powers[:, : -len(self.jets)], powers[:, -len(self.jets) :]
+            self.product = sp.lambdify(names, self.exprs, modules="math", cse=True) if fine else None
+        outer, inner = self._terms
+        degrees = np.array([a.degree - np.dot(a.full_orders(j), a.s.cost) for j in self.jets.values()])
+        return self.product is not None and np.max(outer @ a.s.cost + inner @ degrees) <= n
 
     def series(self, coordinates: list[Series], jets: list) -> tuple:
         if self._series is None:
@@ -892,6 +905,9 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray, block: _Block, raw: list |
         # Modes of a part are found best by matching powers about its centre.
         by_power = s.geometry is not None and bool(s.eigen)
         n = a.degree if by_power else a.degree + min(eq.growth, a.degree)
+        if raw is None and not s.eigen and dims <= 2 and not eq.linear and eq.fits(a, n):
+            rest.append(_product_equations(a, eq, c, n, block))
+            continue
         shape = (n + 1,) * dims
         coordinates = []
         for k in range(dims):
@@ -955,6 +971,139 @@ def _largest_value(coefficients: np.ndarray) -> float:
     for _ in range(coefficients.ndim):
         coefficients = np.tensordot(coefficients, np.vander(x, coefficients.shape[0], increasing=True), axes=(0, 1))
     return float(np.max(np.abs(coefficients)))
+
+
+class _Chebyshev:
+    """A polynomial as a sum of Chebyshev polynomials of the scaled coordinates, for sums and products.
+
+    The coefficients of powers can be many orders of magnitude larger than the polynomial itself, and in a product
+    of two unknowns their rounding errors are too. Those of Chebyshev polynomials never exceed twice its size.
+    """
+
+    __array_ufunc__ = None  # let `numpy.float64 * _Chebyshev` reach __rmul__
+
+    def __init__(self, c: np.ndarray) -> None:
+        self.c = c
+
+    def __add__(self, other):
+        if isinstance(other, _Chebyshev):
+            return _Chebyshev(self.c + other.c)
+        c = self.c.copy()
+        c[(0,) * c.ndim] += float(other)
+        return _Chebyshev(c)
+
+    def __mul__(self, other):
+        if not isinstance(other, _Chebyshev):
+            return _Chebyshev(self.c * float(other))
+        # With T_k = (z^k + z^-k) / 2 the product is one of polynomials in z and 1/z.
+        n, dims = self.c.shape[0] - 1, self.c.ndim
+        count = np.count_nonzero(np.indices(self.c.shape), axis=0)
+        mirror = np.ix_(*[np.abs(np.arange(-n, n + 1))] * dims)
+        both = fftconvolve(*((v.c / 2.0**count)[mirror] for v in (self, other)), mode="same")
+        return _Chebyshev(both[(slice(n, None),) * dims] * 2.0**count)
+
+    def __pow__(self, p):
+        out = self
+        for _ in range(int(p) - 1):
+            out = out * self
+        return out
+
+    def __neg__(self):
+        return self * -1.0
+
+    def __sub__(self, other):
+        return self + -other
+
+    def __rsub__(self, other):
+        return -self + other
+
+    def __truediv__(self, other):
+        return self * (1.0 / float(other))
+
+    __radd__, __rmul__ = __add__, __mul__
+
+
+def _product_equations(a: _Ansatz, eq: _Equation, c: np.ndarray, n: int, block: _Block) -> tuple[np.ndarray, np.ndarray]:
+    """Newton equations for an equation with products of unknowns; the sum of their squares is the mean square.
+
+    They are what `_weigh` makes of the relations between the powers, but without the rounding errors of products of
+    large coefficients, which at high degrees hide the solution.
+    """
+    s, dims = a.s, len(a.s.names)
+    to_chebyshev, to_legendre = _chebyshev(n)
+    inside = np.tensordot(s.cost, np.indices((n + 1,) * dims), axes=1) <= n
+
+    def change(table: np.ndarray, value: np.ndarray) -> np.ndarray:
+        for k in range(dims):
+            value = np.moveaxis(np.tensordot(table, value, axes=(1, k)), 0, k)
+        return value
+
+    coordinates = [Series.constant(centre, dims, n).c for centre in s.centre]
+    for k, x in enumerate(coordinates):
+        x[tuple(int(m == k) for m in range(dims))] = s.half[k]  # a power of one is its Chebyshev polynomial
+    jets = [change(to_chebyshev, a.jet_series(j, c, n).c) for j in eq.jets.values()]
+    value, *partials = eq.product(*map(_Chebyshev, (*coordinates, *jets)))
+    rows, number = np.argwhere(inside), np.cumsum(inside).reshape(inside.shape) - 1
+    flat, scale = np.zeros((len(rows), a.n + 1)), 0.0
+    flat[:, -1] = -value.c[inside]
+    corners = np.cos(np.pi * np.outer(np.arange(9), np.arange(n + 1)) / 8)  # largest of nine values per coordinate
+    for jet, g in zip(eq.jets.values(), partials):
+        if jet.field not in block.fields:
+            continue
+        members, orders = a.members(jet.field), np.array(a.full_orders(jet))
+        low = a.exps[members]
+        size = np.max(np.abs(change(corners, g.c))) if isinstance(g, _Chebyshev) else abs(float(g))
+        scale += size / np.prod(s.half**orders)
+        shapes = np.ones((len(low), len(members)))  # the derivative of every power in Chebyshev polynomials
+        for k, o in enumerate(orders):
+            power = a.exps[members, k]
+            shapes *= to_chebyshev[low[:, k][:, None], np.maximum(power - o, 0)]
+            shapes *= np.prod([(power - q) / s.half[k] for q in range(o)], axis=0)
+        if isinstance(g, _Chebyshev):
+            flat[:, members] += _times(g.c, rows, low) @ shapes
+        else:
+            flat[np.ix_(number[tuple(low.T)], members)] += float(g) * shapes
+    used = rows.max(axis=0) + 1  # powers of time may end earlier than those of the other coordinates
+    full = np.zeros((*used, a.n + 1))
+    full[tuple(rows.T)] = flat
+    for k, size in enumerate(used):
+        full = np.moveaxis(np.tensordot(to_legendre[:size, :size], full, axes=(1, k)), 0, k)
+    flat = full[tuple(rows.T)] / scale
+    if s.on_part:
+        flat = s.part_weight(n) @ flat
+    return flat[:, :-1], flat[:, -1]
+
+
+def _times(g: np.ndarray, rows: np.ndarray, columns: np.ndarray) -> np.ndarray:
+    """Matrix that multiplies by the Chebyshev series g; `rows` and `columns` list the degrees of the polynomials."""
+    n, dims = g.shape[0] - 1, g.ndim
+    mirrored = np.zeros((4 * n + 1,) * dims)  # powers of z from -2 n to 2 n
+    both = np.ix_(*[np.abs(np.arange(-n, n + 1))] * dims)
+    mirrored[(slice(n, 3 * n + 1),) * dims] = (g / 2.0 ** np.count_nonzero(np.indices(g.shape), axis=0))[both]
+    strides = (4 * n + 1) ** np.arange(dims)[::-1]
+    start, out = (rows + 2 * n) @ strides, 0.0
+    for signs in product((1, -1), repeat=dims):
+        out = out + np.take(mirrored, start[:, None] - (columns * signs) @ strides)
+    return out * 2.0 ** (np.count_nonzero(rows, axis=1) - dims)[:, None]
+
+@lru_cache(maxsize=16)
+def _chebyshev(n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Matrices whose column k holds x^k in Chebyshev polynomials, and T_k in orthonormal Legendre polynomials."""
+    powers, legendre, j = np.zeros((n + 1, n + 1)), np.zeros((n + 1, n + 1)), np.arange(n + 1)
+
+    def times_x(p: np.ndarray) -> np.ndarray:
+        out, share = np.zeros(n + 1), p / (2 * j + 1)
+        out[1:] += (j[:-1] + 1) * share[:-1]
+        out[:-1] += j[1:] * share[1:]
+        return out
+
+    powers[0, 0] = legendre[0, 0] = 1.0
+    for k in range(n):
+        legendre[:, k + 1] = times_x(legendre[:, k]) * (2.0 if k else 1.0) - (legendre[:, k - 1] if k else 0.0)
+        powers[1:, k + 1] += 0.5 * powers[:-1, k]
+        powers[:-1, k + 1] += 0.5 * powers[1:, k]
+        powers[1, k + 1] += 0.5 * powers[0, k]
+    return powers, legendre / np.sqrt(2 * j + 1)[:, None]
 
 
 @lru_cache(maxsize=32)
@@ -1552,6 +1701,11 @@ def _condition_rows(
     b: _Boundary, a: _Ansatz, extra: Laurent | Layers, c: np.ndarray, q: np.ndarray, normalise: bool = True, fields=None
 ):
     """Linearised condition at the quadrature points: matrices for both parts, and -F. Other `fields` count as known."""
+    return _linearised(b, a, extra, c, q, normalise, fields)[:3]
+
+
+def _linearised(b: _Boundary, a: _Ansatz, extra, c, q, normalise: bool = True, fields=None, about: _Fit | None = None):
+    """The same and the linear part of the condition for the present solution, which c and q or `about` describe."""
     s = a.s
 
     def unit(j: Jet) -> float:
@@ -1567,6 +1721,8 @@ def _condition_rows(
     values = [m @ c for m in mats]
     if extra.n:
         values = [v + m @ q for v, m in zip(values, more)]
+    if about is not None:
+        values = [about.ansatz.jet_matrix(j, b.x) @ about.c + about.extra.matrix(j, b.x) @ about.q for j in jets]
     values = [np.full(len(b.x), s.eigenvalue) if j.field in s.eigen else v for j, v in zip(jets, values)]
     f, partials = b.eq.at(b.x, b.normals, values)
     if not (np.all(np.isfinite(f)) and all(np.all(np.isfinite(g)) for g in partials)):
@@ -1581,7 +1737,8 @@ def _condition_rows(
         )
     main = sum(g[:, None] * m for g, m, j in zip(partials, mats, jets) if fields is None or j.field in fields)
     side = sum(g[:, None] * m for g, m in zip(partials, more)) if extra.n else np.zeros((len(f), 0))
-    return main / scale, side / scale, -f / scale
+    tangent = sum(g * v for g, v, j in zip(partials, values, jets) if fields is None or j.field in fields)
+    return main / scale, side / scale, -f / scale, tangent / scale
 
 
 # ----------------------------------------------------------------------------------- driver
@@ -1778,8 +1935,16 @@ def _project_block(s: _Setup, a: _Ansatz, extra, boundary: list, c, q, cfg: Tayl
     return x[: a.n], x[a.n :], len(y), 0, iteration, 0.0
 
 
-def _solve_block(s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c, q, cfg: TaylorConfig, deadline: float):
-    """Coefficients of the unknowns of one block, by Newton's method; one step if the equations are linear in them."""
+def _solve_block(
+    s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c, q, cfg: TaylorConfig, deadline: float, about=None
+):
+    """Coefficients of the unknowns of one block, by Newton's method; one step if the equations are linear in them.
+
+    Functions for holes and corners overlap with the polynomials, so that large coefficients cancel and different ones
+    give the same function. Every step then yields the smallest coefficients of the whole solution instead of a
+    correction: corrections would add up their rounding errors. For the same reason the first step starts from the
+    values of the solution of lower degree, `about`, and not from its coefficients.
+    """
     own = np.flatnonzero(np.isin(a.owner, [s.fields.index(n) for n in block.fields]))
     n = len(own)
     weight = a.exps.sum(axis=1)[own]
@@ -1791,6 +1956,7 @@ def _solve_block(s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c,
     iteration = 0
     # Linear conditions do not change during Newton's method, so their equations are reduced only once.
     fixed = None
+    whole = _coefficient_equations(a, np.zeros(a.n), block) if extra.n and not block.linear else None
     if not block.linear and not extra.n:
         rest = c.copy()
         rest[own] = 0.0
@@ -1810,18 +1976,21 @@ def _solve_block(s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c,
             raise SolveFailure("the Newton iteration for the coefficients did not converge")
         if clock.monotonic() > deadline:
             raise SolveFailure("time limit reached")
-        hard, soft = _coefficient_equations(a, _lowered(a, c, block) if block.homogeneous else c, block)
+        if whole:  # functions for holes and corners exist only for equations that are linear inside
+            hard, soft = whole[0], _Relations(whole[1].matrix, whole[1].rhs - whole[1].matrix @ c)
+        else:
+            hard, soft = _coefficient_equations(a, _lowered(a, c, block) if block.homogeneous else c, block)
         if n < a.n:
             hard, soft = _Relations(hard.matrix[:, own], hard.rhs), _Relations(soft.matrix[:, own], soft.rhs)
         try:
-            rows = [_condition_rows(b, a, extra, c, q, fields=block.fields) for b in boundary]
+            rows = [_linearised(b, a, extra, c, q, fields=block.fields, about=about) for b in boundary]
         except SolveFailure:  # outside the range of a function such as log
             if misfit is None or shorter >= 6:
                 raise
             shorter += 1
             c, q = c - dc / 2**shorter, q - dq / 2**shorter
             continue
-        now = sum(np.sum(b.project(f) ** 2) for b, (_, _, f) in zip(boundary, rows)) + np.sum(soft.rhs**2)
+        now = sum(np.sum(b.project(f) ** 2) for b, (_, _, f, _) in zip(boundary, rows)) + np.sum(soft.rhs**2)
         if fixed is not None:
             now += np.sum((fixed[:, -1] - fixed[:, :-1] @ c[own]) ** 2)
         now = float(np.sqrt(now))
@@ -1832,10 +2001,13 @@ def _solve_block(s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c,
         idle = idle + 1 if least is not None and now > 0.98 * least else 0
         least = now if least is None else min(now, least)
         misfit, shorter = now, 0
+        if whole:  # the equations for the whole solution instead of its correction
+            soft = whole[1]
+            rows = [(main, side, f + tangent, 0.0) for main, side, f, tangent in rows]
         c0, z, defect = _general_solution(hard, weight)
         blocks, rhs = [], []
         noise = np.zeros(z.shape[1] + extra.n)  # size that rounding alone can give a column
-        for b, (main, side, f) in zip(boundary, rows):
+        for b, (main, side, f, _) in zip(boundary, rows):
             main = main[:, own]
             largest = np.abs(np.hstack([main, side])).max(axis=0, initial=0.0)
             noise = np.maximum(noise, np.concatenate([largest[:n] @ np.abs(z), largest[n:]]))
@@ -1846,7 +2018,8 @@ def _solve_block(s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c,
             blocks.append(fixed[:, :-1] @ z)
             rhs.append(fixed[:, -1] - fixed[:, :-1] @ (c[own] + c0))
         if len(soft.rhs):
-            blocks.append(np.hstack([soft.matrix @ z, np.zeros((len(soft.rhs), extra.n))]))
+            inner = soft.matrix @ z if len(hard.rhs) else soft.matrix.toarray()
+            blocks.append(np.hstack([inner, np.zeros((len(soft.rhs), extra.n))]))
             rhs.append(soft.rhs - soft.matrix @ c0)
         matrix, target = np.vstack(blocks), np.concatenate(rhs)
         size = np.linalg.norm(matrix, axis=0)
@@ -1856,7 +2029,12 @@ def _solve_block(s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c,
         step[used] = solution / size[used]
         dc, dq = np.zeros(a.n), step[z.shape[1] :]
         dc[own] = c0 + z @ step[: z.shape[1]]
+        if whole:
+            dc, dq = dc - c, dq - q
         c, q = c + dc, q + dq
+        if about is not None:  # the step led from another set of functions to this one, so it has no length
+            about = misfit = least = None
+            continue
         if block.linear:
             break
         if not np.all(np.isfinite(c)) or np.max(np.abs(c), initial=0.0) > 1e12 * max(1.0, abs(cfg.guess)):
@@ -1877,12 +2055,13 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
         a, extra = _JointAnsatz(s, degree), _JointLaurent(s, 0 if plain else degree)
     else:
         a, extra = _Ansatz(s, degree), Layers(s) if s.layers else Laurent(s, 0 if plain else degree)
-    c, q = np.zeros(a.n), np.zeros(extra.n)
+    c, q, about = np.zeros(a.n), np.zeros(extra.n), None
     if not s.linear:
         if previous is None:
             c = _initial_coefficients(a, cfg)
         else:
             old = previous.ansatz
+            about = previous if extra.n else None
             for k, (f, e) in enumerate(zip(old.owner, old.exps)):
                 c[a.index[(int(f), *map(int, e))]] = previous.c[k]
             if extra.n:
@@ -1897,7 +2076,7 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
     defect = 0.0
     for block in s.blocks:
         boundary = [b for b in everything if any(b.eq is e for e in block.conditions)] + inside
-        c, q, *numbers = _solve_block(s, a, extra, block, boundary, c, q, cfg, deadline)
+        c, q, *numbers = _solve_block(s, a, extra, block, boundary, c, q, cfg, deadline, about)
         parameters, nullity = parameters + numbers[0], nullity + numbers[1]
         iterations, defect = max(iterations, numbers[2]), max(defect, numbers[3])
     return _finish(s, _Fit(a, extra, c, q, 0.0, defect, parameters, nullity, iterations), degree)

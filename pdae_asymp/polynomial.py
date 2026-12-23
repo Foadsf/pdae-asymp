@@ -16,7 +16,7 @@ corner are added as well (`singular`).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 import dataclasses
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -39,7 +39,7 @@ from .jets import Jet, JetSpace, NotApplicable
 from .lambdas import lambdify
 from .problem import IllPosed, Row, _classify, build_problem, starts_singular
 from .onset import Onset
-from .singular import Corner, Laurent, Layers, PlateCorner, Slit
+from .singular import Corner, Laurent, Layers, MixedCorner, PlateCorner, Slit
 from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
 from .tps import Series, compile_series, total_degree
 from .watch import Stopped, limited, note, tick, too_long, until, watching
@@ -137,6 +137,7 @@ class _Setup:
     arcs: list = []  # circles of which only a hollow arc belongs to the outline
     elastic = None  # the constants of plane elasticity, if the model is that
     plate: str | None = None  # the unknown of a plate equation, which is also that of slow flow
+    mixed: Mapping[str, sp.Expr] = {}  # for unknowns with a (u_xx + u_yy) + other terms = f in a drawn part: a
     whole = False  # whether a condition contains an integral
     minimum = False  # whether the solution makes an energy as small as possible
     onset = False  # whether the functions for contradicting start values are in use
@@ -189,23 +190,31 @@ class _Setup:
         self.cost = np.ones(len(self.names))  # a power of coordinate k counts cost[k] times towards the degree
         self.outline = self.geometry or self._rectangle()
         self.elastic = elastic.constants(self) if self.linear else None
-        self.plate, lower = self._plate()
+        self.plate, self.lower = self._plate()
+        self.mixed = {} if self.elastic or self.plate or self._laplacians() else self._leading()
         self.holes = self._holes()
         self.images = [] if self.elastic else self._images()
         self.arcs = self._arcs()
         self.corners = elastic.corners(self) if self.elastic else self._outline_corners()
         self.layers = self._corner_layers()
-        if not self.geometry or self.elastic:  # often the solution is smooth, so the corners wait until polynomials fail
+        # Often the solution is smooth, so the corners wait until polynomials fail.
+        self.waiting: list = []
+        if not self.geometry or self.elastic or self.mixed and not self.holes and region is None:
             self.spare, self.corners = self.corners, {}
-        # Other terms of the equation do not vanish for the functions of a hole or a corner, so the residual contains these.
-        self.pointwise = bool(lower and (self.holes or self.corners))
-        if self.pointwise:  # in a long part more powers along it; elsewhere exact polynomials need all of one degree
-            self.cost = np.clip(np.round(np.sqrt(self.half.max() / self.half)), 1, 3)
+            if self.mixed:
+                self.waiting, self.arcs = self.arcs, []
+        self._choose_residual()
         self.linear_conditions = all(e.linear for e in self.conditions)
         self.blocks = self._blocks() if region is None else [_Block(set(self.fields), self.interior, self.conditions)]
         # Whether mean squares can be taken over the part itself instead of the box around it.
         self.on_part = self.geometry is not None and len(self.names) == len(self.geometry.coord_names)
         self.on_part = self.on_part and (len(self.names) == 2 or _volume_quadrature(self.geometry, 2) is not None)
+
+    def _choose_residual(self) -> None:
+        """Other terms of an equation do not vanish for the functions of holes and corners, so the residual contains these."""
+        self.pointwise = bool((self.lower or self.mixed) and (self.holes or self.corners or self.arcs))
+        if self.pointwise:  # in a long part more powers along it; elsewhere exact polynomials need all of one degree
+            self.cost = np.clip(np.round(np.sqrt(self.half.max() / self.half)), 1, 3)
 
     def _belongs(self, r: Row, region: str) -> bool:
         fields = {j.field for _, j in self.space.jets_in(r.expr)}
@@ -388,8 +397,10 @@ class _Setup:
     def add_corners(self) -> bool:
         """Use the functions for the corners of a box from now on; False if there are none."""
         self.corners, self.spare = self.spare or self.corners, {}
-        if not self.corners:
+        self.arcs, self.waiting = self.waiting or self.arcs, []
+        if not self.corners and not self.arcs:
             return False
+        self._choose_residual()
         self.blocks = [_Block(set(self.fields), self.interior, self.conditions)]
         return True
 
@@ -408,9 +419,37 @@ class _Setup:
             out[fields.pop()] = float(orders.get((0, 0), 0) / orders[2, 0])
         return out
 
+    def _leading(self) -> dict[str, sp.Expr]:
+        """The factor a of every unknown in equations a (u_xx + u_yy) + terms of lower order = f, otherwise nothing."""
+        if not self.geometry or len(self.names) != 2 or not self.interior or self.eigen or self.clock is not None:
+            return {}
+        out: dict[str, sp.Expr] = {}
+        for e in self.interior:
+            top = {(j.field, j.orders): e.partials[s] for s, j in e.jets.items() if sum(j.orders) > 1}
+            fields = {f for f, _ in top}
+            if len(fields) != 1 or {o for _, o in top} != {(2, 0), (0, 2)} or fields & set(out):
+                return {}
+            name = fields.pop()
+            if sp.simplify(top[name, (2, 0)] - top[name, (0, 2)]) != 0:
+                return {}
+            out[name] = top[name, (2, 0)]
+        return out if set(out) == {f for f in self.fields if self.model.fields[f].domain_args} else {}
+
+    def _regular(self, name: str, at: complex) -> bool:
+        """Whether the leading factor is neither zero nor infinite in a point; on the axis of a round part it is zero."""
+        here = dict(zip(self.symbols, (at.real, at.imag)))
+        size = {s: abs(sp.sympify(e.partials[s]).subs(here)) for e in self.interior for s, j in e.jets.items() if j.field == name}
+        lead = sp.sympify(self.mixed[name]).subs(here)
+        if not all(v.is_finite is not False for v in size.values()) or lead.is_finite is False:
+            return False
+        return bool(lead.free_symbols) or abs(float(lead)) > 1e-9 * abs(float(self.mixed[name].subs(self._middle())))
+
+    def _middle(self) -> dict:
+        return dict(zip(self.symbols, self.centre + 0.1234 * self.half))
+
     def _holes(self) -> list[tuple[complex, float] | Slit]:
         """Circles that fill every hole, or the middle line of a long one, if exact solutions about them are known."""
-        known = self.elastic or self.plate or not any((self._laplacians() or {"": 1.0}).values())
+        known = self.elastic or self.plate or self.mixed or not any((self._laplacians() or {"": 1.0}).values())
         if not self.geometry or not known:
             return []
         loops = _closed_loops(self.geometry)
@@ -419,13 +458,13 @@ class _Setup:
         for k, loop in enumerate(loops):
             if k != outer:
                 circles = _fill_hole(loop)
-                slit = None if self.elastic or self.plate else Slit.of(circles, loop @ np.array([1, 1j]))
+                slit = None if self.elastic or self.plate or self.mixed else Slit.of(circles, loop @ np.array([1, 1j]))
                 out += [slit] if slit else circles
         return out
 
     def _arcs(self) -> list[tuple[complex, float]]:
         """The circles of hollow arcs. Seen from the part, the solution has its singular points inside, as with a hole."""
-        known = self.elastic or self.plate or not any((self._laplacians() or {"": 1.0}).values())
+        known = self.elastic or self.plate or self.mixed or not any((self._laplacians() or {"": 1.0}).values())
         if not self.geometry or len(self.names) != 2 or not known or self.clock is not None:
             return []
         out, loops = [], _closed_loops(self.geometry)
@@ -519,7 +558,9 @@ class _Setup:
         """Place the cut of the fractional powers outside the part."""
         cloud = np.vstack(loops)
         curved = any(patch.kind != "LINE" for _, _, patch in v.sides)
-        corner = Corner(v.at, None, v.turn, v.angle, stiffness=b, curved=curved, **kind)
+        if self.mixed:
+            kind["products"] = not self.linear
+        corner = (MixedCorner if self.mixed else Corner)(v.at, None, v.turn, v.angle, stiffness=b, curved=curved, **kind)
         obstacle = _next_crossing(loops, v.at, -v.turn, np.ptp(cloud, axis=0).max())
         if obstacle is not None:
             if b:
@@ -530,7 +571,7 @@ class _Setup:
 
     def _outline_corners(self) -> dict[str, list[Corner]]:
         """The corners of the outline in which each unknown behaves like a fractional power or has a jump."""
-        stiffness = self._laplacians()
+        stiffness = self._laplacians() or dict.fromkeys(self.mixed, 0.0)
         if not stiffness:
             return self._plate_corners()
         loops = _closed_loops(self.outline)
@@ -542,6 +583,8 @@ class _Setup:
                 # On a smooth outline only a change of the condition matters, such as a flux that starts there.
                 given = [[id(e) for e in self._conditions_on(name, patch)] for _, _, patch in v.sides]
                 if None in kinds or abs(v.angle - np.pi) < 1e-6 and given[0] == given[1]:
+                    continue
+                if self.mixed and not self._regular(name, v.at):
                     continue
                 first = np.pi / v.angle * (1.0 if same else 0.5)
                 sloping = [patch for kind, (_, _, patch) in zip(kinds, v.sides) if kind == "slope"]
@@ -673,12 +716,14 @@ class _Regions(_Setup):
         self.fields = [n for p in self.parts for n in p.fields]
         self.interior = [e for p in self.parts for e in p.interior]
         self.conditions = [e for p in self.parts for e in p.conditions]
-        self.pointwise = any(p.pointwise for p in self.parts)
         self._junctions()
+        for p in self.parts:
+            p._choose_residual()
+        self.pointwise, self.waiting = any(p.pointwise for p in self.parts), []
         self.half = np.min([p.half for p in self.parts], axis=0)
         self.linear = all(p.linear for p in self.parts)
         self.cost = np.ones(len(self.names))
-        self.linear_conditions = False
+        self.linear_conditions = all(p.linear_conditions for p in self.parts)
         self.holes, self.layers = [h for p in self.parts for h in p.holes], {}
         self.corners = {n: c for p in self.parts for n, c in p.corners.items()}
         self.geometry, self.clock, self.eigenvalue = None, None, 0.0
@@ -691,7 +736,7 @@ class _Regions(_Setup):
         In every part an unknown is r^p (a cos(p v) + b sin(p v)) there. The conditions on the curves that start in the
         point are linear equations for all a and b; the powers are the values p for which they have a solution.
         """
-        kinds = [p._laplacians() for p in self.parts]
+        kinds = [p._laplacians() or dict.fromkeys(p.mixed, 0.0) for p in self.parts]
         for p in self.parts:
             p.corners = {n: [c for c in found if not c.exponents] for n, found in p.corners.items()}
         places = [(k, v) for k, p in enumerate(self.parts) if kinds[k] for v in p._vertices()]
@@ -706,6 +751,8 @@ class _Regions(_Setup):
             powers = self._exponents(here, 14.0, fit)
             for k, v in here if powers else []:
                 for name, b in kinds[k].items():
+                    if self.parts[k].mixed and not self.parts[k]._regular(name, v.at):
+                        continue
                     corner = self.parts[k]._corner(v, loops[k], b, first=0.0, jump=False, exponents=powers)
                     if corner:
                         self.parts[k].corners.setdefault(name, []).append(corner)
@@ -1605,9 +1652,12 @@ def _trimmed_sphere(geometry, patch, n: int, moment: dict | None) -> tuple[np.nd
 
 
 def _patch_quadrature(
-    geometry, patch, n: int, moment: dict | None = None, poles: list[complex] | None = None
+    geometry, patch, n: int, moment: dict | None = None, poles: list[complex] | None = None, sharp: bool = False
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Gauss points on the exact curve or surface with weights ds or dS, denser near `poles`, where a function peaks."""
+    """Gauss points on the exact curve or surface with weights ds or dS, denser near `poles`, where a function peaks.
+
+    With `sharp` the function may be infinite in a pole, like a power above -1 of the distance.
+    """
     if patch.unit_normal is None:
         raise NotApplicable(f"Face {patch.name!r} has no normal.")
     dim = len(patch.param_ranges)
@@ -1631,6 +1681,13 @@ def _patch_quadrature(
             edges = _near_poles(patch, edges, np.array(poles))
             pieces = min(4, len(edges) - 1)
         parts = [_gauss(a, b, max(4, int(np.ceil(n / pieces)) if dim == 1 else n)) for a, b in zip(edges, edges[1:])]
+        if poles and sharp and dim == 1:
+            z = patch.evaluate(edges[[0, -1], None])[0] @ np.array([1, 1j])
+            touches = np.abs(z[:, None] - np.array(poles)).min(axis=1) < 1e-9 * extent
+            s, ws = _gauss(0.0, 1.0, max(12, len(parts[0][0])))
+            for k, at, far in ((0, edges[0], edges[1]), (-1, edges[-1], edges[-2])):
+                if touches[k] and pieces > 1:  # the distance is s^4, which turns such a power into a smooth function
+                    parts[k] = at + (far - at) * s**4, 4 * abs(far - at) * s**3 * ws
         axes.append(tuple(np.concatenate(v) for v in zip(*parts)))
     mesh = np.meshgrid(*(a[0] for a in axes), indexing="ij")
     s = np.column_stack([m.ravel() for m in mesh])
@@ -1667,8 +1724,14 @@ def measure(geometry, selector: str | None = None) -> float:
     return float(found[1].sum())
 
 
-def _area_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np.ndarray, np.ndarray] | None:
-    """Points and weights that integrate over a 2D part: lines across the part between its exact outline curves."""
+def _area_quadrature(
+    geometry, n: int, moment: dict | None = None, near: list[tuple[complex, float, float]] | None = None
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """Points and weights that integrate over a 2D part: lines across the part between its exact outline curves.
+
+    Every entry (c, r, h) of `near` is a circle about c with radius r from which a function varies over the distance h.
+    The points become denser towards it, so that a small detail of a large part is not missed.
+    """
     pieces, breaks = [], []
     for patch in geometry.patches:
         lo, hi = patch.param_ranges[0]
@@ -1692,9 +1755,13 @@ def _area_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np.n
     size = np.ptp(breaks)
     breaks = np.sort(breaks)
     breaks = breaks[np.concatenate([[True], np.diff(breaks) > 1e-7 * size])]
+    if near:
+        centre, radius, scale = (np.array(v) for v in zip(*near))
+        breaks = _towards(breaks, centre.imag, 0.0 * radius, radius, scale)
+    wide = float(np.ptp(geometry.bbox[geometry.coord_names[0]]))
     points, weights = [], []
     for low, high in zip(breaks, breaks[1:]):
-        angle, w = _gauss(0.0, np.pi, 6 + int(np.ceil(n * (high - low) / size)))
+        angle, w = _gauss(0.0, np.pi, (9 if near else 6) + int(np.ceil(n * (high - low) / size)))
         y = 0.5 * (low + high) - 0.5 * (high - low) * np.cos(angle)
         w = w * 0.5 * (high - low) * np.sin(angle)
         crossings = []
@@ -1711,11 +1778,37 @@ def _area_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np.n
             return None
         crossings = np.sort(np.array(crossings), axis=0)
         g, gw = np.polynomial.legendre.leggauss(n)
+        if near:
+            for start, end in zip(crossings[::2], crossings[1::2]):
+                for a, b, at, share in zip(start, end, y, w):
+                    ends = _towards(np.array([a, b]), centre.real, np.abs(at - centre.imag), radius, scale)
+                    for left, right in zip(ends, ends[1:]):
+                        x, wx = _gauss(left, right, min(n, 9 + int(np.ceil(n * (right - left) / wide))))
+                        points.append(np.column_stack([x, np.full(len(x), at)]))
+                        weights.append(share * wx)
+            continue
         for start, end in zip(crossings[::2], crossings[1::2]):
             x = start[:, None] + 0.5 * (end - start)[:, None] * (g + 1)
             points.append(np.column_stack([x.ravel(), np.repeat(y, n)]))
             weights.append(np.outer(w * 0.5 * (end - start), gw).ravel())
     return np.vstack(points), np.concatenate(weights)
+
+
+def _towards(edges: np.ndarray, places: np.ndarray, across: np.ndarray, radius: np.ndarray, scale: np.ndarray) -> np.ndarray:
+    """Halve pieces of a line until none is much longer than its distance to the circles near which a function varies.
+
+    `places` are the positions of their centres along the line, `across` their distances from it.
+    """
+    done, todo = {edges[0], edges[-1]}, list(zip(edges, edges[1:]))
+    while todo:
+        a, b = todo.pop()
+        along = np.maximum(0.0, np.maximum(a - places, places - b))
+        gap = np.maximum(np.hypot(along, across) - radius, 0.0)
+        if b - a > 1.5 * (gap + 0.5 * scale).min():
+            todo += [(a, 0.5 * (a + b)), (0.5 * (a + b), b)]
+        else:
+            done |= {a, b}
+    return np.array(sorted(done))
 
 
 def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np.ndarray, np.ndarray] | None:
@@ -1862,7 +1955,8 @@ def _boundary(s: _Setup, degree: int, more: int = 0) -> list[_Boundary]:
             at = eq.row.fixed.get(s.names[s.clock]) if s.clock is not None else None
             moment = s.moment(float(at[0])) if at else None
             rule, extra = (_area_quadrature, 6) if len(ks) == 2 else (_volume_quadrature, 4)
-            area = rule(s.geometry, degree + extra + more, moment)
+            sharp = getattr(s, "sharp", False) and len(ks) == 2 and s.clock is None and (s.corners or s.holes)
+            area = _graded_area(s, degree) if sharp else rule(s.geometry, degree + extra + more, moment)
             if area is None:
                 area = _inside_points(s, 12 * n, at=float(at[0]) if at else None)[:, ks]
                 area = area, np.full(len(area), 1.0 / len(area))
@@ -1890,7 +1984,8 @@ def _boundary(s: _Setup, degree: int, more: int = 0) -> list[_Boundary]:
             if area is not None:
                 parts.append((area[0], np.zeros((len(area[0]), 3)), area[1], ks))
             for patch in s.geometry.resolve_selector(ref.selector) if ref is not None and s.clock is None else []:
-                x, normal, w = _patch_quadrature(s.geometry, patch, n if len(ks) == 2 else max(10, n), poles=s.poles())
+                m = n if len(ks) == 2 else max(10, n)
+                x, normal, w = _patch_quadrature(s.geometry, patch, m, None, s.poles(), getattr(s, "sharp", False))
                 parts.append((x, np.pad(normal, ((0, 0), (0, 3 - normal.shape[1]))), w, ks))
         if ref is not None and s.clock is not None:
             out += _moving_boundary(s, eq, ref, n)
@@ -1916,9 +2011,15 @@ def _boundary(s: _Setup, degree: int, more: int = 0) -> list[_Boundary]:
 
 
 def _residual_points(s: _Setup, degree: int) -> list[_Boundary]:
-    """Points and weights for the residual of the equations themselves.
+    """Points and weights for the residual of the equations themselves."""
+    x, w = _graded_area(s, degree)
+    return [_Boundary(e, x, np.zeros((len(x), 3)), w, inside=True) for e in s.interior]
 
-    The derivatives of the corner functions may be infinite there. Around every corner the points lie on
+
+def _graded_area(s: _Setup, degree: int) -> tuple[np.ndarray, np.ndarray]:
+    """Points and weights for integrals over a part, for functions that may be infinite in its corners.
+
+    Around every corner the points lie on
     circles whose radii shrink by halves, so that nothing can hide between them. Around a hole they lie on curves
     that follow its outline, closer together near it. A smooth weight leads over from these to the points for the
     whole part.
@@ -1929,26 +2030,15 @@ def _residual_points(s: _Setup, degree: int) -> list[_Boundary]:
         v = np.clip((r - 0.2) / 0.8, 0.0, 1.0)
         return np.clip(1 - v**7 * np.polyval([924, -6006, 16380, -24024, 20020, -9009, 1716], v), 0.0, 1.0)
 
-    x, w = _area_quadrature(s.geometry, int(1.4 * degree) + 16)
-    z = x @ np.array([1, 1j])
     edge = np.vstack(_closed_loops(s.geometry)) @ np.array([1, 1j])
     corners = list({c.at: c for found in s.corners.values() for c in found}.values())
-    points, weights = [], []
+    near, reaches, holes = [], [], []
     for c in corners:
         turned = (edge - c.at) * np.conj(c.turn)
         own = np.abs(np.abs(np.angle(turned)) - 0.5 * c.angle) < 1e-6  # the two sides that meet in the corner
         reach = 0.9 * np.abs(edge - c.at)[~own & (np.abs(turned) > 1e-9)].min()
-        reach = min([reach, *(0.45 * abs(c.at - o.at) for o in corners if o is not c)])
-        w = w * (1 - share(np.abs(z - c.at) / reach))
-        keep = w > 0
-        z, w = z[keep], w[keep]
-        v, wv = _gauss(-0.5 * c.angle, 0.5 * c.angle, 14 + degree // 2)
-        for k in range(14):
-            r, wr = _gauss(reach * 2.0 ** -(k + 1), reach * 2.0**-k, 16 if k == 0 else 10 if k < 3 else 6)
-            wr = wr * share(r / reach)
-            ring = c.at + np.outer(r, c.turn * np.exp(1j * v)).ravel()
-            points.append(ring)
-            weights.append(np.outer(wr * r, wv).ravel())
+        reaches.append(min([reach, *(0.45 * abs(c.at - o.at) for o in corners if o is not c)]))
+        near.append((c.at, 0.0, reaches[-1]))
     loops = [loop @ np.array([1, 1j]) for loop in _closed_loops(s.geometry)] if s.holes else []
     outer = max(range(len(loops)), key=lambda k: np.ptp(loops[k].real) + np.ptp(loops[k].imag), default=None)
     for k, loop in enumerate(loops):
@@ -1960,9 +2050,25 @@ def _residual_points(s: _Setup, degree: int) -> list[_Boundary]:
             continue
         others = [abs(e - inner[0]) for j, o in enumerate(loops) if j != k for e in o] + [abs(c.at - inner[0]) for c in corners]
         reach = 0.9 * min(others)
-        if reach < 1.05 * start.max():
-            continue
-        gap = (np.abs(z - inner[0]) - np.interp(np.angle(z - inner[0]), ray, start, period=2 * np.pi)) / (reach - start.min())
+        if reach >= 1.05 * start.max():
+            holes.append((inner[0], ray, start, reach))
+            near.append((inner[0], float(start.max()), float(reach - start.max())))
+    x, w = _area_quadrature(s.geometry, int(1.4 * degree) + 16, near=near)
+    z = x @ np.array([1, 1j])
+    points, weights = [], []
+    for c, reach in zip(corners, reaches):
+        w = w * (1 - share(np.abs(z - c.at) / reach))
+        keep = w > 0
+        z, w = z[keep], w[keep]
+        v, wv = _gauss(-0.5 * c.angle, 0.5 * c.angle, 14 + degree // 2)
+        for k in range(14):
+            r, wr = _gauss(reach * 2.0 ** -(k + 1), reach * 2.0**-k, 16 if k == 0 else 10 if k < 3 else 6)
+            wr = wr * share(r / reach)
+            ring = c.at + np.outer(r, c.turn * np.exp(1j * v)).ravel()
+            points.append(ring)
+            weights.append(np.outer(wr * r, wv).ravel())
+    for centre, ray, start, reach in holes:
+        gap = (np.abs(z - centre) - np.interp(np.angle(z - centre), ray, start, period=2 * np.pi)) / (reach - start.min())
         w = w * (1 - share(gap))
         keep = w > 0
         z, w = z[keep], w[keep]
@@ -1972,11 +2078,10 @@ def _residual_points(s: _Setup, degree: int) -> list[_Boundary]:
         for lo, hi in zip(ends[:-1], ends[1:]):
             v, wv = _gauss(lo, hi, 10 + degree // 4)
             r = base + np.outer(v, np.full(len(angle), reach - start.min()))
-            points.append((inner[0] + r * np.exp(1j * angle)).ravel())
+            points.append((centre + r * np.exp(1j * angle)).ravel())
             weights.append(((wv * share(v))[:, None] * (reach - start.min()) * r * (2 * np.pi / len(angle))).ravel())
     z, w = np.concatenate([z, *points]), np.concatenate([w, *weights])
-    x = np.column_stack([z.real, z.imag])
-    return [_Boundary(e, x, np.zeros((len(x), 3)), w, inside=True) for e in s.interior]
+    return np.column_stack([z.real, z.imag]), w
 
 
 def _star(loop: np.ndarray, centre: complex) -> tuple[np.ndarray, np.ndarray | None]:
@@ -2232,35 +2337,77 @@ def _project_block(s: _Setup, a: _Ansatz, extra, boundary: list, c, q, cfg: Tayl
     tick()
     rank = int(np.count_nonzero(values > ADMITTED * values[0]))
     base = right[:rank].T @ ((left[:, :rank].T @ given) / values[:rank]) / size
-    inside = _residual_points(s, a.degree)
-    jet = Jet(s.plate, (0, 0), s.space.field_axes(s.plate))
-    # Functions of the space, orthonormal over the part; what remains of size zero is rounding.
     space = right[rank:].T / size[:, None]
-    root = np.sqrt(inside[0].w / inside[0].w.sum())[:, None]
-    shapes = np.hstack([a.jet_matrix(jet, inside[0].x), extra.matrix(jet, inside[0].x)])
-    _, sizes, v = sla.svd(root * (shapes @ space), full_matrices=False)
+    sources = []  # for every equation: its points, the functions of its part and their places among all
+    for k, part in enumerate(s.parts or [s]):
+        own = (a.parts[k], extra.parts[k]) if s.parts else (a, extra)
+        where = np.r_[a.ranges[k], a.n + np.r_[extra.ranges[k]]] if s.parts else np.arange(a.n + extra.n)
+        sources += [(b, *own, where.astype(int)) for b in _residual_points(part, a.degree)]
+    weights = [b.w / sum(o[0].w.sum() for o in sources) for b, *_ in sources]
+
+    def chunks(source: tuple, jet: Jet, basis: np.ndarray) -> Iterator[np.ndarray]:
+        """The derivative of every combination of functions at the points, not all at once to save memory."""
+        b, powers, more, where = source
+        for first in range(0, len(b.x), 3000):
+            tick()
+            x = b.x[first : first + 3000]
+            yield np.hstack([powers.jet_matrix(jet, x), more.matrix(jet, x)]) @ basis[where]
+
+    # Functions of the space, orthonormal over the part; what remains of size zero is rounding.
+    shapes = []
+    for b, *_ in sources:
+        name = next(j.field for j in b.eq.jets.values() if sum(j.orders) == b.eq.order)
+        shapes.append(Jet(name, (0, 0), s.space.field_axes(name)))
+    reduced = np.zeros((0, space.shape[1]))
+    for source, jet, w in zip(sources, shapes, weights):
+        for k, m in enumerate(chunks(source, jet, space)):
+            m = np.sqrt(w[3000 * k : 3000 * k + len(m)])[:, None] * m
+            reduced = sla.qr(np.vstack([reduced, m]), mode="r", check_finite=False, overwrite_a=True)[0][: space.shape[1]]
+    _, sizes, v = sla.svd(reduced, full_matrices=False)
     good = sizes > 1e-8 * sizes[0]
     space = space @ (v[good].T / sizes[good])
-    tests = (root**2 * (shapes @ space)).T
+    n = space.shape[1]
     x = np.concatenate([c, q])
-    start = shapes @ x if np.any(x) else None
-    y = np.zeros(space.shape[1]) if start is None else tests @ (start - shapes @ base)
-    b, change, iteration, shorter = inside[0], np.inf, 0, 0
-    last, step = None, np.zeros(len(y))
+    known = np.any(x)
+    both = np.column_stack([space, base, x])
+    tests, y = [], np.zeros(n)
+    for source, jet, w in zip(sources, shapes, weights):
+        m = np.vstack(list(chunks(source, jet, both)))
+        tests.append((w[:, None] * m[:, :n]).T)
+        y += tests[-1] @ (m[:, n + 1] - m[:, n]) if known else 0.0
+    tables = [[np.vstack(list(chunks(o, j, both[:, : n + 1]))) for j in o[0].eq.jets.values()] for o in sources]
+
+    def linearised(y: np.ndarray | None) -> list[tuple]:
+        """For every equation the values of the derivatives, minus the residual and its derivatives for each."""
+        out = []
+        for (b, *_), table in zip(sources, tables):
+            values = [m[:, n] + m[:, :n] @ y if y is not None else np.zeros(len(m)) for m in table]
+            f, partials = b.eq.at(b.x, b.normals, values)
+            if not (np.all(np.isfinite(f)) and all(np.all(np.isfinite(g)) for g in partials)):
+                raise SolveFailure(f"The equation {b.eq.spec.raw_text!r} cannot be evaluated.")
+            out.append((values, -f, partials))
+        return out
+
+    def matrix_of(k: int, partials: list) -> np.ndarray:
+        return sum((tests[k] * g) @ m[:, :n] for g, m in zip(partials, tables[k]) if np.any(g))
+
+    if s.parts:
+        factors = _balancing([matrix_of(k, now[2]) for k, now in enumerate(linearised(None))])
+        tests = [m * f for m, f in zip(tests, factors)]
+    change, iteration, shorter, last, step = np.inf, 0, 0, None, np.zeros(n)
     # Without a start, the nonlinear terms come in step by step, which amounts to raising the Reynolds number.
-    shares, rest = [1.0], None
-    if start is None and not s.linear:
-        shares = [0.1, 0.3, 0.6, 1.0]
-        main, side, f = _condition_rows(b, a, extra, np.zeros(a.n), np.zeros(extra.n), normalise=False)
-        rest = np.hstack([main, side]), f
+    shares, rest = [1.0], []
+    if not known and not s.linear:
+        shares, rest = [0.1, 0.3, 0.6, 1.0], linearised(None)
     while True:
-        x = base + space @ y
-        main, side, f = _condition_rows(b, a, extra, x[: a.n], x[a.n :], normalise=False)
-        whole = np.hstack([main, side])
-        if shares[0] < 1.0:
-            f = shares[0] * f + (1 - shares[0]) * (rest[1] - rest[0] @ x)
-            whole = shares[0] * whole + (1 - shares[0]) * rest[0]
-        residual = tests @ f
+        tick()
+        residual, whole = np.zeros(n), np.zeros((n, n))
+        present, share = linearised(y), shares[0]
+        for k, (values, f, _) in enumerate(present):
+            if share < 1.0:
+                _, start, slopes = rest[k]
+                f = share * f + (1 - share) * (start - sum(g * v for g, v in zip(slopes, values)))
+            residual += tests[k] @ f
         now = float(np.linalg.norm(residual))
         if last is not None and not now < 4 * last and shorter < 8:
             shorter += 1
@@ -2274,10 +2421,30 @@ def _project_block(s: _Setup, a: _Ansatz, extra, boundary: list, c, q, cfg: Tayl
         last, shorter, iteration = now, 0, iteration + 1
         if iteration > 24:
             raise SolveFailure("the Newton iteration for the coefficients did not converge")
-        step = sla.solve(tests @ whole @ space, residual, check_finite=False)
+        for k, (_, _, partials) in enumerate(present):
+            if share < 1.0:
+                partials = [share * g + (1 - share) * g0 for g, g0 in zip(partials, rest[k][2])]
+            whole += matrix_of(k, partials)
+        step = sla.solve(whole, residual, check_finite=False)
         y = y + step
         change = float(np.linalg.norm(step) / max(np.linalg.norm(y), 1e-300))
-    return x[: a.n], x[a.n :], len(y), 0, iteration, 0.0
+    x = base + space @ y
+    return x[: a.n], x[a.n :], n, 0, iteration, 0.0
+
+
+def _balancing(blocks: list[np.ndarray]) -> np.ndarray:
+    """Factors for the equations of several parts with which the sum of their matrices is as symmetric as possible.
+
+    What flows out of one part flows into the next. In the work of all parts together these terms cancel if every
+    equation has the right factor, such as the conductivity of its part, by which the user may have divided it.
+    """
+    size = np.array([np.linalg.norm(m) for m in blocks])
+    skew = [(m - m.T) / n for m, n in zip(blocks, size)]
+    gram = np.array([[np.vdot(p, q) for q in skew] for p in skew])
+    values, vectors = np.linalg.eigh(gram)
+    free = vectors[:, values <= max(10 * values[0], 1e-14)]
+    factors = free @ (free.T @ np.array([np.sign(np.trace(m)) for m in blocks]))
+    return factors / size / np.abs(factors / size).max()
 
 
 def _solve_block(
@@ -2539,7 +2706,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             note(error=best[0])
             if worst <= cfg.tol:
                 break
-            if s.spare and (not steps or len(history) >= 2 and worst > 0.1 * history[-2] and worst > 10 * cfg.tol):
+            if (s.spare or s.waiting) and (not steps or len(history) >= 2 and worst > 0.1 * history[-2] and worst > 10 * cfg.tol):
                 s.add_corners()
                 steps, history, previous, old, last = list(ladder), [], None, None, None
                 continue
@@ -2634,6 +2801,8 @@ def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:
         # can follow that if the distance is about 1 / n^2 of the length, so the long direction gets more powers.
         s.cost = np.clip(np.round(np.sqrt(s.half.max() / s.half)), 1, 3)
         ladder = [int(d * (1 + s.cost.max()) / 2) for d in ladder]
+    elif s.geometry:
+        s.cost = np.ones(dims)
     try:
         return _raise_energy(s, ladder, cfg, deadline)
     finally:

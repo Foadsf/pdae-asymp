@@ -26,11 +26,11 @@ def _fits(solution) -> list:
     return fits
 
 
-def _pieces(solution, text: str):
+def _pieces(solution, text: str, sharp: bool = False):
     """What `_prepare` returns for every stretch that the expression touches."""
     fits, out = _fits(solution), []
     for k, fit in enumerate(fits):
-        found = _prepare(solution, fit, text)
+        found = _prepare(solution, fit, text, sharp)
         if len(fits) > 1:
             s, fixed = fit.ansatz.s, found[1].row.fixed
             time = solution.raw.problem.time
@@ -41,8 +41,11 @@ def _pieces(solution, text: str):
     return out
 
 
-def _prepare(solution, fit, text: str):
-    """The expression as an equation of the part to which it belongs, and points with weights where it is wanted."""
+def _prepare(solution, fit, text: str, sharp: bool = False):
+    """The expression as an equation of the part to which it belongs, and points with weights where it is wanted.
+
+    With `sharp` the weights also suit an expression that is infinite in corners.
+    """
     spec = solution.model.metadata["reader"](text)
     used, factor = _coordinates(solution, spec)
     shared = getattr(solution.raw, "shared", None)
@@ -67,7 +70,7 @@ def _prepare(solution, fit, text: str):
     shared = ("geometry", "names", "clock", "lo", "hi", "centre", "half", "holes", "layers", "onset", "corners", "outline")
     place = SimpleNamespace(**{k: getattr(home, k) for k in shared})
     place.parts, place.conditions, place.poles, place.moment = [], [eq], home.poles, home.moment
-    place._holds_on = home._holds_on
+    place._holds_on, place.sharp = home._holds_on, sharp
     pieces = _boundary(place, max(fit.ansatz.degree, 20))
     system = solution.model.metadata.get("system")
     for b in pieces:
@@ -295,7 +298,7 @@ def integral(solution, text: str) -> float:
             size = system.element(set())
             pieces = [(a, h, lambda t, f=f: f(t) * size({axis: np.ravel(t)}).reshape(np.shape(t))) for a, h, f in pieces]
         return _integral_in_time(pieces)
-    return float(sum(b.w @ _values(fit, eq, b.x, b.normals) for fit, eq, pieces in _pieces(solution, text) for b in pieces))
+    return float(sum(b.w @ _values(fit, eq, b.x, b.normals) for fit, eq, pieces in _pieces(solution, text, True) for b in pieces))
 
 
 def extremes(solution, text: str) -> tuple[tuple[float, dict[str, float]], tuple[float, dict[str, float]]]:

@@ -1,0 +1,13 @@
+model Electrolyte "Current through a cylinder of electrolyte from a disc in its floor; radius 2 mm, height 5 mm"
+  parameter Real sigma = 5 "conductivity in S/m";
+  parameter Real U = 0.1 "voltage in V";
+  domain geometry C = transclude("electrolyte.step", coords=(r, z)) "half section, lengths in mm";
+  field Real V(C) "potential in V";
+equation
+  r*pder(V,r,2) + pder(V,r) + r*pder(V,z,2) = 0;
+boundary equation
+  on(C.disc): V = U;
+  on(C.floor): pder(V,n) = 0;
+  on(C.wall): pder(V,n) = 0;
+  on(C.counter): V = 0;
+end Electrolyte;

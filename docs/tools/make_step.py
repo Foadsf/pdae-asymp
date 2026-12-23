@@ -167,6 +167,14 @@ def studio() -> None:
     line = lambda a, b: cq.Edge.makeLine(cq.Vector(*a), cq.Vector(*b))  # noqa: E731
     edges = [wave, line((0.5, -0.01), (0.5, 2)), line((0.5, 2), (0, 2)), line((0, 2), (0, 0.01))]
     export(flat(cq.Wire.assembleEdges(edges)), "wavy", ("anode", "right", "cathode", "left"))
+    # Half sections (r, z) of round parts. Cylinder of electrolyte in mm, with a disc electrode in its floor.
+    export(flat(outline([(0, 0), (1, 0), (2, 0), (2, 5), (0, 5)])), "electrolyte", ("disc", "floor", "wall", "counter", "axis"))
+    # Coil with an iron core in air, upper half, lengths in units of 10 mm.
+    export(flat(rectangle(0, 0, 1, 3)), "core", ("middle", "side", "top", "axis"))
+    export(flat(rectangle(1.5, 0, 2.5, 2)), "winding", ("middle", "outside", "top", "inside"))
+    around = [(1, 0), (1.5, 0), (1.5, 2), (2.5, 2), (2.5, 0), (10, 0), (10, 10), (0, 10), (0, 3), (1, 3)]
+    export(flat(outline(around)), "around_coil",
+           ("middle", "inside", "windingtop", "outside", "middle", "far", "far", "axis", "coretop", "coreside"))  # fmt: skip
     OUT = home
 
 

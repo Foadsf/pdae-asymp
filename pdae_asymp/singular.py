@@ -245,7 +245,7 @@ class PlateCorner(Corner):
     def values(self, terms: list[tuple], p: int, q: int, z: np.ndarray) -> np.ndarray:
         """d^p/dx^p d^q/dy^q of the terms, one complex column each."""
         if len(z) > 3000:  # keeps the tables small
-            return np.vstack([self.values(terms, p, q, z[k : k + 3000]) for k in range(0, len(z), 3000)])
+            return np.vstack([PlateCorner.values(self, terms, p, q, z[k : k + 3000]) for k in range(0, len(z), 3000)])
         slope = self.turn.conjugate() / self.reach
         t = (z - self.at) * slope
         t = np.where(np.abs(t) < 1e-30, 1e-30, t)
@@ -258,12 +258,79 @@ class PlateCorner(Corner):
         total = np.zeros((len(z), len(terms)), complex)
         for b in range(p + q + 1):  # derivatives with respect to conj(z), the rest with respect to z
             a = p + q - b
-            factor = sum(
-                _choose(p, i) * _choose(q, a - i) * 1j**q * (-1) ** (q - a + i) for i in range(p + 1) if 0 <= a - i <= q
-            )
+            factor = _share(p, q, a)
             if factor:
                 total += factor * slope**a * slope.conjugate() ** b * ahead[a][:, first] * np.conj(back[b][:, second])
         return total
+
+
+@dataclass
+class MixedCorner(Corner):
+    """A corner for a (u_xx + u_yy) + other terms = f, where the other terms or a may vary, as around an axis.
+
+    Near the corner u behaves like Re, Im t^p with the powers p of the Laplace equation. The other terms add functions of
+    the size |t|^(p + 1), |t|^(p + 2), ..., which are sums of conj(t)^m t^(p + k - m), with a logarithm where the
+    size is one of the powers itself. A term (m, p, i) stands for conj(t)^m t^p (log t)^i.
+    """
+
+    products: bool = False  # whether the equation is nonlinear, so that the leading terms multiply each other
+
+    def terms(self, limit: float) -> list[tuple]:
+        step = np.pi / self.angle
+        lead = self.exponents or [self.first + k * step for k in range(int((limit - self.first) / step) + 1)]
+        lead = [float(round(p)) if abs(p - round(p)) < 1e-6 else p for p in lead if p <= limit]
+        lead = [p for p in lead if p] + ([0.0] if self.jump else [])
+        out = {}
+        for p in lead:
+            for k in range(int(limit - p) + 1):
+                again = any(abs(p + k - o) < 1e-6 for o in lead if o != p)
+                logs = (1,) if p == round(p) else (0, 1) if again and k else (0,)
+                for m in range(min(k, 3) + 1):
+                    out |= {(m, round(p + k - m, 10), i): None for i in logs}
+        if self.products:
+            for p in [p for p in lead if p and p != round(p)][:1]:
+                for a in range(4):
+                    for b in range(a, 5 - a):
+                        whole = a * p == round(a * p) and b * p == round(b * p)
+                        if a + b > 1 and not whole:
+                            out |= {(m + a * p, round(k - m + b * p, 10), 0): None for k in range(2) for m in range(k + 1)}
+        return sorted(out, key=lambda e: (e[0] + e[1], e[0], e[2]))
+
+    def values(self, terms: list[tuple], p: int, q: int, z: np.ndarray) -> np.ndarray:
+        """d^p/dx^p d^q/dy^q of the terms, one complex column each."""
+        if p + q > 2:
+            raise ValueError("Conditions with third derivatives are not available in corners.")
+        t, first, second = self.coordinate(z)
+        t = np.where(np.abs(t) < 1e-30, 1e-30, t)
+        log = np.log(t)
+        ahead_keys = list(dict.fromkeys((n, i) for _, n, i in terms))
+        back_keys = list(dict.fromkeys((m, 0) for m, _, _ in terms))
+        left = np.array([ahead_keys.index((n, i)) for _, n, i in terms])
+        right = np.array([back_keys.index((m, 0)) for m, _, _ in terms])
+
+        def chain(keys: list[tuple]) -> list[np.ndarray]:
+            f = _powers(t, log, keys, p + q)
+            out = [f[0]]
+            if p + q:
+                out.append(f[1] * first[:, None])
+            if p + q > 1:
+                out.append(f[2] * first[:, None] ** 2 + f[1] * second[:, None])
+            return out
+
+        ahead, back = chain(ahead_keys), chain(back_keys)
+        total = np.zeros((len(z), len(terms)), complex)
+        for a in range(p + q + 1):
+            factor = _share(p, q, a)
+            if factor:
+                total += factor * ahead[a][:, left] * np.conj(back[p + q - a][:, right])
+        infinite = [k for k, (m, n, i) in enumerate(terms) if i and not m and not n]
+        total[:, infinite] = 1j * total[:, infinite].imag  # log|t| itself is infinite in the corner
+        return total
+
+
+def _share(p: int, q: int, a: int) -> complex:
+    """Factor of the a-th derivative with respect to z, the others with respect to conj(z), in d^p/dx^p d^q/dy^q."""
+    return sum(_choose(p, i) * _choose(q, a - i) * 1j**q * (-1) ** (q - a + i) for i in range(p + 1) if 0 <= a - i <= q)
 
 
 def _powers(t: np.ndarray, log: np.ndarray, keys: list[tuple[complex, int]], order: int) -> list[np.ndarray]:
@@ -286,13 +353,14 @@ class PlateHole(PlateCorner):
     take part.
     """
 
-    def __init__(self, at: complex, radius: float, more: bool) -> None:
+    def __init__(self, at: complex, radius: float, more: bool, highest: int = 1) -> None:
         super().__init__(at, None, 1 + 0j, 2 * np.pi, 0.0, False, radius, more=more)
+        self.highest = highest  # power of conj(t)
 
     def terms(self, limit: float) -> list[tuple]:
         n = max(2, int(limit))
         out = [(0, 0j, 1, 0), (1, 0j, 1, 0), (1, 1 + 0j, 1, 0)]
-        for m in range(1, -n if self.more else -1, -1):
+        for m in range(self.highest, -n if self.more else -1, -1):
             # The conjugate of a product is no new function, so the power of t is the lower one.
             out += [(m, -k + 0j, 0, 0) for k in range(max(1, -m), n + 1)]
         return out
@@ -373,19 +441,21 @@ class Laurent:
         degree = int(np.ceil(degree / setup.cost.max()))
         places = [*setup.holes, *setup.images, *setup.arcs] if degree else []
         self.slits = [h for h in places if isinstance(h, Slit)]
-        self.holes = [h for h in places if not isinstance(h, Slit)] if not setup.plate else []
-        plates = [PlateHole(c, r, setup.pointwise) for c, r in places] if setup.plate else []
+        products = setup.plate or setup.mixed  # functions of z and conj(z) instead of those of z alone
+        self.holes = [h for h in places if not isinstance(h, Slit)] if not products else []
+        plates = [PlateHole(c, r, setup.pointwise, 3 if setup.mixed else 1) for c, r in places] if products else []
         self.long = 2 * min(degree, 30)  # number of powers for a long hole
         self.s, self.order = setup, min(degree, 40) if len(self.holes) < 5 else min(degree, 40) // 2 + 2
         fields = [f for f in setup.fields if setup.model.fields[f].domain_args]  # the others are unknown numbers
         self.columns: dict[str, list] = {}  # per unknown: (corner, power, whether with a logarithm)
         for name in fields:
             found = []
-            for hole in plates if name == setup.plate else []:
+            for hole in plates if name == setup.plate or name in setup.mixed else []:
                 found += [(hole, term, False) for term in hole.terms(min(degree, 40) if len(plates) < 5 else degree / 2 + 2)]
             for corner in setup.corners.get(name, []) if degree else []:
-                if isinstance(corner, PlateCorner):
-                    found += [(corner, term, False) for term in corner.terms(min(degree, 24) / 2 + 2)]
+                if isinstance(corner, (PlateCorner, MixedCorner)):
+                    share = 3 if isinstance(corner, MixedCorner) else 2  # of these there are up to four for every power
+                    found += [(corner, term, False) for term in corner.terms(min(degree, 24) / share + 2)]
                     continue
                 powers, logs = corner.powers(min(degree, 24) / 2 + 2)
                 found += [(corner, p, False) for p in powers] + [(corner, float(m), True) for m in logs]
@@ -429,7 +499,7 @@ class Laurent:
             out[:, col + 2 : col + 2 * self.long + 1 : 2] = values[:, 1:].imag
             col += 2 * self.long + 1
         columns = self.columns[jet.field]
-        while columns and isinstance(place := columns[0][0], PlateCorner):
+        while columns and isinstance(place := columns[0][0], (PlateCorner, MixedCorner)):
             terms = [term for c, term, _ in columns if c is place]
             values = place.values(terms, p, q, z)
             out[:, col : col + 2 * len(terms) : 2], out[:, col + 1 : col + 2 * len(terms) : 2] = values.real, values.imag
@@ -489,7 +559,17 @@ class Laurent:
                 ex, ey = x - sp.Float(corner.beyond.real), y - sp.Float(corner.beyond.imag)
                 re, im = dx * ex + dy * ey, dy * ex - dx * ey
                 rho = sp.sqrt((dx**2 + dy**2) / (ex**2 + ey**2)) / sp.Float(corner.reach)
-            phi, p = sp.atan2(im, re), sp.Float(power)
+            phi = sp.atan2(im, re)
+            if isinstance(corner, MixedCorner):
+                m, p, i = power
+                size, turn = rho ** sp.Float(m + p), sp.Float(p - m) * phi
+                a, b = size * sp.cos(turn), size * sp.sin(turn)
+                if i:
+                    a, b = a * sp.log(rho) - b * phi, a * phi + b * sp.log(rho)
+                terms += [sp.Float(q[col]) * a if q[col] else sp.Integer(0), sp.Float(q[col + 1]) * b]
+                col += 2
+                continue
+            p = sp.Float(power)
 
             def pair(p, corner=corner, phi=phi, rho=rho, square=dx**2 + dy**2):
                 size = rho**p

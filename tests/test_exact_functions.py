@@ -6,12 +6,17 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.special import k0
 
-from pdae_asymp import ParseError, TaylorConfig, parse_modelica_file, parse_modelica_source, solve
+from pdae_asymp import ParseError, TaylorConfig, energy, parse_modelica_file, parse_modelica_source, solve
 from pdae_asymp.jets import NotApplicable
+from pdae_asymp.polynomial import _Ansatz, _balancing, _fit, _graded_area, _Regions, _Setup
 from pdae_asymp.singular import Slit
+from pdae_asymp.watch import watching
 
 EXAMPLES = Path(__file__).parents[1] / "examples"
+ELMER = Path(__file__).parents[1] / "docs/modules/ROOT/attachments/elmer"
+STUDIO = ELMER.parent / "studio"
 RING = f'domain geometry P = transclude("{(EXAMPLES / "ring.step").as_posix()}", coords=(x, y));'  # radii 1 and 0.3
 
 
@@ -126,3 +131,60 @@ def test_hollow_arc_has_its_singular_points_inside() -> None:
     stress = "(pder(u,x) + 0.33*pder(v,y))/(1 - 0.33^2)"
     assert s.integral(f"on(B.west): {stress}") == pytest.approx(5, abs=1e-5)  # the load on the other end
     assert s.evaluate(stress, x=0, y=1) == pytest.approx(3.360116, abs=1e-5)
+
+
+# --------------------------------------------- equations with more terms than the Laplace equation
+
+
+def test_convection_around_a_hole() -> None:
+    """exp(2 x) K0(2 r); the tables of the functions around a hole were wrong as soon as they had 3000 rows."""
+    outer, inner = (f"exp(2*x)*{k0(2 * r):.17g}" for r in (1.0, 0.3))
+    text = f"""model M domain geometry P = transclude("ring.step", coords=(x, y)); field Real u(P);
+    equation pder(u,x,2) + pder(u,y,2) = 4*pder(u,x);
+    boundary equation on(P.outer): u = {outer}; on(P.inner): u = {inner}; end M;"""
+    s = solve(parse_modelica_source(text, base_dir=EXAMPLES), taylor=TaylorConfig(tol=1e-5))
+    r, a = (v.ravel() for v in np.meshgrid(np.linspace(0.3, 1, 8), np.linspace(0, 6, 11)))
+    x, y = r * np.cos(a), r * np.sin(a)
+    assert s.ok and np.abs(s(x=x, y=y)["u"] - np.exp(2 * x) * k0(2 * r)).max() < 1e-5
+
+
+def test_disc_electrode_in_a_cylinder() -> None:
+    """The current density is infinite at the edge of the disc. The reference is a series of Bessel functions."""
+    s = solve(parse_modelica_file(STUDIO / "electrolyte.pmo"), taylor=TaylorConfig(tol=1e-5))
+    disc, counter = (2e-3 * np.pi * s.integral(f"on(C.{e}): -sigma*r*pder(V,z)") for e in ("disc", "counter"))
+    assert s.ok and s.raw.info["corners"] == 3
+    assert disc == pytest.approx(1.0356488e-3, rel=2e-4) and counter == pytest.approx(1.0356488e-3, rel=1e-4)
+
+
+def test_the_energy_does_not_extend_a_value_along_its_line() -> None:
+    """A polynomial that equals U on the disc equals U on the whole floor: the full electrode, not the disc."""
+    s = _Setup(parse_modelica_file(STUDIO / "electrolyte.pmo"))
+    with watching(TaylorConfig()):
+        assert energy.balance(s, _Ansatz(s, 8), s.blocks[0], np.zeros(45)) is None
+
+
+def test_conductivity_that_varies_with_temperature_at_an_inward_corner() -> None:
+    """With k = 1 + T the flow of heat is exactly 1.5 times that with k = 1 (Kirchhoff's transformation)."""
+    text = """model M domain geometry P = transclude("angle.step", coords=(x, y)); field Real T(P);
+    equation pder((1 + T)*pder(T,x),x) + pder((1 + T)*pder(T,y),y) = 0;
+    boundary equation on(P.#44): T = 0; on(P.#92): T = 1; {rest} end M;"""
+    rest = " ".join(f"on(P.#{k}): pder(T,n) = 0;" for k in (21, 60, 76, 108))
+    s = solve(parse_modelica_source(text.replace("{rest}", rest), base_dir=ELMER), taylor=TaylorConfig(tol=1e-3))
+    assert s.ok and s.integral("on(P.#92): (1 + T)*pder(T,n)") == pytest.approx(1.5 * 0.3908505, rel=1e-3)
+
+
+def test_joined_parts_share_one_energy() -> None:
+    """Coil with an iron core: the projection finds the factor 1/4000 of the iron, and the energy is that of Elmer."""
+    s = _Regions(parse_modelica_file(STUDIO / "coil.pmo"))
+    assert s.pointwise and s.linear_conditions
+    with watching(TaylorConfig(max_seconds=600)):
+        fit = _fit(s, 6, TaylorConfig(), None, np.inf)
+        x, w = _graded_area(s.parts[1], 6)
+    assert w.sum() == pytest.approx(2.0, rel=1e-7) and fit.principle == "Galerkin"
+    assert 4 * np.pi * (w @ (x[:, 0] ** 2 * fit.values("w", x))) == pytest.approx(0.0230, rel=0.02)
+
+
+def test_factors_that_join_parts() -> None:
+    a = np.array([[2.0, 1.0], [0.5, 1.0]])
+    factors = _balancing([a, 3 * a.T])
+    assert factors[0] == pytest.approx(3 * factors[1], rel=1e-12)

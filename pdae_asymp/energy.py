@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import numpy as np
 import scipy.linalg as sla
+import sympy as sp
 
 from .lambdas import lambdify
 from .tps import total_degree
@@ -289,6 +290,32 @@ def vanishes_inside(s, equation) -> bool:
     return False
 
 
+def _continues(s, equation, given: list) -> bool:
+    """Whether a value is prescribed on a piece of a line, circle or plane of which another piece is left without it.
+
+    A polynomial with this value on the piece has it on the whole line. All admissible functions would be wrong on
+    the rest, and the energy would settle on a wrong solution without any sign of it.
+    """
+    ref = equation.spec.manifold_ref
+    if ref is None or not s.geometry:
+        return False
+    own, x = s.geometry.resolve_selector(ref.selector), s.geometry.coord_symbols
+    same = [e for e in given if e.spec.manifold_ref is not None and sp.expand(e.row.expr - equation.row.expr) == 0]
+    covered = [p for e in same for p in s.geometry.resolve_selector(e.spec.manifold_ref.selector)]
+    others = [p for p in s.geometry.patches if not any(p is q for q in covered)]
+    near = 1e-7 * max(hi - lo for lo, hi in s.geometry.bbox.values())
+    for patch in own:
+        if patch.implicit_eq is None:
+            continue
+        distance = patch.implicit_eq / sp.sqrt(sum(sp.diff(patch.implicit_eq, v) ** 2 for v in x))
+        for other in others:
+            inner = np.meshgrid(*(np.linspace(lo, hi, 5)[1:4] for lo, hi in other.param_ranges))
+            points = other.evaluate(np.column_stack([v.ravel() for v in inner]))[0]
+            if all(abs(float(distance.subs(dict(zip(x, map(float, point)))))) < near for point in points):
+                return True
+    return False
+
+
 def volume(s) -> float:
     from .polynomial import _area_quadrature, _volume_quadrature
 
@@ -407,6 +434,8 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         volumes.append(volume(p))
     values_only = [e for e in block.conditions if max(sum(j.orders) for j in e.jets.values() if j.field in fields) == 0]
     if any(vanishes_inside(s, e) for e in values_only):
+        return None
+    if any(_continues(p, e, values_only) for p, *_ in parts for e in values_only if any(e is q for q in p.conditions)):
         return None
     basis = np.hstack(columns)
     none = Laurent(s, 0) if not s.parts else None

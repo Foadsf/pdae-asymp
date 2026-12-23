@@ -324,9 +324,38 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         while not self.at("OP", ";"):
             if self.cur.kind == "EOF":
                 raise ParseError("Unterminated annotation or import.")
+            if self.at("IDENT", "__pdae"):
+                self._read_own_annotation()
+                continue
             self.advance()
         self.advance()
         return True
+
+    def _read_own_annotation(self) -> None:
+        """`__pdae(series(x = "Fourier", u(x = "sine")))`: the series chosen for a coordinate, or for one unknown."""
+
+        def read(path: str) -> None:
+            self.expect("OP", "(")
+            while not self.match("OP", ")"):
+                name = self.expect("IDENT")
+                inner = f"{path}{name.value}"
+                if self.at("OP", "("):
+                    read(f"{inner}.")
+                else:
+                    self.expect("OP", "=")
+                    if self.cur.kind != "STRING":
+                        raise ParseError(f"The series for {name.value!r} at line {name.line} must be a text such as \"Fourier\".")
+                    chosen[inner] = unquote(self.advance().value)
+                if not self.at("OP", ")"):
+                    self.expect("OP", ",")
+
+        self.advance()
+        chosen: dict[str, str] = {}
+        self.expect("OP", "(")
+        self.expect("IDENT", "series")
+        read(self.scope.prefix)
+        self.expect("OP", ")")
+        self.model.metadata.setdefault("series", {}).update(chosen)
 
     def _reject_unsupported(self) -> None:
         if self.cur.kind == "IDENT" and self.cur.value in _UNSUPPORTED:

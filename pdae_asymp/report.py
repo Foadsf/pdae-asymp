@@ -88,6 +88,7 @@ def text(solution: Solution, verbose: bool = False) -> str:
     info = getattr(raw, "info", {}) or {}
     labels = {
         "principle": "Principle",
+        "series": "Series",
         "degree": "Degree",
         "coefficients": "Coefficients",
         "free_coefficients": "Set by BC",
@@ -110,7 +111,7 @@ def text(solution: Solution, verbose: bool = False) -> str:
             if isinstance(value, dict):
                 value = ", ".join(f"{k}={v}" for k, v in value.items())
             elif isinstance(value, list):
-                value = ", ".join(map(str, value))
+                value = ("\n" + 16 * " " if key == "series" else ", ").join(map(str, value))
             elif isinstance(value, float):
                 value = f"{value:.1e}"
             elif key == "laurent_centres":

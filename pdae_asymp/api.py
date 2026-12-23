@@ -192,6 +192,8 @@ def solve(
         if method not in ("auto", "polynomial"):
             raise NotApplicable(f"--method {method} cannot follow when clauses; use polynomial.")
         method = "polynomial"
+    if (taylor and taylor.basis or model.metadata.get("series")) and method == "auto":
+        method = "polynomial"  # the user chose the series, so nothing else is tried
     if method == "series":
         return _wrap(_series_solve(model, series))
     if method == "polynomial":

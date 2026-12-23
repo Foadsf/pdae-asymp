@@ -31,6 +31,7 @@ class TaylorConfig:
     eigen_target: float = 0.0
     max_seconds: float = 300.0
     max_pieces: int = 20_000
+    basis: dict[str, str] | None = None  # series other than powers, e.g. {"x": "fourier"}
 
 
 @dataclass

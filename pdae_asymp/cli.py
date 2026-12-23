@@ -46,6 +46,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     n = p.add_argument_group("Taylor polynomial over the whole domain")
     n.add_argument("--tol", type=float, default=1e-6, help="relative tolerance; the degree grows until it is met (default 1e-6)")
     n.add_argument("--degree", type=int, help="fixed polynomial degree instead of automatic increase")
+    n.add_argument(
+        "--basis",
+        action="append",
+        metavar="x=SERIES",
+        help="series for a coordinate instead of powers: chebyshev, fourier, fourier(PERIOD), sine, cosine, sine-cosine, "
+        "cosine-sine, the waves also with +powers; u.x=SERIES for one unknown (repeatable)",
+    )
     n.add_argument("--max-time", type=float, default=300.0, metavar="S", help="time limit in seconds (default 300)")
     n.add_argument("--guess", type=float, default=0.0, help="initial guess where no start= is given")
     n.add_argument("--eigenvalues", type=int, default=6, metavar="K", help="number of eigenvalues (default 6)")

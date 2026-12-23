@@ -58,6 +58,11 @@ def solve_polynomial(model: ModelSpec, config: TaylorConfig | None = None) -> Po
     cfg = config or TaylorConfig()
     if not 1e-13 <= cfg.tol < 1:
         raise ValueError("tol must lie in [1e-13, 1).")
+    if cfg.basis or model.metadata.get("series"):
+        from .basis_choice import requested, solve_in_series
+
+        if wanted := requested(model, cfg):  # the user chose other series than powers
+            return solve_in_series(model, cfg, wanted)
     if shared := share_coordinates(model):
         return in_own_coordinates(solve_polynomial(shared.small, cfg), shared)
     try:

@@ -438,6 +438,17 @@ def _analysis(model) -> str:
     return "\n".join(lines)
 
 
+def _parse_basis(items: list[str] | None) -> dict[str, str] | None:
+    out = {}
+    for item in ",".join(items or []).split(","):
+        name, sep, kind = item.partition("=")
+        if item.strip() and not sep:
+            raise ValueError(f"--basis expects COORDINATE=SERIES, e.g. --basis x=fourier, got {item!r}")
+        if sep:
+            out[name.strip()] = kind.strip()
+    return out or None
+
+
 def _parse_perturb(raw: str | None) -> tuple[str, int] | None:
     if not raw:
         return None
@@ -498,10 +509,15 @@ def _run(args: argparse.Namespace) -> int:
         guess=args.guess,
         n_eigenvalues=args.eigenvalues,
         eigen_target=args.near,
+        basis=_parse_basis(args.basis),
     )
     method = args.method
     wants_series = args.pade or args.show_recurrence or args.overdetermined == "lsq" or centers
-    if method == "auto" and wants_series:
+    if taylor.basis or model.metadata.get("series"):
+        if method not in ("auto", "polynomial"):
+            raise ValueError(f"A series was chosen for a coordinate, but --method {method} always uses powers.")
+        method = "polynomial"
+    elif method == "auto" and wants_series:
         method = "series"  # these options only make sense for a symbolic expansion
     options = {
         "order": max(orders.values()) if orders else None,

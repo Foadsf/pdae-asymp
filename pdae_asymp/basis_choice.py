@@ -16,6 +16,7 @@ import numpy as np
 
 from .ast_nodes import ModelSpec
 from .bases import KINDS, Family
+from .basis_exact import exponentials, plane_waves
 from .basis_more import chain_values, eigenvalues, march
 from .basis_solver import SeriesAnsatz, SeriesFit, refine
 from .coordinates import in_own_coordinates, share_coordinates
@@ -25,6 +26,7 @@ from .problem import IllPosed, build_problem
 from .results import PolynomialResult, TaylorConfig
 
 ALIASES = {"power": "taylor", "powers": "taylor", "polynomial": "taylor", "maclaurin": "taylor", "legendre": "chebyshev"}
+ALIASES |= {"exponentials": "exponential", "planewaves": "plane-waves", "plane-wave": "plane-waves"}
 ALIASES |= {"sin": "sine", "sines": "sine", "cos": "cosine", "cosines": "cosine"}
 TITLES = {
     "taylor": "powers",
@@ -34,6 +36,8 @@ TITLES = {
     "cosine": "cosines",
     "sine-cosine": "sines of quarter waves",
     "cosine-sine": "cosines of quarter waves",
+    "exponential": "exponentials",
+    "plane-waves": "plane waves",
 }
 
 
@@ -56,7 +60,7 @@ class Series:
             raise ValueError(f"Unknown series {text!r} for {where}. Choose one of {', '.join(KINDS)}, with '+powers' if needed.")
         if found[2] and kind != "fourier":
             raise ValueError(f"Only a Fourier series has a period, not {text!r} for {where}.")
-        if plus and kind in ("taylor", "chebyshev"):
+        if plus and kind in ("taylor", "chebyshev", "exponential", "plane-waves"):
             raise ValueError(f"{text!r} for {where}: powers can be added to sines and cosines only.")
         try:
             period = float(found[2]) if found[2] else None
@@ -96,10 +100,13 @@ def requested(model: ModelSpec, cfg: TaylorConfig) -> Wanted:
     return out if any(s.kind != "taylor" for s in out.values()) else {}
 
 
-def _check(model: ModelSpec, problem) -> None:
+def _check(model: ModelSpec, problem, wanted: Wanted) -> None:
     """Refuse what these series cannot do."""
-    if model.geometries:
-        raise NotApplicable("On STEP parts only Taylor polynomials are available; leave out the choice of a series.")
+    kinds = {v.kind for v in wanted.values()}
+    if model.geometries and (kinds != {"plane-waves"} or len(model.geometries) > 1):
+        raise NotApplicable("On STEP parts only Taylor polynomials and plane waves (one part) are available.")
+    if "plane-waves" in kinds and (len(kinds) > 1 or any(f.is_eigenvalue for f in model.fields.values())):
+        raise NotApplicable("Plane waves need all coordinates at once and a given wave number; choose them for every coordinate.")
     if model.events:
         raise NotApplicable("Models with when clauses are solved with Taylor polynomials; leave out the choice of a series.")
     if problem and problem.start_rows:
@@ -124,7 +131,7 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
         problem = build_problem(model)
     except NotApplicable:
         problem = None  # the analysis is stricter than this method, and not needed for it
-    _check(model, problem)
+    _check(model, problem, wanted)
     s = _Setup(model)
     if not s.conditions and not s.eigen:
         raise IllPosed("The model has no boundary or initial conditions.", "underdetermined")
@@ -148,6 +155,19 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
     if s.eigen:
         best = eigenvalues(s, make, sizes, cfg)
         return _modes(model, cfg, s, best, {"series": describe(best[0], wanted), "coefficients": best[0].n}, SeriesFit)
+    rates = {n for (_, n), v in wanted.items() if v.kind == "exponential"}
+    exact = None
+    if any(v.kind == "plane-waves" for v in wanted.values()):
+        exact = plane_waves(s, cfg)
+        lines = [f"{', '.join(s.names)}: plane waves, {len(exact[1].ansatz.along)} directions"]
+    elif rates:
+        if len(rates) > 1 or not (problem and problem.time in rates) or not problem.axes:
+            raise NotApplicable("Exponentials are available for the time of a problem with start values and other coordinates.")
+        exact = exponentials(s, problem.time, make, sizes, cfg)
+        a = exact[1].ansatz
+        lines = [*describe(a.inner, wanted), f"{problem.time}: exponentials, {len(a.rates)} rates"]
+    if exact:
+        return _exact_result(model, problem, cfg, exact, lines)
     time = problem.time if problem and problem.axes and not cfg.degree else None
     chains = time and all(v.kind in ("taylor", "chebyshev") for (_, n), v in wanted.items() if n == time)
     (worst, fit, errors), unique = refine(s, make, sizes, cfg, start + (0.3 if chains else 1.0) * cfg.max_seconds, bool(chains))
@@ -176,6 +196,16 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
     return PolynomialResult(
         model, problem, status, fit.evaluate, errors, info, warnings, terms=terms, to_sympy=fit.to_sympy, fit=fit
     )
+
+
+def _exact_result(model: ModelSpec, problem, cfg: TaylorConfig, found: tuple, lines: list[str]) -> PolynomialResult:
+    worst, fit, errors = found
+    warnings = list(problem.warnings) if problem else []
+    if worst > cfg.tol:
+        warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the estimated relative error is {worst:.1e}.")
+    status = "converged" if worst <= cfg.tol else "not_converged"
+    info = {"series": lines, "coefficients": fit.ansatz.n, "boundary_error": fit.boundary}
+    return PolynomialResult(model, problem, status, fit.evaluate, errors, info, warnings, to_sympy=fit.to_sympy, fit=fit)
 
 
 def _chain_result(model: ModelSpec, problem, cfg: TaylorConfig, wanted: Wanted, time: str, found: tuple, warnings: list):

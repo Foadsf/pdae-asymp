@@ -25,9 +25,13 @@ from .polynomial import _boundary, _condition_rows, _Fit, _least_squares, _Setup
 from .results import SolveFailure, TaylorConfig, relative_change
 from .singular import Laurent
 
-MAX_COUPLED = 3600  # coefficients that are computed together
+MAX_COUPLED = 4500  # coefficients that are computed together
 MAX_TOTAL = 40_000
 FEW = 40  # terms of a factor up to which products are written term by term
+
+
+class TooMany(SolveFailure):
+    """The least squares problem is too large."""
 
 
 class SeriesAnsatz:
@@ -49,7 +53,7 @@ class SeriesAnsatz:
             self.ranges[name] = slice(start, start + len(keep))
             start += len(keep)
         self.n = start
-        self.degree = max((int(np.ceil(0.5 * f.reach())) for f in families.values()), default=1)
+        self.degree = max((f.reach() for f in families.values()), default=1)  # what integrals of squares need
 
     def members(self, name: str) -> np.ndarray:
         r = self.ranges[name]
@@ -179,7 +183,7 @@ class Balance:
         if self.compiled.exprs[0].is_polynomial(*symbols):
             self.power = sp.Poly(self.compiled.exprs[0], *symbols).total_degree()
         self.linear = self.power <= 1
-        self._ready = self._spectra = self._mass = None
+        self._ready = self._spectra = self._mass = self._layout = None
         factors = set().union(*(e.free_symbols for e in self.compiled.exprs[1:]))
         self.factor = [n in factors for n in self.compiled.names]
 
@@ -340,8 +344,10 @@ class Balance:
         self, a: SeriesAnsatz, c: np.ndarray, active: set[str], scaled: bool = True, only_rest: bool = False
     ) -> tuple[sparse.csr_matrix, np.ndarray]:
         s = self.s
-        space, compared, folds = self.spaces(a)
-        known = self._known(space, folds)
+        if self._layout is None or self._layout[0] is not a:
+            space, compared, folds = self.spaces(a)
+            self._layout = a, space, compared, self._known(space, folds)
+        _, space, compared, known = self._layout
         tables, values = [], []
         for j in self.jets:
             if j.field in s.eigen:
@@ -415,7 +421,7 @@ class Balance:
     def on(self, s: _Setup) -> Balance:
         """The same equation on another domain."""
         out = copy(self)
-        out.s, out._ready, out._spectra = s, None, None
+        out.s, out._ready, out._spectra, out._layout = s, None, None, None
         return out
 
 
@@ -441,10 +447,10 @@ class _Multiplier:
 
     def whole(self, table: np.ndarray, g: np.ndarray) -> np.ndarray:
         """The product with a function of this coordinate alone."""
-        z = np.pad(self.to_z @ g, 2 * self.space.top)
-        n = 2 * self.space.top + 1
-        index = np.arange(n)[:, None] - np.arange(n)[None, :] + 3 * self.space.top
-        return np.real(self.back @ (z[index] @ (self.to_z @ table)))
+        top = self.space.top
+        z = np.pad(self.to_z @ g, top)  # powers of z from -2 top to 2 top
+        factor = sla.toeplitz(z[2 * top :], z[2 * top :: -1])
+        return np.real(self.back @ (factor @ (self.to_z @ table)))
 
 
 def _kron(parts: Sequence[np.ndarray]) -> sparse.csr_matrix:
@@ -595,7 +601,7 @@ class LeastSquares:
             if not len(rows):
                 self.missing += len(columns)
             elif len(columns) > MAX_COUPLED:
-                raise SolveFailure("too many coefficients depend on each other")
+                raise TooMany("too many coefficients depend on each other")
             else:
                 self.parts.append([rows, columns, None])
 
@@ -697,7 +703,7 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
             slow, last = change > 0.1 * last or change > 0.03, change
         missing, iterations = missing + solver.missing, max(iterations, iteration)
     out = SeriesFit(a, Laurent(s, 0), c, np.zeros(0), 0.0, 0.0, a.n, missing, iterations, "series")
-    for b in _boundary(s, max(a.degree, 6), 3) if s.conditions else ():
+    for b in _boundary(s, max(a.degree // 2, 6), 3) if s.conditions else ():
         _, _, f = _condition_rows(b, a, out.extra, c, out.q)
         out.boundary = max(out.boundary, float(np.max(np.abs(f), initial=0.0)))
     return out
@@ -717,6 +723,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
     balances = [Balance(s, e) for e in (*s.interior, *s.conditions)]
     previous = old = best = None
     failure, history, unique, dims, spent = None, [], True, len(s.names), 0.0
+    last, halved = {}, 0
     while True:
         a = SeriesAnsatz(s, make(sizes))
         began = clock.monotonic()
@@ -725,12 +732,19 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
         try:
             c = start_values(a, cfg) if previous is None else a.carry(previous.ansatz, previous.c)
             now = fit(s, balances, a, cfg, c, deadline)
+        except TooMany as exc:  # the last step was too large; try one half as long
+            failure = exc
+            half = {k: (v + last.get(k, v)) // 2 for k, v in sizes.items()}
+            if cfg.degree or previous is None or half == last or halved > 2:
+                break
+            sizes, halved = half, halved + 1
+            continue
         except SolveFailure as exc:
             failure = exc
-            if best is not None or clock.monotonic() > deadline or len(history) > 5:
+            if best is not None or clock.monotonic() > deadline or len(history) > (0 if cfg.degree else 5):
                 break
             history.append(np.inf)
-            sizes = {k: grown(v, dims) for k, v in sizes.items()}
+            sizes = {k: cfg.degree or grown(v, dims) for k, v in sizes.items()}
             continue
         spent = 3.0 * (clock.monotonic() - began)
         if previous is None:
@@ -750,7 +764,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
                 break
             if len(history) >= (5 if worst < 1e-3 else 8) and min(history[-2:]) > 0.8 * min(history[:-2]):
                 break
-        previous, old = now, values
+        previous, old, last = now, values, sizes
         if cfg.degree:
             sizes = dict.fromkeys(sizes, cfg.degree)
             continue

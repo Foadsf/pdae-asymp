@@ -50,25 +50,14 @@ class Interval:
 
     def transform(self, extra: int = 0) -> np.ndarray:
         """Matrix from values at the nodes to coefficients: the Gauss formula for the defining integrals."""
-        n = self.size + extra
-        angle = np.pi * (np.arange(n) + 0.5) / n
-        out = 2.0 / n * np.cos(np.outer(np.arange(self.size), angle))
-        out[0] *= 0.5
-        return out
+        return _cosines(self.top, extra)
 
     def to_z(self) -> np.ndarray:
         """Coefficients of z^-top ... z^top of every function."""
-        k = np.arange(self.size)
-        out = np.zeros((2 * self.top + 1, self.size))
-        out[self.top + k, k] += 0.5
-        out[self.top - k, k] += 0.5
-        return out
+        return _powers_of_z(self.top)[0]
 
     def from_z(self) -> np.ndarray:
-        out = 2.0 * (self.to_z() > 0).T / np.where(np.arange(self.size) > 0, 2.0, 1.0)[:, None]
-        out[0] = 0.0
-        out[0, self.top] = 1.0
-        return out
+        return _powers_of_z(self.top)[1]
 
     def orthonormal(self) -> np.ndarray:
         """Matrix to coefficients of functions whose squares have the mean value one (Legendre polynomials)."""
@@ -79,6 +68,38 @@ class Interval:
 
     def resized(self, top: int) -> Interval:
         return replace(self, top=int(top))
+
+
+@lru_cache(maxsize=32)
+def _cosines(top: int, extra: int) -> np.ndarray:
+    n = top + 1 + extra
+    out = 2.0 / n * np.cos(np.outer(np.arange(top + 1), np.pi * (np.arange(n) + 0.5) / n))
+    out[0] *= 0.5
+    return out
+
+
+@lru_cache(maxsize=32)
+def _powers_of_z(top: int) -> tuple[np.ndarray, np.ndarray]:
+    """Chebyshev polynomials in powers of z, and back."""
+    k = np.arange(top + 1)
+    there, back = np.zeros((2 * top + 1, top + 1)), np.zeros((top + 1, 2 * top + 1))
+    there[top + k, k] += 0.5
+    there[top - k, k] += 0.5
+    back[k, top + k] = back[k, top - k] = 1.0
+    return there, back
+
+
+@lru_cache(maxsize=32)
+def _turns_of_z(top: int) -> tuple[np.ndarray, np.ndarray]:
+    """Cosines and sines in powers of z, and back."""
+    k, m = np.arange(1, top + 1), top
+    there, back = (np.zeros(s, dtype=complex) for s in ((2 * m + 1, 2 * m + 1), (2 * m + 1, 2 * m + 1)))
+    there[m, 0] = back[0, m] = 1.0
+    there[m + k, k] = there[m - k, k] = 0.5
+    there[m + k, m + k], there[m - k, m + k] = -0.5j, 0.5j
+    back[k, m + k] = back[k, m - k] = 1.0
+    back[m + k, m + k], back[m + k, m - k] = 1j, -1j
+    return there, back
 
 
 @lru_cache(maxsize=32)
@@ -113,22 +134,10 @@ class Circle:
         return out
 
     def to_z(self) -> np.ndarray:
-        k, m = np.arange(1, self.top + 1), self.top
-        out = np.zeros((2 * m + 1, self.size), dtype=complex)
-        out[m, 0] = 1.0
-        out[m + k, k] = out[m - k, k] = 0.5
-        out[m + k, m + k] = -0.5j
-        out[m - k, m + k] = 0.5j
-        return out
+        return _turns_of_z(self.top)[0]
 
     def from_z(self) -> np.ndarray:
-        k, m = np.arange(1, self.top + 1), self.top
-        out = np.zeros((self.size, 2 * m + 1), dtype=complex)
-        out[0, m] = 1.0
-        out[k, m + k] = out[k, m - k] = 1.0
-        out[m + k, m + k] = 1j
-        out[m + k, m - k] = -1j
-        return out
+        return _turns_of_z(self.top)[1]
 
     def orthonormal(self) -> np.ndarray:
         return np.diag(np.where(np.arange(self.size) > 0, math.sqrt(0.5), 1.0))
@@ -376,7 +385,7 @@ class Compiled:
 # ----------------------------------------------------------------- the functions of an unknown
 
 
-KINDS = ("taylor", "chebyshev", "fourier", "sine", "cosine", "sine-cosine", "cosine-sine")
+KINDS = ("taylor", "chebyshev", "fourier", "sine", "cosine", "sine-cosine", "cosine-sine", "exponential", "plane-waves")
 
 
 @dataclass(frozen=True)

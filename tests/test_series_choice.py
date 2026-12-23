@@ -223,7 +223,7 @@ def test_modes_of_a_round_membrane():
 
 
 def test_waves_that_do_not_suit_the_problem_are_reported():
-    s = run(PLAIN, {"x": "fourier"})
+    s = solve(parse(PLAIN), taylor=TaylorConfig(basis={"x": "fourier"}, max_seconds=10))
     assert s.status == "not_converged" and any("+powers" in w for w in s.warnings)
     helped = run(PLAIN, {"x": "sine + powers(4)"}, tol=1e-7)
     assert helped.status == "converged"

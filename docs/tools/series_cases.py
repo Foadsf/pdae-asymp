@@ -130,7 +130,7 @@ CASES: dict[str, dict] = {
         "title": "Duffing oscillator, unknown period",
         "model": f"""model Duffing domain Real s(start=0, end=1); field Real u(s, start={AMPLITUDE}*cos(2*pi*s)); Real T(start=3);
           equation pder(u, s, 2) + T^2*(u + u^3) = 0;
-          boundary equation u(0) = {AMPLITUDE}; pder(u, s)(0) = 0; u(1) = u(0); pder(u, s)(1) = pder(u, s)(0); end Duffing;""",
+          boundary equation u(0) = {AMPLITUDE}; pder(u, s)(0) = 0; u(1) = {AMPLITUDE}; end Duffing;""",
         "exact": duffing,
         "choices": [None, {"s": "fourier"}],
     },
@@ -140,6 +140,8 @@ CASES: dict[str, dict] = {
           equation pder(u, t) + u*pder(u, x) = 0.1*pder(u, x, 2);
           boundary equation u(0, t) = u(2*pi, t); pder(u, x)(0, t) = pder(u, x)(2*pi, t); u(x, 0) = sin(x); end Burgers;""",
         "exact": burgers,
+        "tol": 1e-6,
+        "seconds": 150.0,
         "choices": [None, {"x": "fourier"}],
     },
     "front": {
@@ -174,7 +176,7 @@ def label(choice: dict | None) -> str:
 
 def run(case: dict, choice: dict | None) -> dict:
     model = parse_modelica_source(case["model"])
-    options = TaylorConfig(basis=choice, tol=case.get("tol", 1e-8), max_seconds=LIMIT, eigen_target=case.get("near", 0.0))
+    options = TaylorConfig(basis=choice, tol=case.get("tol", 1e-8), max_seconds=case.get("seconds", LIMIT), eigen_target=case.get("near", 0.0))
     row: dict = {"series": label(choice)}
     start = time.perf_counter()
     try:

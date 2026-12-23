@@ -144,6 +144,8 @@ def _places(old: Family, new: Family) -> np.ndarray:
 class SeriesFit(_Fit):
     """A solution in these series, with the interface of a Taylor polynomial."""
 
+    coupled = 0  # size of the largest group of coefficients that had to be computed together
+
     def values(self, name: str, x: np.ndarray) -> np.ndarray:
         axes, out = self.ansatz.s.space.field_axes(name), np.empty(len(x))
         jet = Jet(name, (0,) * len(axes), axes)
@@ -659,7 +661,7 @@ def start_values(a: SeriesAnsatz, cfg: TaylorConfig) -> np.ndarray:
 
 def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.ndarray, deadline: float, more=()) -> SeriesFit:
     """Coefficients for one choice of functions. `more` holds additional linear equations: (matrix, right-hand side)."""
-    missing = iterations = 0
+    missing = iterations = coupled = 0
     for block in s.blocks:
         own = [b for b in balances if any(b.eq is e for e in (*block.interior, *block.conditions))]
         linear = all(block.is_linear(b.eq) for b in own)
@@ -688,6 +690,7 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
             if keep:
                 solution = solver.again(rhs)
             else:
+                solver = None  # frees the memory of the last factors
                 solver = LeastSquares(sparse.csr_matrix(sparse.vstack([m for m, _ in parts]))[:, columns])
                 solution = solver.solve(rhs)
             step = np.zeros(a.n)
@@ -701,8 +704,10 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
             if change < max(1e-11, 1e-3 * cfg.tol) or change < 1e-6 and change > 0.3 * last:
                 break
             slow, last = change > 0.1 * last or change > 0.03, change
+        coupled = max([coupled, *(len(columns) for _, columns, _ in solver.parts)])
         missing, iterations = missing + solver.missing, max(iterations, iteration)
     out = SeriesFit(a, Laurent(s, 0), c, np.zeros(0), 0.0, 0.0, a.n, missing, iterations, "series")
+    out.coupled = coupled
     for b in _boundary(s, max(a.degree // 2, 6), 3) if s.conditions else ():
         _, _, f = _condition_rows(b, a, out.extra, c, out.q)
         out.boundary = max(out.boundary, float(np.max(np.abs(f), initial=0.0)))
@@ -760,9 +765,13 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             history.append(worst)
             if best is None or worst < best[0]:
                 best = worst, now, errors
-            if worst <= cfg.tol or cfg.degree or impatient and spent > 6 and len(history) > 2 and worst > 0.3 * history[-3]:
+            if worst <= cfg.tol or cfg.degree:
                 break
-            if len(history) >= (5 if worst < 1e-3 else 8) and min(history[-2:]) > 0.8 * min(history[:-2]):
+            if impatient and now.coupled > 800 and spent > 0.1 * cfg.max_seconds and worst > 0.3 * max(history[-3:]):
+                break
+            # A wave that is not resolved yet shows no progress at all, but its last coefficients are large.
+            settled = worst < 1e-3 or len(history) >= 8 and max(tails.values()) < 0.01
+            if len(history) >= 5 and settled and min(history[-2:]) > 0.8 * min(history[:-2]):
                 break
         previous, old, last = now, values, sizes
         if cfg.degree:

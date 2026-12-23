@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -217,6 +218,33 @@ def test_modes_of_a_round_membrane():
     one, two = special.jn_zeros(1, 1)[0] ** 2, special.jn_zeros(2, 1)[0] ** 2
     exact = [special.jn_zeros(0, 1)[0] ** 2, one, one, two, two, special.jn_zeros(0, 2)[1] ** 2]
     assert np.allclose(np.real(run(text, {"p": "fourier"}).eigenvalues), exact, rtol=1e-8)
+
+
+def test_picture_of_modes(tmp_path):
+    from pdae_asymp.report import plot
+
+    pytest.importorskip("matplotlib")
+    text = """model M domain Real x(start=0, end=1); eigenvalue Real k; field Real u(x);
+      equation pder(u, x, 2) + k*u = 0; boundary equation u(0) = 0; u(1) = 0; end M;"""
+    for basis in (None, {"x": "sine"}):
+        s = run(text, basis, n_eigenvalues=2)
+        assert np.allclose(np.real(s.eigenvalues), np.pi**2 * np.array([1, 4]), rtol=1e-8)
+        plot(s, tmp_path / "modes.png")
+        assert (tmp_path / "modes.png").stat().st_size
+
+
+def test_plane_waves_on_a_step_part():
+    examples = Path(__file__).parents[1] / "examples"
+    text = (examples / "laplace_disk.pmo").read_text(encoding="utf-8")
+    text = text.replace("pder(u, y, 2) = 0", "pder(u, y, 2) + 400*u = 0").replace("u = x^2 - y^2 + 3*x*y + 1", "u = 1")
+    both = {"x": "plane-waves", "y": "plane-waves"}
+    s = solve(parse(text, base_dir=examples), taylor=TaylorConfig(basis=both))
+    x = np.linspace(-1.3, 1.3, 25)
+    assert np.max(np.abs(s(x=x, y=0.5 * x)["u"] - special.j0(20 * np.hypot(x, 0.5 * x)) / special.j0(40))) < 1e-7
+    flux = -20 * special.j1(40) / special.j0(40) * 4 * np.pi
+    assert s.integral("on(Omega.rim): pder(u, n)") == pytest.approx(flux, rel=1e-7)
+    with pytest.raises(NotApplicable, match="On STEP parts"):
+        solve(parse(text, base_dir=examples), taylor=TaylorConfig(basis={"x": "chebyshev"}))
 
 
 # --------------------------------------------------------------------- where it does not fit

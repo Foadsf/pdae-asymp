@@ -116,7 +116,6 @@ class Circle:
     origin: float
     period: float
     top: int
-    mirror: tuple[float, float] | None = None  # the ends of the domain if it is only a part of the period
 
     @property
     def size(self) -> int:
@@ -471,7 +470,7 @@ class Family:
         """The circle on which the waves live; half and quarter waves use two and four lengths of the domain."""
         if self.kind == "fourier":
             return Circle(self.lo, self.period or self.length, top)
-        return Circle(self.lo, 2 * np.pi / self.basic, top, (self.lo, self.hi))
+        return Circle(self.lo, 2 * np.pi / self.basic, top)
 
     def table(self, space, order: int) -> np.ndarray:
         """Coefficients of a derivative of every function in the functions of a space."""

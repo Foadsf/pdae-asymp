@@ -215,7 +215,7 @@ class Balance:
                     found.add((1, 1))
                 continue
             here = np.prod([np.array(own[x]) ** p for x, p in zip(jets, powers)], axis=0)
-            if any(natural.get(str(n), natural.get(n)) is None for n in known):
+            if any(natural[n] is None for n in known):
                 return None
             for n in known:
                 here = here * np.array(natural[n])
@@ -728,7 +728,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
     balances = [Balance(s, e) for e in (*s.interior, *s.conditions)]
     previous = old = best = None
     failure, history, unique, dims, spent = None, [], True, len(s.names), 0.0
-    last, halved = {}, 0
+    last, halved, earlier = {}, 0, {}
     while True:
         a = SeriesAnsatz(s, make(sizes))
         began = clock.monotonic()
@@ -769,11 +769,12 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
                 break
             if impatient and now.coupled > 800 and spent > 0.1 * cfg.max_seconds and worst > 0.3 * max(history[-3:]):
                 break
-            # A wave that is not resolved yet shows no progress at all, but its last coefficients are large.
-            settled = worst < 1e-3 or len(history) >= 8 and max(tails.values()) < 0.01
+            # A wave that is not resolved yet shows no progress at all, but its last coefficients are large. The step
+            # that resolves it changes the solution a lot, so both results that are compared must look settled.
+            settled = worst < 1e-3 or len(history) >= 8 and max(*tails.values(), *earlier.values()) < 0.01
             if len(history) >= 5 and settled and min(history[-2:]) > 0.8 * min(history[:-2]):
                 break
-        previous, old, last = now, values, sizes
+        previous, old, last, earlier = now, values, sizes, tails
         if cfg.degree:
             sizes = dict.fromkeys(sizes, cfg.degree)
             continue

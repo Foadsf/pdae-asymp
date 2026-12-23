@@ -226,7 +226,7 @@ def main(names: list[str]) -> None:
         # Other runs may have added cases in the meantime.
         results = (json.loads(RESULTS.read_text(encoding="utf-8")) if RESULTS.exists() else {}) | {name: results[name]}
         ordered = {k: results[k] for k in CASES if k in results}
-        RESULTS.write_text(json.dumps(ordered, indent=1) + "\n", encoding="utf-8")
+        RESULTS.write_text(json.dumps(ordered, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

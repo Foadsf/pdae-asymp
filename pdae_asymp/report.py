@@ -268,6 +268,8 @@ def plot(solution: Solution, path: Path) -> None:
     for used, fields in _own_coordinates(model).items():
         used = used or tuple(dom)[:1]
         space = [n for n in used if n != time]
+        if solution.eigenvalues:  # one panel for every mode
+            fields = [f"{f}#{k}" for f in fields for k in range(1, len(solution.eigenvalues) + 1)]
         if len(used) == 1 or (time in used and len(space) == 1):
             found = _curves(solution, middle, used[0] if len(used) == 1 else space[0], time if len(used) > 1 else None)
         else:

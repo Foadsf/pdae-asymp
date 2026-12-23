@@ -75,7 +75,7 @@ class Shared:
 
 def share_coordinates(model: ModelSpec) -> Shared | None:
     """The model with as few coordinates as possible, None if there is nothing to gain."""
-    if len(model.domains) < 2 or model.geometries or model.events:
+    if len(model.domains) < 2 or model.geometries or model.events or "system" in model.metadata:
         return None
     space = JetSpace(model)
     fixed_order = {n for n in model.domains if n in ("t", "time")}  # time is integrated in its own way

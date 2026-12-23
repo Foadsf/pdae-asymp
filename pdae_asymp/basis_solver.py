@@ -34,6 +34,11 @@ class TooMany(SolveFailure):
     """The least squares problem is too large."""
 
 
+def span(s: _Setup, k: int) -> tuple[float, float]:
+    """The range of a coordinate over which its functions are defined."""
+    return s.cover.get(s.names[k], (float(s.lo[k]), float(s.hi[k])))
+
+
 class SeriesAnsatz:
     """The functions of all unknowns for one choice of families, with the interface of `_Ansatz`."""
 
@@ -48,7 +53,10 @@ class SeriesAnsatz:
             for k in straight if len(straight) > 1 else ():  # as for powers, high degrees of all at once are not needed
                 part = own[k].degrees / max(own[k].size, 1)
                 share = share + part.reshape([-1 if m == k else 1 for m in range(len(shape))])
-            keep = np.flatnonzero(share.ravel() <= 1 + 1e-12)
+            inside = share <= 1 + 1e-12
+            if setup.folded:
+                inside &= setup.folded.allowed(name, dict(zip(setup.names, own)), shape, setup.names)
+            keep = np.flatnonzero(inside.ravel())
             self.shapes[name], self.keep[name] = shape, keep
             self.ranges[name] = slice(start, start + len(keep))
             start += len(keep)
@@ -114,8 +122,8 @@ class SeriesAnsatz:
         new[np.ix_(*[p[p >= 0] for p in places])] = old[inside]
         return new.ravel()[self.keep[name]]
 
-    def tails(self, c: np.ndarray) -> dict[str, float]:
-        """For every coordinate, how large the last coefficients are compared with the largest."""
+    def tails(self, c: np.ndarray, share: float = 0.8) -> dict[str, float]:
+        """For every coordinate, how large the last coefficients are compared with the largest: at least the last two."""
         out = {}
         for k, axis in enumerate(self.s.names):
             worst = 0.0
@@ -124,7 +132,7 @@ class SeriesAnsatz:
                     size = np.abs(np.moveaxis(self.tensor(name, c), k, 0)).reshape(family.count, -1).max(axis=1)
                     if len(family.waves[0]) and family.powers:
                         size = size[: len(family.waves[0])]
-                    late = family.degrees[: len(size)] > min(0.8 * family.size, family.size - 2)
+                    late = family.degrees[: len(size)] > min(share * family.size, family.size - 2)
                     worst = max(worst, float(size[late].max() / max(np.abs(c[self.ranges[name]]).max(), 1e-300)))
             out[axis] = worst
         return out
@@ -261,7 +269,7 @@ class Balance:
                 space = space.resized(top)
             else:
                 top = max((f.reach() for f in own), default=8)
-                space = Interval(self.s.lo[k], self.s.hi[k], top)
+                space = Interval(*span(self.s, k), top)
             whole.append(space)
             compared.append(top)
             folds.append(fold)
@@ -652,7 +660,7 @@ def start_values(a: SeriesAnsatz, cfg: TaylorConfig) -> np.ndarray:
         if expr == 0:
             continue
         own = [a.families.get((name, k)) for k in s.names]
-        space = [Point() if f is None else Interval(s.lo[k], s.hi[k], f.reach()) for k, f in enumerate(own)]
+        space = [Point() if f is None else Interval(*span(s, k), f.reach()) for k, f in enumerate(own)]
         value = Expansion.of(sp.lambdify(s.symbols, expr, modules=["numpy", "scipy"]), space).c
         for k, f in enumerate(own):
             if f is not None:
@@ -764,7 +772,10 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
         tails = {k: max([v, *(u.get(k, 0.0) for u in unseen)]) for k, v in tails.items()}
         if old is not None:
             size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
-            errors = {k: max(v, now.boundary / size, hidden) for k, v in relative_change(old, values).items()}
+            # Both results share the error of a coordinate that has as many functions as before; its last ones show it.
+            ends = a.tails(now.c, 1.0)
+            shared = max((ends[k] for k, v in sizes.items() if last.get(k) == v), default=0.0)
+            errors = {k: max(v, now.boundary / size, hidden, shared) for k, v in relative_change(old, values).items()}
             worst = max(errors.values())
             history.append(worst)
             if best is None or worst < best[0]:

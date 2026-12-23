@@ -115,6 +115,8 @@ class _Setup:
     """
 
     parts: list[_Setup] = []
+    cover: dict[str, tuple[float, float]] = {}  # wider ranges of coordinates that are reflected, see `basis_folds`
+    folded = None
 
     def __init__(self, model: ModelSpec, region: str | None = None) -> None:
         self.model = model
@@ -216,6 +218,14 @@ class _Setup:
             if not all(b.conditions for b in out) or sum(len(b.interior) for b in out) != len(self.interior):
                 out = []
         return out or [_Block(set(self.fields), self.interior, self.conditions)]
+
+    def element(self, eq: _Equation, x: np.ndarray) -> np.ndarray | None:
+        """How large a step of the free coordinates is in space, compared with the mean; None if it is always the same."""
+        system = self.model.metadata.get("system")
+        if not system or eq.spec.manifold_ref is not None or not set(system.names) & (set(self.names) - set(eq.row.fixed)):
+            return None
+        size = system.element(set(system.names) & set(eq.row.fixed))({n: x[:, k] for k, n in enumerate(self.names)})
+        return None if np.ptp(size) <= 1e-12 * size.max() else size / size.mean()
 
     def moment(self, t) -> dict | None:
         """Values that place a moving boundary at time t."""
@@ -748,7 +758,7 @@ class _Equation:
         self.linear = not any(p.free_symbols & (set(self.jets) - inner) for s, p in self.partials.items() if s not in inner)
         self.args = [*setup.symbols, *space.normals, *self.jets]
         self.exprs = [row.expr, *self.partials.values()]
-        self.order = max(sum(j.orders) for j in self.jets.values())
+        self.order = max((sum(j.orders) for j in self.jets.values()), default=0)
         self.constant = not any(p.free_symbols - inner for s, p in self.partials.items() if s not in inner)
         self.growth = 0 if self.constant else 10**6  # how much the coefficients raise the degree
         if self.linear and not self.constant:
@@ -1627,7 +1637,10 @@ def _boundary(s: _Setup, degree: int, more: int = 0) -> list[_Boundary]:
                 for j, k in enumerate(free):
                     table = np.polynomial.legendre.legvander((t[:, j] - s.centre[k]) / s.half[k], degree)
                     modes *= (table * np.sqrt(2 * np.arange(degree + 1) + 1))[:, powers[:, j]]
-            out.append(_Boundary(eq, full, np.repeat(normal, len(t), axis=0), np.outer(w, wt).ravel(), modes))
+            weight = np.outer(w, wt).ravel()
+            if isinstance(s, _Setup) and (size := s.element(eq, full)) is not None:
+                weight, modes = weight * size, None
+            out.append(_Boundary(eq, full, np.repeat(normal, len(t), axis=0), weight, modes))
     return out
 
 

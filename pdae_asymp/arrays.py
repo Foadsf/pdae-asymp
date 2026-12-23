@@ -26,6 +26,9 @@ _ARRAY_FUNCTIONS = {
 }  # fmt: skip
 
 
+_OPERATORS = {"grad", "div", "curl", "laplacian"}
+
+
 class UndeclaredName(ParseError):
     """A name that may still be declared further down."""
 
@@ -94,6 +97,8 @@ class ArrayReader:
             return self._call_function(cls, node)[0]
         if name == "size" or name in ("pre", "sample") or node.kwargs:
             return node
+        if name in _OPERATORS and self._find(name) is None:
+            return self._operator(name, node.args)
         if name in _ARRAY_FUNCTIONS and self._find(name) is None:
             return self._array_function(name, node.args)
         callee = self._expand(node.callee) if self._find(name) else node.callee

@@ -47,7 +47,7 @@ def _prepare(solution, fit, text: str):
     if shared:
         spec = shared.equation(spec)
     whole = fit.ansatz.s
-    row = _classify(whole.space, spec)
+    row = _row(whole.space, spec)
     home = whole
     if whole.parts:
         fields = {j.field for _, j in whole.space.jets_in(row.expr)}
@@ -55,7 +55,7 @@ def _prepare(solution, fit, text: str):
         home = next((p for p in whole.parts if (p.gdecl.name == name if name else fields <= set(p.fields))), None)
         if home is None:
             raise NotApplicable(f"{text!r} mixes unknowns of different parts.")
-        row = _classify(home.space, spec)
+        row = _row(home.space, spec)
     if spec.manifold_ref is None:  # without a face the quantity belongs to all places on which it depends
         here = {shared.new_name(n) for n in used} if shared else used
         row.free = frozenset(here) - set(row.fixed)
@@ -66,19 +66,35 @@ def _prepare(solution, fit, text: str):
     place = SimpleNamespace(**{k: getattr(home, k) for k in shared})
     place.parts, place.conditions, place.poles, place.moment = [], [eq], home.poles, home.moment
     pieces = _boundary(place, max(fit.ansatz.degree, 20))
+    system = solution.model.metadata.get("system")
     for b in pieces:
         b.w = b.w * factor
+        if system and spec.manifold_ref is None and set(system.names) & {*used, *row.fixed}:  # true lengths, areas, volumes
+            fixed = set(system.names) & set(row.fixed)
+            b.w = b.w * system.element(fixed)({n: b.x[:, k] for k, n in enumerate(home.names)})
     return fit, eq, pieces
+
+
+def _row(space: JetSpace, spec):
+    """The expression with its place, also if it contains no unknown, such as the length t(x = 0): 1."""
+    row, names = _classify(space, spec), {x: n for n, x in space.axes.items()}
+    for part in spec.residual.atoms(sp.Subs):
+        for x, value in zip(part.variables, part.point):
+            if names.get(x) not in (None, *row.free, *row.fixed):
+                row.fixed[names[x]] = [value]
+    return row
 
 
 def _coordinates(solution, spec) -> tuple[set[str], float]:
     """The coordinates over which an expression varies, and the ratio of their lengths to those in the solution."""
     model = solution.model
-    row = _classify(JetSpace(model), spec)
+    row = _row(JetSpace(model), spec)
     used = set(row.free) or set(model.domains) - set(row.fixed)
     for g in model.geometries.values():
         if used & set(g.coord_names):
             used |= set(g.coord_names) - set(row.fixed)
+    if (system := model.metadata.get("system")) and used & set(system.names):  # over the whole domain in space
+        used |= set(system.names) - system.hidden - set(row.fixed)
     shared = getattr(solution.raw, "shared", None)
     lines = shared.lines if shared else {}
     return used, float(np.prod([float(lines[n][1]) for n in used if n in lines]))
@@ -168,6 +184,10 @@ def _extremes_in_time(pieces, axis: str) -> tuple[tuple[float, dict[str, float]]
 def integral(solution, text: str) -> float:
     """Integral of an expression, such as "on(Plate.hole): pder(T, n)" or "0.5*(u^2 + v^2)"."""
     if pieces := _in_time(solution, text):
+        system, (axis,) = solution.model.metadata.get("system"), solution.model.domains
+        if system and axis in system.names:  # a radius, for example, on which everything depends
+            size = system.element(set())
+            pieces = [(a, h, lambda t, f=f: f(t) * size({axis: np.ravel(t)}).reshape(np.shape(t))) for a, h, f in pieces]
         return _integral_in_time(pieces)
     return float(sum(b.w @ _values(fit, eq, b.x, b.normals) for fit, eq, pieces in _pieces(solution, text) for b in pieces))
 
@@ -179,7 +199,7 @@ def extremes(solution, text: str) -> tuple[tuple[float, dict[str, float]], tuple
     found = [_extremes(*piece) for piece in _pieces(solution, text)]
     ends = min((low for low, _ in found), key=lambda e: e[0]), max((high for _, high in found), key=lambda e: e[0])
     spec = solution.model.metadata["reader"](text)
-    row = _classify(JetSpace(solution.model), spec)
+    row = _row(JetSpace(solution.model), spec)
     used = _coordinates(solution, spec)[0] | set(row.fixed)
     if spec.manifold_ref is not None:
         used |= set(solution.model.geometries[spec.manifold_ref.geometry_name].coord_names)

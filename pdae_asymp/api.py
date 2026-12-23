@@ -25,6 +25,7 @@ from .problem import IllPosed
 from .results import PolynomialResult, SolveFailure, TaylorConfig
 from .solver import AsymptoticPdeSolve as _series_solve
 from .solver import SolveConfig, SolveResult
+from .systems import refuse_cuts
 
 METHODS = _cli.METHODS
 EXACT_RESIDUAL = 1e-10
@@ -64,6 +65,9 @@ class Solution:
     def __call__(self, **coordinates: float | np.ndarray) -> dict[str, np.ndarray]:
         """Evaluate every unknown: `solution(x=0.5, t=[0, 1])` (arrays broadcast)."""
         names = list(self.model.domains)
+        system = self.model.metadata.get("system")
+        if system and set(system.cartesian) <= set(coordinates) and not set(system.cartesian) <= set(names):
+            return self._in_space(system, coordinates)
         unknown = sorted(set(coordinates) - set(names))
         missing = sorted(set(names) - set(coordinates))
         if unknown or missing:
@@ -87,6 +91,14 @@ class Solution:
                     out = np.asarray(fn(*points.values()))
                 values[name] = np.broadcast_to(out, (size,)).copy()
         return {k: v.reshape(shape) for k, v in values.items()}
+
+    def _in_space(self, system, coordinates: Mapping[str, float | np.ndarray]) -> dict[str, np.ndarray]:
+        """The unknowns at places x, y (and z), for a model in other coordinates."""
+        arrays = dict(zip(coordinates, np.broadcast_arrays(*(np.asarray(v, dtype=float) for v in coordinates.values()))))
+        shape = next(iter(arrays.values())).shape
+        found = system.from_cartesian({n: arrays[n] for n in system.cartesian})
+        others = {n: v for n, v in arrays.items() if n not in system.cartesian}
+        return self(**others, **{n: v.reshape(shape) for n, v in found.items() if n not in system.hidden})
 
     def integral(self, expression: str) -> float:
         """Integral over a face, `on(Part.face): pder(T, n)`, or over the domain, `u^2 + v^2`."""
@@ -192,8 +204,10 @@ def solve(
         if method not in ("auto", "polynomial"):
             raise NotApplicable(f"--method {method} cannot follow when clauses; use polynomial.")
         method = "polynomial"
-    if (taylor and taylor.basis or model.metadata.get("series")) and method == "auto":
-        method = "polynomial"  # the user chose the series, so nothing else is tried
+    if taylor and taylor.basis or model.metadata.get("series"):
+        method = "polynomial" if method == "auto" else method  # the user chose the series, so nothing else is tried
+    else:
+        refuse_cuts(model)
     if method == "series":
         return _wrap(_series_solve(model, series))
     if method == "polynomial":

@@ -16,7 +16,7 @@ import sympy as sp
 from . import report
 from .basis_choice import planned
 from .api import Solution, solve, solve_perturbation
-from .expressions import ParseError, parse_expression
+from .expressions import ParseError, parse_expression, readable
 from .coordinates import share_coordinates
 from .geometry import GeometryError, StepGeometry, load_step_geometry
 from .jets import NotApplicable
@@ -419,6 +419,13 @@ def _analysis(model, basis: dict[str, str] | None = None) -> str:
     lines = [f"=== Model: {model.name} ===", f"Unknowns      : {', '.join(p.unknowns)}"]
     lines.append(f"Time variable : {p.time or 'none (steady problem)'}")
     lines.append(f"Space         : {', '.join(n for n in model.domains if n != p.time) or 'none'}")
+    if system := model.metadata.get("system"):
+        place = ", ".join(f"{n} = {readable(e)}" for n, e in zip(system.cartesian, system.place))
+        lines.append(f"Coordinates   : {system.name}: {place}")
+        if system.hidden:
+            lines.append(f"Symmetry      : nothing depends on {', '.join(sorted(system.hidden))}")
+        if closed := sorted(system.periodic - system.hidden):
+            lines.append(f"Closed        : {', '.join(closed)}")
     if shared:
         same = (f"{n} as {new}" for n, (new, _, _) in shared.lines.items())
         lines.append(f"Never together: {', '.join(same)}, so they count as one coordinate")

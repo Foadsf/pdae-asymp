@@ -50,7 +50,8 @@ from .expressions import (
     unquote,
 )
 from .geometry import load_step_geometry
-from .jets import NotApplicable
+from .jets import JetSpace, NotApplicable
+from .systems import KNOWN, CoordinateSystem, cartesian, cleared, seams, without_normals
 
 __all__ = ["PDEModelicaParser", "ParseError", "parse_modelica_file", "parse_modelica_source"]
 
@@ -121,6 +122,9 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         self._inner: dict[str, None] = {}
         self._flows: dict[str, None] = {}
         self._booleans: dict[str, None] = {}
+        self._system: CoordinateSystem | None = None
+        self._system_text: tuple[tuple[str, ...], Any, int] | None = None  # names, map and line, before it is needed
+        self._as_is = False  # an expression to evaluate, not an equation
         self._connections: list[tuple[str, str, str, int]] = []
         # State of a running algorithm, see AlgorithmReader.
         self._assigned: dict[Any, Any] = {}
@@ -142,6 +146,8 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         self._instantiate(main, self.scope, {})
         if self.tokens[main.body].kind == "STRING":
             self.model.metadata["description"] = unquote(self.tokens[main.body].value)
+        if self._system_text:
+            self.model.metadata["system"] = self.system
         for start, stop, scope in self._sections:
             with self._within(scope):
                 self.pos = start
@@ -228,6 +234,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
     def quantity(self, text: str) -> EquationSpec:
         """Read an expression in the unknowns, such as "on(Part.face): pder(T, n)", after the model has been parsed."""
         ExpressionParser.__init__(self, f"{text} = 0;")
+        self._as_is = True
         found = self._parse_equation("boundary")
         if self.cur.kind != "EOF":
             raise ParseError(f"Unexpected {self.cur.value!r} in {text!r}.")
@@ -379,6 +386,9 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         if self.pos in self._class_at:
             self.pos = self._class_at[self.pos].after
             return
+        if self.at("IDENT", "coordinates") and self.peek().value == "(":
+            self._parse_coordinates()
+            return
         if self.match("IDENT", "extends"):
             self._parse_extends()
             return
@@ -422,6 +432,104 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             self._skip_annotation()
         else:
             self.expect("OP", ";")
+
+    def _parse_coordinates(self) -> None:
+        """`coordinates (x, y) = polar(r, phi);` or, with a map of one's own, `coordinates (x, y) = (r*cos(phi), r*sin(phi));`"""
+        line = self.advance().line
+        names, given = self._parse_primary(), (self.expect("OP", "="), self.parse_expr())[1]
+        if not isinstance(names, TupleExpr) or not all(isinstance(n, IdentExpr) for n in names.items):
+            raise ParseError(f"Write coordinates (x, y) = ... or coordinates (x, y, z) = ... at line {line}.")
+        if self.scope.prefix or self._system_text:
+            raise ParseError(f"Only the model itself can declare coordinates, and only once (line {line}).")
+        self._system_text = tuple(n.name for n in names.items), given, line
+        self._skip_annotation() or self.expect("OP", ";")
+
+    @property
+    def system(self) -> CoordinateSystem:
+        """The declared coordinates; without a declaration x, y and z, or those of a part."""
+        if self._system is None:
+            domains = self.model.domains
+            if self._system_text:
+                self._system = self._read_system(*self._system_text)
+            else:
+                part = next(iter(self.model.geometries.values()), None)
+                names = part.coord_names if part else tuple(n for n in ("x", "y", "z") if n in domains)
+                if not names:
+                    raise ParseError("grad, div, curl and laplacian need coordinates x, y, z, or a line such as "
+                                     "coordinates (x, y) = polar(r, phi);")  # fmt: skip
+                self._system = cartesian(names, domains)
+        return self._system
+
+    def _read_system(self, names: tuple[str, ...], given: Any, line: int) -> CoordinateSystem:
+        domains, saved = self.model.domains, self._system_text
+        self._system_text = None  # x is no name of a coordinate in its own definition
+        try:
+            if isinstance(given, TupleExpr):
+                place = [sp.nsimplify(self.lower(e), rational=True) for e in given.items]
+                used = set().union(*(e.free_symbols for e in place))
+                own = [n for n, d in domains.items() if d.symbol in used]
+                kind, hidden = "own map", {}
+            elif isinstance(given, CallExpr) and isinstance(given.callee, IdentExpr) and given.callee.name in KNOWN:
+                kind = given.callee.name
+                size, function, ranges = KNOWN[kind]
+                further = function.__code__.co_argcount - size
+                if len(given.args) != size + further or not all(isinstance(a, IdentExpr) for a in given.args[:size]):
+                    more = " and a length" * further
+                    raise ParseError(f"{kind}(...) takes the names of {size} coordinates{more} (line {line}).")
+                own = [a.name for a in given.args[:size]]
+                hidden = {n: ranges[k] for k, n in enumerate(own) if n not in domains and k in ranges}
+                missing = [n for n in own if n not in domains and n not in hidden]
+                if missing or len(hidden) == size:
+                    raise UndeclaredName(f"{kind}(...) at line {line} needs a domain {(missing or own)[0]!r}.")
+                symbols = [domains[n].symbol if n in domains else sp.Symbol(n, real=True) for n in own]
+                more = [sp.nsimplify(self.lower(a), rational=True) for a in given.args[size:]]
+                place = [sp.sympify(e) for e in function(*symbols, *more)]
+            else:
+                raise ParseError(f"Unknown coordinates at line {line}; there are {', '.join(KNOWN)}, or a map (..., ...).")
+            if len(place) != len(names):
+                raise ParseError(f"{len(names)} names for {len(place)} Cartesian coordinates at line {line}.")
+        finally:
+            self._system_text = saved
+        for name, value in zip(names, place):
+            if name in domains and value != domains[name].symbol:
+                raise ParseError(f"{name!r} is a domain and a Cartesian coordinate with another meaning (line {line}).")
+        symbols = tuple(domains[n].symbol if n in domains else sp.Symbol(n, real=True) for n in own)
+        ends = [(domains[n].start, domains[n].end) if n in domains else hidden[n] for n in own]
+        lo, hi = zip(*ends) if ends else ((), ())
+        return CoordinateSystem(kind, names, tuple(own), symbols, tuple(place), lo, hi, frozenset(hidden))
+
+    def _operator(self, name: str, args: list[Any]) -> Any:
+        """grad, div, curl and laplacian of a value or an array, in the coordinates of the model."""
+        if len(args) != 1:
+            raise ParseError(f"{name}(...) takes one argument.")
+        given, system = self._evaluate(args[0]), self.system
+        size = len(system.names)
+        plain = _as_list(given)
+        rank = 0 if not isinstance(plain, list) else 2 if isinstance(plain[0], list) else 1
+        if rank and (len(plain) != size or rank == 2 and any(len(r) != size for r in plain)):
+            raise ParseError(f"{name}(...) needs arrays of size {size}, one element for each of {', '.join(system.names)}.")
+        self._note_directions(plain, ())
+        allowed = {"grad": (0, 1), "div": (1, 2), "curl": (1,), "laplacian": (0, 1)}[name]
+        if rank not in allowed:
+            words = ("a single value", "an array", "a matrix")
+            raise ParseError(f"{name}(...) takes {' or '.join(words[r] for r in allowed)}, not {words[rank]}.")
+        if name == "grad":
+            out = system.vector_gradient(plain) if rank else system.gradient(plain)
+        elif name == "div":
+            out = system.tensor_divergence(plain) if rank == 2 else system.divergence(plain)
+        elif name == "curl":
+            out = system.curl(plain)
+        else:
+            out = system.tensor_divergence(system.vector_gradient(plain)) if rank else system.laplacian(plain)
+        return _as_array(out)
+
+    def _note_directions(self, value: Any, index: tuple[int, ...]) -> None:
+        """Which unknowns are components of vectors; they change their sign where the direction turns around."""
+        if isinstance(value, list):
+            for k, item in enumerate(value):
+                self._note_directions(item, (*index, k))
+        elif isinstance(value, sp.core.function.AppliedUndef) and value.func.__name__ in self.model.fields:
+            self.model.metadata.setdefault("directions", {})[value.func.__name__] = index
 
     def _parse_extends(self) -> None:
         line, name = self.cur.line, self.parse_dotted_name()
@@ -1042,12 +1150,26 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                 lhs, rhs = sp.sympify(self.lower(left)), sp.sympify(self.lower(right))
                 if is_truth(lhs) or is_truth(rhs):
                     lhs, rhs = self._without_truth(lhs), self._without_truth(rhs)
-                lhs, rhs = place_at(lhs, fixed), place_at(rhs, fixed)
-                out.append(EquationSpec(lhs, rhs, kind, ref, f"{where}{readable(lhs)} = {readable(rhs)}", desc, line))
+                if ref is None and (lhs.has(NormalDerivative) or rhs.has(NormalDerivative)):
+                    lhs, rhs = self._without_normals(lhs, fixed, line), self._without_normals(rhs, fixed, line)
+                text = f"{where}{readable(place_at(lhs, fixed))} = {readable(place_at(rhs, fixed))}"
+                if self._system_text and not self._as_is:
+                    lhs, rhs = cleared(lhs - rhs, self.system), sp.Integer(0)
+                out.append(EquationSpec(place_at(lhs, fixed), place_at(rhs, fixed), kind, ref, text, desc, line))
         except ParseError as exc:
             text = str(exc)
             raise ParseError(text if " line " in text else f"{text} (equation at line {line})") from None
         return out
+
+    def _without_normals(self, value: sp.Expr, fixed: Mapping[sp.Symbol, sp.Expr], line: int) -> sp.Expr:
+        """`at(r = 1): pder(T, n)` is the derivative along the outward normal of the surface r = 1."""
+        ends = [d for d in self.model.domains.values() if d.symbol in fixed and d.name in self.system.names]
+        if len(ends) != 1:
+            raise ParseError(f"pder(..., n) at line {line} needs on(Part.face): or at(coordinate = end): in front.")
+        place, d = float(fixed[ends[0].symbol]), ends[0]
+        if min(abs(place - d.start), abs(place - d.end)) > 1e-9 * (d.end - d.start):
+            raise ParseError(f"{d.name} = {place:g} at line {line} is no end of the domain, so it has no outward normal.")
+        return without_normals(value, self.system, d.name, 1 if abs(place - d.end) < abs(place - d.start) else -1)
 
     def _without_truth(self, value: sp.Basic) -> sp.Expr:
         """Truth values as numbers; a Boolean variable, read as `b > 1/2`, becomes the variable itself."""
@@ -1153,6 +1275,9 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         if not model.fields:
             raise ParseError(f"Model {model.name!r} declares no unknowns.")
 
+        if self._system_text:
+            model.boundary_equations += seams(model, self.system, JetSpace(model))
+
         # `x = 1` in an initial equation means the value at the start of the time axis.
         clock = next((model.domains[n] for n in ("time", "t") if n in model.domains), None)
         if clock is not None:
@@ -1254,6 +1379,8 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         if full in model.fields:
             value = self._field(full)
             return value > sp.Rational(1, 2) if full in self._booleans and not self._raw_booleans else value
+        if full is None and self._system_text and name in self._system_text[0]:
+            return self.system.place[self._system_text[0].index(name)]
         short = strip_modelica_prefix(name)
         if short in CONSTANTS:
             return CONSTANTS[short]
@@ -1378,6 +1505,14 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             return tuple(d.symbol for d in model.domains.values())
         expected = " or ".join(str(len(c)) for c in sorted(candidates)) or str(len(model.domains))
         raise ParseError(f"Evaluation point has {n_args} argument(s), expected {expected}.")
+
+
+def _as_array(value: Any) -> Any:
+    return ArrayExpr([_as_array(v) for v in value]) if isinstance(value, list) else value
+
+
+def _as_list(value: Any) -> Any:
+    return [_as_list(v) for v in value.items] if isinstance(value, ArrayExpr) else value
 
 
 def _tuple_items(node: Any) -> list[Any]:

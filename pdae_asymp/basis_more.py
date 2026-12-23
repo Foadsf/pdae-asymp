@@ -11,7 +11,7 @@ from scipy import sparse
 import scipy.linalg as sla
 
 from . import energy
-from .basis_solver import MAX_COUPLED, Balance, SeriesAnsatz, SeriesFit, _kron, fit, groups, grown, start_values
+from .basis_solver import MAX_COUPLED, Balance, SeriesAnsatz, SeriesFit, _kron, fit, groups, grown, span, start_values
 from .bases import Family, Interval, Point
 from .jets import NotApplicable, max_orders
 from .polynomial import _Block, _inside_points, _polynomial_eigen, _Setup
@@ -172,7 +172,7 @@ def _continue(a: SeriesAnsatz, before: SeriesFit, k: int, orders: dict[str, int]
                 old_tables.append(np.ones((1, 1)))
                 continue
             top = max(f.size, g.size) if f.kind != "chebyshev" and not f.powers else max(f.reach(), g.reach())
-            space = f.circle(top) if f.kind != "chebyshev" and not f.powers else Interval(s.lo[m], s.hi[m], top)
+            space = f.circle(top) if f.kind != "chebyshev" and not f.powers else Interval(*span(s, m), top)
             spaces.append(space)
             new_tables.append(space.orthonormal() @ f.table(space, 0))
             old_tables.append(space.orthonormal() @ g.table(space, 0))

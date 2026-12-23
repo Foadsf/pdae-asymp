@@ -342,7 +342,7 @@ def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: 
     model, (a, b) = solution.model, space[:2]
     dom, n = model.domains, 121
     part = next((g.geometry for g in model.geometries.values() if {a, b} <= set(g.coord_names)), None)
-    if part is not None:
+    if part is not None or model.metadata.get("system"):
         n = 361
     ga, gb = np.meshgrid(np.linspace(dom[a].start, dom[a].end, n), np.linspace(dom[b].start, dom[b].end, n))
     fixed = {k: 0.5 * (dom[k].start + dom[k].end) for k in space[2:]} | ({time: dom[time].end} if time else {})
@@ -352,7 +352,12 @@ def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: 
     if not mask.any():
         raise ValueError("Nothing to plot: the part does not meet the plane halfway along the other coordinates.")
     shape = None if part is None else _shape(model, points, ga, gb, mask.reshape(ga.shape), (a, b))
-    ratio = (dom[a].end - dom[a].start) / (dom[b].end - dom[b].start)
+    edges: list[tuple[np.ndarray, np.ndarray]] = []
+    if (system := model.metadata.get("system")) and {a, b} <= set(system.names):
+        place_in_space = _in_space(system, points, ga.shape, (a, b))
+        if place_in_space:
+            (a, b), (ga, gb), edges = place_in_space
+    ratio = float(np.ptp(ga) / np.ptp(gb))
     place = ", ".join(f"{k} = {v:.3g}" for k, v in fixed.items())
 
     def found(fields):
@@ -370,6 +375,8 @@ def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: 
                     ax.add_patch(PathPatch(shape.outside, facecolor=ax.get_facecolor(), edgecolor="none", zorder=1.5))
                     for ring in shape.rings:
                         ax.plot(*ring.T, color="black", linewidth=1.2, clip_on=False)
+                for line in edges:
+                    ax.plot(*line, color="black", linewidth=1.2, clip_on=False)
                 fig.colorbar(image, ax=ax)
                 ax.set(xlabel=a, ylabel=b, aspect="equal" if 0.1 <= ratio <= 10 else "auto")
                 ax.set_title(f"{title}\n{place}" if place else title, fontsize="medium", wrap=True)
@@ -377,6 +384,24 @@ def _maps(solution: Solution, middle: dict[str, float], space: list[str], time: 
             yield names, maps
 
     return found
+
+
+def _in_space(system, points: dict[str, np.ndarray], size: tuple[int, int], axes: tuple[str, str]):
+    """Names and values of the two Cartesian coordinates that vary over a picture, and its edges; None for a curved surface."""
+    place = {n: v.reshape(size) for n, v in system.to_cartesian(points).items()}
+    whole = max(np.ptp(v) for v in place.values())
+    varied = [n for n, v in place.items() if np.ptp(v) > 1e-9 * whole]
+    if len(varied) != 2:
+        return None
+    x, y = (place[n] for n in varied)
+    edges = []
+    inner = {(system.names[i], 0.5 * f.shift[i]) for f in system.folds for i, k in enumerate(f.slope) if k == -1}
+    for name, lines in zip(axes, (((x[:, k], y[:, k]) for k in (0, -1)), ((x[k], y[k]) for k in (0, -1)))):
+        i = system.names.index(name)
+        for end, line in zip((system.lo[i], system.hi[i]), lines):  # not where the coordinate closes, or on an axis
+            if name not in system.periodic and not any(n == name and abs(v - end) < 1e-12 for n, v in inner):
+                edges.append(line)
+    return tuple(varied), (x, y), edges
 
 
 @dataclass

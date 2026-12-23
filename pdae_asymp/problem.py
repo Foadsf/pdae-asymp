@@ -16,6 +16,7 @@ import sympy as sp
 from .ast_nodes import EquationSpec, GeometryDecl, ModelSpec
 from .jets import Jet, JetSpace, NotApplicable, max_orders
 from .structure import DaeStructure, StructuralError, analyse
+from .systems import open_cuts
 
 
 class IllPosed(ValueError):
@@ -240,7 +241,8 @@ def build_problem(model: ModelSpec, require_boundary: bool = True) -> Problem:
             r.side = sides.pop() if len(sides) == 1 else "both"
             boundary[axis].append(r)
         singular = _singular_ends(space, exprs, axis, capacity)
-        needed = sum(max(0, o - singular.get(n, 0)) for n, o in capacity.items() if o >= 2)
+        crossed = int(axis in open_cuts(model))  # no boundary in space, see `systems`
+        needed = sum(max(0, o - singular.get(n, 0) - crossed) for n, o in capacity.items() if o >= 2)
         if require_boundary and not geometry and len(rows_here) < needed:
             text = (
                 f"{needed} boundary condition(s) along {axis!r} are needed for the second- and "
@@ -306,10 +308,22 @@ def _singular_ends(space: JetSpace, exprs: list[sp.Expr], axis: str, orders: dic
         tops = [(e, s) for e in exprs for s, j in space.jets_in(e) if j.field == name and space.order_along(j, axis) == order]
         leads = [sp.diff(e, s) for e, s in tops]
         for end in (domain.start, domain.end):
-            place = {space.axes[axis]: sp.nsimplify(end, rational=True)}
-            if order >= 2 and leads and all(sp.simplify(c.subs(place)) == 0 for c in leads):
+            if order >= 2 and leads and all(_vanishes(c, space.axes[axis], domain, end) for c in leads):
                 out[name] = out.get(name, 0) + 1
     return out
+
+
+def _vanishes(factor: sp.Expr, x: sp.Symbol, domain, end: float) -> bool:
+    """Whether a factor is zero at an end of a coordinate; sin(pi) is so only up to rounding."""
+    if sp.simplify(factor.subs(x, sp.nsimplify(end, rational=True))) == 0:
+        return True
+    others = sorted(factor.free_symbols - {x}, key=str)
+    some = dict(zip(others, (sp.Float(0.37 + 0.11 * k) for k in range(len(others)))))
+    try:
+        there, inside = (abs(complex(factor.subs({x: v, **some}))) for v in (end, 0.4 * domain.start + 0.6 * domain.end))
+    except (TypeError, ValueError):
+        return False
+    return there < 1e-14 * inside
 
 
 def _time_structure(space: JetSpace, time: str | None, unknowns: list[str], interior: list[Row]) -> DaeStructure:

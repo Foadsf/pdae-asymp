@@ -19,12 +19,14 @@ from .ast_nodes import ModelSpec
 from .bases import KINDS, Family
 from .basis_exact import exponentials, plane_waves
 from .basis_more import chain_values, eigenvalues, march
-from .basis_solver import SeriesAnsatz, SeriesFit, refine
+from .basis_folds import find_folds
+from .basis_solver import SeriesAnsatz, SeriesFit, refine, span
 from .coordinates import in_own_coordinates, share_coordinates
 from .jets import NotApplicable
 from .polynomial import _inside_points, _modes, _Setup
 from .problem import IllPosed, build_problem
 from .results import PolynomialResult, TaylorConfig
+from .systems import refuse_cuts
 
 ALIASES = {"power": "taylor", "powers": "taylor", "polynomial": "taylor", "maclaurin": "taylor", "legendre": "chebyshev"}
 ALIASES |= {"exponentials": "exponential", "planewaves": "plane-waves", "plane-wave": "plane-waves"}
@@ -137,7 +139,7 @@ class Maker:
 
     def __call__(self, now: dict[str, int], here: _Setup | None = None) -> dict[tuple[str, str], Family]:
         here, out = here or self.s, {}
-        ends = {n: (float(here.lo[k]), float(here.hi[k])) for k, n in enumerate(here.names)}
+        ends = {n: span(here, k) for k, n in enumerate(here.names)}
         for (field, axis), v in self.wanted.items():
             kind = "chebyshev" if v.kind == "taylor" else v.kind  # the same polynomials, in a form that hardly rounds
             out[field, axis] = Family(kind, *ends[axis], min(now[axis], v.terms or now[axis]), v.powers, v.period)
@@ -194,6 +196,8 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
     if cfg.degree:
         make.fixed = dict.fromkeys(s.names, cfg.degree) | make.fixed
     sizes = {n: make.first(n) for n in s.names}
+    find_folds(s, make, sizes)
+    refuse_cuts(model, s.cover)
     start = clock.monotonic()
     if s.eigen:
         best = eigenvalues(s, make, sizes, cfg)

@@ -1,0 +1,296 @@
+"""Coordinate systems other than the Cartesian one: metric, operators, axis and seam, integrals, pictures."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from scipy import special
+import sympy as sp
+
+from pdae_asymp.api import solve
+from pdae_asymp.cli import main
+from pdae_asymp.expressions import ParseError
+from pdae_asymp.jets import NotApplicable
+from pdae_asymp.parser import parse_modelica_source as parse
+from pdae_asymp.results import TaylorConfig
+from pdae_asymp.systems import KNOWN, CoordinateSystem, cleared
+
+PI = np.pi
+RANGES = {
+    "polar": ((0, 0), (1, 2 * PI)),
+    "cylindrical": ((0, 0, 0), (1, 2 * PI, 1)),
+    "spherical": ((0, 0, 0), (1, PI, 2 * PI)),
+    "elliptic": ((0, 0), (1, 2 * PI)),
+    "parabolic": ((0, -1), (1, 1)),
+    "bipolar": ((0.5, 0), (1, 2 * PI)),
+    "toroidal": ((0.5, 0, 0), (1, 2 * PI, 2 * PI)),
+}
+
+
+def system_of(name: str) -> CoordinateSystem:
+    q = sp.symbols("a b c", real=True)
+    if name == "skew":  # not orthogonal
+        return CoordinateSystem(name, ("x", "y"), ("a", "b"), q[:2], (2 * q[0] + q[1], q[1] + q[0] ** 2 / 2), (0, 0), (1, 1))
+    size, function, _ = KNOWN[name]
+    more = [sp.Rational(3, 2)] * (function.__code__.co_argcount - size)
+    place = tuple(sp.sympify(e) for e in function(*q[:size], *more))
+    return CoordinateSystem(name, ("x", "y", "z")[:size], ("a", "b", "c")[:size], q[:size], place, *RANGES[name])
+
+
+def numbers(system: CoordinateSystem, e) -> np.ndarray:
+    """Values of an array of expressions at some places."""
+    q = np.random.default_rng(2).random((4, len(system.names))) * np.subtract(system.hi, system.lo) + system.lo
+    e = np.array(e, dtype=object)
+    f = sp.lambdify(system.symbols, [sp.sympify(v) for v in e.ravel()], "numpy")
+    return np.array([np.broadcast_to(v, (4,)) for v in f(*q.T)], dtype=float).reshape(*e.shape, 4)
+
+
+@pytest.mark.parametrize("name", [*RANGES, "skew"])
+def test_operators_agree_with_cartesian_ones(name):
+    s = system_of(name)
+    x = sp.symbols("x y z")[: len(s.names)]
+    here = dict(zip(x, s.place))
+    f = x[0] ** 2 * x[1] + x[-1] ** 3 + x[0]
+    v = [x[1] ** 2 + x[-1], x[0] * x[1] - x[0], x[0] * x[1] * x[-1]][: len(x)]
+    n = range(len(x))
+    turn = numbers(s, s.frame.tolist())  # columns are the directions of the components
+
+    def inside(e):  # Cartesian expressions at the places of the system
+        return numbers(s, [[sp.sympify(c).subs(here, simultaneous=True) for c in r] for r in e] if isinstance(e[0], list) else
+                       [sp.sympify(c).subs(here, simultaneous=True) for c in e])  # fmt: skip
+
+    own = [sum(s.frame[i, j] * v[i].subs(here, simultaneous=True) for i in n) for j in n]
+    here_f = f.subs(here, simultaneous=True)
+    close = lambda a, b: np.testing.assert_allclose(a, b, atol=1e-9 * max(1.0, np.abs(b).max()))  # noqa: E731
+    close(numbers(s, s.gradient(here_f)), np.einsum("ijp,ip->jp", turn, inside([sp.diff(f, a) for a in x])))
+    close(numbers(s, [s.laplacian(here_f)]), inside([sum(sp.diff(f, a, 2) for a in x)]))
+    slope = [[sp.diff(v[i], x[j]) for j in n] for i in n]
+    close(numbers(s, s.vector_gradient(own)), np.einsum("iap,jbp,ijp->abp", turn, turn, inside(slope)))
+    close(numbers(s, [s.divergence(own)]), inside([sum(slope[i][i] for i in n)]))
+    twice = [sum(sp.diff(v[i], a, 2) for a in x) for i in n]
+    close(numbers(s, s.tensor_divergence(s.vector_gradient(own))), np.einsum("iap,ip->ap", turn, inside(twice)))
+    if len(x) == 2:
+        close(numbers(s, [s.curl(own)]), inside([slope[1][0] - slope[0][1]]))
+    else:
+        curl = [slope[2][1] - slope[1][2], slope[0][2] - slope[2][0], slope[1][0] - slope[0][1]]
+        close(numbers(s, s.curl(own)), np.einsum("iap,ip->ap", turn, inside(curl)))
+
+
+@pytest.mark.parametrize("name", [*RANGES, "skew"])
+def test_places_and_elements(name):
+    s = system_of(name)
+    q = np.random.default_rng(4).random((50, len(s.names))) * np.subtract(s.hi, s.lo) + s.lo
+    points = dict(zip(s.names, q.T))
+    back = s.from_cartesian(s.to_cartesian(points))
+    np.testing.assert_allclose(np.column_stack(list(back.values())), q, atol=1e-7)
+    slope = np.array([np.linalg.det(np.array(s.jacobian.subs(dict(zip(s.symbols, p))).evalf(), dtype=float)) for p in q])
+    np.testing.assert_allclose(s.element(set())(points), np.abs(slope), rtol=1e-9)
+    np.testing.assert_allclose(numbers(s, [s.volume]) > 0, True)
+
+
+def test_what_a_map_reveals():
+    polar, ball, ellipse, parabola = (system_of(n) for n in ("polar", "spherical", "elliptic", "parabolic"))
+    assert polar.periodic == {"b"} and [f.slope for f in polar.folds] == [(-1, 1)] and polar.folds[0].turns == (-1, -1)
+    assert ball.periodic == {"c"} and (-1, -1, 1) in [f.slope for f in ball.folds] and not ball.cuts and not polar.cuts
+    assert ellipse.cuts == {"a": 0.0} and parabola.cuts == {"a": 0.0} and not system_of("skew").folds
+    with pytest.raises(NotApplicable, match="not invertible"):
+        a, b = sp.symbols("a b", real=True)
+        CoordinateSystem("bad", ("x", "y"), ("a", "b"), (a, b), (a + b, 2 * a + 2 * b), (0, 0), (1, 1))
+
+
+def test_equations_are_multiplied_by_their_denominators():
+    s, (a, b) = system_of("polar"), sp.symbols("a b", real=True)
+    u = sp.Function("u")(a, b)
+    out = cleared(s.laplacian(u) - sp.exp(a), s)
+    assert sp.expand(out - (a**2 * u.diff(a, 2) + a * u.diff(a) + u.diff(b, 2) - a**2 * sp.exp(a))) == 0
+
+
+# ------------------------------------------------------------------------------- whole models
+
+
+DISK = """model Disk domain Real r(start={r0}, end=1); domain Real phi(start=0, end=2*pi); coordinates (x, y) = polar(r, phi);
+  {more} field Real T(r, phi); equation {equation} boundary equation {conditions} end Disk;"""
+
+
+def disk(equation: str, conditions: str, more: str = "", r0: float = 0):
+    return parse(DISK.format(equation=equation, conditions=conditions, more=more, r0=r0))
+
+
+def run(model, basis=None, **options):
+    return solve(model, taylor=TaylorConfig(basis=basis, max_seconds=100, **options))
+
+
+def error(solution, exact, name: str = "T") -> float:
+    rng = np.random.default_rng(4)
+    points = {n: d.start + (d.end - d.start) * rng.random(400) for n, d in solution.model.domains.items()}
+    return float(np.max(np.abs(solution(**points)[name] - exact(*points.values()))))
+
+
+def flame(r, phi):
+    return np.real(np.exp(r * np.exp(1j * phi)))  # exp(x) cos(y)
+
+
+FLUX = "at(r=1): pder(T, n) + T = exp(x)*cos(y) + exp(x)*(x*cos(y) - y*sin(y));"
+
+
+@pytest.mark.parametrize("basis", [None, {"phi": "fourier"}])
+def test_disk_with_powers_and_with_waves(basis):
+    s = run(disk("laplacian(T) = 0;", FLUX), basis)
+    assert s.status == "converged" and error(s, flame) < 1e-6
+    x, y = np.array([0.3, -0.5, 0.0]), np.array([0.4, 0.2, 0.0])
+    np.testing.assert_allclose(s(x=x, y=y)["T"], np.exp(x) * np.cos(y), atol=1e-6)
+    assert s.integral("1") == pytest.approx(PI) and s.integral("at(r=1): 1") == pytest.approx(2 * PI)
+    assert s.integral("T") == pytest.approx(PI, abs=1e-6)  # the mean value of a harmonic function
+    assert s.integral("at(r=1): pder(T, n)") == pytest.approx(0, abs=1e-6)
+    assert s.integral("grad(T)*grad(T)") == pytest.approx(s.integral("at(r=1): T*pder(T, n)"), rel=1e-6)
+    with pytest.raises(ValueError, match="outside the domain"):
+        s(x=0.9, y=0.9)
+
+
+def test_only_smooth_products_are_kept_at_the_axis():
+    """Half of the products remain, and none of them is lost where the source is not smooth."""
+    smooth = run(disk("laplacian(T) = x;", "at(r=1): T = 0;"), {"phi": "fourier(terms=4)", "r": "chebyshev(degree=8)"})
+    a = smooth.raw.fit.ansatz
+    assert a.s.cover == {"r": (-1.0, 1.0)} and a.n == 5 * 5 + 4 * 4  # even: 5 of 9 powers; odd: 4 of 9; waves 0..4, twice
+    assert error(smooth, lambda r, phi: (r**3 - r) * np.cos(phi) / 8) < 1e-12
+    rough = run(disk("laplacian(T) = r;", "at(r=1): T = 0;"), {"phi": "fourier"})
+    assert not rough.raw.fit.ansatz.s.cover and error(rough, lambda r, phi: (r**3 - 1) / 9) < 1e-10
+
+
+def test_modes_of_a_disk():
+    zeros = [special.jn_zeros(0, 1)[0], *[special.jn_zeros(1, 1)[0]] * 2, *[special.jn_zeros(2, 1)[0]] * 2]
+    model = disk("laplacian(T) + k*T = 0;", "at(r=1): T = 0;", "eigenvalue Real k;")
+    s = run(model, {"phi": "fourier"}, n_eigenvalues=5)
+    np.testing.assert_allclose(sorted(v.real for v in s.eigenvalues), np.array(zeros) ** 2, rtol=1e-8)
+
+
+def test_waves_and_cooling_in_time():
+    text = """model Cooling domain Real r(start=0, end=1); domain Real phi(start=0, end=2*pi); domain Real t(start=0, end=0.1);
+      coordinates (x, y) = polar(r, phi); field Real T(r, phi, t);
+      equation pder(T, t) = laplacian(T); boundary equation at(r=1): pder(T, r) = 2 + 2*x*y; at(t=0): T = x^2 + y^2 + x*y;
+      end Cooling;"""
+    s = run(parse(text), {"phi": "fourier(terms=4)", "r": "chebyshev", "t": "chebyshev"})
+    exact = lambda r, phi, t: r**2 * (1 + np.sin(phi) * np.cos(phi)) + 4 * t  # noqa: E731
+    assert s.status == "converged" and error(s, exact) < 1e-6
+
+
+SPHERE = """model Ball domain Real r(start=0, end=1); domain Real th(start=0, end=pi); {phi}
+  coordinates (x, y, z) = spherical(r, th, phi); field Real T(r, th{arg}); equation laplacian(T) = 6;
+  boundary equation at(r=1): T = {value}; end Ball;"""
+
+
+def test_ball():
+    whole = SPHERE.format(phi="domain Real phi(start=0, end=2*pi);", arg=", phi", value="1 + x*z + y")
+    s = run(parse(whole), {"th": "fourier", "phi": "fourier"})
+    exact = lambda r, th, phi: r**2 * (1 + np.sin(th) * np.cos(th) * np.cos(phi)) + r * np.sin(th) * np.sin(phi)  # noqa: E731
+    assert s.status == "converged" and error(s, exact) < 1e-10
+    round_ = run(parse(SPHERE.format(phi="", arg="", value="1 + z^3 - z")), {"th": "fourier"})
+    exact = lambda r, th: r**2 + r**3 * (np.cos(th) ** 3 - 0.6 * np.cos(th)) - 0.4 * r * np.cos(th)  # noqa: E731
+    assert round_.status == "converged" and error(round_, exact) < 1e-10
+    assert round_.integral("1") == pytest.approx(4 * PI / 3) and round_.integral("at(r=1): 1") == pytest.approx(4 * PI)
+    assert round_.integral("T") == pytest.approx(4 * PI / 5) and round_.integral("z^2") == pytest.approx(4 * PI / 15)
+
+
+def test_a_radius_alone():
+    text = """model Shell domain Real r(start=1, end=2); coordinates (x, y, z) = spherical(r, th, phi); field Real T(r);
+      equation laplacian(T) = 0; boundary equation at(r=1): T = 1; at(r=2): T = 0; end Shell;"""
+    s = run(parse(text), tol=1e-9)
+    assert error(s, lambda r: 2 / r - 1) < 1e-8
+    assert s.integral("at(r=1): pder(T, n)") == pytest.approx(8 * PI, rel=1e-7) and s.integral("1") == pytest.approx(28 * PI / 3)
+
+
+def test_pressure_in_a_thick_pipe():
+    """Elasticity with the stress as a matrix; the hoop strain u/r comes from the operators."""
+    text = """model Pipe domain Real r(start=1, end=2); coordinates (x, y) = polar(r, phi); parameter Real mu = 1;
+      parameter Real la = 1.5; field Real u(r); field Real S[2, 2](r);
+      equation S = la*div({u, 0})*identity(2) + mu*(grad({u, 0}) + transpose(grad({u, 0})));
+      div(S)*{1, 0} = 0; boundary equation at(r=1): S[1, 1] = -1; at(r=2): S[1, 1] = 0; end Pipe;"""
+    s = run(parse(text), tol=1e-9)
+    a, b = 1 / 3, 4 / 3  # Lame: the radial stress is a - b/r^2
+    np.testing.assert_allclose(s(r=np.array([1.0, 1.4, 2.0]))["S[2,2]"], a + b / np.array([1.0, 1.4, 2.0]) ** 2, rtol=1e-7)
+
+
+def test_flow_past_the_axis_of_a_pipe():
+    """Vectors turn around at an axis: a uniform flow across it has components cos(phi) and -sin(phi)."""
+    text = """model Uniform domain Real r(start=0, end=1); domain Real phi(start=0, end=2*pi); coordinates (x, y) = polar(r, phi);
+      field Real v[2](r, phi); field Real p(r, phi); equation laplacian(v) = grad(p); laplacian(p) = 0;
+      boundary equation at(r=1): v[1] = cos(phi) + y*sin(phi)*x; at(r=1): v[2] = -sin(phi) + x*y*cos(phi); at(r=1): p = 2*x;
+      end Uniform;"""
+    s = run(parse(text), {"phi": "fourier"})
+    assert s.status == "converged" and s.raw.fit.ansatz.s.folded.signs == [{"v[1]": -1, "v[2]": -1, "p": 1}]
+    at = s(x=0.0, y=0.0)
+    speed = at["v[1]"], at["v[2]"]
+    assert np.hypot(*speed) == pytest.approx(np.hypot(*(s(r=0.0, phi=1.0)[f"v[{k}]"] for k in (1, 2))))
+
+
+def test_ellipse_and_own_map():
+    text = """model Ellipse domain Real mu(start=0, end=1); domain Real nu(start=0, end=2*pi); coordinates (x, y) = {map};
+      field Real T(mu, nu); equation laplacian(T) = 4; boundary equation at(mu=1): T = x^2 + y^2 + x^2*y - y^3/3; end Ellipse;"""
+
+    def exact(mu, nu):
+        x, y = 1.5 * np.cosh(mu) * np.cos(nu), 1.5 * np.sinh(mu) * np.sin(nu)
+        return x**2 + y**2 + x**2 * y - y**3 / 3
+
+    for given in ("elliptic(mu, nu, 1.5)", "(1.5*cosh(mu)*cos(nu), 1.5*sinh(mu)*sin(nu))"):
+        model = parse(text.format(map=given))
+        s = run(model, {"nu": "fourier"})
+        true = error(s, exact)
+        assert s.status == "converged" and true < 1e-6 and true < 10 * s.estimated_error * 8  # values up to 8
+        assert s.integral("1") == pytest.approx(PI * 1.5**2 * np.sinh(1) * np.cosh(1))
+    with pytest.raises(NotApplicable, match="must go on across it"):
+        run(model)
+
+
+def test_half_a_disk_needs_its_own_conditions():
+    conditions = "at(r=1): T = y; at(phi=0): T = 0; at(phi=pi): T = 0;"
+    text = DISK.format(equation="laplacian(T) = 0;", conditions=conditions, more="", r0=0)
+    s = run(parse(text.replace("end=2*pi", "end=pi")), {"phi": "sine"})
+    assert s.status == "converged" and error(s, lambda r, phi: r * np.sin(phi)) < 1e-9
+    assert s.integral("1") == pytest.approx(PI / 2)
+
+
+def test_lengths_and_places_without_unknowns():
+    text = """model Plate domain Real x(start=0, end=2); domain Real y(start=0, end=3); field Real u(x, y);
+      equation laplacian(u) = 0; boundary equation at(x=0): u = 0; at(x=2): u = 2; at(y=0): u = x; at(y=3): u = x; end Plate;"""
+    s = run(parse(text))
+    assert [s.integral(e) for e in ("1", "at(x=2): 1", "at(y=0): x", "at(x=2): y")] == pytest.approx([6, 3, 2, 4.5])
+
+
+def test_operators_without_a_declaration():
+    text = """model Square domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real u(x, y);
+      equation laplacian(u) = 4; boundary equation at(x=0): pder(u, n) = 0; at(x=1): pder(u, n) = 2; at(y=0): u = x^2;
+      at(y=1): u = x^2 + 1; end Square;"""
+    assert error(run(parse(text)), lambda x, y: x**2 + y**2, "u") < 1e-9
+
+
+@pytest.mark.parametrize(
+    "old, new, message",
+    [
+        ("polar(r, phi)", "polar(r)", "takes the names of 2 coordinates"),
+        ("polar(r, phi)", "polar(q, w)", "needs a domain"),
+        ("polar(r, phi)", "helical(r, phi)", "Unknown coordinates"),
+        ("polar(r, phi)", "(r, phi, r)", "2 names for 3"),
+        ("coordinates (x, y) = polar(r, phi);", "", "need coordinates x, y, z"),
+        ("laplacian(T) = 0", "div(T) = 0", "takes an array or a matrix"),
+        ("laplacian(T) = 0", "div({T, T, T}) = 0", "arrays of size 2"),
+        ("at(r=1): T = 0", "at(r=0.5): pder(T, n) = 0", "no end of the domain"),
+        ("at(r=1): T = 0", "pder(T, n)(1, phi) = 0", "in front"),
+    ],
+)
+def test_mistakes_are_explained(old, new, message):
+    text = DISK.format(equation="laplacian(T) = 0;", conditions="at(r=1): T = 0;", more="", r0=0)
+    assert old in text
+    with pytest.raises((ParseError, NotApplicable), match=message):
+        parse(text.replace(old, new))
+
+
+def test_command_line(tmp_path, capsys):
+    pytest.importorskip("matplotlib")
+    file, picture = tmp_path / "disk.pmo", tmp_path / "disk.png"
+    file.write_text(DISK.format(equation="laplacian(T) = 0;", conditions=FLUX, more="", r0=0), encoding="utf-8")
+    assert main([str(file), "--check"]) == 0
+    out = capsys.readouterr().out
+    assert "polar: x = r*cos(phi), y = r*sin(phi)" in out and "Closed        : phi" in out
+    assert main([str(file), "--basis", "phi=fourier", "--plot", str(picture), "--integral", "T", "--range", "T"]) == 0
+    out = capsys.readouterr().out
+    assert picture.stat().st_size and "3.14159" in out and "2.71828" in out

@@ -290,6 +290,7 @@ class ExponentialFit(_Fit):
 def exponentials(s: _Setup, time: str, make: Callable, sizes: dict[str, int], cfg: TaylorConfig) -> tuple:
     """Rates and shapes from an eigenvalue problem, their shares from the start values."""
     inner = _Setup(_without_time(s, time))
+    inner.cover, inner.folded = s.cover, s.folded
     first = [e for e in s.conditions if time in e.row.fixed]
     if not first or not all(e.linear for e in first):
         raise NotApplicable(f"Exponentials in {time} need linear start values.")

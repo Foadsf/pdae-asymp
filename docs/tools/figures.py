@@ -114,7 +114,8 @@ def outline(geometry, **values) -> Outline:
                 break
             e = edges.pop(k)
             loop = np.vstack([loop, e if np.linalg.norm(e[0] - loop[-1]) <= gap else e[::-1]])
-        loops.append(loop)
+        steps = np.linalg.norm(loop - np.roll(loop, 1, axis=0), axis=1)
+        loops.append(loop[steps > 1e-7 * size])  # a corner that stands there twice would be drawn with a spike
     area = [0.5 * np.sum(p[:-1, 0] * p[1:, 1] - p[1:, 0] * p[:-1, 1]) for p in loops]
     outer = int(np.argmax(np.abs(area)))
     # Holes run the other way round, so that they are cut out of the filled shape.
@@ -313,7 +314,7 @@ def breathing() -> None:
 def flow() -> None:
     s = load(EXAMPLES / "kovasznay.pmo", degree=25)
     lam = 20 - np.sqrt(400 + 4 * np.pi**2)
-    x, y = np.meshgrid(np.linspace(-0.5, 1, 300), np.linspace(-0.5, 0.5, 200))
+    x, y = np.meshgrid(np.linspace(-0.5, 1, 601), np.linspace(-0.5, 0.5, 401))
     v = s(x=x, y=y)
     print(f"  true error u {np.max(np.abs(v['u'] - 1 + np.exp(lam * x) * np.cos(2 * np.pi * y))):.1e}")
     p = s.polynomials()
@@ -326,7 +327,22 @@ def flow() -> None:
     fig, ax = plt.subplots(figsize=(9.5, 5.2), layout="constrained")
     m = np.abs(curl).max()
     image = ax.imshow(curl, extent=(-0.5, 1, -0.5, 0.5), origin="lower", cmap=SIGNED, vmin=-m, vmax=m, interpolation="bilinear")
-    ax.streamplot(x, y, v["u"], v["v"], color="#1d1c1ab0", linewidth=0.9, density=1.4, arrowsize=0.9)
+    # The flow follows the level lines of the stream function, which is an integral of the polynomials.
+    start = sp.integrate(sp.expand(p["v"].subs(sy, 0)), sx)
+    stream = sp.integrate(sp.expand(p["u"]), sy) - (start - start.subs(sx, 1))
+    psi = sp.lambdify((sx, sy), sp.expand(stream - sp.integrate(sp.expand(p["u"]), sy).subs(sy, 0)))(x, y)
+    levels = np.sort(np.concatenate([sign * np.array([0.004, 0.015, 0.03, *np.arange(0.055, 0.6, 0.045)]) for sign in (1, -1)]))
+    lines = ax.contour(x, y, psi, levels=levels, colors="#1d1c1ab0", linewidths=0.9, linestyles="solid")
+    speed = sp.lambdify((sx, sy), (p["u"], p["v"]))
+    for k, group in enumerate(lines.allsegs):
+        for way in group:
+            length = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]
+            if length[-1] > 0.15:
+                middle = (0.5, 0.32, 0.68, 0.41, 0.77)[k % 5] * length[-1]  # not all arrows below each other
+                a, b = (np.array([np.interp(d, length, c) for c in way.T]) for d in (middle, middle + 0.004))
+                if np.dot(speed(*a), b - a) < 0:
+                    a, b = b, a
+                ax.annotate("", b, a, arrowprops={"arrowstyle": "-|>", "color": "#1d1c1a", "linewidth": 0, "mutation_scale": 9, "shrinkA": 0, "shrinkB": 0})
     ax.set(xlim=(-0.5, 1), ylim=(-0.5, 0.5), xlabel="x", ylabel="y")
     ax.grid(False)
     bar(fig, image, ax, "vorticity ∂v/∂x − ∂u/∂y")

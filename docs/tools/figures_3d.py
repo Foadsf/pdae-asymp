@@ -96,7 +96,7 @@ def guitar() -> None:
     edge = path.vertices
     along = np.gradient(edge[:-1], axis=0)
     out = np.column_stack([along[:, 1], -along[:, 0]]) / np.maximum(np.hypot(*along.T), 1e-12)[:, None]
-    edge = edge + 0.018 * np.vstack([out, out[:1]])  # beside the surface, so that this never hides the line
+    edge = edge + 0.034 * np.vstack([out, out[:1]])  # beside the surface, whose edge moves a little and would hide the line
     middle = 0.5 * (y.min() + y.max())
     for k, n in enumerate(names[:3]):
         across = np.cos(turn) * x - np.sin(turn) * (y - middle) + gap * (k - 1)
@@ -222,7 +222,7 @@ def artery() -> None:
 def room() -> None:
     s = load(DOCS / "room.pmo", tol=4e-2)
     size = np.array([3.0, 2.4, 2.0])
-    n = (91, 73, 61)
+    n = (181, 145, 121)
     axes = [np.linspace(0, a, m) for a, m in zip(size, n)]
     grid = pv.RectilinearGrid(*axes)
     v = s(x=grid.points[:, 0], y=grid.points[:, 1], z=grid.points[:, 2])

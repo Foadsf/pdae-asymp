@@ -15,6 +15,7 @@ import time
 from figures import AQUA, BLUE, DOCS, EXAMPLES, GRID, HEAT, INK, MUTED, ORANGE, PAPER, VIOLET, animate, bar, field_on, paint, plt, save
 from matplotlib.patches import Circle, Rectangle
 import numpy as np
+from scipy.interpolate import CubicSpline
 
 from pdae_asymp import TaylorConfig, parse_modelica_file, solve
 
@@ -99,8 +100,9 @@ def bounce() -> None:
     clock = np.linspace(0, 3, frames)
     height = s(time=clock)["h"]
     graph.set(xlim=(0, 3), ylim=(0, 1.08), xlabel="time in s", ylabel="height in m")
-    for h in hits[hits < 3]:
-        graph.axvline(h, color=GRID, linewidth=2.5)
+    graph.grid(False)
+    now = hits[hits < 3]
+    graph.plot(now, 0 * now, "^", color=MUTED, markersize=6, clip_on=False, zorder=5)
     (path,) = graph.plot([], [], color=ORANGE)
     (dot,) = graph.plot([], [], "o", color=ORANGE, markeredgecolor=PAPER, markersize=10)
 
@@ -281,14 +283,15 @@ def sizes() -> None:
     bar(fig, image, ax, "stress / pull; dark is 0 or compression")
     # Howland (1930) solved the endless strip; here the plate is only made longer.
     known = {0.3: 3.36, 0.4: 3.74, 0.5: 4.32}
-    share = np.array([0.3, 0.35, 0.4, 0.45, 0.5])
+    share = np.linspace(0.3, 0.5, 9)
     found = []
     for q in share:
         s = solved(DOCS / "plate_sizes.pmo", params={"R": 2 * q, "H": 5}, degree=50, tol=1e-2)
         found.append(float(stress(s)(2 * q, 0.0)))
-        print(f"  hole / width = {q}: {found[-1]:.3f}, Howland {known.get(float(q), '')}")
+        print(f"  hole / width = {q}: {found[-1]:.3f}, Howland {known.get(round(float(q), 3), '')}")
     ax = fig.add_subplot(grid[3])
-    ax.plot(share, found, "o-", color=BLUE, markersize=5, label="this drawing, H = 5")
+    dense = np.linspace(share[0], share[-1], 400)  # a smooth line through the nine solved cases
+    ax.plot(dense, CubicSpline(share, found)(dense), color=BLUE, label="this drawing, H = 5")
     ax.plot(list(known), list(known.values()), "o", color=ORANGE, markersize=9, markeredgecolor=PAPER, label="Howland, endless strip")
     ax.set(xlabel="diameter of the hole / width of the plate", xlim=(0.28, 0.52), ylim=(3, 4.6))
     ax.set_title("Largest stress / pull")

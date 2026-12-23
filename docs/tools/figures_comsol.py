@@ -13,6 +13,7 @@ from figures import AQUA, BLUE, HEAT, INK, MUTED, ORANGE, SIGNED, WATER, animate
 from figures_elmer import field, frame, part
 from matplotlib.patches import Circle, Polygon
 import numpy as np
+from scipy.interpolate import CubicSpline
 
 
 def sound(solution, x, y, ka: float):
@@ -58,6 +59,7 @@ def direction() -> None:
         ax.plot(angle, size, color=color, label=f"wave number x radius = {ka}")
     ax.set(ylim=(0, 2), yticks=[0.5, 1, 1.5, 2])
     fig.legend(loc="outside lower center", fontsize=9)
+    fig.get_layout_engine().set(rect=(0, 0, 1, 0.97))  # room for the label at the top
     save(fig, "sphere-direction")
 
 
@@ -121,7 +123,7 @@ def losses() -> None:
     from pdae_asymp import TaylorConfig, parse_modelica_source, solve
 
     text = (MODELS / "muffler.pmo").read_text(encoding="utf-8")
-    values = np.arange(0.1, 3.01, 0.145)
+    values = np.linspace(0.05, 3, 60)
     found = []
     for k in map(float, values):
         s = solve(parse_modelica_source(text.replace("k = 1.2", f"k = {k!r}"), base_dir=MODELS), taylor=TaylorConfig(tol=1e-3))
@@ -130,7 +132,8 @@ def losses() -> None:
     fig, ax = plt.subplots(figsize=(7, 3.8), layout="constrained")
     fine = np.linspace(0.02, 3.05, 400)
     ax.plot(fine, [plane_waves(k) for k in fine], color=MUTED, linestyle="--", label="plane waves (textbook)")
-    ax.plot(values, found, "o-", color=ORANGE, markersize=6, label="solved in 2D")
+    dense = np.linspace(values[0], values[-1], 1200)  # a smooth line through the 60 solved cases
+    ax.plot(dense, CubicSpline(values, found)(dense), color=ORANGE, label="solved in 2D")
     ax.set(xlabel="wave number x half width of the chamber", ylabel="transmission loss (dB)", ylim=(-0.3, None))
     ax.legend()
     save(fig, "muffler-loss")
@@ -209,8 +212,8 @@ def layers() -> None:
     s = load(MODELS / "layers.pmo", tol=1e-4)
     j = load(MODELS / "layers_jump.pmo", tol=1e-6)
     fig, (ax, line) = plt.subplots(1, 2, figsize=(9.4, 4.6), layout="constrained", width_ratios=(1, 1.35))
-    for name, f in (("A", "a"), ("P", "p"), ("Q", "q"), ("B", "b")):
-        paint(ax, field_on(part(s, name), field(s, lambda v, f=f: v[f]), n=500, pad=0.0), HEAT, vmin=0, vmax=1.28, line=0)
+    parts = [(part(s, name), field(s, lambda v, f=f: v[f])) for name, f in (("A", "a"), ("P", "p"), ("Q", "q"), ("B", "b"))]
+    paint(ax, field_on_all(parts, n=1600, pad=0.0), HEAT, vmin=0, vmax=1.28, line=0)
     frame(ax, [outline(part(s, n)) for n in "APQB"])
     ax.set_title("Temperature")
     cold = plt.cm.ScalarMappable(cmap=HEAT, norm=plt.Normalize(0, 1.28))

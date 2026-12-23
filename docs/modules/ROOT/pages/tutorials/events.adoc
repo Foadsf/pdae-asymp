@@ -4,7 +4,7 @@
 Some things happen at a moment: a ball hits the floor, a switch closes, a computer reads its sensor.
 A polynomial cannot have a kink, so the program finds the moment and starts a new polynomial there.
 
-video::bouncing-ball.mp4[poster=bouncing-ball-still.webp,opts="autoplay,loop,muted",title="Six bounces in three seconds. Each arc is a polynomial of its own."]
+video::bouncing-ball.mp4[poster=bouncing-ball-still.webp,opts="autoplay,loop,muted",title="Six bounces in three seconds. Each arc is a polynomial of its own; the triangles mark the bounces."]
 
 == A ball
 

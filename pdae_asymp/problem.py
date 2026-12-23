@@ -313,8 +313,9 @@ def _singular_ends(space: JetSpace, exprs: list[sp.Expr], axis: str, orders: dic
                 out[name] = out.get(name, 0) + 1
         x = space.axes[axis]
         if order >= 2 and len(leads) == 1 and leads[0].is_polynomial(x) and leads[0].free_symbols == {x}:
-            roots = {float(r) for r in sp.Poly(leads[0], x).nroots(n=20) if abs(sp.im(r)) < 1e-15 for r in [sp.re(r)]}
-            near = 1e-9 * (domain.end - domain.start)
+            near = 1e-6 * (domain.end - domain.start)  # a repeated root comes out as several close ones
+            found = np.roots([float(c) for c in sp.Poly(leads[0], x).all_coeffs()])
+            roots = {round(float(r.real) / near) * near for r in found if abs(r.imag) < near}
             out[name] = out.get(name, 0) + sum(domain.start + near < r < domain.end - near for r in roots)
     return out
 

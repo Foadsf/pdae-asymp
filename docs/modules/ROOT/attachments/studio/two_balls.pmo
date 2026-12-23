@@ -1,0 +1,16 @@
+model TwoBalls "Two metal balls in free space, bispherical coordinates; lengths in m, permittivity 1"
+  parameter Real b = 2 "distance of the centres / diameter";
+  parameter Real e = log(b + sqrt(b^2 - 1)) "coordinate of the surface of a ball";
+  domain Real h(start=-e, end=e);
+  domain Real m(start=-1, end=1);  // cosine of the angle
+  field Real P(h, m) "both balls at 1 V; potential = sqrt(cosh(h) - m)*P";
+  field Real N(h, m) "one ball at 1 V, the other at -1 V";
+equation
+  pder(P,h,2) + (1 - m^2)*pder(P,m,2) - 2*m*pder(P,m) - P/4 = 0;
+  pder(N,h,2) + (1 - m^2)*pder(N,m,2) - 2*m*pder(N,m) - N/4 = 0;
+boundary equation
+  P(-e, m) = 1/sqrt(b - m);
+  P(e, m) = 1/sqrt(b - m);
+  N(-e, m) = -1/sqrt(b - m);
+  N(e, m) = 1/sqrt(b - m);
+end TwoBalls;

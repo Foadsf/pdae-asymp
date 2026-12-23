@@ -1,0 +1,16 @@
+model Elastica "Slender cantilever with a dead load at its end; lengths in units of the beam"
+  parameter Real k = 2 "load * length^2 / bending stiffness";
+  domain Real s(start=0, end=1);
+  field Real q(s) "angle";
+  field Real X(s);
+  field Real Y(s);
+equation
+  pder(q,s,2) + k*cos(q) = 0;
+  pder(X,s) = cos(q);
+  pder(Y,s) = sin(q);
+boundary equation
+  q(0) = 0;
+  at(s=1): pder(q,s) = 0;
+  X(0) = 0;
+  Y(0) = 0;
+end Elastica;

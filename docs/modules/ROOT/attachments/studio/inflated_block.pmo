@@ -1,0 +1,20 @@
+model InflatedBlock "Block without lateral contraction, inflated by a pressure that follows its surface; plane strain"
+  parameter Real p = -0.5 "pressure / modulus; negative pulls outwards";
+  domain Real x(start=0, end=1);
+  domain Real y(start=0, end=1);
+  field Real u(x, y);
+  field Real v(x, y);
+equation
+  // balance of the first Piola-Kirchhoff stress P = F*S with S = E*(F'*F - 1)/2
+  pder((1+pder(u,x))*(pder(u,x)+0.5*(pder(u,x)^2+pder(v,x)^2))+pder(u,y)*(0.5*(pder(u,y)+pder(v,x)+pder(u,x)*pder(u,y)+pder(v,x)*pder(v,y))), x) + pder((1+pder(u,x))*(0.5*(pder(u,y)+pder(v,x)+pder(u,x)*pder(u,y)+pder(v,x)*pder(v,y)))+pder(u,y)*(pder(v,y)+0.5*(pder(u,y)^2+pder(v,y)^2)), y) = 0;
+  pder(pder(v,x)*(pder(u,x)+0.5*(pder(u,x)^2+pder(v,x)^2))+(1+pder(v,y))*(0.5*(pder(u,y)+pder(v,x)+pder(u,x)*pder(u,y)+pder(v,x)*pder(v,y))), x) + pder(pder(v,x)*(0.5*(pder(u,y)+pder(v,x)+pder(u,x)*pder(u,y)+pder(v,x)*pder(v,y)))+(1+pder(v,y))*(pder(v,y)+0.5*(pder(u,y)^2+pder(v,y)^2)), y) = 0;
+boundary equation
+  u(0, y) = 0;
+  at(x=0): pder(v,x) = 0;
+  v(x, 0) = 0;
+  at(y=0): pder(u,y) = 0;
+  at(x=1): (1+pder(u,x))*(pder(u,x)+0.5*(pder(u,x)^2+pder(v,x)^2))+pder(u,y)*(0.5*(pder(u,y)+pder(v,x)+pder(u,x)*pder(u,y)+pder(v,x)*pder(v,y))) = -p*(1+pder(v,y));
+  at(x=1): pder(v,x)*(pder(u,x)+0.5*(pder(u,x)^2+pder(v,x)^2))+(1+pder(v,y))*(0.5*(pder(u,y)+pder(v,x)+pder(u,x)*pder(u,y)+pder(v,x)*pder(v,y))) = p*pder(u,y);
+  at(y=1): (1+pder(u,x))*(0.5*(pder(u,y)+pder(v,x)+pder(u,x)*pder(u,y)+pder(v,x)*pder(v,y)))+pder(u,y)*(pder(v,y)+0.5*(pder(u,y)^2+pder(v,y)^2)) = p*pder(v,x);
+  at(y=1): pder(v,x)*(0.5*(pder(u,y)+pder(v,x)+pder(u,x)*pder(u,y)+pder(v,x)*pder(v,y)))+(1+pder(v,y))*(pder(v,y)+0.5*(pder(u,y)^2+pder(v,y)^2)) = -p*(1+pder(u,x));
+end InflatedBlock;

@@ -239,4 +239,129 @@ The voltage is a coordinate.
 |21.92959 (exact series)
 |21.92959
 
+|Electrochemistry
+|xref:attachment$studio/disc_electrode.pmo[Disc electrode (Newman)] + 
+In coordinates of the disc the edge is no longer a singular point. The counter electrode is a spheroid that differs from a half sphere by 0.06 % of its radius.
+|cell resistance (Ω)
+|48.9390 (formula of Newman)
+|48.9394
+|exact
+|5
+
+.2+|Electrostatics
+.2+|xref:attachment$studio/two_balls.pmo[Capacitance of two balls] + 
+In coordinates of the two balls, with unbounded space around them. Elmer: 5.0428 and 1.6917 within 0.02 % and 1.1 %.
+|self capacitance / ε₀ (m)
+|5.042778 (exact series)
+|5.042778
+.2+|3e-12
+.2+|4
+|mutual capacitance / ε₀ (m)
+|1.691675 (exact series)
+|1.691675
+
+.2+|Nonlinear mechanics
+.2+|xref:attachment$studio/elastica.pmo[Cantilever with large rotation] + 
+Slender beam that does not stretch; Elmer solves the 2D body.
+|deflection / length
+|0.493457 (elastica)
+|0.493457
+.2+|3e-12
+.2+|2
+|shortening / length
+|0.160640 (elastica)
+|0.160642
+
+|Nonlinear mechanics
+|xref:attachment$studio/stretched_bar.pmo[Bar pulled to 1.5 times its length] + 
+The load is a coordinate, so one solution holds for all load steps.
+|elongation / length
+|0.500000 (exact)
+|0.500000
+|2e-07
+|8
+
+|Nonlinear mechanics
+|xref:attachment$studio/inflated_block.pmo[Block under a pressure that follows its surface]
+|elongation / length
+|0.414214 (exact)
+|0.414214
+|exact
+|27
+
+.3+|Nonlinear mechanics
+.3+|xref:attachment$studio/beam_modes.pmo[Beam on two pins]
+|ω² of mode 1 (1/s²)
+|82630 (Timoshenko beam)
+|82633
+.3+|1e-06
+.3+|4
+|ω² of mode 3 (1/s²)
+|6.634e+06 (Timoshenko beam)
+|6.6341e+06
+|ω² of mode 5 (1/s²)
+|5.03e+07 (Timoshenko beam)
+|5.0305e+07
+
+.3+|Nonlinear mechanics
+.3+|xref:attachment$studio/beam_modes.pmo[Beam with a tension of 30 MPa]
+|ω² of mode 1 (1/s²)
+|1.2031e+05 (Timoshenko beam)
+|1.2035e+05
+.3+|1e-06
+.3+|1
+|ω² of mode 3 (1/s²)
+|6.9701e+06 (Timoshenko beam)
+|6.9736e+06
+|ω² of mode 5 (1/s²)
+|5.1214e+07 (Timoshenko beam)
+|5.1248e+07
+
+.3+|Nonlinear mechanics
+.3+|xref:attachment$studio/beam_modes.pmo[Beam with a compression of 30 MPa]
+|ω² of mode 1 (1/s²)
+|44957 (Timoshenko beam)
+|44915
+.3+|1e-06
+.3+|2
+|ω² of mode 3 (1/s²)
+|6.2979e+06 (Timoshenko beam)
+|6.2946e+06
+|ω² of mode 5 (1/s²)
+|4.938e+07 (Timoshenko beam)
+|4.9362e+07
+
+.3+|Nonlinear mechanics
+.3+|xref:attachment$studio/beam_buckling.pmo[Buckling of a column]
+|stress of mode 1 (MPa)
+|65.724 (Elmer; 65.745 from beam theory with shear)
+|65.724
+.3+|1e-06
+.3+|4
+|stress of mode 3 (MPa)
+|586.3 (Elmer; 588.0 from beam theory with shear)
+|586.29
+|stress of mode 5 (MPa)
+|1600 (Elmer; 1613 from beam theory with shear)
+|1600.4
+
+|NASTRAN-95
+|xref:attachment$studio/pulled_strip.pmo[Bar pulled with 20 MPa, 2D]
+|elongation (mm)
+|0.09990 (Elmer; 0.1 for a bar free to narrow at its end)
+|0.09994
+|2e-02, tolerance not reached
+|5
+
+.2+|NASTRAN-95
+.2+|xref:attachment$studio/strip_modes.pmo[Cantilever, frequencies in 2D]
+|first frequency (Hz)
+|40.72 (Elmer; 40.77 from beam theory)
+|40.72
+.2+|1e-04, tolerance not reached
+.2+|26
+|second frequency (Hz)
+|252.3 (Elmer; 255.5 from beam theory)
+|252.3
+
 |===

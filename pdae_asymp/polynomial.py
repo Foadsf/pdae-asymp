@@ -1898,7 +1898,8 @@ class _Fit:
         for n in s.fields:
             if isinstance(a, energy.Line):
                 own = a.powers(self.c[a.members(n)], 30 + a.degree // 2)
-                out[n] = sp.Add(*[v * xi[0] ** k for k, v in enumerate(own) if v])
+                exactly = (s.symbols[0] - sp.Rational(float(s.centre[0]))) / sp.Rational(float(s.half[0]))
+                out[n] = sp.Add(*[v * exactly**k for k, v in enumerate(own) if v])
                 continue
             terms = [
                 sp.Float(self.c[k]) * sp.prod([v ** int(e) for v, e in zip(xi, a.exps[k])])

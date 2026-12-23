@@ -108,6 +108,15 @@ def ring_hoop(r: float):
     return lambda s: float(s(r=r, f=0.7)["u"]) / r * RING / 1e6
 
 
+def balls() -> tuple[float, float]:
+    """Self and mutual capacitance of two balls of radius 0.5 m, 2 m apart, from Maxwell's series of images."""
+    n, a, angle = np.arange(1, 60), 0.5, math.acosh(2.0)
+    even = np.sum(1 / np.sinh((2 * n - 1) * angle))
+    odd = np.sum(1 / np.sinh(2 * n * angle))
+    unit = 4 * math.pi * a * math.sinh(angle)
+    return float(unit * (even - odd)), float(unit * odd)
+
+
 CASES = [
     Case("bar", "Quick start, Scripting", "Copper bar", "studio/copper_bar.pmo",
          [Want("highest temperature (°C)", 45.0, EXACT, at("T", x=0.1, y=0.01, z=0.005), ".6f")]),
@@ -171,7 +180,44 @@ CASES = [
     Case("quench", "Library", "Quenching of a steel sphere", "studio/quenched_sphere.pmo",
          [Want("centre after 60 s (°C)", quench(60), "exact series", at("T", r=0, t=60), ".5f"),
           Want("centre after 300 s (°C)", quench(300), "exact series", at("T", r=0, t=300), ".5f")]),
+    Case("disc", "Electrochemistry", "Disc electrode (Newman)", "studio/disc_electrode.pmo",
+         [Want("cell resistance (Ω)", 50 - 1 / (2 * math.pi * 5 * 0.03), "formula of Newman",
+               lambda s: 1 / (5 * 1e-3 * 2 * math.pi * -s.integral("at(w=0): pder(V,w)")), ".4f")],
+         remark="In coordinates of the disc the edge is no longer a singular point. The counter electrode is a spheroid that differs from a half sphere by 0.06 % of its radius."),
+    Case("balls", "Electrostatics", "Capacitance of two balls", "studio/two_balls.pmo",
+         [Want("self capacitance / ε₀ (m)", balls()[0], "exact series", lambda s: charge(s, "P"), ".6f"),
+          Want("mutual capacitance / ε₀ (m)", balls()[1], "exact series", lambda s: (charge(s, "N") - charge(s, "P")) / 2, ".6f")], {"tol": 1e-9},
+         remark="In coordinates of the two balls, with unbounded space around them. Elmer: 5.0428 and 1.6917 within 0.02 % and 1.1 %."),
+    Case("elastica", "Nonlinear mechanics", "Cantilever with large rotation", "studio/elastica.pmo",
+         [Want("deflection / length", 0.493457, "elastica", at("Y", s=1), ".6f"), Want("shortening / length", 0.16064, "elastica", lambda s: 1 - float(s(s=1)["X"]), ".6f")],
+         {"tol": 1e-9}, remark="Slender beam that does not stretch; Elmer solves the 2D body."),
+    Case("stretch", "Nonlinear mechanics", "Bar pulled to 1.5 times its length", "studio/stretched_bar.pmo",
+         [Want("elongation / length", 0.5, EXACT, at("u", x=1, P=0.9375), ".6f")], remark="The load is a coordinate, so one solution holds for all load steps."),
+    Case("inflated", "Nonlinear mechanics", "Block under a pressure that follows its surface", "studio/inflated_block.pmo",
+         [Want("elongation / length", math.sqrt(2) - 1, EXACT, at("u", x=1, y=1), ".6f")]),
+    *(Case(key, "Nonlinear mechanics", title, "studio/beam_modes.pmo",
+           [Want(f"ω² of mode {2 * k - 1} (1/s²)", ref, "Timoshenko beam", lambda s, k=k: sorted(np.real(s.eigenvalues))[k - 1] * STEEL / RHO, ".5g")
+            for k, ref in enumerate(refs, 1)], {"tol": 1e-4, "n_eigenvalues": 3}, {"s": load / STEEL})
+      for key, title, load, refs in (("free", "Beam on two pins", 0.0, (8.263e4, 6.634e6, 5.030e7)),
+                                     ("tension", "Beam with a tension of 30 MPa", 30e6, (1.2031e5, 6.9701e6, 5.1214e7)),
+                                     ("compression", "Beam with a compression of 30 MPa", -30e6, (4.4957e4, 6.2979e6, 4.9380e7)))),
+    Case("buckling", "Nonlinear mechanics", "Buckling of a column", "studio/beam_buckling.pmo",
+         [Want(f"stress of mode {2 * k - 1} (MPa)", ref, f"Elmer; {euler} from beam theory with shear",
+               lambda s, k=k: sorted(v for v in np.real(s.eigenvalues) if v > 0)[k - 1] * STEEL / 1e6, ".5g")
+          for k, (ref, euler) in enumerate(((65.724, "65.745"), (586.3, "588.0"), (1600, "1613")), 1)], {"tol": 1e-4, "n_eigenvalues": 3}),
+    Case("bar2d", "NASTRAN-95", "Bar pulled with 20 MPa, 2D", "studio/pulled_strip.pmo",
+         [Want("elongation (mm)", 0.0999, "Elmer; 0.1 for a bar free to narrow at its end", lambda s: 0.1 * float(s(x=1, y=0)["u"]), ".5f")], {"tol": 1e-4}),
+    Case("strip2d", "NASTRAN-95", "Cantilever, frequencies in 2D", "studio/strip_modes.pmo",
+         [Want("first frequency (Hz)", 40.72, "Elmer; 40.77 from beam theory", mode(1, STEEL / RHO), ".2f"),
+          Want("second frequency (Hz)", 252.3, "Elmer; 255.5 from beam theory", mode(2, STEEL / RHO), ".1f")], {"tol": 1e-4, "n_eigenvalues": 2}),
 ]  # fmt: skip
+
+
+def charge(solution, name: str) -> float:
+    """Charge / permittivity of the ball at h = e, radius 0.5 m; the distance of the foci from the middle is sqrt(3)/2 m."""
+    c = math.sqrt(3) / 2
+    slope = f"(sqrt(b - m)*pder({name},h) + sqrt(b^2 - 1)/(2*sqrt(b - m))*{name})/(b - m)"
+    return 2 * math.pi * c * solution.integral(f"at(h=e): {slope}")
 
 
 def scattering(solution, ka: float) -> float:
@@ -187,12 +233,10 @@ TODO = "Not tried yet."
 OPEN = [
     Open("Tutorials, Fluid", "Flow between plates with an even inlet", TODO),
     Open("Tutorials, Fluid", "Flow past a cylinder in a channel", TODO),
-    Open("Tutorials, Electrochemistry", "Disc electrode (Newman)", TODO),
     Open("Tutorials, Electrochemistry", "Wavy anode", TODO),
     Open("Tutorials, Electrochemistry", "Plate electrode in a bath, 3D", TODO),
     Open("Tutorials, Electrochemistry", "Anode that dissolves: flat and wavy", TODO),
     Open("Tutorials, Electrochemistry", "Cylinder of electrolyte with a full electrode and with a disc", TODO),
-    Open("Tutorials, Electrostatics", "Capacitance of two balls", TODO),
     Open("Library", "Capacitor with fringe field", TODO),
     Open("Library", "Coil with an iron core", TODO),
     Open("Library, Tutorials", "Busbar with bolts, also for several widths", TODO),
@@ -200,10 +244,7 @@ OPEN = [
     Open("Library", "Loudspeaker in a box, unbounded air", TODO),
     Open("Library", "Wrench", TODO),
     Open("Library", "Pulley with six openings, spinning", TODO),
-    Open("NASTRAN-95", "Bar and cantilever in 2D, plate with two temperatures", TODO),
-    Open("Nonlinear mechanics", "Modes of a beam with prestress", TODO),
-    Open("Nonlinear mechanics", "Buckling loads of a beam", TODO),
-    Open("Nonlinear mechanics", "Bar of a St Venant-Kirchhoff material; pressure that follows the surface; elastica", TODO),
+    Open("NASTRAN-95", "Plate with two temperatures", "The same problem as the block between 300 and 400 K above.", "solved in another row"),
     Open("OpenCourant", "Elastic wave in a bar with a jump", TODO),
     Open("OpenCourant", "Elastic-plastic bar, two cases, and a strip in plane strain", TODO),
 ]

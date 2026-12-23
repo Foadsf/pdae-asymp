@@ -289,6 +289,34 @@ def test_sampling_and_algorithms_with_events() -> None:
     assert v["x"] == pytest.approx(x + u * (1 - t), abs=1e-12) and v["u"] == pytest.approx(u)
 
 
+@pytest.mark.parametrize(
+    "body, name, expected",
+    [
+        # A parabola that touches zero, and one that passes it by a hair for a moment.
+        ("der(h) = v; der(v) = 2; when h < 0 then n = pre(n) + 1; end when;", "n", {-2.0: 0, -2.0001: 1}),
+        # At the start, in the middle and exactly at the end.
+        ("der(h) = v; der(v) = 0; when sample(0, 1) then n = pre(n) + 1; end when;", "n", {0.0: 3}),
+        # One event causes the next at the same moment.
+        ("der(h) = 1; der(v) = 0; when h > 1.5 then n = 1; end when; when n > 0.5 then m = 7; end when;", "m", {0.0: 7}),
+        # A condition that is true from the start does not become true.
+        ("der(h) = 0; der(v) = 0; when h > 0.5 then n = 1; end when;", "n", {0.0: 0}),
+    ],
+)
+def test_when_a_clause_acts(body: str, name: str, expected: dict) -> None:
+    for speed, count in expected.items():
+        extra = ", m(start=0)" if "m = " in body else ""
+        text = f"""model M Real h(start=1, fixed=true), v(start={speed}, fixed=true); Real n(start=0){extra};
+          equation {body} annotation(experiment(StopTime=2)); end M;"""
+        assert values(text, time=2.0)[name] == count
+
+
+def test_clauses_without_end_are_reported() -> None:
+    text = """model M Real x(start=0, fixed=true), a(start=0); equation der(x) = 1;
+      when x > 0.5 and a < 0.5 then a = 1; elsewhen a > 0.5 then a = 0; end when; end M;"""
+    with pytest.raises(SolveFailure, match="without end"):
+        solve(parse_modelica_source(text))
+
+
 def test_reinit_on_a_constrained_mechanism() -> None:
     """A pendulum written with an index-3 constraint is stopped and pushed: the other velocity follows."""
     text = """model P Real x(start=0, fixed=true), y(start=-1), vx(start=1, fixed=true), vy, lam; equation

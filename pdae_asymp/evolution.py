@@ -412,6 +412,8 @@ def _cover(problem: Problem, expander: _Expander, start: list[np.ndarray], hidde
             if np.all(np.isfinite(v)):
                 for (n, m), value in zip(hidden.slots, v):
                     low[problem.unknowns.index(n)][m] = value / math.factorial(m)
+    if jumped:  # an event at the very end still counts
+        pieces.append((t, 0.0, expander.settle(t, low, order)))
     return pieces
 
 

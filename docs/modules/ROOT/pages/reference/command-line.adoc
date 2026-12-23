@@ -63,7 +63,7 @@ These are the ones you will need most.
 |===
 |`--eval x=1,t=0.5` |Value at a point. Repeat for more.
 |`--integral "on(Part.hot): pder(T,n)"` |Integral over a face, here the heat flow. Without `on(...)`, over the whole domain: `--integral "u^2"`, or over time for ODEs and DAEs. Repeat for more.
-|`--range "sqrt(u^2+v^2)"` |Smallest and largest value, and where. If the expression starts with a minus sign, write `--range=-T`.
+|`+--range "sqrt(u^2+v^2)"+` |Smallest and largest value, and where. If the expression starts with a minus sign, write `--range=-T`.
 |`--compare "u=sin(x)"` |Largest deviation from a known solution.
 |`--plot file.png` |Draw every unknown over the coordinates it depends on. With more than four unknowns, equal ones share a panel, such as the two ends of a wire.
 |`--export-csv file.csv` |Values on a regular set of points (`--grid-points` per axis).

@@ -212,6 +212,19 @@ def test_mathieu():
     assert s.status == "converged" and np.allclose(np.real(s.eigenvalues), exact, rtol=1e-9)
 
 
+def test_the_last_digit_of_a_cosine_does_not_matter(monkeypatch):
+    """u(0) = u(L) holds by itself for waves; what the rounding of another processor leaves of it is no condition."""
+    exact = Family.values
+
+    def rounded(self, x, order=0):
+        out = exact(self, x, order)
+        noise = np.random.default_rng(out.size + order + int(1e3 * abs(np.ravel(x)[0]))).integers(-1, 2, out.shape)
+        return out * (1 + 2.3e-16 * noise)
+
+    monkeypatch.setattr(Family, "values", rounded)
+    test_mathieu()
+
+
 def test_modes_of_a_round_membrane():
     text = """model D domain Real r(start=0, end=1); domain Real p(start=0, end=2*pi); eigenvalue Real L; field Real u(r, p);
       equation r^2*pder(u, r, 2) + r*pder(u, r) + pder(u, p, 2) + L*r^2*u = 0;

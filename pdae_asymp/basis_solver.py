@@ -410,8 +410,11 @@ class Balance:
             r = a.ranges[j.field]
             blocks.append(sparse.csr_matrix((m.data, (m.row, m.col + r.start)), shape=(len(inside), a.n)))
         self._scale = scale = (scale or 1.0) if scaled else 1.0
-        return sparse.csr_matrix(sum(blocks[1:], blocks[0])) / scale, rhs / scale
-
+        whole = sparse.csr_matrix(sum(blocks[1:], blocks[0]))
+        # u(0) = u(L) holds by itself for waves of this length; what rounding leaves of such a row is no condition.
+        size = np.asarray(abs(whole).max(axis=1).todense()).ravel()
+        real = size > 1e-13 * max((abs(b).max() for b in blocks if b.nnz), default=0.0)
+        return sparse.csr_matrix(sparse.diags(real.astype(float)) @ whole) / scale, rhs / scale
 
     def mass(self, a: SeriesAnsatz, field: str) -> sparse.csr_matrix:
         """The functions of an unknown themselves, written like the rows of this equation."""

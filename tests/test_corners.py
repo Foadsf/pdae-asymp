@@ -109,10 +109,18 @@ def test_wire_in_air_against_bessel_functions() -> None:
 # ----------------------------------------------------------------------- energy: slender bodies
 
 
-def test_beam_bends_by_the_right_amount() -> None:
-    """Elmer GUI tutorial 6 prints 57.55 mm. The least boundary error alone gave a twentieth of that."""
+@pytest.mark.parametrize("exact_corners", [True, False])
+def test_beam_bends_by_the_right_amount(exact_corners, monkeypatch) -> None:
+    """Elmer GUI tutorial 6 prints 57.55 mm. The least boundary error alone gave a twentieth of that.
+
+    Either the exact functions of the clamped corners are there, or the energy decides.
+    """
+    from pdae_asymp import elastic
+
+    if not exact_corners:
+        monkeypatch.setattr(elastic, "constants", lambda setup: None)
     s = load("beam2d", tol=1e-3)
-    assert s.ok and "Ritz" in s.raw.info["principle"]
+    assert s.ok and ("Ritz" in s.raw.info.get("principle", "")) != exact_corners
     assert s.extremes("sqrt(u^2+v^2)")[1][0] * 1e10 / 193e9 == pytest.approx(57.55, abs=0.1)
 
 

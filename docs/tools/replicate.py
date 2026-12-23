@@ -27,7 +27,7 @@ ROOT = Path(__file__).parents[2]
 MODELS = ROOT / "docs/modules/ROOT/attachments"
 RESULTS = Path(__file__).with_name("replicate_results.json")
 TABLES = ROOT / "docs/modules/ROOT/partials"
-SOURCES = ("studio", "series")
+SOURCES = ("studio", "series", "elmerdocs")
 
 
 @dataclass

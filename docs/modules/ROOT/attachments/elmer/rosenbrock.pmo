@@ -1,0 +1,7 @@
+model Rosenbrock "Lowest point of the function of Rosenbrock, 100*(b - a^2)^2 + (1 - a)^2 (ElmerParam)"
+  Real a(start=-1.2);
+  Real b(start=1);
+equation
+  -400*a*(b - a^2) - 2*(1 - a) = 0;
+  200*(b - a^2) = 0;
+end Rosenbrock;

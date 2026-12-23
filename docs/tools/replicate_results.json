@@ -1,4 +1,113 @@
 {
+ "elmerdocs:beam8": {
+  "status": "converged",
+  "error": 2.432039313622502e-06,
+  "seconds": 3.8,
+  "degree": 14,
+  "expansions": 1,
+  "values": [
+   0.575762717452256
+  ]
+ },
+ "elmerdocs:beam9": {
+  "status": "converged",
+  "error": 2.432039313622502e-06,
+  "seconds": 3.8,
+  "degree": 14,
+  "expansions": 1,
+  "values": [
+   5.757627174522561
+  ]
+ },
+ "elmerdocs:both_ends": {
+  "status": "converged",
+  "error": 3.427440042957184e-07,
+  "seconds": 5.0,
+  "degree": 19,
+  "expansions": 1,
+  "values": [
+   0.9112051472532982
+  ]
+ },
+ "elmerdocs:hot_edge": {
+  "status": "converged",
+  "error": 4.683859508035534e-07,
+  "seconds": 1.7,
+  "degree": 10,
+  "expansions": 1,
+  "values": [
+   504.5746602976882,
+   295.4253397023119
+  ]
+ },
+ "elmerdocs:ring_fin": {
+  "status": "converged",
+  "error": 2.888501907680631e-09,
+  "seconds": 1.5,
+  "degree": 14,
+  "expansions": 1,
+  "values": [
+   498.9392549082766,
+   495.60094304890674,
+   494.6504141232307
+  ]
+ },
+ "elmerdocs:ring_fin3d": {
+  "status": "converged",
+  "error": 8.373973856371544e-06,
+  "seconds": 1.9,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   498.77290457632046,
+   494.6716121583983
+  ]
+ },
+ "elmerdocs:rosenbrock": {
+  "status": "converged",
+  "error": 0.0,
+  "seconds": 0.8,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   1.0,
+   1.0
+  ]
+ },
+ "elmerdocs:step20": {
+  "status": "not_converged",
+  "error": 0.003348461932324715,
+  "seconds": 540.9,
+  "degree": 64,
+  "expansions": 1,
+  "values": [
+   1.0107206687876185,
+   1.2554479999875934,
+   1.1251966043610018,
+   0.9375417154676824
+  ]
+ },
+ "elmerdocs:water_air": {
+  "status": "converged",
+  "error": 1.1267573786805801e-15,
+  "seconds": 0.7,
+  "degree": 10,
+  "expansions": 1,
+  "values": [
+   350.6696565437396
+  ]
+ },
+ "elmerdocs:wave_source": {
+  "status": "converged",
+  "error": 4.203929115637929e-07,
+  "seconds": 2.8,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   -0.012617933248466492,
+   0.015179503422027939
+  ]
+ },
  "series:airy": {
   "status": "converged",
   "error": 2.924552672111247e-13,
@@ -499,13 +608,13 @@
   ]
  },
  "studio:bar2d": {
-  "status": "not_converged",
-  "error": 0.02028884287121227,
-  "seconds": 4.9,
+  "status": "converged",
+  "error": 3.6934813859225966e-05,
+  "seconds": 17.2,
   "degree": 32,
   "expansions": 1,
   "values": [
-   0.09993688520044089
+   0.09993887265191007
   ]
  },
  "studio:bar3d": {
@@ -637,13 +746,13 @@
   ]
  },
  "studio:foundation": {
-  "status": "not_converged",
-  "error": 1.7569774453985621e-06,
-  "seconds": 4.1,
-  "degree": 50,
+  "status": "converged",
+  "error": 4.487875460656616e-06,
+  "seconds": 2.9,
+  "degree": 40,
   "expansions": 1,
   "values": [
-   0.4484231091930586
+   0.4484236851376194
   ]
  },
  "studio:free": {
@@ -680,6 +789,16 @@
    321.244875007901,
    329.96258729710024,
    70.79005600310104
+  ]
+ },
+ "studio:modes": {
+  "status": "not_converged",
+  "error": 0.003919002672501372,
+  "seconds": 119.1,
+  "degree": 12,
+  "expansions": 1,
+  "values": [
+   40.890682740824836
   ]
  },
  "studio:plate": {
@@ -890,13 +1009,13 @@
  },
  "studio:wavy": {
   "status": "converged",
-  "error": 9.326287743348896e-07,
-  "seconds": 12.2,
-  "degree": 10,
+  "error": 7.71894103403999e-10,
+  "seconds": 9.4,
+  "degree": 19,
   "expansions": 1,
   "values": [
-   2124.82120816383,
-   1869.3545010653163
+   2125.9278887151477,
+   1874.7145800083138
   ]
  }
 }

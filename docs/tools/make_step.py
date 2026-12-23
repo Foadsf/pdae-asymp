@@ -78,6 +78,10 @@ def elmer() -> None:
             .threePointArc((0.2 * 0.5**0.5,) * 2, (0.2, 0)).close().wire().val())  # fmt: skip
     export(flat(bend), "guide_bend", ("start", "outer", "end", "inner"))
     export(flat(rectangle(-1, 0.2, 0, 1.2)), "guide_out", sides)
+    # Plate of 2 m, and a channel with a step at its floor, lengths in heights of the step.
+    export(flat(rectangle(0, 0, 2, 2)), "square2", sides)
+    export(flat(outline([(-10, -0.5), (-6, -0.5), (-6, -1.5), (10, -1.5), (10, 1.5), (-10, 1.5)])), "step20",
+           ("floor", "floor", "floor", "outlet", "roof", "inlet"))  # fmt: skip
     # Glacier in km; its front is a parabola.
     front = cq.Edge.makeBezier([cq.Vector(2, 1.04, 0), cq.Vector(0, 1, 0), cq.Vector(0, 0, 0)])
     ice = [cq.Edge.makeLine(cq.Vector(*a), cq.Vector(*b)) for a, b in (((0, 0), (7, 0.1)), ((7, 0.1), (7, 1.2)), ((7, 1.2), (2, 1.04)))]

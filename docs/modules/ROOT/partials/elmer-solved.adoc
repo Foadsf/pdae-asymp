@@ -9,7 +9,7 @@
 |0.14941
 |+0.1 %
 |3e-07
-|4
+|3
 
 |GUI 3
 |xref:attachment$elmer/intrusion.pmo[Geological intrusion] + 
@@ -25,19 +25,19 @@ Elmer prints no number.
 |xref:attachment$elmer/beam2d.pmo[Loaded beam, 2D]
 |largest displacement (mm)
 |57.55
-|57.55
+|57.58
 |0.0 %
-|9e-04
-|1
+|5e-04
+|2
 
 |GUI 7
 |xref:attachment$elmer/beam3d.pmo[Loaded beam, 3D]
 |largest displacement (mm)
 |63.6
-|63.4
-|-0.3 %
-|7e-02, tolerance not reached
-|87
+|63.8
+|+0.3 %
+|2e-02, tolerance not reached
+|80
 
 |GUI 9
 |xref:attachment$elmer/plate.pmo[Clamped L-shaped plate] + 
@@ -47,7 +47,7 @@ Elmer prints no number. It uses Reissner-Mindlin elements, this model is a thin 
 |9.927
 |
 |2e-07
-|13
+|8
 
 .6+|GUI 10
 .6+|xref:attachment$elmer/pentagon.pmo[Modes of a pentagon] + 
@@ -56,8 +56,8 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |18.9
 |18.77
 |-0.7 %
-.6+|6e-05
-.6+|10
+.6+|3e-05
+.6+|7
 |ω² of mode 2 (1/s²)
 |81.3
 |80.07
@@ -72,21 +72,21 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |-2.6 %
 |ω² of mode 7 (1/s²)
 |472.5
-|456.13
+|456.12
 |-3.5 %
 |ω² of mode 9 (1/s²)
 |621
-|598.42
+|598.40
 |-3.6 %
 
 |GUI 11
 |xref:attachment$elmer/fringe.pmo[Fringe field of a capacitor]
 |capacitance
 |13.697
-|13.675
-|-0.2 %
-|3e-03
-|52
+|13.684
+|-0.1 %
+|2e-04
+|7
 
 |GUI 13, non-GUI 3
 |xref:attachment$elmer/perforated.pmo[Perforated capacitor plate]
@@ -95,7 +95,7 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |0.976
 |+1.1 %
 |7e-02, tolerance not reached
-|45
+|33
 
 .2+|GUI 14
 .2+|xref:attachment$elmer/wire.pmo[Wire with alternating current]
@@ -103,8 +103,8 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |1.11
 |1.112
 |+0.2 %
-.2+|7e-11
-.2+|30
+.2+|4e-11
+.2+|19
 |largest imaginary part (mT)
 |5.22
 |5.291
@@ -116,8 +116,8 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |0.32
 |0.3244
 |+1.4 %
-.2+|6e-08
-.2+|22
+.2+|7e-08
+.2+|29
 |smallest pressure
 |0.21
 |0.2111
@@ -141,36 +141,36 @@ The values differ. The power balance of this solution closes, and finite differe
 .3+|xref:attachment$elmer/step.pmo[Flow over a step]
 |smallest velocity
 |-0.1666
-|-0.1648
-|-1.1 %
-.3+|9e-04
-.3+|434
+|-0.1598
+|-4.1 %
+.3+|1e-03
+.3+|428
 |largest velocity
 |1.5
-|1.500
-|0.0 %
+|1.503
+|+0.2 %
 |reattachment behind the step
 |5
-|4.94
-|-1.2 %
+|4.95
+|-1.0 %
 
 .3+|GUI 20
 .3+|xref:attachment$elmer/driven_cavity.pmo[Lid-driven cavity, Re = 400] + 
 Elmer compares with these values of Ghia, Ghia and Shin (1982).
 |smallest u on x = 0.5
 |-0.32726
-|-0.3279
-|+0.2 %
-.3+|1e-03, tolerance not reached
-.3+|127
+|-0.3284
+|+0.3 %
+.3+|3e-04, tolerance not reached
+.3+|159
 |smallest v on y = 0.5
 |-0.44993
-|-0.4537
+|-0.4535
 |+0.8 %
 |largest v on y = 0.5
 |0.30203
-|0.3026
-|+0.2 %
+|0.3041
+|+0.7 %
 
 |GUI 26
 |xref:attachment$elmer/benard.pmo[Rayleigh-Bénard cells] + 
@@ -180,7 +180,7 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 |0.354
 |-31.5 %
 |4e-04, tolerance not reached
-|2
+|5
 
 |GUI 27
 |xref:attachment$elmer/glacier.pmo[Temperature of a glacier]
@@ -189,7 +189,7 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 |0.11153
 |-0.1 %
 |3e-08
-|4
+|7
 
 |GUI 28
 |xref:attachment$elmer/bedrock.pmo[Glacier on bedrock] + 
@@ -198,8 +198,8 @@ Temperature only; the ice flow follows a power law and is not solved.
 |12.955
 |12.973
 |+0.1 %
-|4e-04
-|10
+|3e-04
+|6
 
 |GUI 29
 |xref:attachment$elmer/angle3d.pmo[Equation in four joined cubes] + 
@@ -209,7 +209,7 @@ Elmer prints no number.
 |1.957
 |
 |2e-02, tolerance not reached
-|50
+|40
 
 |GUI 30
 |xref:attachment$elmer/crossing.pmo[Channels of a chip] + 
@@ -219,7 +219,7 @@ Potential only; Elmer prints no number. The transport of the species is not solv
 |0.08116
 |
 |5e-05
-|10
+|8
 
 .4+|non-GUI 1
 .4+|xref:attachment$elmer/beam_modes.pmo[Modes of a silicon beam] + 
@@ -229,7 +229,7 @@ With a stationary energy the lower value is the better one.
 |16.34
 |-2.4 %
 .4+|7e-03, tolerance not reached
-.4+|130
+.4+|133
 |ω² of mode 2 (10⁶/s²)
 |48.176
 |47.83
@@ -251,7 +251,7 @@ Elmer prints no number.
 |0.69656
 |
 |4e-07
-|9
+|7
 
 |non-GUI 9
 |xref:attachment$elmer/poisson1d.pmo[Poisson equation on a line]

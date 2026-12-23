@@ -9,7 +9,7 @@ One wavelength is 3.1 times the radius.
 |0 (exact solution)
 |1e-10
 |3e-07
-|1
+|2
 
 |Blog
 |xref:attachment$comsol/layers.pmo[Two blocks and two thin layers, one of them heated] + 
@@ -18,7 +18,7 @@ Every layer is a part of its own.
 |
 |0.47300
 |3e-05
-|9
+|11
 
 |Blog
 |xref:attachment$comsol/layers_jump.pmo[The same layers as a jump of the temperature]
@@ -26,7 +26,7 @@ Every layer is a part of its own.
 |
 |0.47337
 |7e-09
-|4
+|5
 
 |Manual
 |xref:attachment$comsol/flux.pmo[Heat flux through a square]
@@ -42,16 +42,16 @@ Every layer is a part of its own.
 |0 (exact solution)
 |2e-05
 |3e-04
-|85
+|54
 
 .2+|Manual
 .2+|xref:attachment$comsol/tubular_reactor.pmo[Tubular reactor with a cooled wall] + 
 Plug flow. With no flow at the wall itself, as in a parabolic profile, the solution is singular there.
 |error of the heat balance
 |0 (exact balance)
-|7e-10
+|1e-09
 .2+|2e-05
-.2+|62
+.2+|63
 |highest temperature / inlet
 |
 |1.2931
@@ -61,8 +61,8 @@ Plug flow. With no flow at the wall itself, as in a parabolic profile, the solut
 |diffusivity / that of the fluid
 |0.558485 (formula of Rayleigh and Perrins)
 |0.558485
-|1e-08
-|9
+|2e-08
+|11
 
 |Manual
 |xref:attachment$comsol/coax.pmo[Coaxial cable, transient]
@@ -70,7 +70,7 @@ Plug flow. With no flow at the wall itself, as in a parabolic profile, the solut
 |0 (exact solution)
 |4e-05
 |2e-04
-|20
+|26
 
 |Manual
 |xref:attachment$comsol/glass_plate.pmo[Fresnel equations] + 
@@ -79,16 +79,16 @@ The angle is a coordinate: one solution holds for all angles up to 87 degrees.
 |0 (exact, Fresnel and Airy)
 |4e-10
 |6e-08
-|9
+|11
 
 |Manual
 |xref:attachment$comsol/room_modes.pmo[Eigenmodes of a room] + 
 Room of 5 x 4 x 2.6 m.
 |largest error of ten frequencies (Hz)
 |0 (exact formula)
-|2e-05
+|5e-06
 |7e-07
-|8
+|5
 
 |Manual
 |xref:attachment$comsol/muffler.pmo[Muffler] + 
@@ -97,7 +97,7 @@ Plane model, one expansion chamber.
 |0.406424 (separate calculation with modes)
 |0.406
 |7e-05
-|11
+|14
 
 |Manual
 |xref:attachment$comsol/pid_rod.pmo[PID control] + 
@@ -106,7 +106,7 @@ Proportional and integral part.
 |
 |1.0497
 |2e-06
-|12
+|10
 
 |Handbook
 |xref:attachment$comsol/pulley.pmo[Stresses in a pulley] + 
@@ -115,7 +115,7 @@ A plain ring; belt pressure and rotation.
 |1 (balance of forces)
 |1.0000000
 |3e-06
-|2
+|1
 
 |Handbook
 |xref:attachment$comsol/shallow_water.pmo[Shallow water] + 
@@ -124,7 +124,7 @@ One horizontal dimension, small viscosity.
 |0 (exact balance)
 |2e-07
 |4e-04
-|51
+|40
 
 |Handbook
 |xref:attachment$comsol/rotor.pmo[Geared rotors, whirling speeds] + 
@@ -150,7 +150,7 @@ The modulus is a coordinate: one solution for all values.
 |0 (exact solution)
 |3e-10
 |2e-07
-|3
+|4
 
 |Thesis
 |xref:attachment$comsol/packed_reversible.pmo[Packed bed, reversible reaction]
@@ -158,7 +158,7 @@ The modulus is a coordinate: one solution for all values.
 |0 (exact solution)
 |3e-10
 |3e-07
-|8
+|11
 
 |Thesis
 |xref:attachment$comsol/network.pmo[Reaction network] + 
@@ -167,7 +167,7 @@ Inside a sphere; the modulus is a coordinate.
 |0 (exact)
 |1e-10
 |3e-08
-|3
+|4
 
 |Thesis
 |xref:attachment$comsol/surface_kinetics.pmo[Langmuir-Hinshelwood kinetics] + 
@@ -176,7 +176,7 @@ Constants chosen for this page.
 |1 (separate integration)
 |1.0000000000
 |3e-14
-|0
+|1
 
 .2+|Thesis
 .2+|xref:attachment$comsol/residence.pmo[Residence time distribution] + 
@@ -185,7 +185,7 @@ Axial dispersion with a Peclet number of 20, not the real packing.
 |1 (exact, closed vessel)
 |1.0000
 .2+|8e-06
-.2+|8
+.2+|12
 |variance
 |0.095 (exact, closed vessel)
 |0.09500

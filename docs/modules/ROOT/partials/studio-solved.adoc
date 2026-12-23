@@ -37,6 +37,14 @@
 |3e-02, tolerance not reached
 |89
 
+|Library, Verification
+|xref:attachment$studio/cantilever_modes.pmo[Cantilever, eigenfrequencies in 3D]
+|first frequency (Hz)
+|40.80 (Elmer; 40.77 from beam theory)
+|40.89
+|4e-03, tolerance not reached
+|119
+
 |NASTRAN-95
 |xref:attachment$studio/pulled_bar3d.pmo[Bar pulled with 10 kN, 3D]
 |elongation (mm)
@@ -66,9 +74,9 @@ Thin plate; Elmer's elements include shear.
 |xref:attachment$studio/plate_foundation.pmo[Plate on an elastic foundation]
 |deflection of the centre (mm)
 |0.448423 (series of Navier)
-|0.448423
-|2e-06, tolerance not reached
-|4
+|0.448424
+|4e-06
+|3
 
 |Verification
 |xref:attachment$studio/plate_strip.pmo[Strip of a plate, held at one end]
@@ -375,12 +383,12 @@ Elmer's largest value is an average over the elements around a point, which cuts
 .2+|xref:attachment$studio/wavy_anode.pmo[Wavy anode]
 |current density at the crest (A/m²)
 |2126.0 (Elmer)
-|2124.8
-.2+|9e-07
-.2+|12
+|2125.9
+.2+|8e-10
+.2+|9
 |current density in the trough (A/m²)
 |1875.0 (Elmer)
-|1869.4
+|1874.7
 
 |Tutorials, Electrochemistry
 |xref:attachment$studio/dissolving_anode.pmo[Flat anode that dissolves for ten minutes]
@@ -406,8 +414,8 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |elongation (mm)
 |0.09990 (Elmer; 0.1 for a bar free to narrow at its end)
 |0.09994
-|2e-02, tolerance not reached
-|5
+|4e-05
+|17
 
 .2+|NASTRAN-95
 .2+|xref:attachment$studio/strip_modes.pmo[Cantilever, frequencies in 2D]

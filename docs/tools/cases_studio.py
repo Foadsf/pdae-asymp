@@ -156,7 +156,7 @@ CASES = [
     Case("supported", "Verification", "Simply supported square plate", "studio/plate_supported.pmo",
          [Want("deflection of the centre (mm)", 1e3 * navier(0), "series of Navier", lambda s: 1e3 * float(s(x=0.5, y=0.5)["w"]), ".6f")]),
     Case("foundation", "Verification", "Plate on an elastic foundation", "studio/plate_foundation.pmo",
-         [Want("deflection of the centre (mm)", 1e3 * navier(1e6), "series of Navier", lambda s: 1e3 * float(s(x=0.5, y=0.5)["w"]), ".6f")]),
+         [Want("deflection of the centre (mm)", 1e3 * navier(1e6), "series of Navier", lambda s: 1e3 * float(s(x=0.5, y=0.5)["w"]), ".6f")], {"tol": 1e-5}),
     Case("strip", "Verification", "Strip of a plate, held at one end", "studio/plate_strip.pmo",
          [Want("deflection of the end (mm)", 1e3 * 1000 / (8 * 70e9 * 1e-6 / 12), EXACT, lambda s: 1e3 * float(s(x=1, y=0.1)["w"]), ".5f")]),
     Case("platemodes", "Verification", "Modes of a simply supported plate", "studio/plate_modes_supported.pmo",

@@ -1,0 +1,50 @@
+= Examples from three more collections
+:description: Examples of the ElmerStudio site, of documents about series solutions, and of documents about Elmer, solved with this program and compared with exact or published values.
+:page-role: wide
+
+The pages xref:elmer.adoc[Compared with Elmer] and xref:comsol.adoc[Examples from COMSOL documents] go through two lists that other people made.
+This page adds three more:
+
+* the tutorials, library models and checks of https://altelmer.github.io/ElmerStudio/[ElmerStudio],
+* documents about series solutions of differential equations: lecture notes, manuals of computer algebra systems, encyclopedia articles,
+* documents about Elmer besides its tutorials: talks, manuals and a thesis.
+
+Every example that was found has a row, also those without a solution.
+The work is not finished: "Not tried yet" means just that.
+
+"Exact" in the column of the reference means a formula or the root of one equation, evaluated separately.
+"Estimated error" is what the program itself reports for its solution as a whole, and it says so where the tolerance was not reached.
+The name of a case is a link to its model. Models with a STEP file need that file in the same folder; they are {repo-url}/tree/main/docs/modules/ROOT/attachments[all together on GitHub].
+
+== ElmerStudio
+
+[.scroll]
+--
+include::partial$studio-solved.adoc[]
+--
+
+=== Without a solution
+
+include::partial$studio-open.adoc[]
+
+== Series solutions
+
+[.scroll]
+--
+include::partial$series-solved.adoc[]
+--
+
+=== Without a solution
+
+include::partial$series-open.adoc[]
+
+== Documents about Elmer
+
+[.scroll]
+--
+include::partial$elmerdocs-solved.adoc[]
+--
+
+=== Without a solution
+
+include::partial$elmerdocs-open.adoc[]

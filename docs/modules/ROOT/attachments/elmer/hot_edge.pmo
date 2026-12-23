@@ -1,0 +1,11 @@
+model HotEdge "Square plate of 2 m, one edge at 1000 degrees, three at 200"
+  domain geometry P = transclude("square2.step", coords=(x, y));
+  field Real T(P);
+equation
+  pder(T,x,2) + pder(T,y,2) = 0;
+boundary equation
+  on(P.north): T = 1000;
+  on(P.south): T = 200;
+  on(P.east): T = 200;
+  on(P.west): T = 200;
+end HotEdge;

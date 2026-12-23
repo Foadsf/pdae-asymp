@@ -2,6 +2,7 @@
 * xref:install.adoc[Install]
 * xref:elmer.adoc[Compared with Elmer, 42 cases]
 * xref:comsol.adoc[Examples from COMSOL documents]
+* xref:collections.adoc[]
 
 .First steps
 * xref:tutorials/first-model.adoc[]

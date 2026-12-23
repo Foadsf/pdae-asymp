@@ -1,0 +1,118 @@
+[cols="2,3,3,2,2,1,1",options="header"]
+|===
+|Where |Case |Quantity |Reference |Here |Estimated error |Time (s)
+
+|pyelmer
+|xref:attachment$elmer/water_air.pmo[Water below air]
+|temperature between them (K)
+|350.66966 (exact)
+|350.66966
+|exact
+|1
+
+.2+|Solver manual
+.2+|xref:attachment$elmer/wave_source.pmo[Insulated square with a source that averages to zero] + 
+The equations leave a constant free; here the mean along the line y = 0.5 is zero.
+|T at (0, 0)
+|-0.01261793 (exact)
+|-0.01261793
+.2+|4e-07
+.2+|3
+|T at (0.5, 0.25)
+|0.01517950 (exact)
+|0.01517950
+
+.2+|ElmerParam
+.2+|xref:attachment$elmer/rosenbrock.pmo[Lowest point of the function of Rosenbrock] + 
+Both derivatives are set to zero, instead of a search that calls a program.
+|a
+|1.000000 (exact)
+|1.000000
+.2+|exact
+.2+|1
+|b
+|1.000000 (exact)
+|1.000000
+
+|Guided examples
+|xref:attachment$elmer/beam2d.pmo[Beam in 2D, load rising to 100 MPa]
+|largest displacement (m)
+|0.5755 (Elmer)
+|0.5758
+|2e-06
+|4
+
+|Guided examples
+|xref:attachment$elmer/beam2d.pmo[Beam in 2D, load rising to 1 GPa] + 
+Linear theory, as there; the document itself says that it does not hold for such a load.
+|largest displacement (m)
+|5.755 (Elmer)
+|5.758
+|2e-06
+|4
+
+|Guided examples
+|xref:attachment$elmer/both_ends.pmo[Beam in 2D with both ends fixed]
+|largest displacement (mm)
+|none given
+|0.9112
+|3e-07
+|5
+
+.2+|Thesis, UPS
+.2+|xref:attachment$elmer/hot_edge.pmo[Plate of 2 m with one hot edge] + 
+The thesis has 504.13 and 295.39 from an exact formula, probably after few terms, and 504.91 and 295.35 from Elmer.
+|temperature at (2/3, 4/3) (°C)
+|504.5747 (exact series)
+|504.5747
+.2+|5e-07
+.2+|2
+|temperature at (2/3, 2/3) (°C)
+|295.4253 (exact series)
+|295.4253
+
+.3+|Thesis, UPS
+.3+|xref:attachment$elmer/ring_fin.pmo[Cooling fin around a cylinder] + 
+The thesis has 498.378, 490.899 and 483.809 K, which do not follow from the thickness of 6 mm that it gives.
+|temperature at 25 mm (K)
+|498.939 (exact, Bessel functions)
+|498.939
+.3+|3e-09
+.3+|2
+|temperature at 35 mm (K)
+|495.601 (exact, Bessel functions)
+|495.601
+|temperature at 45 mm (K)
+|494.650 (exact, Bessel functions)
+|494.650
+
+.2+|Thesis, UPS
+.2+|xref:attachment$elmer/ring_fin3d.pmo[The same fin with its thickness] + 
+The thesis does not say how the rim and the sides of its solid model were cooled.
+|temperature of the middle at 25 mm (K)
+|499.242 (Elmer)
+|498.773
+.2+|8e-06
+.2+|2
+|temperature of the middle at 35 mm (K)
+|494.907 (Elmer)
+|494.672
+
+.4+|Thesis, UPS
+.4+|xref:attachment$elmer/step20.pmo[Flow over a step, Reynolds number 100]
+|speed at (-9.58, 0.5) (m/s)
+|1.0167 (Elmer; 1.0206 from Fluent)
+|1.0107
+.4+|3e-03, tolerance not reached
+.4+|541
+|speed at (-5.55, 0.5) (m/s)
+|1.2444 (Elmer; 1.2614 from Fluent)
+|1.2554
+|speed at (-1.91, 0.5) (m/s)
+|1.1412 (Elmer; 1.1474 from Fluent)
+|1.1252
+|speed at (1.87, 0.5) (m/s)
+|0.9355 (Elmer; 0.9318 from Fluent)
+|0.9375
+
+|===

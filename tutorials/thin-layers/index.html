@@ -7,7 +7,7 @@
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/thin-layers/">
     <link rel="prev" href="../tunnelling/">
     <link rel="next" href="../catalyst/">
-    <meta name="description" content="How far one Taylor polynomial reaches, and what to use beyond: WKB, Frobenius and perturbation series.">
+    <meta name="description" content="How far one Taylor polynomial reaches, and what to use beyond: Chebyshev, WKB, Frobenius and perturbation series.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
     <link rel="stylesheet" href="../../_/css/tabs.css">
@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#1d1c1a">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="Thin layers, singular points, small parameters">
-    <meta property="og:description" content="How far one Taylor polynomial reaches, and what to use beyond: WKB, Frobenius and perturbation series.">
+    <meta property="og:description" content="How far one Taylor polynomial reaches, and what to use beyond: Chebyshev, WKB, Frobenius and perturbation series.">
     <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
     <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
   </head>
@@ -97,6 +97,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-series/">Choose a series</a>
   </li>
 </ul>
   </li>
@@ -341,6 +344,32 @@ With <code>--degree 75</code> the error is at machine precision, 4e-15:</p>
 <p>The left picture also shows the price.
 Nothing useful happens until the degree is high enough, and that degree grows as the layer gets thinner.
 For <code>eps = 0.001</code> it takes 500.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="chebyshev-the-same-polynomials-without-the-rounding"><a class="anchor" href="#chebyshev-the-same-polynomials-without-the-rounding"></a>Chebyshev: the same polynomials without the rounding</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>For <code>eps = 0.0001</code> powers fail.
+The degree would have to be higher, but then the coefficients of the powers become so large that rounding wins.
+Written with Chebyshev polynomials, the same kind of sum has small coefficients:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/boundary_layer.pmo -p eps=1e-4 --basis x=chebyshev --compare "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
+Status        : converged
+Est. rel. err : 9.7e-09
+Series        : x: Chebyshev polynomials, degree 692 (chosen as an option)
+Coefficients  : 693
+
+--- Deviation from the given reference (relative) ---
+  u: 3.44e-15</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A layer ten times thinner is out of reach for them too.
+You have to ask for this series, see <a href="../choose-series/" class="xref page">Choose a series</a>.</p>
 </div>
 </div>
 </div>

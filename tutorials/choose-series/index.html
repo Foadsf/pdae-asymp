@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Choose a series :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/choose-series/">
+    <link rel="prev" href="../python/">
+    <link rel="next" href="../laser/">
+    <meta name="description" content="When Fourier, sine, Chebyshev, exponential or plane-wave series beat powers, when they do not, and how to ask for them.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Choose a series">
+    <meta property="og:description" content="When Fourier, sine, Chebyshev, exponential or plane-wave series beat powers, when they do not, and how to ask for them.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Choose a series</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heated-layers/">Two thin layers, one of them hot</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../events/">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../house-wall/">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../assignments/">Conditions as assignments</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../catalyst/">From one grain to a reactor</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>First steps</li>
+    <li><a href="./">Choose a series</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/choose-series.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Choose a series</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>The answer is always a sum of known functions with unknown coefficients.
+Normally these functions are powers, <code>x^i y^j t^k</code>.
+You can name others for any coordinate: waves for something that repeats, exponentials for something that rings or cools down.</p>
+</div>
+<div class="paragraph">
+<p>You choose, not the program.
+If you do not name a series, it uses powers and tries nothing else.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../../_images/shaken-pool.webp" alt="Short waves in an elliptical pool">
+</div>
+<div class="title">Water in a pool with a shaken rim. Powers fail here; 212 plane waves are enough.</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-string-that-swings-a-hundred-times"><a class="anchor" href="#a-string-that-swings-a-hundred-times"></a>A string that swings a hundred times</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model LongString "A string between two fixed ends, 100 periods of its lowest tone"
+  parameter Real periods = 100;
+  domain Real x(start = 0, end = 1);
+  domain Real t(start = 0, end = 2*periods);
+  field Real u(x, t);
+equation
+  pder(u, t, 2) = pder(u, x, 2);
+boundary equation
+  u(0, t) = 0;
+  u(1, t) = 0;
+initial equation
+  u(x, 0) = sin(pi*x) + 0.3*sin(3*pi*x);
+  pder(u, t)(x, 0) = 0;
+end LongString;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/long_string.pmo" class="xref attachment">long_string.pmo</a>.</p>
+</div>
+<div class="paragraph">
+<p>A power of <code>t</code> grows and grows, while the string goes to and fro.
+To follow a hundred periods, very high powers have to cancel each other. The program tries for its five minutes and returns <code>not_converged</code>.</p>
+</div>
+<div class="paragraph">
+<p>But the ends of the string are fixed, as those of the waves <code>sin(k pi x)</code> are.
+And in time, a string can only ring, which is what exponentials with imaginary rates do.
+So name these two:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp long_string.pmo --basis x=sine,t=exponential
+Status        : converged
+Est. rel. err : 1.9e-12
+Series        : x: sines, 8 waves (chosen as an option)
+                t: exponentials, 8 rates
+Coefficients  : 16</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The line <code>Series</code> says which functions were used, how many, and who chose them.
+Sixteen coefficients are enough, and the length of time no longer matters.
+The true error, compared with the exact solution, is 8e-13; after 10,000 periods it is 7e-11.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="write-the-choice-into-the-model"><a class="anchor" href="#write-the-choice-into-the-model"></a>Write the choice into the model</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>How long does a pendulum take that swings far, to 2 radians on both sides?
+The period <code>T</code> is unknown, so the time is divided by it and runs from 0 to 1:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model BigSwing "A pendulum that swings far: how long does it take?"
+  parameter Real angle = 2 "largest angle, in radians";
+  domain Real s(start = 0, end = 1) "time divided by the period";
+  field Real phi(s, start = angle*cos(2*pi*s));
+  Real T(start = 7) "period, in units of sqrt(length/g)";
+equation
+  pder(phi, s, 2) + T^2*sin(phi) = 0;
+  annotation(__pdae(series(s = "Fourier")));
+boundary equation
+  phi(0) = angle;
+  pder(phi, s)(0) = 0;
+  phi(1) = angle;
+end BigSwing;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/big_swing.pmo" class="xref attachment">big_swing.pmo</a>.</p>
+</div>
+<div class="paragraph">
+<p>The <code>annotation</code> says that the angle is a Fourier series in <code>s</code>.
+This is the way of Modelica to keep settings of one tool in a model; other tools skip it.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp big_swing.pmo --eval s=0.5
+Status        : converged
+Est. rel. err : 1.4e-10
+Series        : s: Fourier series, 27 waves (chosen in the model)
+Coefficients  : 56
+
+--- Evaluation at s=0.5 ---
+  phi = -2
+  T = 8.34975292692</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The exact period is an elliptic integral, and all these digits agree with it.
+A small swing takes 6.283, so this one takes a third longer.</p>
+</div>
+<div class="paragraph">
+<p>An option on the command line counts more than the annotation.
+<code>--basis s=taylor</code> goes back to powers, and they do not find this period: the estimated error stays at 19 %.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="a-day-that-repeats"><a class="anchor" href="#a-day-that-repeats"></a>A day that repeats</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>In <a href="../house-wall/" class="xref page">the house wall</a> every day is like the one before.
+That is a Fourier series in time:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp house_wall.pmo --model WoolInside --basis t=fourier --range room.p.T
+Status        : converged
+Est. rel. err : 1.9e-09
+Series        : t: Fourier series, 4 waves (chosen as an option)
+                wool.x, concrete.x: powers, degree 13 (default)
+Coefficients  : 468
+  min room.p.T = 7.045900119 at t=3.90792
+  max room.p.T = 29.19514223 at t=15.9079</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Powers gave the same ten digits with 1326 coefficients.
+Here they are good enough, and the choice only makes the result shorter.
+The depth in the wall was not named, so it keeps its powers.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="waves-much-shorter-than-the-part"><a class="anchor" href="#waves-much-shorter-than-the-part"></a>Waves much shorter than the part</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The rim of a pool moves up and down, so fast that about 19 waves fit between its ends:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model ShakenPool "Water in a pool whose rim moves up and down fast"
+  parameter Real k = 60 "wave number: 2 pi divided by the wavelength";
+  domain geometry Pool = transclude("pool.step", coords=(x, y));
+  field Real u(Pool);
+equation
+  pder(u, x, 2) + pder(u, y, 2) + k^2*u = 0;
+boundary equation
+  on(Pool): u = 1;
+end ShakenPool;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/shaken_pool.pmo" class="xref attachment">shaken_pool.pmo</a>, <a href="../../_attachments/pool.step" class="xref attachment">pool.step</a>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp shaken_pool.pmo --basis plane-waves --range u
+Status        : converged
+Est. rel. err : 1.3e-07
+Series        : x, y: plane waves, 106 directions
+Coefficients  : 212
+  min u = -12.67912674 at x=0.12351, y=-2.24204e-10
+  max u = 14.68018269 at x=-0.153269, y=0.0556314</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Without the name of a coordinate, the choice holds for the whole model.
+A plane wave runs in one direction, and it satisfies this equation whatever the direction is.
+Only the rim has to be fitted, with waves in 106 directions.
+Powers fail: they stop with an estimated error of 93 %.</p>
+</div>
+<div class="paragraph">
+<p>This is the picture at the top.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="which-one-fits"><a class="anchor" href="#which-one-fits"></a>Which one fits?</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 22.2222%;">
+<col style="width: 44.4444%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Name</th>
+<th class="tableblock halign-left valign-top">Good for</th>
+<th class="tableblock halign-left valign-top">Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>taylor</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Smooth solutions of any kind. The default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Nothing</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>chebyshev</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thin layers, steep fronts, many waves. The same polynomials as powers, written so that high degrees do not suffer from rounding</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Boxes</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>fourier</code>, <code>fourier(2.5)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whatever repeats: an angle, a day, a period. In brackets another period than the length of the domain</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Values and slopes that are equal at both ends</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>sine</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A string or a plate with fixed ends</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Value zero at both ends</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cosine</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Closed or insulated ends</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Slope zero at both ends</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>sine-cosine</code>, <code>cosine-sine</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One end of each kind: a pipe with one open end</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Value zero at the start and slope zero at the end, or the reverse</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>fourier+powers</code>, <code>sine+powers</code>, &#8230;&#8203;</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Waves whose ends do not fit</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One coordinate; <code>+powers(4)</code> adds powers up to the fourth instead of the sixth</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>exponential</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ringing and cooling over long times</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A linear equation with start values, without sources and without <code>t</code> in its coefficients</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>plane-waves</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sound, light or water waves of one frequency, <code>pder(u, x, 2) + pder(u, y, 2) + k^2*u = 0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All coordinates at once, constant <code>k</code>, a box or a flat part without holes</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="when-the-choice-is-wrong"><a class="anchor" href="#when-the-choice-is-wrong"></a>When the choice is wrong</h2>
+<div class="sectionbody">
+<div class="imageblock">
+<div class="content">
+<img src="../../_images/choose-series.webp" alt="Two pictures of the error against the number of coefficients. Left: Fourier series are far better than powers. Right: Fourier series do not converge" width="powers do">
+</div>
+</div>
+<div class="paragraph">
+<p>On the left, the temperature in a wall whose surface follows the day.
+Fourier series in time need far fewer coefficients.</p>
+</div>
+<div class="paragraph">
+<p>On the right, <code>u'' + 9 u = exp(x)</code> between 0 and 1.
+Nothing repeats, both ends have other values, and Fourier series do not get anywhere, however many you take.
+The program does not hide it: it returns <code>not_converged</code> and says which coordinate is the reason.
+A few powers in addition repair the ends, but plain powers are better still.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="all-comparisons"><a class="anchor" href="#all-comparisons"></a>All comparisons</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Every case has an exact or published solution, and the true error is the largest one at 1500 points, divided by the largest value.
+The tolerance was 1e-8, and 1e-6 for Burgers' equation.
+Each run had one minute, Burgers' equation two and a half.
+The computer was busy with other things, so the times are upper limits.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Problem</th>
+<th class="tableblock halign-left valign-top">Series</th>
+<th class="tableblock halign-left valign-top">Converged</th>
+<th class="tableblock halign-left valign-top">True error</th>
+<th class="tableblock halign-left valign-top">Coefficients</th>
+<th class="tableblock halign-left valign-top">Seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Daily temperature wave in a wall</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1326</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.6</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>t</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">306</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">String over 3 periods</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6532</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">38.7</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">553</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code>, exponential in <code>t</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">String over 20 periods</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">210</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">60</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2828</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code>, exponential in <code>t</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">String over 100 periods</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">66</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">60.7</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.33</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4249</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">60.3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sine in <code>x</code>, exponential in <code>t</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Helmholtz equation, wave number 30.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1326</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2056</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">plane waves</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">92</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Helmholtz equation, wave number 120.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">351</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4011</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">39.2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">plane waves</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">292</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Mathieu&#8217;s equation, q = 25, six lowest values</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">41</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">140</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">95</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Laplace equation in a ring, polar coordinates</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">861</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>p</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">351</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.6</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Duffing oscillator, unknown period</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">60.8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>s</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">56</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Burgers' equation, periodic</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.27</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">210</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">150.5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8125</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">113.9</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Steep front tanh(30 x) in a plane</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">120</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2764</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier and powers in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">36</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">210</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">44.5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Boundary layer of thickness 1e-4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.83</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">501</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1179</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">Smooth, not periodic: <code>u'' + 9 u</code> = exp(x)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">powers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">21</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chebyshev in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">28</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.92</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">17</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier and powers in <code>x</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">23</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.1</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>What the table shows:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>No series wins everywhere. For a smooth problem of ordinary length, powers are fine.</p>
+</li>
+<li>
+<p>Fourier series for something that is not periodic: no result. With powers added it works in one coordinate, but not for the steep front in a plane.</p>
+</li>
+<li>
+<p>Sine series over 100 periods: not within a minute, because the time still consists of powers. With five minutes it converges, in 729 stretches of time and with 95,000 coefficients.</p>
+</li>
+<li>
+<p>An error above 1 means that the result is useless. In such a case the estimated error only says that the run has failed; the true one can be far larger.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The models are in <code>docs/tools/series_cases.py</code>, which runs them all.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="in-python"><a class="anchor" href="#in-python"></a>In Python</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from pdae_asymp import TaylorConfig, parse_modelica_file, solve
+
+string = parse_modelica_file("long_string.pmo")
+solution = solve(string, taylor=TaylorConfig(basis={"x": "sine", "t": "exponential"}))
+print(solution.status, solution.raw.info["series"])
+print(round(float(solution(x=0.5, t=200)["u"]), 9))       # 0.7</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-to-try"><a class="anchor" href="#what-to-try"></a>What to try</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><code>big_swing.pmo -p angle=3</code>: almost upright, the pendulum takes nearly twice as long, 16.1555, and needs 47 waves instead of 27.</p>
+</li>
+<li>
+<p><code>big_swing.pmo --basis "s=fourier(terms=9)"</code>: a short formula with nine waves. It misses the tolerance, with an estimated error of 8e-6, but the period 8.34975 is right.</p>
+</li>
+<li>
+<p><code>long_string.pmo --basis x=fourier,t=exponential</code>: the ends are equal but their slopes are not, and the result is <code>not_converged</code>.</p>
+</li>
+<li>
+<p><code>shaken_pool.pmo</code> with <code>-p k=100</code> and plane waves: shorter waves need more directions, here 213.</p>
+</li>
+<li>
+<p>The outline of <a href="../vibrations/" class="xref page">the guitar</a> in place of the pool: plane waves do not converge there. A CAD spline is smooth only up to its second derivative, and that limits them as it limits powers.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><a href="../../reference/limits/#series-other-than-powers" class="xref page">What the other series cannot do</a> is listed under the limits, and <a href="../../reference/method/#series-other-than-powers" class="xref page">how they work</a> under the method.</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../python/">Working in Python</a></span>
+  <span class="next"><a href="../laser/">A laser moves over steel</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

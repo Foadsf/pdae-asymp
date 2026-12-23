@@ -6,7 +6,7 @@
     <title>Working in Python :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/python/">
     <link rel="prev" href="../cad-shape/">
-    <link rel="next" href="../laser/">
+    <link rel="next" href="../choose-series/">
     <meta name="description" content="Solve models from Python, start from SymPy equations, and use the resulting polynomial.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
@@ -97,6 +97,9 @@
   </li>
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="./">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-series/">Choose a series</a>
   </li>
 </ul>
   </li>
@@ -306,6 +309,9 @@ values = solution(x=[0.0, 1.0], y=[1.5, 1.0])["u"]     # NumPy array: 0.585, 0.5
 <p>Always check <code>status</code>.
 <code>converged</code> and <code>unique</code> are good; <code>not_converged</code> returns the best polynomial found together with its estimated error.</p>
 </div>
+<div class="paragraph">
+<p>A series other than powers is chosen with <code>TaylorConfig(basis={"t": "fourier"})</code>, see <a href="../choose-series/#in-python" class="xref page">Choose a series</a>.</p>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -362,7 +368,7 @@ print(sp.factor(solution.polynomials()["w"]))          # s**2*(s - 1)**2</code><
 </div>
 <nav class="pagination">
   <span class="prev"><a href="../cad-shape/">A CAD shape without a mesh</a></span>
-  <span class="next"><a href="../laser/">A laser moves over steel</a></span>
+  <span class="next"><a href="../choose-series/">Choose a series</a></span>
 </nav>
 </article>
   </div>

@@ -6,7 +6,7 @@
     <title>pdae-asymp :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/">
     <link rel="next" href="install/">
-    <meta name="description" content="Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, domains straight from CAD files.">
+    <meta name="description" content="Solve partial, ordinary and algebraic differential equations with global series, Taylor polynomials or others of your choice: no mesh, domains straight from CAD files.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="./_/css/site.css">
     <link rel="stylesheet" href="./_/css/tabs.css">
@@ -14,7 +14,7 @@
     <meta name="theme-color" content="#1d1c1a">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="pdae-asymp">
-    <meta property="og:description" content="Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials: no mesh, domains straight from CAD files.">
+    <meta property="og:description" content="Solve partial, ordinary and algebraic differential equations with global series, Taylor polynomials or others of your choice: no mesh, domains straight from CAD files.">
     <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
     <link rel="icon" href="./_/img/logo.svg" type="image/svg+xml">
   </head>
@@ -96,6 +96,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="tutorials/python/">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="tutorials/choose-series/">Choose a series</a>
   </li>
 </ul>
   </li>
@@ -292,7 +295,7 @@
 <div class="openblock hero">
 <div class="content">
 <div class="paragraph lead">
-<p>Solve partial, ordinary and algebraic differential equations with multivariate Taylor polynomials.
+<p>Solve partial, ordinary and algebraic differential equations with one series over the whole domain: Taylor polynomials, or waves and others if you choose them.
 No mesh: the unknowns are the coefficients, and the result is a formula.</p>
 </div>
 <div class="paragraph hero-actions">
@@ -314,10 +317,20 @@ Your browser does not support the video tag.
 <div class="content">
 <div class="sidebarblock card">
 <div class="content">
-<div class="title">The answer is a polynomial</div>
+<div class="title">The answer is a formula</div>
 <div class="paragraph">
-<p>Evaluate it anywhere, differentiate it, integrate it, export it to LaTeX or Python.
+<p>A polynomial, unless you choose another series.
+Evaluate it anywhere, differentiate it, integrate it, export it to LaTeX or Python.
 Nothing is interpolated.</p>
+</div>
+</div>
+</div>
+<div class="sidebarblock card">
+<div class="content">
+<div class="title">Your choice of series</div>
+<div class="paragraph">
+<p>Fourier, sine, Chebyshev, exponentials or plane waves for any coordinate.
+Powers are used unless <a href="tutorials/choose-series/" class="xref page">you name another one</a>.</p>
 </div>
 </div>
 </div>
@@ -326,16 +339,8 @@ Nothing is interpolated.</p>
 <div class="title">CAD in, no mesh</div>
 <div class="paragraph">
 <p>The domain is the STEP file.
-Boundary conditions are integrated along its exact lines, arcs and splines.</p>
-</div>
-</div>
-</div>
-<div class="sidebarblock card">
-<div class="content">
-<div class="title">Boundaries that move</div>
-<div class="paragraph">
-<p>Make a CAD dimension a function of time.
-There is nothing to remesh.</p>
+Boundary conditions are integrated along its exact lines, arcs and splines.
+Its dimensions may change with time, and there is nothing to remesh.</p>
 </div>
 </div>
 </div>
@@ -433,6 +438,12 @@ If the tolerance is missed, the program says so and returns a different exit cod
 <a class="image" href="tutorials/room/"><img src="_images/room-still.webp" alt="Sound pressure in a room"></a>
 </div>
 <div class="title">Where the bass is loud in a room</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="tutorials/choose-series/"><img src="_images/shaken-pool.webp" alt="Short waves in an elliptical pool"></a>
+</div>
+<div class="title">Short waves: where powers fail, choose another series</div>
 </div>
 <div class="imageblock">
 <div class="content">

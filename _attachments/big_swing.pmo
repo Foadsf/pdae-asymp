@@ -1,0 +1,13 @@
+model BigSwing "A pendulum that swings far: how long does it take?"
+  parameter Real angle = 2 "largest angle, in radians";
+  domain Real s(start = 0, end = 1) "time divided by the period";
+  field Real phi(s, start = angle*cos(2*pi*s));
+  Real T(start = 7) "period, in units of sqrt(length/g)";
+equation
+  pder(phi, s, 2) + T^2*sin(phi) = 0;
+  annotation(__pdae(series(s = "Fourier")));
+boundary equation
+  phi(0) = angle;
+  pder(phi, s)(0) = 0;
+  phi(1) = angle;
+end BigSwing;

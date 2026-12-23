@@ -7,7 +7,7 @@
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/method/">
     <link rel="prev" href="../../tutorials/pde-modelica/">
     <link rel="next" href="../language/">
-    <meta name="description" content="The method: coefficient relations, boundary integrals, holes, corners, several parts, energy, eigenvalues, DAEs.">
+    <meta name="description" content="The method: one sum per unknown, coefficient relations, boundary integrals, other series than powers, holes, corners, several parts, energy, eigenvalues, DAEs.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
     <link rel="stylesheet" href="../../_/css/tabs.css">
@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#1d1c1a">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="How it works">
-    <meta property="og:description" content="The method: coefficient relations, boundary integrals, holes, corners, several parts, energy, eigenvalues, DAEs.">
+    <meta property="og:description" content="The method: one sum per unknown, coefficient relations, boundary integrals, other series than powers, holes, corners, several parts, energy, eigenvalues, DAEs.">
     <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
     <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
   </head>
@@ -97,6 +97,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/choose-series/">Choose a series</a>
   </li>
 </ul>
   </li>
@@ -290,10 +293,13 @@
 <article class="doc">
 <h1 class="page">How it works</h1>
 <div class="sect1">
-<h2 id="one-polynomial-per-unknown"><a class="anchor" href="#one-polynomial-per-unknown"></a>One polynomial per unknown</h2>
+<h2 id="one-sum-per-unknown"><a class="anchor" href="#one-sum-per-unknown"></a>One sum per unknown</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Every unknown is written as a Taylor polynomial about the centre of the domain, in coordinates scaled so that the domain has size one:</p>
+<p>Every unknown is one sum of known functions over the whole domain. The functions are powers, unless you <a href="../../tutorials/choose-series/" class="xref page">name other ones</a> for a coordinate; the program never changes them by itself. This page describes the powers first and <a href="#series-other-than-powers">the other series</a> after them.</p>
+</div>
+<div class="paragraph">
+<p>With powers, an unknown is a Taylor polynomial about the centre of the domain, in coordinates scaled so that the domain has size one:</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -361,6 +367,32 @@
 </div>
 </div>
 <div class="sect1">
+<h2 id="series-other-than-powers"><a class="anchor" href="#series-other-than-powers"></a>Series other than powers</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>With <code>--basis</code> or the annotation <code>series</code> you choose the functions of a coordinate: Chebyshev polynomials, sines and cosines, exponentials, or plane waves. The unknown is still one sum for the whole domain, and the unknown numbers are still its coefficients.</p>
+</div>
+<div class="paragraph">
+<p><strong>Products.</strong> Chebyshev polynomials, sines and cosines are all powers of one number <code>z</code> and of <code>1/z</code> on a circle. The product of two such sums is again such a sum, by the addition theorems, so it is formed exactly from the coefficients. Given functions, such as a source, are expanded in the same functions with integrals.</p>
+</div>
+<div class="paragraph">
+<p><strong>Coefficients.</strong> The equation is written in Chebyshev polynomials or in waves, and its coefficients are compared as with powers. The mean square of what remains of the equation, together with the mean square of the error in the conditions, is made as small as possible. For nonlinear equations this is repeated with Newton&#8217;s method. For <code>exp(u)</code>, <code>sqrt(u)</code> or <code>1/u</code> the outer function becomes a Chebyshev series on the range of values of <code>u</code>. No points inside the domain are chosen at which the equation should hold.</p>
+</div>
+<div class="paragraph">
+<p><strong>Speed.</strong> A derivative turns a wave into a wave of the same length. Linear equations with constant coefficients therefore fall apart into many small problems that have nothing to do with each other.</p>
+</div>
+<div class="paragraph">
+<p><strong>How many functions.</strong> Their number grows in those coordinates where the last coefficients are still large, until two results agree to the tolerance. Sources that vary faster than the functions taken so far are looked for separately. Over long times the solution becomes a chain as described above, with the chosen series in space.</p>
+</div>
+<div class="paragraph">
+<p><strong>Functions that satisfy the equation.</strong> <code>exponential</code> first solves an eigenvalue problem in space, which gives the rates, and takes the shares from the start values. <code>plane-waves</code> takes waves of the given length in many directions and fits the conditions on the boundary.</p>
+</div>
+<div class="paragraph">
+<p><strong>Lagrange interpolation</strong> is not offered. It describes the same polynomials as powers or Chebyshev polynomials, but its unknowns are values at nodes. So it would add nothing.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="ends-without-a-condition"><a class="anchor" href="#ends-without-a-condition"></a>Ends without a condition</h2>
 <div class="sectionbody">
 <div class="paragraph">
@@ -421,6 +453,9 @@
 <p><strong>Parts</strong> have one polynomial each if a model consists of several. For a few of the <a href="../../elmer/" class="xref page">Elmer cases</a> a body was cut into boxes by hand, which is close to using a few very large elements.</p>
 </li>
 <li>
+<p><strong>Series other than powers</strong>: given functions are expanded with quadrature points inside the domain. The equation itself is compared by coefficients.</p>
+</li>
+<li>
 <p><strong>Boundary conditions</strong> are integrated with Gauss quadrature on lines and faces.</p>
 </li>
 <li>
@@ -435,7 +470,7 @@
 </ul>
 </div>
 <div class="paragraph">
-<p>In all of these the unknowns are the coefficients of the polynomials. Points serve to compute integrals, weights and error estimates.</p>
+<p>In all of these the unknowns are the coefficients of the polynomials or of the other functions. Points serve to compute integrals, weights and error estimates.</p>
 </div>
 </div>
 </div>
@@ -487,7 +522,7 @@
 <h2 id="where-plain-taylor-polynomials-stop"><a class="anchor" href="#where-plain-taylor-polynomials-stop"></a>Where plain Taylor polynomials stop</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Convergence depends on how far the solution can be continued analytically beyond the domain. Thin layers, shocks, and edges and corners for which there are no special functions (see above) are therefore slow or out of reach. For linear second-order equations with a small parameter <code>--method wkb</code> gives the exponential behaviour, <code>--method frobenius</code> handles singular points, and <code>--perturb</code> expands in the parameter itself.</p>
+<p>Convergence depends on how far the solution can be continued analytically beyond the domain. Thin layers, shocks, and edges and corners for which there are no special functions (see above) are therefore slow or out of reach. In a box, <a href="#series-other-than-powers">Chebyshev polynomials</a> go much further, because rounding does not limit their degree. For linear second-order equations with a small parameter <code>--method wkb</code> gives the exponential behaviour, <code>--method frobenius</code> handles singular points, and <code>--perturb</code> expands in the parameter itself.</p>
 </div>
 </div>
 </div>

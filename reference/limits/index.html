@@ -6,7 +6,7 @@
     <title>Limits, and when to use something else :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/limits/">
     <link rel="prev" href="../command-line/">
-    <meta name="description" content="What Taylor polynomials do not do well, and which kind of tool does.">
+    <meta name="description" content="What the method does not do well, with powers and with other series, and which kind of tool does.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
     <link rel="stylesheet" href="../../_/css/tabs.css">
@@ -14,7 +14,7 @@
     <meta name="theme-color" content="#1d1c1a">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="Limits, and when to use something else">
-    <meta property="og:description" content="What Taylor polynomials do not do well, and which kind of tool does.">
+    <meta property="og:description" content="What the method does not do well, with powers and with other series, and which kind of tool does.">
     <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
     <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
   </head>
@@ -96,6 +96,9 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/choose-series/">Choose a series</a>
   </li>
 </ul>
   </li>
@@ -291,7 +294,9 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>Taylor polynomials are very good at smooth problems and poor at others.
+<p>The program describes an unknown by one sum of smooth functions, normally by powers.
+That is very good for smooth problems and poor for others.
+Some limits of the powers disappear if you <a href="../../tutorials/choose-series/" class="xref page">choose another series</a>; the table says where.
 The program tells you when it fails.
 This page helps you to know in advance.</p>
 </div>
@@ -349,7 +354,7 @@ This page helps you to know in advance.</p>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Boundary layers thinner than about 1/1000 of the domain; in two or three dimensions much earlier</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not_converged</code>; for linear second-order equations try <code>-m wkb</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not_converged</code> with powers. In one-dimensional problems <code>--basis x=chebyshev</code> reaches 1/10,000, but not 1/100,000. For linear second-order equations try <code>-m wkb</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements or volumes with a refined mesh</p></td>
 </tr>
 <tr>
@@ -384,7 +389,7 @@ This page helps you to know in advance.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Narrow pulses and steep fronts that move through a long domain</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Many short polynomials in time and a high degree in space; above degree 34 rounding errors win</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Many short polynomials in time and a high degree in space; for powers, rounding errors win above degree 34</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements or volumes, spectral methods</p></td>
 </tr>
 <tr>
@@ -413,6 +418,11 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">OpenModelica</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Waves much shorter than the part</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not_converged</code> with powers. <code>plane-waves</code> work for one frequency and constant wave speed in a box or a flat part with a smooth outline; an outline made of a CAD spline limits them too</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements of high order, boundary elements</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Partial differential equations with <code>when</code> clauses</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Refused</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">A program that steps through time</p></td>
@@ -429,12 +439,51 @@ An unbounded domain works if you write the equations in a coordinate such as <co
 </div>
 </div>
 <div class="sect1">
+<h2 id="series-other-than-powers"><a class="anchor" href="#series-other-than-powers"></a>Series other than powers</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>On STEP parts only powers and <code>plane-waves</code> are available, and with several STEP parts only powers.</p>
+</li>
+<li>
+<p>Models with <code>when</code> clauses use powers only.</p>
+</li>
+<li>
+<p><code>fourier</code> for something that does not repeat does not converge, and the program says so. <code>+powers</code> helps in one coordinate, but not for a steep front in a plane.</p>
+</li>
+<li>
+<p><code>sine</code> and <code>cosine</code> need the values or slopes of their ends in the same way.</p>
+</li>
+<li>
+<p><code>exponential</code> needs a linear equation with start values, without sources, without <code>t</code> in its coefficients and with at most two time derivatives.</p>
+</li>
+<li>
+<p><code>plane-waves</code> need <code>pder(u, x, 2) + pder(u, y, 2) + k^2*u = 0</code> with one constant <code>k</code>, and no holes.</p>
+</li>
+<li>
+<p>Eigenvalues can be computed with all series except these last two.</p>
+</li>
+<li>
+<p>An unknown with a kink, such as <code>abs(u)</code> or <code>if u &gt; 0</code> in the equation, has no such series and is refused.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><a href="../../tutorials/choose-series/#all-comparisons" class="xref page">A table</a> compares the series on 13 problems, failures included.</p>
+</div>
+<div class="paragraph">
+<p>Fractions of two polynomials for the unknown itself were tried and left out. They could describe poles and fronts, but in four test problems Newton&#8217;s method failed in most runs, and the denominator became zero inside the domain where the solution has no pole. <code>--pade</code> for exact series is not affected by this.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="what-the-error-estimate-means"><a class="anchor" href="#what-the-error-estimate-means"></a>What the error estimate means</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>The estimate is the larger of two numbers: the change between the last two degrees, and the error in the boundary conditions at points that were not used to compute the coefficients. With corners, where the error of a slope can be large in one point, the mean square on the boundary counts.
 It is not a proven bound.
-In the tutorials with a known solution it is larger than the true error, unless both are at the level of rounding errors. It is never given smaller than 1e-15 for models that depend on time only; after many events, rounding errors of about 1e-14 can remain.
+In the tutorials with a known solution it is larger than the true error, unless both are at the level of rounding errors or the result is <code>not_converged</code>. A failed run can be much farther off than its estimate says. The estimate is never given smaller than 1e-15 for models that depend on time only; after many events, rounding errors of about 1e-14 can remain.
 Quantities that depend on a slope next to a corner, such as a total heat flow, can be less accurate than the field.</p>
 </div>
 <div class="paragraph">

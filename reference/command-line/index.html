@@ -98,6 +98,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/choose-series/">Choose a series</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -313,11 +316,11 @@ These are the ones you will need most.</p>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>-m auto</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">An exact power series if there is one, otherwise Taylor polynomials to the requested tolerance (default).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An exact power series if there is one, otherwise Taylor polynomials to the requested tolerance (default). If you chose a series with <code>--basis</code>, the same as <code>polynomial</code>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>-m polynomial</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Taylor polynomials over the whole domain, with an error estimate.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Taylor polynomials over the whole domain, or the series that you chose, with an error estimate.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>-m series</code></p></td>
@@ -418,7 +421,46 @@ These are the ones you will need most.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="series"><a class="anchor" href="#series"></a>Series</h2>
+<h2 id="series-other-than-powers"><a class="anchor" href="#series-other-than-powers"></a>Series other than powers</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--basis t=fourier</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fourier series in the coordinate <code>t</code>. Repeat the option, or write <code>--basis x=sine,t=exponential</code>, for several coordinates.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--basis chebyshev</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">For the whole model.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--basis p=chebyshev</code>, <code>--basis p.x=cosine</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">For the unknown <code>p</code> in all its coordinates, or in one.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--basis "x=fourier(terms=12)"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Exactly 12 waves, or <code>chebyshev(degree=20)</code> that degree, instead of as many as the tolerance needs.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--basis "x=fourier(period=2.5)"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Waves that repeat after 2.5 instead of the length of the domain; <code>fourier(2.5)</code> is the same.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The names are <code>taylor</code>, <code>chebyshev</code> (or <code>legendre</code>), <code>fourier</code>, <code>sine</code>, <code>cosine</code>, <code>sine-cosine</code>, <code>cosine-sine</code>, <code>exponential</code> and <code>plane-waves</code>; the waves also with <code>+powers</code> or <code>+powers(4)</code>. <a href="../../tutorials/choose-series/" class="xref page">Choose a series</a> explains what each is good for.</p>
+</div>
+<div class="paragraph">
+<p>Coordinates that you do not name keep powers. If several choices meet, the one for less counts: one unknown in one coordinate before a coordinate, a coordinate before an unknown, an unknown before the whole model. Any option counts more than an annotation in the model. The report then has a line <code>Series</code> with the functions of every coordinate, their number, and whether they were chosen in the model, as an option, or by default. <code>--check</code> prints it without solving. Only <code>-m auto</code> and <code>-m polynomial</code> accept a choice.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="exact-series"><a class="anchor" href="#exact-series"></a>Exact series</h2>
 <div class="sectionbody">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>

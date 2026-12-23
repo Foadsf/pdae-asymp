@@ -98,6 +98,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/choose-series/">Choose a series</a>
+  </li>
 </ul>
   </li>
   <li class="nav-item" data-depth="0">
@@ -651,6 +654,43 @@ end BouncingBall;</code></pre>
 <div class="sectionbody">
 <div class="paragraph">
 <p>The coordinate named <code>t</code> or <code>time</code>, the one used in <code>initial equation</code> (such as the height in a <a href="../../tutorials/catalyst/" class="xref page">packed bed</a>), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a <a href="../method/#long-times" class="xref page">chain of polynomials</a>. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in <code>t</code> work.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="which-series"><a class="anchor" href="#which-series"></a>Which series?</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">equation
+  pder(u, t) = pder(u, x, 2);
+  annotation(__pdae(series(x = "sine", t = "exponential")));</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The annotation names the functions of which the unknowns consist, for each coordinate. Without it they are powers. Upper and lower case do not matter.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>For the whole model: <code>__pdae(series = "Chebyshev")</code>.</p>
+</li>
+<li>
+<p>For one unknown: <code>series(p = "Chebyshev")</code>, or in one coordinate <code>series(p(x = "cosine"), v(x = "sine"))</code>.</p>
+</li>
+<li>
+<p>With a fixed number of functions: <code>series(x = "Fourier(terms=12)")</code>.</p>
+</li>
+<li>
+<p>In a component, for its own coordinates: <code>Layer</code> can contain <code>series(x = "Chebyshev")</code>, and the house around it <code>series(wool(x = "Chebyshev"))</code>.</p>
+</li>
+<li>
+<p><code>--basis</code> on the command line counts more than the annotation.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><a href="../command-line/#series-other-than-powers" class="xref page">The names of the series</a> are the same as on the command line, and <a href="../../tutorials/choose-series/" class="xref page">a tutorial</a> shows what each is good for. It is a vendor-specific annotation as defined in the Modelica Language Specification, so other tools ignore it.</p>
 </div>
 </div>
 </div>

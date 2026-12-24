@@ -419,6 +419,8 @@ def _analysis(model, basis: dict[str, str] | None = None) -> str:
     shared = share_coordinates(model)
     p = build_problem(shared.small if shared else model)
     lines = [f"=== Model: {model.name} ===", f"Unknowns      : {', '.join(p.unknowns)}"]
+    if defined := model.metadata.get("defined"):
+        lines.append(f"Defined       : {', '.join(defined)}")
     lines.append(f"Time variable : {p.time or 'none (steady problem)'}")
     lines.append(f"Space         : {', '.join(n for n in model.domains if n != p.time) or 'none'}")
     if system := model.metadata.get("system"):

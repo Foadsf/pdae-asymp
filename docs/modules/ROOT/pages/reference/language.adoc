@@ -30,6 +30,7 @@ Each section can also be an `algorithm`: `algorithm`, `boundary algorithm`, `ini
 |`parameter Real k(unit="1/s") = 2++*++pi "text";` |constant; override with `-p k=3`
 |`domain Real x(start=0, end=1, center=0, order=6);` |coordinate; `center` and `order` only matter for series
 |`field Real u(x, t);` |unknown function; `u(x, t, start=x^2)` gives an initial guess
+|`field Real q(x, y) = -k*pder(T, x);` |name for an expression in the other fields, no unknown. It may stand in equations and conditions, be differentiated, and is part of the result. Arrays work too: `field Real P++[++3, 3++]++(Rod) = stress(...);`
 |`Real z;` |scalar unknown when domains are declared, otherwise a function of `time`
 |`Real y = 2++*++z;` |unknown together with its equation
 |`Real T++[++5++]++(each start=0);` |array; elements are `T++[++1++]++` ... `T++[++5++]++`

@@ -31,6 +31,7 @@ from .ast_nodes import (
     Sample,
 )
 from .classes import ClassDef, Modifier, Scope, ScopedExpr, merged, modifiers, scan_classes
+from .definitions import insert, usable
 from .expressions import (
     CONSTANTS,
     ArrayExpr,
@@ -110,6 +111,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         self._loop_vars: dict[str, sp.Integer] = {}
         self._arrays: dict[str, tuple[int, ...]] = {}
         self._bindings: list[tuple[str, Any, int]] = []
+        self._defined: dict[str, tuple[FieldDecl, sp.Expr]] = {}  # fields that are names for expressions
         self._implicit_time = False
         self._segments: dict[str, str] = {}  # PDEModelica domains and their coordinates
         self._skipping = False
@@ -246,7 +248,10 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             raise ParseError(f"{text!r} is not a single value.")
         if found[0].whole:
             raise ParseError("integral(...) stands in conditions only; ask for the integral of an expression with --integral.")
-        return found[0]
+        return self._inserted(found[0])
+
+    def _inserted(self, eq: EquationSpec) -> EquationSpec:
+        return replace(eq, **{side: insert(getattr(eq, side), self.model, self._defined) for side in ("lhs", "rhs")})
 
     def _parse_declarations(self, stop: int) -> None:
         """Declarations may refer to later ones, as everywhere in Modelica."""
@@ -1334,9 +1339,17 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
     def _finish(self) -> None:
         """Resolve binding equations, `start`/`fixed` attributes, and unused overrides."""
         model = self.model
-        for name, node, line in self._bindings:
-            lhs = self._field(name)
-            rhs = self._without_truth(sp.sympify(self.lower(self._expand(node))))
+        bound = [(n, self._without_truth(sp.sympify(self.lower(self._expand(node)))), line) for n, node, line in self._bindings]
+        self._defined = usable(model, {n: (model.fields[n], value) for n, value, _ in bound})
+        if self._defined:
+            for equations in (model.equations, model.boundary_equations, model.initial_equations):
+                equations[:] = [self._inserted(e) for e in equations]
+            model.fields = {n: d for n, d in model.fields.items() if n not in self._defined}
+            model.metadata["defined"] = self._defined
+        for name, rhs, line in bound:
+            if name in self._defined:
+                continue
+            lhs, rhs = self._field(name), insert(rhs, model, self._defined)
             model.equations.append(EquationSpec(lhs, rhs, "equation", raw_text=f"{readable(lhs)} = {readable(rhs)}", line=line))
         if model.events and (len(model.domains) > 1 or not self._clock()):
             raise NotApplicable("when clauses need a model in which everything depends on time only.")
@@ -1413,7 +1426,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
     def _find(self, name: str) -> str | None:
         """The full name of something declared, as seen from the present component."""
         m, scope = self.model, self.scope
-        tables = (m.fields, m.parameters, m.domains, m.geometries, self._arrays, self._components)
+        tables = (m.fields, m.parameters, m.domains, m.geometries, self._arrays, self._components, self._defined)
         if scope.frame is None:
             full = self._unaliased(scope.prefix + name)
             if any(full in t for t in tables):
@@ -1433,7 +1446,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
         return None
 
     def _field(self, full: str) -> sp.Expr:
-        decl = self.model.fields[full]
+        decl = self.model.fields[full] if full in self.model.fields else self._defined[full][0]
         if decl.is_algebraic_scalar:
             return decl.symbol_or_func
         return decl.symbol_or_func(*[self.model.domains[d].symbol for d in decl.domain_args])
@@ -1461,7 +1474,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             return model.parameters[full].value
         if full in model.domains:
             return model.domains[full].symbol
-        if full in model.fields:
+        if full in model.fields or full in self._defined:
             value = self._field(full)
             return value > sp.Rational(1, 2) if full in self._booleans and not self._raw_booleans else value
         if full is None and self._system_text and name in self._system_text[0]:
@@ -1514,9 +1527,9 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                     raise ParseError(f"{name}(...) gives an array where one number is needed.")
                 return value
             full = self._find(name)
-            if full not in self.model.fields:
+            if full not in self.model.fields and full not in self._defined:
                 return self.lower_function(name, node)
-            if self.model.fields[full].is_algebraic_scalar:
+            if full in self.model.fields and self.model.fields[full].is_algebraic_scalar:
                 raise ParseError(f"Scalar algebraic variable {name!r} cannot be called.")
 
         inner = self.lower(node.callee)

@@ -92,7 +92,10 @@ class Solution:
                 with np.errstate(all="ignore"):
                     out = np.asarray(fn(*points.values()))
                 values[name] = np.broadcast_to(out, (size,)).copy()
-        return {k: v.reshape(shape) for k, v in values.items()}
+        out = {k: v.reshape(shape) for k, v in values.items()}
+        for name, (decl, _) in self.model.metadata.get("defined", {}).items():
+            out[name] = self.evaluate(name, **{n: coordinates[n] for n in decl.domain_args}) + np.zeros(shape)
+        return out
 
     def _in_space(self, system, coordinates: Mapping[str, float | np.ndarray]) -> dict[str, np.ndarray]:
         """The unknowns at places x, y (and z), for a model in other coordinates."""

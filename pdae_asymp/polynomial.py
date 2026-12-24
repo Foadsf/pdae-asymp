@@ -140,13 +140,14 @@ class _Setup:
     plate: str | None = None  # the unknown of a plate equation, which is also that of slow flow
     mixed: Mapping[str, sp.Expr] = {}  # for unknowns with a (u_xx + u_yy) + other terms = f in a drawn part: a
     whole = False  # whether a condition contains an integral
+    same: Mapping[str, set[str]] = {}  # unknowns of joined parts that are one quantity
     minimum = False  # whether the solution makes an energy as small as possible
     onset = False  # whether the functions for contradicting start values are in use
     spare: Mapping[str, list[Corner]] = {}  # corners of a box that are not in use yet
 
     def __init__(self, model: ModelSpec, region: str | None = None) -> None:
         self.model = model
-        self._weights: dict[int, np.ndarray] = {}
+        self._weights: dict[int | tuple[int, bool], np.ndarray] = {}
         self.space = JetSpace(model)
         self.gdecl = model.geometries[region] if region else next(iter(model.geometries.values()), None)
         self.geometry = self.gdecl.geometry if self.gdecl else None
@@ -206,6 +207,7 @@ class _Setup:
                 self.waiting, self.arcs = self.arcs, []
         self._choose_residual()
         self.linear_conditions = all(e.linear for e in self.conditions)
+        self.same = self._vectors()
         self.blocks = self._blocks() if region is None else [_Block(set(self.fields), self.interior, self.conditions)]
         # Whether mean squares can be taken over the part itself instead of the box around it.
         self.on_part = self.geometry is not None and len(self.names) == len(self.geometry.coord_names)
@@ -224,6 +226,32 @@ class _Setup:
         if fields & set(self.fields) and not fields <= set(self.fields):
             raise NotApplicable(f"Unknowns of different parts meet only in conditions on faces: {r.spec.raw_text}")
         return fields <= set(self.fields)
+
+    def factor(self, e: _Equation, s: sp.Symbol) -> float:
+        """Size of the factor of a derivative in the middle of the domain and for small unknowns; 0 if it has none."""
+        value = e.partials[s]
+        if not value.is_number:
+            value = value.subs({**dict(zip(self.symbols, self.centre)), **dict.fromkeys(e.jets, 0)})
+        return abs(float(value)) if value.is_number and value.is_finite else 0.0
+
+    def _vectors(self) -> dict[str, set[str]]:
+        """Unknowns that are components of one vector, such as a displacement: together they have one size.
+
+        An equation contains the same highest derivatives of all of them, with factors of similar size. The error of a
+        component that is nearly zero would say nothing if it were compared with that component alone. Factors that
+        vary are taken in the middle of the domain and for small unknowns.
+        """
+        out = {f: {f} for f in self.fields}
+        for e in self.interior:
+            size: dict[str, float] = {}
+            for s, j in e.jets.items():
+                if e.order and sum(j.orders) == e.order and j.field in out and (v := self.factor(e, s)):
+                    size[j.field] = max(v, size.get(j.field, 0.0))
+            if len(size) > 1 and max(size.values()) < 30 * min(size.values()):
+                joined = set().union(*(out[f] for f in size))
+                for f in joined:
+                    out[f] = joined
+        return out
 
     def _blocks(self) -> list[_Block]:
         """Unknowns that can be computed one group after another, such as a temperature before the expansion it causes.
@@ -328,24 +356,20 @@ class _Setup:
                 out[field] = (float(a), kinds, disagree, jumps, top)
         return out
 
-    def part_weight(self, n: int) -> np.ndarray:
+    def part_weight(self, n: int, sharp: bool = False) -> np.ndarray:
         """Matrix R for which |R c|^2 is the mean square over the part of the polynomial with Legendre coefficients c.
 
         In 2D the area integral of a polynomial is an integral along the outline (divergence theorem), so the part
         does not have to be divided into anything.
+
+        In a part that fills little of its box some polynomials are nearly zero. In 3D the mean squares of all products
+        hide those below 1e-8 of the largest in rounding. For the weights of a fit that is good enough. With `sharp`
+        an orthogonal reduction of the values keeps them, at several times the cost.
         """
-        if n not in self._weights and len(self.names) == 3:
-            gram, area = 0.0, 0.0
-            x, w = _volume_quadrature(self.geometry, n + 1)
-            powers = np.argwhere(total_degree(3, n) <= n)
-            for start in range(0, len(x), 4000):
-                xi = (x[start : start + 4000] - self.centre) / self.half
-                tables = [np.polynomial.legendre.legvander(v, n) * np.sqrt(2 * np.arange(n + 1) + 1) for v in xi.T]
-                basis = np.prod([v[:, powers[:, k]] for k, v in enumerate(tables)], axis=0)
-                part = w[start : start + 4000]
-                gram, area = gram + (basis * part[:, None]).T @ basis, area + part.sum()
-            values, vectors = np.linalg.eigh(gram / area)
-            self._weights[n] = (vectors * np.sqrt(np.maximum(values, 0.0))).T
+        if len(self.names) == 3:
+            if (n, True) not in self._weights and (n, sharp) not in self._weights:
+                self._weights[n, sharp] = self._weight_of_body(n, sharp)
+            return self._weights[n, True] if (n, True) in self._weights else self._weights[n, False]
         if n not in self._weights:
             size = (n + 1) * (n + 2) // 2
             powers = np.argwhere(total_degree(2, n) <= n)
@@ -371,6 +395,25 @@ class _Setup:
             values, vectors = np.linalg.eigh(gram / area)
             self._weights[n] = (vectors * np.sqrt(np.maximum(values, 0.0))).T
         return self._weights[n]
+
+    def _weight_of_body(self, n: int, sharp: bool) -> np.ndarray:
+        x, w = _volume_quadrature(self.geometry, n + 1)
+        powers = np.argwhere(total_degree(3, n) <= n)
+        size = max(4000, 3 * len(powers)) if sharp else 4000
+        found, gram = np.zeros((0, len(powers))), np.zeros((len(powers),) * 2)
+        for start in range(0, len(x), size):
+            xi = (x[start : start + size] - self.centre) / self.half
+            tables = [np.polynomial.legendre.legvander(v, n) * np.sqrt(2 * np.arange(n + 1) + 1) for v in xi.T]
+            basis = np.prod([v[:, powers[:, k]] for k, v in enumerate(tables)], axis=0)
+            basis *= np.sqrt(w[start : start + size] / w.sum())[:, None]
+            if sharp:
+                found = np.linalg.qr(np.vstack([found, basis]), mode="r")
+            else:
+                gram += basis.T @ basis
+        if sharp:
+            return found
+        values, vectors = np.linalg.eigh(gram)
+        return (vectors * np.sqrt(np.maximum(values, 0.0))).T
 
     @staticmethod
     def _is_interior(r: Row) -> bool:
@@ -763,23 +806,54 @@ class _Regions(_Setup):
         self.corners = {n: c for p in self.parts for n, c in p.corners.items()}
         self.geometry, self.clock, self.eigenvalue = None, None, 0.0
         self.blocks = self._groups()
+        self.same = self._continued()
+
+    def _continued(self) -> dict[str, set[str]]:
+        """For every unknown its vector and all that continue it in other parts, where a condition makes values equal."""
+        out = {f: set().union(*(p.same.get(f, {f}) for p in self.parts if f in p.fields)) for f in self.fields}
+        for e in self.conditions:
+            names = [j.field for j in e.jets.values()]
+            if e.order or not e.linear or len(names) != 2 or names[0] == names[1]:
+                continue
+            given = e.row.expr.subs(dict.fromkeys(e.jets, 0))
+            if sp.simplify(sum(e.partials.values())) == 0 and sp.simplify(given) == 0:
+                joined = out[names[0]] | out[names[1]]
+                for f in joined:
+                    out[f] = joined
+        return out
 
     def _groups(self) -> list[_Block]:
         """Unknowns that can be computed one group after another, such as a potential before the heat that it causes.
 
-        A condition links all unknowns in it. An equation makes the unknown with the highest derivatives depend on the
-        others. Unknowns that depend on each other belong to one group.
+        A condition links all unknowns in it, unless one that is not differentiated has a condition of its own on the same
+        face, like a temperature that loads an elastic body. An equation makes the unknown with the highest derivatives
+        depend on the others. Unknowns that depend on each other belong to one group.
         """
         everything = [_Block(set(self.fields), self.interior, self.conditions)]
         if self.holes or any(self.corners.values()) or any(p.whole or p.arcs for p in self.parts):
             return everything
         needs = {f: {f} for f in self.fields}
-        for e in self.conditions:
-            names = {j.field for j in e.jets.values()}
-            for f in names:
-                needs[f] |= names
+
+        def orders(e: _Equation) -> dict[str, int]:
+            return {f: max(sum(j.orders) for j in e.jets.values() if j.field == f) for f in {j.field for j in e.jets.values()}}
+
+        places: dict[int, list[dict[str, int]]] = {}
+        for part in self.parts:
+            for e in part.conditions:
+                if e.spec.manifold_ref is not None:
+                    for patch in part.geometry.resolve_selector(e.spec.manifold_ref.selector):
+                        places.setdefault(id(patch), []).append(orders(e))
+        for part in self.parts:
+            for e in part.conditions:
+                order = orders(e)
+                top = {f for f, k in order.items() if k == max(order.values())}
+                patches = part.geometry.resolve_selector(e.spec.manifold_ref.selector) if e.spec.manifold_ref is not None else []
+                for f in order:
+                    alone = [any(f in o and not top & set(o) for o in places[id(q)]) for q in patches]
+                    if f in top or not alone or not all(alone):
+                        needs[f] |= set(order)
         for e in self.interior:
-            order = {f: max(sum(j.orders) for j in e.jets.values() if j.field == f) for f in {j.field for j in e.jets.values()}}
+            order = orders(e)
             for f, k in order.items():
                 if k == max(order.values()):
                     needs[f] |= set(order)
@@ -902,9 +976,22 @@ class _JointAnsatz:
     def members(self, name: str) -> np.ndarray:
         return np.flatnonzero(self.owner == self.s.fields.index(name))
 
-    def jet_matrix(self, jet: Jet, x: np.ndarray) -> np.ndarray:
-        out, k = np.zeros((len(x), self.n)), self.home[jet.field]
-        out[:, self.ranges[k]] = self.parts[k].jet_matrix(jet, x)
+    def columns(self, jets: list[Jet]) -> np.ndarray:
+        """The coefficients of the parts to which these unknowns belong."""
+        return np.concatenate([np.arange(self.n)[self.ranges[k]] for k in sorted({self.home[j.field] for j in jets})])
+
+    def jet_matrix(self, jet: Jet, x: np.ndarray, columns: np.ndarray | None = None) -> np.ndarray:
+        """Values of a derivative at the points, for all coefficients or for those in `columns`."""
+        k = self.home[jet.field]
+        return self.place(self.parts[k].jet_matrix(jet, x), k, columns)
+
+    def place(self, own: np.ndarray, k: int, columns: np.ndarray | None) -> np.ndarray:
+        """The matrix of part k among those of all parts, or among the `columns`."""
+        start, all_ = self.ranges[k].start, self.n
+        if columns is not None:
+            start, all_ = int(np.searchsorted(columns, start)), len(columns)
+        out = np.zeros((len(own), all_))
+        out[:, start : start + own.shape[1]] = own
         return out
 
 
@@ -1065,8 +1152,8 @@ class _Equation:
             self._terms = powers[:, : -len(self.jets)], powers[:, -len(self.jets) :]
             self.product = sp.lambdify(names, self.exprs, modules="math", cse=True) if fine else None
         outer, inner = self._terms
-        degrees = np.array([a.degree - np.dot(a.full_orders(j), a.s.cost) for j in self.jets.values()])
-        return self.product is not None and np.max(outer @ a.s.cost + inner @ degrees) <= n
+        degrees = [0 if j.field in a.s.eigen else a.degree - np.dot(a.full_orders(j), a.s.cost) for j in self.jets.values()]
+        return self.product is not None and np.max(outer @ a.s.cost + inner @ np.array(degrees)) <= n
 
     def series(self, coordinates: list[Series], jets: list) -> tuple:
         if self._series is None:
@@ -1586,9 +1673,27 @@ def _surface_element(patch, s: np.ndarray, moment: dict | None) -> np.ndarray:
     tangents = []
     for k, (lo, hi) in enumerate(patch.param_ranges):
         step = np.zeros(len(patch.param_ranges))
-        step[k] = 1e-6 * (hi - lo)
-        tangents.append((patch.evaluate(s + step, moment)[0] - patch.evaluate(s - step, moment)[0]) / (2 * step[k]))
+        step[k] = (hi - lo) * (1e-6 if len(step) == 1 else 1e-3)
+
+        def slope(h: np.ndarray, k=k) -> np.ndarray:
+            return (patch.evaluate(s + h, moment)[0] - patch.evaluate(s - h, moment)[0]) / (2 * h[k])
+
+        # Curves may consist of pieces, surfaces are smooth: there a wide step leaves less rounding.
+        tangents.append(slope(step) if len(step) == 1 else (4 * slope(step / 2) - slope(step)) / 3)
     return np.linalg.norm(tangents[0], axis=1) if len(tangents) == 1 else np.linalg.norm(np.cross(*tangents), axis=1)
+
+
+def _slack(geometry, patch, moment: dict | None) -> float:
+    """How large the equation of a face may become at a point that rounding has moved off the face."""
+    kept, known = patch._compiled, tuple(moment or {})
+    if ("slack", known) not in kept:
+        x = geometry.coord_symbols
+        slope = lambdify((*x, *known), [sp.diff(patch.implicit_eq, v) for v in x], modules="numpy")
+        kept["slack", known] = slope
+    corners = np.array(list(product(*(geometry.bbox[c] for c in geometry.coord_names))))
+    found = kept["slack", known](*corners.T, *(moment or {}).values())
+    extent = max(hi - lo for lo, hi in geometry.bbox.values())
+    return 1e-12 * extent * float(np.sqrt(sum(np.broadcast_to(v, len(corners)) ** 2 for v in found)).max())
 
 
 def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndarray, np.ndarray] | None:
@@ -1607,7 +1712,7 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
     a, b = patch.param_symbols
     known = tuple(moment or {})
     if ("edges", known) not in patch._compiled:
-        place, others = dict(zip(geometry.coord_symbols, patch.position)), []
+        place, others, bounds = dict(zip(geometry.coord_symbols, patch.position)), [], []
         for other in geometry.patches:
             if other is patch:
                 continue
@@ -1617,21 +1722,22 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
             if not implicit.is_polynomial(b) or sp.degree(implicit, b) > 2 or implicit.free_symbols - {a, b, *known}:
                 return None
             parts = [sp.simplify(implicit.coeff(b, k)) for k in range(3)]
-            if parts != [0, 0, 0]:  # a second face on the same surface
+            if parts != [0, 0, 0]:  # not a second face on the same surface
                 others.append(parts)
+                bounds.append(other)
         if patch.apex is not None:  # the surface goes on beyond the tip of a cone, the face does not
             side = sp.sign(sum(patch.param_ranges[1]) / 2 - patch.apex)
             others.append([side * patch.apex, -side, sp.Integer(0)])
-        patch._compiled["edges", known] = lambdify((a, *known), others, modules="numpy")
-    edges, values = patch._compiled["edges", known], tuple((moment or {}).values())
+        patch._compiled["edges", known] = lambdify((a, *known), others, modules="numpy"), bounds
+    (edges, bounds), values = patch._compiled["edges", known], tuple((moment or {}).values())
     extent = max(hi - lo for lo, hi in geometry.bbox.values())
-    reach = 4 * extent + max(abs(v) for r in geometry.bbox.values() for v in r)
-    tiny = 1e-9 * max(extent, extent**2)
+    (middle_a, middle_b), reach = _middle(geometry, patch, moment), 4 * extent
+    slack = [_slack(geometry, other, moment) for other in bounds] + [1e-12 * extent]
 
     def intervals(at: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Ends of the part of every line that belongs to the face, and which cuts they are."""
         quadratics = [[np.broadcast_to(np.asarray(v, dtype=float), at.shape) for v in f] for f in edges(at, *values)]
-        cuts = [np.full(at.shape, -reach), np.full(at.shape, reach)]
+        cuts = [np.full(at.shape, middle_b - reach), np.full(at.shape, middle_b + reach)]
         with np.errstate(all="ignore"):
             for c0, c1, c2 in quadratics:
                 root = np.sqrt(c1 * c1 - 4 * c2 * c0)
@@ -1639,19 +1745,19 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
                 cuts += [np.where(curved, (-c1 - root) / (2 * c2), np.where(np.abs(c1) > 1e-12, -c0 / c1, np.nan))]
                 cuts += [np.where(curved, (-c1 + root) / (2 * c2), np.nan)]
         cuts = np.array(cuts)
-        cuts = np.where(np.abs(cuts) <= reach, cuts, reach)
+        cuts = np.where(np.abs(cuts - middle_b) <= reach, cuts, middle_b + reach)
         order = np.argsort(cuts, axis=0, kind="stable")
         cuts = np.take_along_axis(cuts, order, axis=0)
         middle = 0.5 * (cuts[1:] + cuts[:-1])
         inside = np.diff(cuts, axis=0) > 1e-9 * extent
-        for c0, c1, c2 in quadratics:
+        for (c0, c1, c2), tiny in zip(quadratics, slack):
             inside &= c0 + c1 * middle + c2 * middle**2 <= tiny
         name = np.where(inside, order[:-1] * 1000 + order[1:], -1)
         return cuts, inside, name
 
     lo, hi = patch.param_ranges[0]
     if patch.kind == "PLANE":
-        lo, hi = -reach, reach
+        lo, hi = middle_a - extent, middle_a + extent
     samples = np.linspace(lo, hi, 1201)
     names = intervals(samples)[2].T
     if not (names >= 0).any():
@@ -1667,13 +1773,27 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
     ends = ends[np.concatenate([[True], np.diff(ends) > 1e-9 * (hi - lo)])]
     used = [(p, q) for p, q in zip(ends, ends[1:]) if intervals(np.array([0.5 * (p + q)]))[1].any()]
     total = sum(q - p for p, q in used)
+
+    def climbs(p: float, q: float) -> tuple[float, float]:
+        """How far the ends of the lines move between p and q, and how long the lines are."""
+        cuts, inside, _ = intervals(p + (q - p) * _ALONG)
+        ends = np.where(inside, cuts[:-1], np.nan), np.where(inside, cuts[1:], np.nan)
+        return _spread(*ends), float(np.nanmax(ends[1]) - np.nanmin(ends[0]))
+
+    steep = [climbs(p, q) for p, q in used]
+    tall = max((v for _, v in steep), default=1.0)
     g, gw = np.polynomial.legendre.leggauss(n)
     points, weights = [], []
-    for p, q in used:
+    radius = 0.0 if patch.kind == "PLANE" else _radius(patch, 0.5 * sum(patch.param_ranges[1]), moment)
+    for (p, q), (climb, _) in zip(used, steep):
         if patch.kind != "PLANE" and q - p > 2 * np.pi - 1e-9:  # once around: exact for polynomials of degree n + 7
             at, w = p + (q - p) * (np.arange(n + 8) + 0.5) / (n + 8), np.full(n + 8, (q - p) / (n + 8))
         else:
-            angle, w = _gauss(0.0, np.pi, 6 + int(np.ceil(n * ((q - p) / total if patch.kind == "PLANE" else 0.8 * (q - p)))))
+            # The integral along a line is a polynomial of its ends, which may move far on a short way.
+            many = 12 + int(np.ceil(n * min(1.0, max((q - p) / total, climb / tall))))
+            if patch.kind != "PLANE":
+                many = max(many, _points_on_arc(geometry, n, q - p, radius))
+            angle, w = _gauss(0.0, np.pi, many)
             at = 0.5 * (p + q) - 0.5 * (q - p) * np.cos(angle)
             w = w * 0.5 * (q - p) * np.sin(angle)
         cuts, inside, _ = intervals(at)
@@ -1686,25 +1806,60 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
     return np.vstack(points), np.concatenate(weights)
 
 
+_ALONG = 0.5 - 0.5 * np.cos(np.pi * (np.arange(7) + 0.02) / 6.04)  # from one end of an interval to the other
+
+
+def _spread(*ends: np.ndarray) -> float:
+    """How far the ends of lines move along the last axis; NaN where there is no line."""
+    found = [np.fmax.reduce(v, axis=-1) - np.fmin.reduce(v, axis=-1) for v in ends]
+    return max((float(np.nanmax(v)) for v in found if np.isfinite(v).any()), default=0.0)
+
+
+def _middle(geometry, patch, moment: dict | None) -> np.ndarray:
+    """Parameters of a plane, cylinder or cone next to the middle of the body; its own origin may be far away."""
+    start = patch.param_ranges[0][0]
+    origin, *ends = patch.evaluate(np.array([[start, 0.0], [start + 1, 0.0], [start, 1.0]]), moment)[0]
+    away = np.mean([geometry.bbox[c] for c in geometry.coord_names], axis=1) - origin
+    along = np.array([e - origin for e in ends])
+    return along @ away / np.sum(along**2, axis=1) + [start, 0.0]
+
+
+def _radius(patch, at: float, moment: dict | None) -> float:
+    """Half of the distance between opposite points of a round surface."""
+    here = patch.param_ranges[0][0]
+    ends = patch.evaluate(np.array([[here, at], [here + np.pi, at]]), moment)[0]
+    return 0.5 * float(np.linalg.norm(ends[1] - ends[0]))
+
+
+def _points_on_arc(geometry, n: int, angle: float, radius: float) -> int:
+    """Gauss points for products of two polynomials of the part along an arc.
+
+    They bend as often on an arc that spans the whole part, however small its angle is, and more often on the way round.
+    """
+    narrow = min(hi - lo for lo, hi in geometry.bbox.values())
+    return 6 + int(np.ceil(n * max(min(1.0, radius * angle / narrow), 1.5 * angle / np.pi - 0.75)))
+
+
 def _trimmed_sphere(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndarray, np.ndarray] | None:
     """The same for the part of a sphere that belongs to the body."""
     symbols, values = tuple(moment or {}), tuple((moment or {}).values())
     if ("others", symbols) not in patch._compiled:
-        others = [p.implicit_eq for p in geometry.patches if p is not patch]
-        if None in others:
+        others = [p for p in geometry.patches if p is not patch]
+        if any(p.implicit_eq is None for p in others):
             return None
-        others = [f for f in others if sp.expand(f - patch.implicit_eq) != 0]
+        others = [p for p in others if sp.expand(p.implicit_eq - patch.implicit_eq) != 0]
         arguments = (*geometry.coord_symbols, *symbols)
-        patch._compiled["others", symbols] = lambdify(arguments, others or [sp.Integer(-1)], modules="numpy")
-    extent = max(hi - lo for lo, hi in geometry.bbox.values())
-    tiny = 1e-9 * max(extent, extent**2)
+        equations = [p.implicit_eq for p in others] or [sp.Integer(-1)]
+        patch._compiled["others", symbols] = lambdify(arguments, equations, modules="numpy"), others
+    cut, others = patch._compiled["others", symbols]
+    slack = [_slack(geometry, p, moment) for p in others] or [0.0]
     (a0, a1), (b0, b1) = patch.param_ranges  # longitude, latitude
 
     def outside(a: np.ndarray, b: np.ndarray) -> np.ndarray:
         """Positive where some other face cuts the point off."""
         x = patch.evaluate(np.column_stack([a.ravel(), b.ravel()]), moment)[0]
-        found = patch._compiled["others", symbols](*x.T, *values)
-        return np.max([np.broadcast_to(v, len(x)) for v in found], axis=0).reshape(a.shape) - tiny
+        found = cut(*x.T, *values)
+        return np.max([np.broadcast_to(v, len(x)) - tiny for v, tiny in zip(found, slack)], axis=0).reshape(a.shape)
 
     def refine(level, left: np.ndarray, right: np.ndarray) -> np.ndarray:
         for _ in range(48):
@@ -1714,6 +1869,7 @@ def _trimmed_sphere(geometry, patch, n: int, moment: dict | None) -> tuple[np.nd
         return 0.5 * (left + right)
 
     around = np.linspace(a0, a1, 181)
+    radius = _radius(patch, 0.0, moment)
 
     def pattern(b: np.ndarray) -> np.ndarray:
         """How often a parallel enters the face; parallels that are inside or outside altogether are told apart."""
@@ -1728,7 +1884,7 @@ def _trimmed_sphere(geometry, patch, n: int, moment: dict | None) -> tuple[np.nd
     for p, q in zip(ends, ends[1:]):
         if q - p < 1e-9 or not pattern(np.array([0.5 * (p + q)]))[0]:
             continue
-        angle, w = _gauss(0.0, np.pi, 6 + int(np.ceil(n * (q - p) / (b1 - b0))))
+        angle, w = _gauss(0.0, np.pi, _points_on_arc(geometry, n, q - p, radius))
         for b, wb in zip(0.5 * (p + q) - 0.5 * (q - p) * np.cos(angle), w * 0.5 * (q - p) * np.sin(angle)):
             level = lambda a, b=b: outside(a, np.full(a.shape, b)) <= 0  # noqa: E731
             inside = level(around)
@@ -1736,7 +1892,7 @@ def _trimmed_sphere(geometry, patch, n: int, moment: dict | None) -> tuple[np.nd
             cuts = np.concatenate([[a0], refine(level, around[at], around[at + 1]) if len(at) else [], [a1]])
             for start, end in zip(cuts, cuts[1:]):
                 if level(np.array([0.5 * (start + end)]))[0]:
-                    a, wa = _gauss(start, end, 6 + int(np.ceil(1.5 * n * (end - start) / (a1 - a0))))
+                    a, wa = _gauss(start, end, _points_on_arc(geometry, n, end - start, radius * np.cos(b)))
                     points.append(np.column_stack([a, np.full(len(a), b)]))
                     weights.append(wa * wb)
     return (np.vstack(points), np.concatenate(weights)) if points else None
@@ -1753,11 +1909,16 @@ def _patch_quadrature(
         raise NotApplicable(f"Face {patch.name!r} has no normal.")
     dim = len(patch.param_ranges)
     if dim == 2 and patch.kind in ("PLANE", "CYLINDRICAL_SURFACE", "CONICAL_SURFACE", "SPHERICAL_SURFACE"):
-        trimmed = _trimmed_face(geometry, patch, n, moment)
-        if trimmed is not None:
-            s, w = trimmed
-            x, normals = patch.evaluate(s, moment)
-            return x, normals, w * _surface_element(patch, s, moment)
+        kept = {} if moment else patch._compiled  # several conditions may hold on the same face
+        if ("points", n) not in kept:
+            trimmed = _trimmed_face(geometry, patch, n, moment)
+            if trimmed is not None:
+                s, w = trimmed
+                x, normals = patch.evaluate(s, moment)
+                trimmed = x, normals, w * _surface_element(patch, s, moment)
+            kept["points", n] = trimmed
+        if kept["points", n] is not None:
+            return tuple(v.copy() for v in kept["points", n])
     axes = []
     ranges = [list(r) for r in patch.param_ranges]
     extent = max(hi - lo for lo, hi in geometry.bbox.values())
@@ -1771,7 +1932,11 @@ def _patch_quadrature(
         if poles and dim == 1:
             edges = _near_poles(patch, edges, np.array(poles))
             pieces = min(4, len(edges) - 1)
-        parts = [_gauss(a, b, max(4, int(np.ceil(n / pieces)) if dim == 1 else n)) for a, b in zip(edges, edges[1:])]
+        few = max(4, int(np.ceil(n / pieces)) if dim == 1 else n)
+        # Products of two polynomials must be exact on the long pieces next to a graded end; on the short ones they
+        # hardly bend.
+        most = max(few, n // 2 + 2) if poles and dim == 1 else few
+        parts = [_gauss(a, b, most if b - a > 0.1 * (hi - lo) else few) for a, b in zip(edges, edges[1:])]
         if poles and sharp and dim == 1:
             z = patch.evaluate(edges[[0, -1], None])[0] @ np.array([1, 1j])
             touches = np.abs(z[:, None] - np.array(poles)).min(axis=1) < 1e-9 * extent
@@ -1850,11 +2015,9 @@ def _area_quadrature(
         centre, radius, scale = (np.array(v) for v in zip(*near))
         breaks = _towards(breaks, centre.imag, 0.0 * radius, radius, scale)
         wide = float(np.ptp(geometry.bbox[geometry.coord_names[0]]))
-    points, weights = [], []
-    for low, high in zip(breaks, breaks[1:]):
-        angle, w = _gauss(0.0, np.pi, (9 if near else 6) + int(np.ceil(n * (high - low) / size)))
-        y = 0.5 * (low + high) - 0.5 * (high - low) * np.cos(angle)
-        w = w * 0.5 * (high - low) * np.sin(angle)
+
+    def cross(low: float, high: float, y: np.ndarray) -> np.ndarray:
+        """Where lines of given y between two levels meet the outline."""
         crossings = []
         for patch, a, b, ya, yb in pieces:
             if min(ya, yb) > low + 1e-6 * (high - low) or max(ya, yb) < high - 1e-6 * (high - low):
@@ -1865,9 +2028,21 @@ def _area_quadrature(
                 beyond = (patch.evaluate(middle[:, None], moment)[0][:, 1] > y) == (yb > ya)
                 left, right = np.where(beyond, left, middle), np.where(beyond, middle, right)
             crossings.append(patch.evaluate(0.5 * (left + right)[:, None], moment)[0][:, 0])
-        if len(crossings) % 2 or not crossings:
-            return None
-        crossings = np.sort(np.array(crossings), axis=0)
+        return np.sort(np.array(crossings), axis=0)
+
+    points, weights = [], []
+    levels = list(zip(breaks, breaks[1:]))
+    seen = [cross(low, high, low + (high - low) * _ALONG) for low, high in levels]
+    if any(len(v) % 2 or not len(v) for v in seen):
+        return None
+    broad = max(v.max() for v in seen) - min(v.min() for v in seen)
+    for (low, high), ends in zip(levels, seen):
+        # The integral along a line is a polynomial of its ends, which may move far on a short way.
+        share = max((high - low) / size, 0.0 if near else _spread(ends) / broad)
+        angle, w = _gauss(0.0, np.pi, (9 if near else 12) + int(np.ceil(n * share)))
+        y = 0.5 * (low + high) - 0.5 * (high - low) * np.cos(angle)
+        w = w * 0.5 * (high - low) * np.sin(angle)
+        crossings = cross(low, high, y)
         g, gw = np.polynomial.legendre.leggauss(n)
         if near:
             for start, end in zip(crossings[::2], crossings[1::2]):
@@ -1927,7 +2102,7 @@ def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np
     compiled, given = lambdify((z, *known), faces, modules="numpy"), tuple((moment or {}).values())
     (x0, x1), (y0, y1), (z0, z1) = (geometry.bbox[c] for c in geometry.coord_names)
     extent = max(x1 - x0, y1 - y0, z1 - z0)
-    tiny = 1e-9 * max(extent, extent**2)
+    tiny = np.array([_slack(geometry, patch, moment) for patch in geometry.patches])[None, :, None]
 
     def slices(at: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """For every z the coefficients of all faces, [z, face, power of x, power of y], and where to divide y."""
@@ -1989,18 +2164,31 @@ def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np
     points, weights = [], []
     flat = all(patch.kind == "PLANE" for patch in geometry.patches)
 
+    def climb(low: float, high: float) -> float:
+        """How far the ends of the lines move between two levels, as a share of the size of the body."""
+        c, cuts = slices(low + (high - low) * _ALONG)
+        middle = 0.5 * (cuts[:, 1:] + cuts[:, :-1])
+        ends, inside, _ = lines(np.repeat(c, middle.shape[1], axis=0), middle.ravel())
+        ends = [np.where(inside, v, np.nan).reshape(*middle.shape, -1).transpose(1, 2, 0) for v in (ends[:, :-1], ends[:, 1:])]
+        return max(_spread(cuts.T) / (y1 - y0), _spread(*ends) / (x1 - x0))
+
     def rule(lo: float, hi: float, share: float) -> tuple[np.ndarray, np.ndarray]:
         """The lengths of the lines are linear functions between flat faces and roots of polynomials between others."""
-        return _gauss(lo, hi, n + 2) if flat else _bent(lo, hi, 9 + int(np.ceil(1.6 * n * share)))
+        return _gauss(lo, hi, n + 2) if flat else _bent(lo, hi, 16 + int(np.ceil(1.6 * n * share)))
 
     for low, high in zip(levels, levels[1:]):
-        at, w = rule(low, high, (high - low) / (z1 - z0))
+        at, w = rule(low, high, (high - low) / (z1 - z0) if flat else max((high - low) / (z1 - z0), climb(low, high)))
         c, cuts = slices(at)
         for k in range(len(at)):
             for start, end in zip(cuts[k], cuts[k, 1:]):
                 if end - start < 1e-9 * extent:
                     continue
-                here, wy = rule(start, end, (end - start) / (y1 - y0))
+                share = (end - start) / (y1 - y0)
+                if not flat and share < 1:
+                    ends, inside, _ = lines(np.repeat(c[k : k + 1], len(_ALONG), axis=0), start + (end - start) * _ALONG)
+                    ends = [np.where(inside, v, np.nan).T for v in (ends[:, :-1], ends[:, 1:])]
+                    share = max(share, _spread(*ends) / (x1 - x0))
+                here, wy = rule(start, end, share)
                 ends, inside, _ = lines(np.repeat(c[k : k + 1], len(here), axis=0), here)
                 line, part = np.nonzero(inside)
                 size = ends[line, part + 1] - ends[line, part]
@@ -2256,10 +2444,12 @@ def _linearised(b: _Boundary, a: _Ansatz, extra, c, q, normalise: bool = True, f
         return np.prod(s.half ** np.array(a.full_orders(j)))
 
     jets = list(b.eq.jets.values())
+    columns = a.columns(jets) if s.parts else slice(None)  # a condition names few of many parts
     if b.basis is None or b.basis[0] is not a:  # the same for every step of Newton's method
-        b.basis = a, [a.jet_matrix(j, b.x) for j in jets], [extra.matrix(j, b.x) for j in jets] if extra.n else []
+        mats = [a.jet_matrix(j, b.x, columns) if s.parts else a.jet_matrix(j, b.x) for j in jets]
+        b.basis = a, mats, [extra.matrix(j, b.x) for j in jets] if extra.n else []
     _, mats, more = b.basis
-    values = [m @ c for m in mats]
+    values = [m @ c[columns] for m in mats]
     if extra.n:
         values = [v + m @ q for v, m in zip(values, more)]
     if about is not None:
@@ -2279,6 +2469,10 @@ def _linearised(b: _Boundary, a: _Ansatz, extra, c, q, normalise: bool = True, f
     main = sum(g[:, None] * m for g, m, j in zip(partials, mats, jets) if fields is None or j.field in fields)
     side = sum(g[:, None] * m for g, m in zip(partials, more)) if extra.n else np.zeros((len(f), 0))
     tangent = sum(g * v for g, v, j in zip(partials, values, jets) if fields is None or j.field in fields)
+    if s.parts:
+        full = np.zeros((len(f), a.n))
+        full[:, columns] = main
+        main = full
     return main / scale, side / scale, -f / scale, tangent / scale
 
 
@@ -2388,8 +2582,23 @@ def _least_squares(matrix: np.ndarray, rhs: np.ndarray) -> tuple[np.ndarray, int
     if len(matrix) > 1.3 * matrix.shape[1]:  # most of the work is then done by the fastest factorisation
         reduced = sla.qr(np.column_stack([matrix, rhs]), mode="r", check_finite=False, overwrite_a=True)[0][: matrix.shape[1] + 1]
         matrix, rhs = reduced[:, :-1], reduced[:, -1]
+        square = np.triu(matrix[:-1])  # the last row holds only what remains of the right side
+        if len(square) == matrix.shape[1] and sla.lapack.dtrcon(square)[0] > 1e-8:  # no column depends on the others
+            return sla.solve_triangular(square, rhs[:-1], check_finite=False), matrix.shape[1]
     solution, _, rank, _ = sla.lstsq(matrix, rhs, cond=CUT, lapack_driver="gelsy", check_finite=False)
     return solution, int(rank)
+
+
+def _of_one_part(relations: _Relations, columns: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The relations of the unknowns of one part, as no more rows than it has coefficients. No relation joins two parts."""
+    own = relations.matrix[:, columns]
+    which = np.flatnonzero(np.diff(own.indptr))
+    rows = np.column_stack([own[which].toarray(), relations.rhs[which]])
+    if len(rows) > len(columns) + 1:
+        rows = sla.qr(rows, mode="r", check_finite=False, overwrite_a=True)[0][: len(columns) + 1]
+    out = np.zeros((len(rows), relations.matrix.shape[1]))
+    out[:, columns] = rows[:, :-1]
+    return out, rows[:, -1]
 
 
 def _lowered(a: _Ansatz, c: np.ndarray, block: _Block) -> np.ndarray:
@@ -2555,6 +2764,16 @@ def _balancing(blocks: list[np.ndarray]) -> np.ndarray:
     return factors / size / np.abs(factors / size).max()
 
 
+class _Reduced:
+    """A linear condition of which only the few rows are left that differ from zero."""
+
+    def __init__(self, main: np.ndarray, f: np.ndarray) -> None:
+        self.rows = main, np.zeros((len(f), 0)), f, 0.0
+
+    def project(self, rows: np.ndarray) -> np.ndarray:
+        return rows
+
+
 def _solve_block(
     s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c, q, cfg: TaylorConfig, deadline: float, about=None
 ):
@@ -2586,11 +2805,21 @@ def _solve_block(
         parts = []
         for b in ready:
             main, _, f = _condition_rows(b, a, extra, rest, q, fields=block.fields)
-            parts.append(np.column_stack([b.project(main[:, own]), b.project(f)]))
+            main, f = b.project(main[:, own]), b.project(f)
+            if s.parts:  # as below
+                b.basis = None
+                main, f = energy.fewer(main, f)
+            parts.append(np.column_stack([main, f]))
         if parts:
             fixed = np.vstack(parts)
             if len(fixed) > n + 1:
                 fixed = sla.qr(fixed, mode="r", check_finite=False, overwrite_a=True)[0][: n + 1]
+    if s.parts and block.linear and not extra.n:  # every condition becomes a few rows at once, or they fill the memory
+        ready, boundary = boundary, []
+        for b in ready:
+            main, _, f = _condition_rows(b, a, extra, c, q, fields=block.fields)
+            b.basis = None
+            boundary.append(_Reduced(*energy.fewer(b.project(main), b.project(f))))
     while True:
         iteration += 1
         if iteration > 40:
@@ -2603,7 +2832,10 @@ def _solve_block(
         if n < a.n:
             hard, soft = _Relations(hard.matrix[:, own], hard.rhs), _Relations(soft.matrix[:, own], soft.rhs)
         try:
-            rows = [_linearised(b, a, extra, c, q, fields=block.fields, about=about) for b in boundary]
+            rows = [
+                b.rows if isinstance(b, _Reduced) else _linearised(b, a, extra, c, q, fields=block.fields, about=about)
+                for b in boundary
+            ]
         except SolveFailure:  # outside the range of a function such as log
             if misfit is None or shorter >= 6:
                 raise
@@ -2636,9 +2868,14 @@ def _solve_block(
             blocks.append(np.hstack([main @ z, b.project(side)]))
             rhs.append(b.project(f) - main @ c0)
         if fixed is not None:
-            blocks.append(fixed[:, :-1] @ z)
+            blocks.append(fixed[:, :-1] @ z if len(hard.rhs) else fixed[:, :-1])  # without relations z changes nothing
             rhs.append(fixed[:, -1] - fixed[:, :-1] @ (c[own] + c0))
-        if len(soft.rhs):
+        if len(soft.rhs) and s.parts and not len(hard.rhs) and not extra.n:
+            for part in a.ranges:
+                main, f = _of_one_part(soft, np.flatnonzero((own >= part.start) & (own < part.stop)))
+                blocks.append(main)
+                rhs.append(f)
+        elif len(soft.rhs):
             inner = soft.matrix @ z if len(hard.rhs) else soft.matrix.toarray()
             blocks.append(np.hstack([inner, np.zeros((len(soft.rhs), extra.n))]))
             rhs.append(soft.rhs - soft.matrix @ c0)
@@ -2688,10 +2925,8 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
         if previous is None:
             c = _initial_coefficients(a, cfg)
         else:
-            old = previous.ansatz
             about = previous if extra.n else None
-            for k, (f, e) in enumerate(zip(old.owner, old.exps)):
-                c[a.index[(int(f), *map(int, e))]] = previous.c[k]
+            c = _embedded(previous, a)
             if extra.n:
                 known = dict(zip(previous.extra.keys(), previous.q))
                 q = np.array([known.get(k, 0.0) for k in extra.keys()])
@@ -2710,6 +2945,14 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
     return _finish(s, _Fit(a, extra, c, q, 0.0, defect, parameters, nullity, iterations), degree)
 
 
+def _embedded(fit: _Fit, a) -> np.ndarray:
+    """The coefficients of a fit among those of a higher degree."""
+    c, old = np.zeros(a.n), fit.ansatz
+    for k, (f, e) in enumerate(zip(old.owner, old.exps)):
+        c[a.index[(int(f), *map(int, e))]] = fit.c[k]
+    return c
+
+
 def _exact_functions(s: _Setup, degree: int) -> Laurent | elastic.Kolosov:
     """The exact functions for holes and corners that suit the equations."""
     return elastic.Kolosov(s, degree) if s.elastic else Laurent(s, degree)
@@ -2720,6 +2963,7 @@ def _finish(s: _Setup, fit: _Fit, degree: int) -> _Fit:
     worst, a, extra, c, q = 0.0, fit.ansatz, fit.extra, fit.c, fit.q
     for b in _boundary(s, degree, 3):
         _, _, f = _condition_rows(b, a, extra, c, q)
+        b.basis = None
         if b.eq.spec.whole:
             worst = max(worst, abs(float(b.project(f)[0])))
         elif s.corners:  # a slope may be infinite in the corner itself
@@ -2744,6 +2988,7 @@ def _mismatch(s: _Setup, fit: _Fit, degree: int) -> float:
         if b.eq.order != 1 or b.eq.spec.whole:
             continue
         _, _, f, linear = _linearised(b, fit.ansatz, fit.extra, fit.c, fit.q, normalise=False)
+        b.basis = None
         jets = list(b.eq.jets.values())
         values = [fit.ansatz.jet_matrix(j, b.x) @ fit.c + fit.extra.matrix(j, b.x) @ fit.q for j in jets]
         _, partials = b.eq.at(b.x, b.normals, values)
@@ -2779,7 +3024,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
         """Compare the best fit with the result of the energy method, and take the better one."""
         nonlocal best, rival, balanced
         balanced = True
-        found = _by_energy(s, cfg, deadline)
+        found = _by_energy(s, cfg, deadline, previous)
         rival = found if s.minimum else None  # a saddle point, as for waves, may be far off at a low degree
         if rival and best:
             errors = _contradicted(best[2], best[1].at_probes(), rival)
@@ -2791,12 +3036,16 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
         degree = steps.pop(0)
         reach = MAX_COEFFICIENTS * (1 + all(b.homogeneous for b in s.blocks))
         size = _size(s, degree)
-        if size > reach and best is not None and not cfg.degree:
+        if size > reach and previous is not None and not cfg.degree:
+            if best is None:
+                ask_energy()
             break
         expected = spent * (size / known) ** 2
-        if previous is not None and not balanced and not cfg.degree and clock.monotonic() + expected > halfway:
+        # A nonlinear law is far better served by its energy, if it has one; the first fit is a good start for it.
+        eager = not s.linear and energy.possible(s)
+        if previous is not None and not balanced and not cfg.degree and (eager or clock.monotonic() + expected > halfway):
             ask_energy()  # while there is time for it, also on a slow computer
-            if best is not None and best[0] <= cfg.tol:
+            if best is not None and (best[0] <= cfg.tol or eager and best[1].principle == "energy"):
                 break
         if best is not None and too_long(expected, deadline):
             break
@@ -2828,7 +3077,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             unique = bool(again) and not _fit(s, low, cfg, None, deadline, plain=True).nullity
         values = fit.at_probes()
         if old is not None:
-            errors = relative_change(old, values)
+            errors = relative_change(old, values, s.same)
             size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
             gap = fit.boundary / size
             errors = {k: max(v, gap) for k, v in errors.items()}
@@ -2845,7 +3094,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             note(error=best[0])
             if worst <= cfg.tol and not balanced and fit.mismatch > max(10 * cfg.tol, 1e-3):
                 balanced = True
-                found = _by_energy(s, cfg, deadline)
+                found = _by_energy(s, cfg, deadline, fit)
                 rival = found if s.minimum else None
                 if rival:
                     errors = _contradicted(errors, values, rival)
@@ -2936,7 +3185,7 @@ def _extrapolated(errors: dict[str, float], last: dict[str, float]) -> dict[str,
 
 def _contradicted(errors: dict[str, float], values: dict[str, np.ndarray], rival: tuple) -> dict[str, float]:
     """Errors of a fit, raised to its distance from the result of the energy less the error of that."""
-    gap = relative_change(values, rival[1].at_probes())
+    gap = relative_change(values, rival[1].at_probes(), rival[1].ansatz.s.same)
     return {k: max(v, gap[k] - rival[2][k]) for k, v in errors.items()}
 
 
@@ -2956,8 +3205,11 @@ def _refuted(s: _Setup, values: dict[str, np.ndarray], rival: tuple) -> bool:
     return False
 
 
-def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:
-    """Raise the degree with Ritz's method; the result settles in a regular way even if corners limit its smoothness."""
+def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float, start: _Fit | None = None) -> tuple | None:
+    """Raise the degree with Ritz's method; the result settles in a regular way even if corners limit its smoothness.
+
+    Newton's method for nonlinear equations begins at the fit `start`.
+    """
     if s.whole:
         return None
     everyone = [s, *s.parts]
@@ -2972,43 +3224,52 @@ def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:
         if p.geometry:
             p.cost = np.ones(len(p.names))
     try:
-        return _raise_energy(s, ladder, cfg, deadline)
+        return _raise_energy(s, ladder, cfg, deadline, start)
     finally:
         for p, cost in zip(everyone, usual):
             p.cost = cost
 
 
 @limited
-def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float) -> tuple | None:
+def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float, start: _Fit | None = None) -> tuple | None:
     old, last, best, spent, known = None, None, None, 0.0, 1
+    nonlinear = not all(b.linear for b in s.blocks)
+    if nonlinear:
+        if start is None or start.extra.n:
+            return None
+        first = start.ansatz.degree
+        ladder = [first, *(d for d in ladder if d > first)]
     for degree in ladder:
         a = _JointAnsatz(s, degree) if s.parts else _Ansatz(s, degree)
         together = max(sum(len(a.members(f)) for f in b.fields & set(s.fields)) for b in s.blocks)
-        if together > MAX_COEFFICIENTS // 2 or best is not None and too_long(spent * (a.n / known) ** 2, deadline):
+        most = 7000 if s.parts else MAX_COEFFICIENTS // 2  # the matrices of joined parts are mostly empty
+        if together > most or best is not None and too_long(spent * (a.n / known) ** 2, deadline):
             break
         note(degree=degree)
         began = clock.monotonic()
         extra = _JointLaurent(s, 0) if s.parts else Laurent(s, 0)
-        c = np.zeros(a.n)
+        c = _embedded(start, a) if nonlinear else np.zeros(a.n)
         try:
             for block in s.blocks:
+                if nonlinear and block.linear:  # its unknowns are computed anew, not corrected
+                    c[np.isin(a.owner, [s.fields.index(n) for n in block.fields])] = 0.0
                 found = energy.balance(s, a, block, c)
                 if found is None:
-                    return None
+                    return best
                 c = c + found
-        except Stopped:
+        except (Stopped, SolveFailure):
             break
         spent, known = clock.monotonic() - began, a.n
-        fit = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
+        fit = start = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
         values = fit.at_probes()
         if old is not None:
-            errors = now = relative_change(old, values)
+            errors = now = relative_change(old, values, s.same)
             if last is not None:  # what the following degrees will still add, if the changes keep shrinking like this
                 errors = _extrapolated(errors, last)
             worst = max(errors.values())
             # Every degree contains the one before, so a minimum gets closer as long as the changes shrink, even if the
-            # first error, which knew no trend yet, looked smaller.
-            closer = s.minimum and last is not None and max(now.values()) < max(last.values())
+            # first error, which knew no trend yet, looked smaller. For waves the changes must shrink clearly.
+            closer = last is not None and max(now.values()) < (1.0 if s.minimum else 0.8) * max(last.values())
             if best is None or worst < best[0] or closer:
                 best = (worst, fit, errors)
             if worst <= cfg.tol:

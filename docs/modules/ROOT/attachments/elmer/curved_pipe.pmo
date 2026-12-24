@@ -1,0 +1,46 @@
+model CurvedPipe "Elmer GUI 24: water in a pipe with a bend of 135 degrees; lengths / 1 cm, velocity / 1 cm/s, pressure / (density * velocity^2)"
+  // s runs along the axis, a points away from the centre of the bend, b is normal to its plane. In these coordinates
+  // the bent pipe is a straight cylinder. The parts are the pipe before, in and after the bend, one half of each.
+  parameter Real Re = 998.3*0.01*0.01/1.002e-3 "Reynolds number with the radius and the largest velocity";
+  constant Real k = 1/2 "curvature of the axis";
+  domain geometry I = transclude("pipe_in.step", coords=(a, b, s));
+  domain geometry B = transclude("pipe_bend.step", coords=(a, b, s));
+  domain geometry O = transclude("pipe_out.step", coords=(a, b, s));
+  field Real ui(I), vi(I), wi(I), pi(I);
+  field Real ub(B), vb(B), wb(B), pb(B);
+  field Real uo(O), vo(O), wo(O), po(O);
+equation
+  ui*pder(ui,a) + vi*pder(ui,b) + wi*pder(ui,s) + pder(pi,a) = (pder(ui,a,2) + pder(ui,b,2) + pder(ui,s,2))/Re;
+  ui*pder(vi,a) + vi*pder(vi,b) + wi*pder(vi,s) + pder(pi,b) = (pder(vi,a,2) + pder(vi,b,2) + pder(vi,s,2))/Re;
+  ui*pder(wi,a) + vi*pder(wi,b) + wi*pder(wi,s) + pder(pi,s) = (pder(wi,a,2) + pder(wi,b,2) + pder(wi,s,2))/Re;
+  pder(ui,a) + pder(vi,b) + pder(wi,s) = 0;
+  uo*pder(uo,a) + vo*pder(uo,b) + wo*pder(uo,s) + pder(po,a) = (pder(uo,a,2) + pder(uo,b,2) + pder(uo,s,2))/Re;
+  uo*pder(vo,a) + vo*pder(vo,b) + wo*pder(vo,s) + pder(po,b) = (pder(vo,a,2) + pder(vo,b,2) + pder(vo,s,2))/Re;
+  uo*pder(wo,a) + vo*pder(wo,b) + wo*pder(wo,s) + pder(po,s) = (pder(wo,a,2) + pder(wo,b,2) + pder(wo,s,2))/Re;
+  pder(uo,a) + pder(vo,b) + pder(wo,s) = 0;
+  // The bend. A step along the axis is 1 + k a times as long as ds, and the directions of u and w turn.
+  (1 + k*a)^2*(ub*pder(ub,a) + vb*pder(ub,b)) + (1 + k*a)*wb*pder(ub,s) - k*(1 + k*a)*wb^2 + (1 + k*a)^2*pder(pb,a)
+    = ((1 + k*a)^2*(pder(ub,a,2) + pder(ub,b,2)) + k*(1 + k*a)*pder(ub,a) + pder(ub,s,2) - k^2*ub - 2*k*pder(wb,s))/Re;
+  (1 + k*a)^2*(ub*pder(vb,a) + vb*pder(vb,b)) + (1 + k*a)*wb*pder(vb,s) + (1 + k*a)^2*pder(pb,b)
+    = ((1 + k*a)^2*(pder(vb,a,2) + pder(vb,b,2)) + k*(1 + k*a)*pder(vb,a) + pder(vb,s,2))/Re;
+  (1 + k*a)^2*(ub*pder(wb,a) + vb*pder(wb,b)) + (1 + k*a)*wb*pder(wb,s) + k*(1 + k*a)*ub*wb + (1 + k*a)*pder(pb,s)
+    = ((1 + k*a)^2*(pder(wb,a,2) + pder(wb,b,2)) + k*(1 + k*a)*pder(wb,a) + pder(wb,s,2) - k^2*wb + 2*k*pder(ub,s))/Re;
+  (1 + k*a)*(pder(ub,a) + pder(vb,b)) + k*ub + pder(wb,s) = 0;
+boundary equation
+  on(I.wall): ui = 0;  on(I.wall): vi = 0;  on(I.wall): wi = 0;
+  on(I.middle): vi = 0;  on(I.middle): pder(ui,b) = 0;  on(I.middle): pder(wi,b) = 0;
+  on(B.wall): ub = 0;  on(B.wall): vb = 0;  on(B.wall): wb = 0;
+  on(B.middle): vb = 0;  on(B.middle): pder(ub,b) = 0;  on(B.middle): pder(wb,b) = 0;
+  on(O.wall): uo = 0;  on(O.wall): vo = 0;  on(O.wall): wo = 0;
+  on(O.middle): vo = 0;  on(O.middle): pder(uo,b) = 0;  on(O.middle): pder(wo,b) = 0;
+  on(I.start): ui = 0;  on(I.start): vi = 0;  on(I.start): wi = 1 - a^2 - b^2;
+  on(O.stop): uo = 0;  on(O.stop): vo = 0;  on(O.stop): po - 2*pder(wo,s)/Re = 0;
+  on(I.stop): ui = ub;  on(I.stop): vi = vb;  on(I.stop): wi = wb;  on(I.stop): pi = pb;
+  on(O.start): ub = uo;  on(O.start): vb = vo;  on(O.start): wb = wo;  on(O.start): pb = po;
+  on(I.stop): (1 + k*a)*pder(ui,s) = pder(ub,s) - k*wb;
+  on(I.stop): (1 + k*a)*pder(vi,s) = pder(vb,s);
+  on(I.stop): (1 + k*a)*pder(wi,s) = pder(wb,s) + k*ub;
+  on(O.start): (1 + k*a)*pder(uo,s) = pder(ub,s) - k*wb;
+  on(O.start): (1 + k*a)*pder(vo,s) = pder(vb,s);
+  on(O.start): (1 + k*a)*pder(wo,s) = pder(wb,s) + k*ub;
+end CurvedPipe;

@@ -318,6 +318,16 @@ def test_drum_from_step(examples) -> None:
     np.testing.assert_allclose([v.real for v in result.eigenvalues], np.square(zeros), rtol=1e-6)
 
 
+def test_modes_of_a_hemisphere(examples) -> None:
+    """The map of a hemisphere on a disc gives it a density that is no polynomial; the first modes are 2 and twice 6."""
+    text = (examples / "drum.pmo").read_text(encoding="utf-8")
+    assert text.count("mu * u") == 1
+    text = text.replace("mu * u", "mu*4/(1 + x^2 + y^2)^2*u")
+    model = parse_modelica_source(text, base_dir=examples)
+    result = solve_polynomial(model, TaylorConfig(n_eigenvalues=3))
+    np.testing.assert_allclose([v.real for v in result.eigenvalues], [2, 6, 6], rtol=1e-6)
+
+
 def test_cantilever_frequencies(examples) -> None:
     result = solve_polynomial(parse_modelica_file(examples / "cantilever_modes.pmo"), TaylorConfig(n_eigenvalues=4))
     roots = np.array([1.875104068711961, 4.694091132974175, 7.854757438237613, 10.995540734875467])

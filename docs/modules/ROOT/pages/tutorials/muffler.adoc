@@ -31,14 +31,14 @@ The program finds these corners in the outline and adds the right functions for 
 ----
 $ pdae-asymp muffler.pmo --tol 1e-3 --integral "on(Out.east): a3" --integral "on(Out.east): b3"
 Status        : converged
-Est. rel. err : 7.0e-05
+Est. rel. err : 2.9e-05
 Degree        : 10
 Coefficients  : 396
 Corners       : 6
 
 --- Integrals ---
-  on(Out.east): a3 = -0.3095950251
-  on(Out.east): b3 = -0.2232866348
+  on(Out.east): a3 = -0.3095950268
+  on(Out.east): b3 = -0.2232866325
 ----
 
 Divide both by the height of the outlet, 0.4. The size of the wave that leaves is `sqrt(0.7740^2 + 0.5582^2) = 0.954`.

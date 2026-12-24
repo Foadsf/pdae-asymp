@@ -14,6 +14,9 @@ is symmetric for the right factors s_ci only, and that is how they are found. If
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from itertools import chain
+
 import numpy as np
 import scipy.linalg as sla
 import sympy as sp
@@ -23,14 +26,17 @@ from .tps import total_degree
 from .watch import tick
 
 
-def owners(fields: list[str], equations: list) -> dict[str, int] | None:
-    """For every unknown the equation that determines it: the one with its highest derivative in one direction."""
+def owners(fields: list[str], equations: list, factor=None) -> dict[str, int] | None:
+    """For every unknown the equation that determines it: the one with its highest derivative in one direction.
+
+    A nonlinear equation may contain those of all unknowns; then their factors for small unknowns decide.
+    """
     out: dict[str, int] = {}
     for k, e in enumerate(equations):
         order = {f: max((sum(j.orders) for j in e.jets.values() if j.field == f), default=-1) for f in fields}
         top = max(order.values(), default=-1)
         weights = {
-            f: sum(1 for j in e.jets.values() if j.field == f and max(j.orders) == top)
+            f: sum(1 if factor is None else factor(e, s) for s, j in e.jets.items() if j.field == f and max(j.orders) == top)
             for f in fields
             if order[f] == top and f not in out
         }
@@ -91,8 +97,12 @@ class _InLegendre:
 
     def jet_matrix(self, jet, x: np.ndarray) -> np.ndarray:
         out = np.zeros((len(x), self.n))
-        if jet.field in self.s.eigen:
-            return out
+        if jet.field not in self.s.eigen:
+            out[:, self.members(jet.field)] = self.own_columns(jet, x)
+        return out
+
+    def own_columns(self, jet, x: np.ndarray) -> np.ndarray:
+        """The derivative at the points for the coefficients of its own unknown."""
         rows, args = self.members(jet.field), self.s.model.fields[jet.field].domain_args
         part = np.ones((len(x), len(rows)))
         for k, (name, o) in enumerate(zip(self.s.names, self.full_orders(jet))):
@@ -103,8 +113,7 @@ class _InLegendre:
             table = np.polynomial.legendre.legvander((at - self.s.centre[k]) / self.s.half[k], self.degree)
             table = table * np.sqrt(2 * np.arange(self.degree + 1) + 1) @ self.derivatives[o] / self.s.half[k] ** o
             part *= table[:, self.exps[rows, k]]
-        out[:, rows] = part
-        return out
+        return part
 
     def operators(self, block, c: np.ndarray) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
         """For every equation: powers, and its matrix and its value for the known unknowns in Legendre polynomials."""
@@ -222,10 +231,12 @@ class _JointInLegendre:
     def to_powers(self, c: np.ndarray) -> np.ndarray:
         return np.concatenate([p.to_powers(c[r]) for p, r in zip(self.parts, self.ranges)])
 
-    def jet_matrix(self, jet, x: np.ndarray) -> np.ndarray:
-        out, k = np.zeros((len(x), self.n)), self.home[jet.field]
-        out[:, self.ranges[k]] = self.parts[k].jet_matrix(jet, x)
-        return out
+    def columns(self, jets: list) -> np.ndarray:
+        return self.a.columns(jets)
+
+    def jet_matrix(self, jet, x: np.ndarray, columns: np.ndarray | None = None) -> np.ndarray:
+        k = self.home[jet.field]
+        return self.a.place(self.parts[k].jet_matrix(jet, x), k, columns)
 
 
 def orthonormal(s, a) -> np.ndarray:
@@ -236,7 +247,7 @@ def orthonormal(s, a) -> np.ndarray:
     number = np.full((a.degree + 1,) * len(s.names), -1)
     inside = total_degree(len(s.names), a.degree) <= a.degree
     number[inside] = np.arange(len(powers))
-    _, values, v = sla.svd(s.part_weight(a.degree)[:, number[tuple(powers.T)]], full_matrices=False)
+    _, values, v = sla.svd(s.part_weight(a.degree, sharp=True)[:, number[tuple(powers.T)]], full_matrices=False)
     good = values > 1e-9 * values[0]
     return v[good].T / values[good]
 
@@ -259,9 +270,52 @@ def mean_product(s, a, field: str, tests: np.ndarray, residual: np.ndarray, powe
     test = np.zeros((len(powers), tests.shape[1]))
     test[number[tuple(a.exps[rows].T)]] = tests[rows]
     if s.geometry:
-        weight = s.part_weight(n)
+        weight = s.part_weight(n, sharp=True)
         residual, test = weight @ residual, weight @ test
     return test.T @ residual
+
+
+def _means_at_points(p, b, wanted: list[tuple], block, tests: np.ndarray, known: np.ndarray, lift: np.ndarray) -> list:
+    """`mean_product` for pairs of an unknown and an equation, for the test functions and for `lift`.
+
+    The equations are linearised about `known`. Unknowns of the same coordinates have the same derivatives of their
+    functions, which are therefore evaluated only once.
+    """
+    from .jets import Jet
+    from .polynomial import _area_quadrature, _volume_quadrature
+
+    x, w = (_area_quadrature if len(p.names) == 2 else _volume_quadrature)(p.geometry, 2 * b.degree + 4)
+    sums = [np.zeros((len(b.members(f)), b.n + 1)) for f, _ in wanted]
+    for start in range(0, len(x), 4000):
+        tick()
+        at, share = x[start : start + 4000], w[start : start + 4000] / w.sum()
+        made: dict[tuple, np.ndarray] = {}
+
+        def derivative(jet, at=at, made=made) -> np.ndarray:
+            key = p.model.fields[jet.field].domain_args, jet.orders, jet.point
+            if key not in made:
+                made[key] = b.own_columns(jet, at)
+            return made[key]
+
+        for (field, equation), total in zip(wanted, sums):
+            jets = list(equation.jets.values())
+            now = [
+                np.full(len(at), p.eigenvalue) if j.field in p.eigen else derivative(j) @ known[b.members(j.field)]
+                for j in jets
+            ]
+            value, partials = equation.at(at, np.zeros((len(at), 3)), now)
+            axes = p.space.field_axes(field)
+            test = derivative(Jet(field, (0,) * len(axes), axes)) * share[:, None]
+            for other in block.fields & set(p.fields):
+                mine = [(g, j) for g, j in zip(partials, jets) if j.field == other and np.any(g)]
+                if mine:
+                    total[:, b.members(other)] += test.T @ sum(g[:, None] * derivative(j) for g, j in mine)
+            total[:, -1] += test.T @ value
+    out = []
+    for (field, _), total in zip(wanted, sums):
+        rows = np.column_stack([total[:, :-1] @ tests, total[:, -1] + total[:, :-1] @ lift])
+        out.append(tests[b.members(field)].T @ rows)
+    return out
 
 
 def vanishes_inside(s, equation) -> bool:
@@ -351,7 +405,31 @@ def _eliminate(rows: np.ndarray, given: np.ndarray, degrees: np.ndarray, basis: 
 
 
 def balance(s, a, block, c: np.ndarray) -> np.ndarray | None:
-    """Coefficients of the unknowns of one block from the stationary energy, or None if the equations have none."""
+    """Change of the coefficients to those of the stationary energy, or None if the equations have none.
+
+    If the energy is not quadratic, as in large deformations, Newton's method finds the place where it is stationary.
+    It starts from the coefficients of a lower degree or of the fit.
+    """
+    from .polynomial import SolveFailure
+
+    if block.linear:
+        return _step(s, a, block, c)
+    now, last = c, np.inf
+    for _ in range(25):
+        step = _step(s, a, block, now)
+        if step is None:
+            return None
+        now, size = now + step, float(np.linalg.norm(step) / max(np.linalg.norm(now + step), 1e-300))
+        if size < 1e-9 or size < 1e-6 and size > 0.3 * last:
+            return now - c
+        if not np.isfinite(size) or size > 1e3:
+            break
+        last = size
+    raise SolveFailure("Newton's method did not find a state in which the energy is stationary")
+
+
+def _step(s, a, block, c: np.ndarray) -> np.ndarray | None:
+    """The whole way to the stationary energy if it is quadratic, otherwise one step of Newton's method."""
     from .polynomial import CUT
 
     found = system(s, a, block, c)
@@ -403,22 +481,73 @@ def possible(s) -> bool:
     """Whether the equations look like those of a stationary energy; only `system` can tell for certain."""
     if s.clock is not None or s.layers or s.whole:
         return False
-    return all(b.linear and all(e.order == 2 for e in b.interior) for b in s.blocks)
+    drawn = all(p.geometry for p in s.parts or [s])  # a nonlinear law is integrated at points, which only drawn parts have
+    return all((b.linear or drawn) and all(e.order == 2 for e in b.interior) for b in s.blocks)
+
+
+@dataclass
+class _Share:
+    """What one equation or condition adds to the energy: a block of its matrix, and minus the load."""
+
+    left: np.ndarray
+    right: np.ndarray
+    matrix: np.ndarray
+    load: np.ndarray
+
+
+def fewer(rows: np.ndarray, given: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The same condition as few rows: at many points of a face it only names the polynomials on that face."""
+    some = np.flatnonzero(rows.any(axis=0))
+    if not len(some):
+        return rows[:0], given[:0]
+    q, r = sla.qr(rows[:, some], mode="economic", check_finite=False)
+    u, sizes, right = sla.svd(r, full_matrices=False, check_finite=False)
+    rank = int((sizes > 1e-12 * sizes[0]).sum())
+    out = np.zeros((rank, rows.shape[1]))
+    out[:, some] = sizes[:rank, None] * right[:rank]
+    return out, u[:, :rank].T @ (q.T @ given)
+
+
+class Product:
+    """matrix @ functions, where many rows of `functions` hold a single number and many columns of the matrix none."""
+
+    def __init__(self, functions: np.ndarray) -> None:
+        self.functions = functions
+        single = np.flatnonzero(np.count_nonzero(functions, axis=1) == 1)  # rows that only pick one function
+        self.picks, first = np.unique(np.argmax(functions[single] != 0, axis=1), return_index=True)
+        self.single = single[first]
+        self.many = np.setdiff1d(np.flatnonzero(functions.any(axis=1)), self.single)
+        self.factor = functions[self.single, self.picks]
+
+    def __call__(self, matrix: np.ndarray, columns: np.ndarray | slice = slice(None)) -> np.ndarray:
+        """The product for a matrix of which only some `columns` are given."""
+        if not isinstance(columns, slice):
+            functions = self.functions[columns]
+            used = np.flatnonzero(functions.any(axis=0))
+            out = np.zeros((len(matrix), functions.shape[1]))
+            out[:, used] = matrix @ functions[:, used]
+            return out
+        if len(self.single) < 0.5 * len(self.functions):
+            some = np.flatnonzero(matrix.any(axis=0))
+            return matrix[:, some] @ self.functions[some]
+        out = matrix[:, self.many] @ self.functions[self.many]
+        out[:, self.picks] += matrix[:, self.single] * self.factor
+        return out
 
 
 def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
     """Admissible functions (columns), one that satisfies the given values, and the matrix and load of the energy."""
-    from .polynomial import Laurent, _boundary, _condition_rows
+    from .polynomial import Laurent, _Block, _boundary, _condition_rows
 
     a = _JointInLegendre(a) if s.parts else _InLegendre(a)
     parts = list(zip(s.parts, a.parts, a.ranges)) if s.parts else [(s, a, slice(0, a.n))]
     fields = [f for f in s.fields if f in block.fields]
-    if not block.linear or s.clock is not None or s.layers:
+    if s.clock is not None or s.layers:
         return None
     if any(s.model.fields[f].domain_args != tuple(s.names) for f in fields):
         return None
     columns, volumes = [], []
-    raw_of, owner_of = [], []
+    raw_of, owner_of, local_of = [], [], []
     for p, b, place in parts:
         own = [f for f in p.fields if f in fields]
         if not own:
@@ -426,23 +555,33 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         if p.geometry and not p.on_part:
             return None
         inside = [e for e in block.interior if any(e is q for q in p.interior)]
-        owner = owners(own, inside)
+        bent = [not block.is_linear(e) for e in inside]
+        if any(bent) and not p.geometry:
+            return None
+        owner = owners(own, inside, p.factor if any(bent) else None)
         if owner is None or any(e.order != 2 for e in inside):
             return None
+        # A load that is no polynomial of the degree of the series would be cut off there, such as one that follows a
+        # curved law of a temperature. In a drawn part only its mean with every test function is needed.
+        curved = [q or bool(p.geometry) and not e.fits(b, b.degree + min(e.growth, b.degree)) for e, q in zip(inside, bent)]
         part_block = block.within(p) if s.parts else block
-        raw = b.operators(part_block, c[place])
-        if len(raw) != len(own):
+        if any(curved):
+            part_block = _Block(part_block.fields, [e for e, q in zip(inside, curved) if not q], part_block.conditions)
+        found = iter(b.operators(part_block, c[place]) if part_block.interior else ())
+        raw = [e if q else next(found, None) for e, q in zip(inside, curved)]
+        if len(raw) != len(own) or any(r is None for r in raw):
             return None
         tick()
         local = spread(p, b, orthonormal(p, b), own)
         full = np.zeros((a.n, local.shape[1]))
         full[place] = local
         columns.append(full)
+        local_of.append(slice(sum(c.shape[1] for c in columns[:-1]), sum(c.shape[1] for c in columns)))
         raw_of.append((p, b, place, own, raw))
         owner_of.append(owner)
         volumes.append(volume(p))
     values_only = [e for e in block.conditions if max(sum(j.orders) for j in e.jets.values() if j.field in fields) == 0]
-    if any(vanishes_inside(s, e) for e in values_only):
+    if any(vanishes_inside(s, e) or not block.is_linear(e) for e in values_only):
         return None
     if any(_continues(p, e, values_only) for p, *_ in parts for e in values_only if any(e is q for q in p.conditions)):
         return None
@@ -453,8 +592,9 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
 
         none = _JointLaurent(s, 0)
 
-    essential, natural, known = [], [], a.from_powers(c)
-    for piece in _boundary(s, a.degree):
+    essential, natural, known, times = [], [], a.from_powers(c), Product(basis)
+    # A stress that is not linear in the unknowns contains products of more than two of them.
+    for piece in _boundary(s, a.degree, 0 if block.linear else 2 * a.degree):
         if not any(piece.eq is e for e in block.conditions):
             continue
         order = max(sum(j.orders) for j in piece.eq.jets.values() if j.field in fields)
@@ -462,19 +602,25 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
             return None
         tick()
         main, _, f = _condition_rows(piece, a, none, known, np.zeros(0), normalise=False, fields=block.fields)
-        (natural if order else essential).append((piece, main, f))
+        piece.basis = None  # there is no second step that would need the derivatives again
+        if order:
+            some = np.flatnonzero(main.any(axis=0)) if s.parts else slice(None)  # a condition names few of many parts
+            natural.append((piece, some, main[:, some], f))
+        else:
+            rows, given = times(piece.project(main)), piece.project(f)
+            essential.append(fewer(rows, given) if s.geometry or s.parts else (rows, given))
 
     # Admissible functions: those that satisfy the conditions on the values.
-    lift = np.zeros(a.n)
+    lift, inside = np.zeros(a.n), None
     if essential:
-        rows = np.vstack([piece.project(main) for piece, main, _ in essential]) @ basis
-        given = np.concatenate([piece.project(f) for piece, _, f in essential])
+        rows = np.vstack([main for main, _ in essential])
+        given = np.concatenate([f for _, f in essential])
         if s.geometry or s.parts:
-            q, rows = sla.qr(rows, mode="economic", check_finite=False)
-            u, sizes, right = sla.svd(rows, full_matrices=True)
-            given, rank = q.T @ given, int((sizes > 1e-9 * sizes[0]).sum())
+            u, sizes, right = sla.svd(rows, full_matrices=True, check_finite=False)
+            rank = int((sizes > 1e-9 * sizes[0]).sum())
             lift = basis @ (right[:rank].T @ (u[:, :rank].T @ given / sizes[:rank]))
-            space = basis @ right[rank:].T
+            inside = right[rank:].T
+            space = basis @ inside
         else:
             space, lift = _eliminate(rows @ basis.T, given, a.exps @ s.cost, basis)
     else:
@@ -482,79 +628,99 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
     if space.shape[1] == 0:
         return None
 
-    single = np.flatnonzero(np.count_nonzero(space, axis=1) == 1)  # rows that only pick one function
-    picks, first = np.unique(np.argmax(space[single] != 0, axis=1), return_index=True)
-    single = single[first]
-    many = np.setdiff1d(np.flatnonzero(space.any(axis=1)), single)
-    factor_of = space[single, picks]
-
-    def times(matrix: np.ndarray, place: slice = slice(None)) -> np.ndarray:
-        """matrix @ space, or with the rows `place` of it; most rows of `space` hold a single number."""
-        if len(single) < 0.5 * len(space) or place != slice(None):
-            return matrix @ space[place]
-        out = matrix[:, many] @ space[many]
-        out[:, picks] += matrix[:, single] * factor_of
-        return out
-
-    size = space.shape[1]
+    # A condition couples a few unknowns only. In joined parts the matrices are therefore made for the functions of the
+    # parts, where they are small blocks, and `inside` turns their sum into that for the admissible functions.
+    functions, inside = (basis, inside) if s.parts else (space, None)
+    times = Product(functions)
+    size = functions.shape[1]
     shares = []
-    for (p, b, place, own, raw), owner, whole in zip(raw_of, owner_of, volumes):
-        stiff, load = np.zeros((size, size)), np.zeros(size)
-        shares.append((stiff, load))
+    for (p, b, place, own, raw), owner, whole, mine in zip(raw_of, owner_of, volumes, local_of):
+        here = mine if s.parts else slice(0, size)
+        tests = functions[place, here]
+        drawn = [(f, raw[owner[f]]) for f in own if not isinstance(raw[owner[f]], tuple)]
+        means = iter(_means_at_points(p, b, drawn, block, tests, known[place], lift[place]) if drawn else ())
         for f in own:
+            index = np.arange(size)[here]
+            if not isinstance(raw[owner[f]], tuple):
+                found = -whole * next(means)
+                shares.append(_Share(index, index, found[:, :-1], found[:, -1]))
+                continue
             powers, matrix, value = raw[owner[f]]
-            joint = np.column_stack([times(matrix, place if s.parts else slice(None)), value + matrix @ lift[place]])
-            product = whole * mean_product(p, b, f, space[place], joint, powers)
-            stiff -= product[:, :-1]
-            load += product[:, -1]
-    stiff, load = sum(m for m, _ in shares), sum(v for _, v in shares)
+            joint = np.column_stack([matrix @ tests if s.parts else times(matrix), value + matrix @ lift[place]])
+            found = -whole * mean_product(p, b, f, tests, joint, powers)
+            shares.append(_Share(index, index, found[:, :-1], found[:, -1]))
     # Work of every flux condition on every unknown that lives on its face.
-    works = []
-    groups: dict[tuple[int, str], list] = {}
+    groups: dict[tuple[int, str], list[_Share]] = {}
     axes = {f: s.space.field_axes(f) for f in fields}
     from .jets import Jet
 
-    for piece, main, f in natural:
+    for piece, some, main, f in natural:
         here = s.model.geometries[piece.eq.spec.manifold_ref.geometry_name].name if piece.eq.spec.manifold_ref else None
-        flux = np.column_stack([times(main), main @ lift - f])
+        flux, given = times(main, some), main @ lift[some] - f
+        right = np.flatnonzero(flux.any(axis=0))
         for name in fields:
             if s.parts and s.model.fields[name].geometry != here:
                 continue
-            value = a.jet_matrix(Jet(name, (0,) * len(axes[name]), axes[name]), piece.x)
-            value = times(value)
-            entry = groups.setdefault((id(piece.eq), name), [np.zeros((size, size + 1))])
-            left, right = np.flatnonzero(value.any(axis=0)), np.flatnonzero(flux.any(axis=0))
-            entry[0][np.ix_(left, right)] += (value[:, left] * piece.w[:, None]).T @ flux[:, right]
-    works = [g[0] for g in groups.values()]
+            value = times(a.jet_matrix(Jet(name, (0,) * len(axes[name]), axes[name]), piece.x))
+            left = np.flatnonzero(value.any(axis=0))
+            value = (value[:, left] * piece.w[:, None]).T
+            groups.setdefault((id(piece.eq), name), []).append(_Share(left, right, value @ flux[:, right], value @ given))
+    works = list(groups.values())
+    shares = [[m] for m in shares]
+    weights, factors = np.ones(len(shares)), np.zeros(len(works))
     if works:
         # The factors that make the energy symmetric.
         rng = np.random.default_rng(3)
-        rough = np.abs(np.diag(stiff)) + sum(np.abs(np.diag(w[:, :-1])) for w in works)
-        probe = rng.standard_normal((size, min(size, 60))) / np.sqrt(np.maximum(rough, 1e-12 * rough.max()))[:, None]
-        skew = lambda m: (lambda t: (t - t.T)[np.triu_indices(len(t), 1)])(probe.T @ m @ probe)  # noqa: E731
-        table = np.column_stack([skew(w[:, :-1]) for w in works])
+        admissible = np.eye(size) if inside is None else inside
+        rough = np.zeros(size)
+        for part in chain(*shares, *works):
+            both, i, j = np.intersect1d(part.left, part.right, return_indices=True)
+            rough[both] += np.abs(part.matrix[i, j])
+        rough = rough if inside is None else inside.T**2 @ rough
+        probe = rng.standard_normal((len(rough), min(len(rough), 60))) / np.sqrt(np.maximum(rough, 1e-12 * rough.max()))[:, None]
+        probe = admissible @ probe
+        upper = np.triu_indices(probe.shape[1], 1)
+        tried = lambda group: sum(probe[m.left].T @ m.matrix @ probe[m.right] for m in group)  # noqa: E731
+        skew = lambda t: (t - t.T)[upper]  # noqa: E731
+        of_shares, of_works = [tried(g) for g in shares], [tried(g) for g in works]
+        table = np.column_stack([skew(w) for w in of_works])
         scale = np.linalg.norm(table, axis=0)
-        used = scale > 1e-13 * max(np.linalg.norm(probe.T @ w[:, :-1] @ probe) for w in works)
-        factors = np.zeros(len(works))
-        left = -skew(stiff)
-        for _ in range(3):  # the later rounds remove what rounding left of the first
-            factors[used] += sla.lstsq(table[:, used] / scale[used], left, cond=1e-10)[0] / scale[used]
-            left = -skew(stiff) - table @ factors
-        weights = np.ones(len(shares))
-        if len(shares) > 1 and np.linalg.norm(left) > 1e-5 * np.linalg.norm(skew(np.triu(stiff))):
-            # The equations of the parts need factors as well, such as conductivities by which the user divided them.
-            all_ = np.column_stack([*(skew(m) for m, _ in shares), table[:, used]])
-            size_of = np.append([np.linalg.norm(skew(np.triu(m))) for m, _ in shares], scale[used])
+        used = scale > 1e-13 * max(np.linalg.norm(w) for w in of_works)
+
+        def fitting(weights: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+            """Factors of the conditions for those of the equations, and what stays unsymmetric."""
+            whole = skew(sum(c * m for c, m in zip(weights, of_shares)))
+            factors, left = np.zeros(len(works)), -whole
+            for _ in range(3):  # the later rounds remove what rounding left of the first
+                factors[used] += sla.lstsq(table[:, used] / scale[used], left, cond=1e-10)[0] / scale[used]
+                left = -whole - table @ factors
+            return factors, left
+
+        factors, left = fitting(weights)
+        if len(shares) > 1 and np.linalg.norm(left) > 1e-5 * np.linalg.norm(sum(of_shares)[upper]):
+            # The equations need factors as well, such as conductivities by which the user divided those of a part, or
+            # -1 for one of two unknowns that stand for the real and the imaginary part of a wave.
+            all_ = np.column_stack([*(skew(m) for m in of_shares), table[:, used]])
+            size_of = np.append([np.linalg.norm(m[upper]) for m in of_shares], scale[used])
             _, values, right = sla.svd(all_ / size_of, full_matrices=False)
             free = right[values < max(1e-7 * values[0], 3 * values[-1])]
             wanted = np.append(size_of[: len(shares)], np.zeros(used.sum()))
             found = free.T @ (free @ wanted) / size_of
-            weights, factors = found[: len(shares)], np.zeros(len(works))
-            factors[used] = found[len(shares) :]
-            stiff, load = sum(c * m for c, (m, _) in zip(weights, shares)), sum(c * v for c, (_, v) in zip(weights, shares))
-        for factor, w in zip(factors, works):
-            stiff = stiff + factor * w[:, :-1]
-            load = load - factor * w[:, -1]
+            if len(free) and np.abs(found[: len(shares)]).min() < 0.1:  # not all of them can be positive
+                first = np.argmax(np.linalg.norm(free[:, : len(shares)], axis=0))
+                signs = np.where(free.T @ free[:, first] < 0, -1.0, 1.0)
+                found = free.T @ (free @ (signs * wanted)) / size_of
+            weights = found[: len(shares)]
+            if np.abs(weights).min() < 1e-8 * np.abs(weights).max():
+                return None  # an energy must contain every equation
+            factors, _ = fitting(weights)
+    stiff, load = np.zeros((size, size)), np.zeros(size)
+    for factor, group in chain(zip(weights, shares), zip(factors, works)):
+        for m in group:
+            stiff[np.ix_(m.left, m.right)] += factor * m.matrix
+            load[m.left] -= factor * m.load
+    if inside is not None:
+        stiff, load = inside.T @ (stiff @ inside), inside.T @ load
     if np.linalg.norm(stiff - stiff.T) > 1e-5 * np.linalg.norm(stiff):
         return None
     return a.to_powers(space), a.to_powers(lift), 0.5 * (stiff + stiff.T), load

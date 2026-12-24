@@ -69,12 +69,18 @@ class PolynomialResult:
         return max(self.errors.values(), default=0.0)
 
 
-def relative_change(a: dict[str, np.ndarray], b: dict[str, np.ndarray]) -> dict[str, float]:
-    """Largest difference per unknown, relative to its size (or to the others if it is zero)."""
-    out = {}
+def relative_change(
+    a: dict[str, np.ndarray], b: dict[str, np.ndarray], same: dict[str, set[str]] | None = None
+) -> dict[str, float]:
+    """Largest difference per unknown, relative to its size (or to the others if it is zero).
+
+    `same` names the unknowns that are one quantity in several parts, such as a temperature; they share one size.
+    """
+    out, same = {}, same or {}
     largest = max((np.max(np.abs(v), initial=0.0) for v in b.values()), default=0.0)
     for name, fine in b.items():
-        size, gap = np.max(np.abs(fine), initial=0.0), np.max(np.abs(fine - a[name]), initial=0.0)
+        size = max(float(np.max(np.abs(b[n]), initial=0.0)) for n in same.get(name, {name}) | {name} if n in b)
+        gap = np.max(np.abs(fine - a[name]), initial=0.0)
         if size <= 1e-12 * largest:
             size = largest
         out[name] = float(gap / size) if size > 1e-300 else float(gap)

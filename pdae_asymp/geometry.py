@@ -1620,6 +1620,8 @@ class StepGeometryBuilder:
                 inside &= np.broadcast_to(value(*pts.T), (len(pts),)) <= 1e-6 * max(size, size**2)
             if inside.any():
                 pts = np.vstack([pts[inside], np.reshape(corners, (-1, 3))])
+                if any(p.kind != "PLANE" for p in patches):
+                    pts = np.vstack([pts, *self._extremes(faces, pts, size)])
         bbox = {}
         centroid = {}
         for j, cname in enumerate(self.coord_names):
@@ -1628,6 +1630,29 @@ class StepGeometryBuilder:
             mid = 0.5 * (lo + hi)
             centroid[cname] = sp.Integer(0) if abs(mid) < 1e-10 else _to_exact(mid)
         return bbox, centroid
+
+
+    def _extremes(self, faces: list[sp.Expr], pts: np.ndarray, size: float) -> list[np.ndarray]:
+        """The outermost points of a body, which may lie between the samples, for example where two faces meet."""
+        from scipy.optimize import minimize
+
+        given = [sp.sympify(f).subs(self.reference_values or {}) for f in faces]
+        value = lambdify([self.coord_symbols], given, modules="numpy")
+        slope = lambdify([self.coord_symbols], [[sp.diff(f, c) for c in self.coord_symbols] for f in given], modules="numpy")
+        rule = {
+            "type": "ineq",
+            "fun": lambda x: -np.array(value(x), dtype=float) / size,
+            "jac": lambda x: -np.array(slope(x), dtype=float) / size,
+        }
+        out = []
+        for direction in (*np.eye(3), *-np.eye(3)):
+            start = pts[np.argmax(pts @ direction)]
+            goal, down = lambda x, d=direction: -(x @ d) / size, lambda _, d=direction: -d / size
+            found = minimize(goal, start, jac=down, constraints=[rule], options={"ftol": 1e-15}).x
+            reached = np.all(np.isfinite(found)) and max(np.array(value(found), dtype=float)) <= 1e-9 * max(size, size**2)
+            if reached and found @ direction > start @ direction and np.linalg.norm(found - start) < 0.2 * size:
+                out.append(found[None])
+        return out
 
 
 def load_step_geometry(

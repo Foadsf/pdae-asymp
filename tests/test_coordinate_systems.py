@@ -98,6 +98,19 @@ def test_what_a_map_reveals():
         CoordinateSystem("bad", ("x", "y"), ("a", "b"), (a, b), (a + b, 2 * a + 2 * b), (0, 0), (1, 1))
 
 
+def test_a_map_with_exact_numbers_of_any_size():
+    r, phi = sp.symbols("r phi", real=True)
+    size = sp.sqrt(sp.Rational(9 * 10**30 + 1, 4 * 10**30))  # NumPy has no root of whole numbers beyond 64 bits
+    place = (size * r * sp.cos(phi), size * r * sp.sin(phi))
+    s = CoordinateSystem("large", ("x", "y"), ("r", "phi"), (r, phi), place, (0, 0), (1, 2 * PI))
+    q = {"r": np.array([0.2, 0.7]), "phi": np.array([1.0, 4.0])}
+    there = s.to_cartesian(q)
+    assert np.allclose(there["x"], 1.5 * q["r"] * np.cos(q["phi"]), rtol=1e-14)
+    back = s.from_cartesian(there)
+    assert all(np.allclose(back[n], q[n], atol=1e-10) for n in q)
+    assert np.allclose(s.element(set())(q), 2.25 * q["r"], rtol=1e-14)
+    assert s.periodic == {"phi"} and s.folds
+
 def test_equations_are_multiplied_by_their_denominators():
     s, (a, b) = system_of("polar"), sp.symbols("a b", real=True)
     u = sp.Function("u")(a, b)

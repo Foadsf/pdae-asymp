@@ -497,7 +497,7 @@
 <p><strong>Weights</strong> of the equations come from the largest of nine values per coordinate of each factor.</p>
 </li>
 <li>
-<p><strong>Error estimates</strong> compare values at 400 points.</p>
+<p><strong>Error estimates</strong> compare values at 400 points inside the domain, and for energies also at points on the faces.</p>
 </li>
 </ul>
 </div>
@@ -510,7 +510,7 @@
 <h2 id="choice-of-the-degree"><a class="anchor" href="#choice-of-the-degree"></a>Choice of the degree</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The degree grows until two successive results differ by less than <code>--tol</code> at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error. The difference is compared with the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.</p>
+<p>The degree grows until two successive results differ by less than <code>--tol</code> at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error. Where an energy is made stationary, the results are also compared at points on the faces, because the largest errors are often there: next to a small loudspeaker or a small heated spot, for example. The difference is compared with the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.</p>
 </div>
 </div>
 </div>

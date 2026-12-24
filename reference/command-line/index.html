@@ -575,6 +575,18 @@ These are the ones you will need most.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Variables for the output. Repeat for more. Without it you see at most 30.</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--vary "motor.J=1,2,5"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Run the model once for each value, see <a href="../modelica/#one-model-many-values" class="xref page">One model, many values</a>. <code>FIRST:LAST:NUMBER</code> gives equal distances. Repeat for parameters that change together. Needs <code>--show</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--processes 4</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Share the cases of <code>--vary</code> among processes (default 1).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--foreign-code</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Translate and run external functions in C. Only for models that you trust.</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>-m explicit</code>, <code>-m implicit</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Only steps of this kind. <code>auto</code> changes between them.</p></td>
 </tr>
@@ -585,7 +597,7 @@ These are the ones you will need most.</p>
 </tbody>
 </table>
 <div class="paragraph">
-<p><code>--check</code>, <code>-p</code>, <code>--model</code>, <code>--eval time=2</code>, <code>--plot</code>, <code>--export-csv</code>, <code>--format json</code>, <code>--max-time</code> and <code>-o</code> work as above. The other options are refused with a message.</p>
+<p><code>--check</code>, <code>-p</code>, <code>--model</code>, <code>--eval time=2</code>, <code>--plot</code>, <code>--export-csv</code>, <code>--format json</code>, <code>--max-time</code> and <code>-o</code> work as above; <code>--check</code> also <a href="../modelica/#units-and-limits" class="xref page">compares units</a>. <code>--check</code> and <code>--plot</code> do not go with <code>--vary</code>. The other options are refused with a message.</p>
 </div>
 </div>
 </div>

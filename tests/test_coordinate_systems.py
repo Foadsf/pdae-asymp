@@ -212,6 +212,16 @@ def test_a_radius_alone():
     assert s.integral("at(r=1): pder(T, n)") == pytest.approx(8 * PI, rel=1e-7) and s.integral("1") == pytest.approx(28 * PI / 3)
 
 
+@pytest.mark.parametrize("basis", [None, "chebyshev"])
+@pytest.mark.parametrize("place, flux", [("(x,y) = polar(r, a)", 2 * PI / np.log(2)), ("(x, y, z) = spherical(r, a, b)", 8 * PI)])
+def test_a_given_flux_through_a_whole_circle_or_sphere(place, flux, basis):
+    """With a radius alone nothing is left to integrate at r = 2, but the circle or sphere there still has its size."""
+    text = """model Shell domain Real r(start=1, end=2); coordinates %s; field Real T(r); Real c; equation laplacian(T) = 0;
+      boundary equation at(r=1): T = 0; at(r=2): T = c; at(r=2): integral(pder(T, n)) = %r; end Shell;"""
+    s = run(parse(text % (place, float(3 * flux))), basis)
+    assert s(r=2.0)["T"] == pytest.approx(3) and s.integral("at(r=2): pder(T, n)") == pytest.approx(3 * flux)
+
+
 def test_pressure_in_a_thick_pipe():
     """Elasticity with the stress as a matrix; the hoop strain u/r comes from the operators."""
     text = """model Pipe domain Real r(start=1, end=2); coordinates (x, y) = polar(r, phi); parameter Real mu = 1;

@@ -52,12 +52,13 @@ If a power series solves the problem exactly, you get it with fractions and symb
 ****
 Write a mechanism with its constraints, as in a textbook.
 No index reduction by hand.
+xref:reference/modelica.adoc[Models of the Modelica Standard Library] run too, though not all of them.
 ****
 
 [.card]
 .Honest about errors
 ****
-Every result has an error estimate.
+Every solution over a domain has an error estimate.
 If the tolerance is missed, the program says so and returns a different exit code.
 ****
 --

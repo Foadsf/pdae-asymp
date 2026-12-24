@@ -48,7 +48,7 @@ The size of the boundary integral is the error indicator. For the Laplace equati
 
 A wave that runs to and fro for a long time needs a very high degree. If one polynomial does not reach the tolerance, the program follows the solution with a chain of them, for problems in boxes: the values at the end of one stretch of time are the start of the next polynomial. This is the same idea as for ordinary differential equations below. The report shows the number of `Expansions`.
 
-Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered.
+Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered. If Newton's method finds no solution on a stretch, the program tries a quarter of its length.
 
 == Series other than powers
 
@@ -76,7 +76,7 @@ With powers, the mean squares that are minimised are weighted with the true area
 
 == Ends without a condition
 
-Where the factor of the highest derivative is zero, no boundary condition is needed or possible: on the axis of a cylinder, at the poles of a sphere, or infinitely far away in the variable `1/r`. The equation itself selects the solution there, and a polynomial can only describe the regular one.
+Where the factor of the highest derivative is zero, no boundary condition is needed or possible: on the axis of a cylinder, at the poles of a sphere, or infinitely far away in the variable `1/r`. The equation itself selects the solution there, and a polynomial can only describe the regular one. `--method taylor` can start its expansion on such an axis too.
 
 == Holes
 
@@ -86,13 +86,13 @@ Plane elasticity has such functions too. Every displacement without body forces 
 
 == Corners
 
-In an inward corner the slope of the solution is infinite, and no polynomial can follow it. How the solution behaves there is known. For the Laplace, Poisson and Helmholtz equations it consists of the powers `r^p`, with `p` a multiple of `pi / angle`, and of logarithms if `p` is a whole number or if the prescribed values jump. The program reads the angle from the outline, picks the powers that fit the conditions on both sides, and adds these functions to the polynomial. They satisfy the equation, so again only the boundary has to be fitted.
+In an inward corner the slope of the solution is infinite, and no polynomial can follow it. How the solution behaves there is known. For the Laplace, Poisson and Helmholtz equations it consists of the powers `r^p`, with `p` a multiple of `pi / angle`, and of logarithms if `p` is a whole number or if the prescribed values jump. The program reads the angle from the outline, picks the powers that fit the conditions on both sides, and adds these functions to the polynomial. They satisfy the equation, so again only the boundary has to be fitted. If a second-order equation has other terms too, such as transport, or factors that vary, as around an axis, further terms make up for what these functions leave over near the corner of a STEP part, and the rest is minimised inside. The same holds around a hole.
 
 A box can have such corners as well: on a square, the Poisson equation has a logarithm in every corner.
 
 In plane elasticity the powers `p` depend on the angle and on how both sides are held (Williams). Clamped or supported plates and flow along walls have their own corner functions, with complex powers `p` from `sin(p angle)^2 = p^2 sin(angle)^2`. For the Navier-Stokes equations, written with the stream function, they describe the leading behaviour. The equation is then satisfied in the mean, tested with every function of the solution (Galerkin's method), and the inertia of the fluid is brought in step by step.
 
-In one dimension, a jump between start and boundary values, or within the start values, is handled in the same way with repeated integrals of the error function. If the coefficients of the equation vary, as for the radius of a cylinder or a ball, these functions are multiplied by powers of the distance from the end and serve for the first stretch of time.
+In one dimension, a jump between start and boundary values, or within the start values, is handled in the same way with repeated integrals of the error function. If the coefficients of the equation vary, as for the radius of a cylinder or a ball, these functions are multiplied by powers of the distance from the end and serve for the first stretch of time. Where a fluid is at rest on a wall and the wall temperature changes suddenly, the layer grows with the cube root of the way instead, and the program uses the functions that belong to that.
 
 == Several parts
 
@@ -100,13 +100,13 @@ Each part has its own polynomial. Conditions such as `on(A.face): T1 = T2` join 
 
 == Energy
 
-The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, or the next degree would take the run beyond half of the time limit, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz's method), and the report says `Principle`. Eigenvalues are found in this way first.
+The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, or the next degree would take the run beyond half of the time limit, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz's method), and the report says `Principle`. This also works for joined parts of different materials. A fit on the boundary is rejected, even with a small boundary error, if it lies farther from the result with the least energy than that result itself still changes with the degree. Eigenvalues are found in this way first.
 
 == What is divided and what is sampled
 
 "No mesh" does not mean that nothing is ever divided or evaluated at points. To be exact:
 
-* *Time* is divided into stretches for ODEs, DAEs, and PDEs with long times. Each has its own polynomial.
+* *Time* is divided into stretches for ODEs, DAEs, and PDEs with long times. Each has its own polynomial. The engine for xref:reference/modelica.adoc[Modelica models of time only] works in the same way, with many short steps.
 * *Parts* have one polynomial each if a model consists of several. For a few of the xref:elmer.adoc[Elmer cases] a body was cut into boxes by hand, which is close to using a few very large elements.
 * *Series other than powers*: given functions are expanded with quadrature points inside the domain. The equation itself is compared by coefficients.
 * *Boundary conditions* are integrated with Gauss quadrature on lines and faces. A condition with `integral(...)` fixes such an integral.
@@ -127,6 +127,8 @@ With an unknown eigenvalue the relations between the coefficients and the bounda
 == ODEs and DAEs
 
 Without space dependence each unknown is expanded in time. The coefficients follow order by order from small linear systems. Which equation has to be differentiated how often is found with Pryce's structural analysis, so an index-3 mechanism is solved as it is written, and its constraints hold together with their derivatives.
+
+This section is about the engine for fields; Modelica models of time only have xref:reference/modelica.adoc#how-it-works[an engine of their own].
 
 One Taylor series is valid only up to the nearest singularity in the complex plane. The ratio of the last coefficients shows how far that is. Longer intervals are covered by expanding again about a new point (analytic continuation). At an `if`, `abs`, `min` or `max` the switching time is a root of a polynomial and the next expansion starts exactly there.
 

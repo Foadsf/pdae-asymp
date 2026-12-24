@@ -129,8 +129,7 @@ The rest, 0.1077 J, is what the capacitor and the inductor hold at the end.
 == What to try
 
 * Connect a load to the capacitor: `Resistor load(R = 10);` with `connect(load.p, c.p);` and `connect(load.n, c.n);`. The voltage then settles at 0.96 V.
-* Write a new part, for example a diode with `i = Is*(exp(v/Vt) - 1)`. Very steep characteristics make the system stiff, which is a xref:reference/limits.adoc[weakness] of this method.
+* Write a new part, for example a diode with `i = Is*(exp(v/Vt) - 1)`. Very steep characteristics make the system stiff; then add xref:reference/modelica.adoc[`--engine time`].
 
-There is no Modelica Standard Library here, and all classes must be in one file.
-If you have a circuit of library components, use OpenModelica.
+This file needs no library. A circuit made of components of the Modelica Standard Library runs with the xref:reference/modelica.adoc[engine for models of time only].
 See xref:reference/language.adoc#components[Components] for what is supported.

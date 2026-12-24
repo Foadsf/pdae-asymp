@@ -1,0 +1,176 @@
+= Modelica models of time only
+:description: Library models, stiff equations and models with thousands of variables: how to run them, what is supported, and measured numbers beside those of OpenModelica.
+
+Circuits, drives and mechanisms often depend on time and on nothing else.
+For them the program has a second engine that reads Modelica as the Modelica Language Specification 3.7 describes it, and also runs models of the Modelica Standard Library.
+It knows no fields and no partial derivatives; those need the xref:reference/language.adoc[language for fields].
+
+== Run a model of a library
+
+[source,console]
+----
+$ python -m pdae_asymp Modelica.Electrical.Analog.Examples.CauerLowPassAnalog --show C5.v
+=== Model: Modelica.Electrical.Analog.Examples.CauerLowPassAnalog ===
+Status        : solved from t = 0 to 60
+Method        : Taylor series of order 14; 48 step(s), 1 event(s)
+Size          : 5 state(s), 29 unknown(s) after equal variables are removed
+Kernel        : compiled
+
+--- Values at t = 60 ---
+  C5.v = 0.499705586139 V
+----
+
+The library itself does not come with this program.
+Libraries are looked for in three places: the directories that you give with `--library`, those in the environment variable `MODELICAPATH`, and the directory where OpenModelica keeps its libraries.
+
+== Stiff equations
+
+In a stiff model something very fast has long died out, but still forces short steps.
+Robertson's reaction is the classical example: its rates differ by nine powers of ten.
+
+[source,modelica]
+----
+include::attachment$stiff_reaction.mo[]
+----
+
+Download: xref:attachment$stiff_reaction.mo[stiff_reaction.mo].
+
+[source,console]
+----
+$ pdae-asymp stiff_reaction.mo --engine time
+Status        : solved from t = 0 to 40
+Method        : Taylor series of order 14 (100 steps), then implicit Taylor series of degree 7 (19 steps); 119 step(s), 0 event(s)
+
+--- Values at t = 40 ---
+  a = 0.715827068732
+  b = 9.18553475545e-06
+  c = 0.284163745734
+----
+
+Solving takes about 0.02 s. Without `--engine time` this file goes to the engine for fields, which has no implicit steps: it needs thousands of short expansions and took almost five minutes here.
+
+== Which engine is used?
+
+`--engine auto` is the default. It takes the engine for time only
+
+* for the name of a class in a library, for a directory, and for a file in the directory of a package,
+* if you use `--library`, `--show`, `--start`, `--stop`, `-m explicit` or `-m implicit`,
+* for a file that the language for fields cannot read, if it is plain Modelica.
+
+All other files go to the engine for fields, also `.mo` files without fields.
+`--engine time` and `--engine fields` decide it yourself.
+
+[cols="2,2,2",options="header"]
+|===
+| |Engine for fields |Engine for time only
+|Error |an estimate for the whole result |*no estimate*; the error of each step is kept below `--tol`
+|`--tol` |1e-6 for the result |1e-10 for each step
+|`--integral`, `--range`, `--compare`, LaTeX and Python output |yes |refused with a message
+|Stiff models |very slow, or stopped by the time limit |implicit steps
+|Large models |slow from hundreds of coupled states |thousands of variables
+|===
+
+To see how far you can trust a result, run it again with a smaller `--tol` and compare.
+The options are listed on the xref:reference/command-line.adoc#models-of-time-only[command line] page.
+
+== Python
+
+[source,python]
+----
+from pdae_asymp import simulate
+
+model = """
+model Cooling
+  parameter Real k = 0.5;
+  Real T(start = 80, fixed = true);
+equation
+  der(T) = -k*(T - 20);
+end Cooling;
+"""
+result = simulate(model, stop=4, parameters={"k": 0.25})
+print(result("T", [0, 2, 4]).round(6))                 # [80.       56.39184  42.072766]
+----
+
+Instead of the text you can give a file, a directory or the name of a class in a library.
+`simulate(..., library=["path"])` names more places to look, and `result.events` lists the times of the events.
+
+== How it works
+
+Time is divided into steps, and each step has its own polynomials.
+
+* *Explicit steps*: a Taylor series of order 14 for every variable, computed order by order.
+* *Implicit steps* for stiff models: a polynomial of degree 7. It begins at the known value, and what the equation leaves over may only be a multiple of one combination of two Legendre polynomials (Lanczos' tau method). The conditions are for the coefficients, so no points inside the step are used. For linear equations these steps have the stability of the Radau IIA formulas.
+* The program changes from explicit to implicit steps when they are much longer. `-m explicit` and `-m implicit` choose one of them.
+* Events are located on the polynomials, and constraints of a high index are reduced before the solution starts.
+
+The core is written in C and compiled during the installation.
+Without a compiler the same core in Python is used, and the report says `Kernel: Python`.
+In the filter above, solving then took 0.19 s instead of 0.003 s.
+
+== What is supported
+
+The specification has 112 sections that ask something of a tool.
+90 are supported, 21 partly and one, encrypted libraries, not at all.
+The most important gaps:
+
+* `spatialDistribution` is refused.
+* Foreign code in C or Fortran is never loaded. The external functions of the standard library that were written again in Python work.
+* Units are not checked, and `min` and `max` give no message.
+* Clocked partitions are solved with the Euler or the trapezoidal rule only.
+* Loops in models whose end depends on variables, and arrays of unknown size in expandable connectors, are refused.
+* The tolerance and the interval in `annotation(experiment(...))` are not used; the times are.
+
+The {repo-url}/blob/main/benchmarks/scoreboard.md[scoreboard] lists every section.
+
+=== The compliance tests of the Modelica Association
+
+These are small models that must run, and others that a tool must refuse:
+
+[cols="2,1,1",options="header"]
+|===
+|Tests passed |This program |OpenModelica
+|must run |588 of 605 |587 of 605
+|must be refused |411 of 432 |313 of 432
+|===
+
+OpenModelica is ahead for functions, chapter 12, where it runs 47 of 51 models and this program 41.
+
+=== The Modelica Standard Library 4.1.0
+
+Of the 534 models with a stop time, 479 run to their end within a minute.
+The largest gaps:
+
+[cols="2,1",options="header"]
+|===
+|Part |Run to their end
+|Magnetic |51 of 69
+|Fluid |12 of 23
+|Electrical.Machines |37 of 43
+|Electrical.Spice3 |9 of 14
+|===
+
+WARNING: "Runs to its end" does not mean that the result was checked. A comparison of these models with the results of OpenModelica has not been made yet.
+
+== Times
+
+[cols="2,1,1,1,1,1,1",options="header"]
+|===
+|Model |Translate |Run |Error |Translate, OpenModelica |Run, OpenModelica |Error, OpenModelica
+|Chain of 1000 resistors and capacitors |4.6 s |0.21 s |2e-11 |49 s |1.2 s |9e-6
+|Cauer low pass |0.36 s |0.0024 s |7e-11 |85 s |0.072 s |7e-6
+|PID controller |0.54 s |0.0039 s |4e-12 |28 s |0.062 s |6e-6
+|Double pendulum |0.65 s |0.007 s |3e-9 |33 s |0.19 s |4e-5
+|===
+
+Both programs had the tolerance 1e-6; OpenModelica was version 1.26.3.
+The numbers are processor times of one thread on a laptop, the best of several runs; the error is the largest deviation from a more accurate solution, relative to the range of the variable.
+For OpenModelica, translating includes its C compiler, and running includes about 0.05 s for the start of its program.
+These are four models that suit Taylor series. Stiff models and models with many events are not among them, and almost half of the library models that failed above ran out of time.
+
+You can repeat the measurements with the scripts in {repo-url}/tree/main/benchmarks[benchmarks].
+
+== When to use OpenModelica instead
+
+* Your model needs foreign code, encrypted libraries or an export as FMU.
+* It is one of the library models that do not run here.
+* You want a graphical editor.

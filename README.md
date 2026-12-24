@@ -12,7 +12,7 @@ You write the equations in an extension of the Modelica language, or in SymPy: w
 pip install "pdae-asymp[plot] @ git+https://github.com/Foadsf/pdae-asymp"
 ```
 
-Python 3.10 or newer; depends on NumPy, SciPy and SymPy only. The optional `[plot]` part adds matplotlib.
+Python 3.10 or newer; depends on NumPy, SciPy and SymPy only. With a C compiler, the engine for large Modelica models is compiled during the installation; without one it runs in Python, much slower. The optional `[plot]` part adds matplotlib.
 
 ## Quick start
 
@@ -51,6 +51,14 @@ end Pendulum;
 
 The index-3 constraint needs no manual reformulation: `pdae-asymp examples/pendulum.mo`.
 
+Models that depend on time only can also use the Modelica Standard Library, if you have it, and may be stiff or large. A second engine computes them, with Taylor series step by step:
+
+```bash
+python -m pdae_asymp Modelica.Blocks.Examples.PID_Controller --show "inertia1.*"
+```
+
+Of the library's 534 models with a stop time, 479 run to their end, though their results are not compared with another tool yet. [What it supports, and times beside OpenModelica](https://foadsf.github.io/pdae-asymp/reference/modelica/).
+
 Components with `connect`, inheritance, functions, algorithms, array equations and `when` clauses are supported too: see `examples/circuit.mo`, `examples/bouncing_ball.mo`, `examples/causal_conditions.pmo` and the [language reference](https://foadsf.github.io/pdae-asymp/reference/language/).
 
 ## How it works
@@ -67,7 +75,7 @@ The degree grows until the requested tolerance is met. ODEs and DAEs are solved 
 
 | Problem | Example | Result |
 |---|---|---|
-| Laplace on a quarter annulus from a STEP file | `annulus.pmo` | 87 coefficients set by the boundary, true error 5e-8 |
+| Laplace on a quarter annulus from a STEP file | `annulus.pmo` | 74 coefficients set by the boundary, exact to rounding |
 | Steady Navier-Stokes (Kovasznay flow) | `kovasznay.pmo --degree 25` | true error 1e-14 |
 | Heated L-shaped plate, with its inward corner | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | estimated error 3e-7 |
 | Copper wire with alternating current, in air | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | true error below 1e-9 |
@@ -178,8 +186,8 @@ AsymptoticPdeSolve(eqs, [u(x, t)], [x, t], (4, 4))   # {u(x, t): t**2 + 2*t*x + 
 
 A global series is excellent for smooth (analytic) solutions and poor for others. The program reports this instead of guessing:
 
-* Boundary layers thinner than about 1/10,000 of the domain, or 1/20,000 with `--basis x=chebyshev` (in 2D and 3D much earlier), and stiff systems whose rates differ by more than about 10,000. Use `-m wkb`, `--perturb`, or another tool.
-* Corners in two dimensions: supported for potentials, heat conduction, waves, plane elasticity, thin plates and incompressible flow. Abrupt changes of material: one part per material, for potentials, heat conduction and waves. Both are slow (1e-2 to 1e-3) in 3D and for variable coefficients. 3D bodies with inward edges are refused as one part.
+* Boundary layers thinner than about 1/10,000 of the domain, or 1/20,000 with `--basis x=chebyshev` (in 2D and 3D much earlier). Use `-m wkb`, `--perturb`, or another tool. Stiff systems whose rates differ by more than about 10,000 need `--engine time`, which knows no fields and gives no error estimate.
+* Corners in two dimensions: supported for potentials, heat conduction, waves, plane elasticity, thin plates and incompressible flow. Abrupt changes of material: one part per material, for potentials, heat conduction and waves. Transport and variable coefficients work on STEP parts, not in boxes. 3D is slow (1e-2 to 1e-3). 3D bodies with inward edges are refused as one part.
 * Contradicting start and boundary values: exact treatment for linear diffusion in one coordinate, slow or useless otherwise.
 * Holes: exact functions for potentials, heat conduction, plane elasticity, thin plates and slow flow in two dimensions; eigenvalue problems on parts with holes are refused.
 * Shocks, turbulence, contact, free surfaces and radiation between surfaces are out of reach.
@@ -187,11 +195,11 @@ A global series is excellent for smooth (analytic) solutions and poor for others
 * 3D STEP bodies must be intersections of planar, cylindrical, conical and spherical faces. Re-entrant shapes are refused when the file contains the face boundaries.
 * Series other than powers: not on STEP parts, except `plane-waves`, and not in models with `when`.
 * Other coordinates than x, y, z: not for moving parts or models with several STEP parts.
-* Delay, integro-differential and stochastic equations, `when` in partial differential equations, the Modelica Standard Library. Unbounded domains need a coordinate such as `1/r`.
+* Integro-differential and stochastic equations. In models with fields also delays, `when` and the Modelica Standard Library. Unbounded domains need a coordinate such as `1/r`.
 
 ## Documentation
 
-The [site](https://foadsf.github.io/pdae-asymp/) has 38 tutorials, comparisons with Elmer and COMSOL examples and [three more collections](https://foadsf.github.io/pdae-asymp/collections/), and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
+The [site](https://foadsf.github.io/pdae-asymp/) has 38 tutorials, comparisons with Elmer and COMSOL examples and [three more collections](https://foadsf.github.io/pdae-asymp/collections/), and the [language](https://foadsf.github.io/pdae-asymp/reference/language/), [Modelica](https://foadsf.github.io/pdae-asymp/reference/modelica/), [command-line](https://foadsf.github.io/pdae-asymp/reference/command-line/) and [method](https://foadsf.github.io/pdae-asymp/reference/method/) references. Its source is in `docs/`; the scripts in `docs/tools/` solve the models and draw every figure.
 
 ## Development
 

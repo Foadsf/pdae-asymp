@@ -78,9 +78,9 @@ Download: xref:attachment$warm_edge.pmo[warm_edge.pmo] and xref:attachment$quart
 ----
 $ pdae-asymp warm_edge.pmo --eval x=1.2,y=1.2
 Status        : converged
-Est. rel. err : 3.8e-07
-Degree        : 19
-  T = 37.0359779206
+Est. rel. err : 1.0e-07
+Degree        : 10
+  T = 37.0359779321
 ----
 
 With `=` instead of `:=` this would be a contradiction, because the warm edge would have two temperatures. The program then looks for a compromise and reports a large error.

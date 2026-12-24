@@ -5,23 +5,23 @@
    {
     "coordinates": "x, y",
     "status": "converged",
-    "seconds": 0.7,
+    "seconds": 1.4,
     "coefficients": 66,
-    "estimate": 1.2e-15,
-    "error": 8.4e-16
+    "estimate": 7.5e-16,
+    "error": 7.5e-16
    },
    {
     "coordinates": "polar, powers",
     "status": "converged",
-    "seconds": 0.8,
+    "seconds": 1.4,
     "coefficients": 351,
     "estimate": 1.4e-11,
-    "error": 5.6e-15
+    "error": 5.4e-15
    },
    {
     "coordinates": "polar, Fourier in phi",
     "status": "converged",
-    "seconds": 1.0,
+    "seconds": 1.8,
     "coefficients": 198,
     "estimate": 9.4e-11,
     "error": 6.5e-16
@@ -34,23 +34,23 @@
    {
     "coordinates": "x, y",
     "status": "converged",
-    "seconds": 0.5,
+    "seconds": 1.0,
     "coefficients": 66,
-    "estimate": 1.2e-15,
-    "error": 9e-16
+    "estimate": 9.1e-16,
+    "error": 6e-16
    },
    {
     "coordinates": "polar, powers",
     "status": "converged",
-    "seconds": 0.9,
+    "seconds": 2.0,
     "coefficients": 351,
     "estimate": 2.4e-11,
-    "error": 4.9e-15
+    "error": 4.4e-15
    },
    {
     "coordinates": "polar, Fourier in phi",
     "status": "converged",
-    "seconds": 1.0,
+    "seconds": 2.3,
     "coefficients": 198,
     "estimate": 6.8e-11,
     "error": 7.5e-16
@@ -63,29 +63,29 @@
    {
     "coordinates": "x, y",
     "status": "converged",
-    "seconds": 4.1,
+    "seconds": 7.6,
     "coefficients": 210,
     "estimate": 9e-11,
     "found": 10,
-    "error": 8.3e-13
+    "error": 8.2e-13
    },
    {
     "coordinates": "polar, powers",
     "status": "converged",
-    "seconds": 4.1,
+    "seconds": 4.8,
     "coefficients": 351,
-    "estimate": 4.4e-10,
+    "estimate": 2.3e-10,
     "found": 10,
-    "error": 6.9e-11
+    "error": 2.9e-10
    },
    {
     "coordinates": "polar, Fourier in phi",
     "status": "converged",
-    "seconds": 6.7,
+    "seconds": 9.0,
     "coefficients": 663,
     "estimate": 5.7e-11,
     "found": 10,
-    "error": 2.5e-13
+    "error": 7.8e-14
    }
   ]
  },
@@ -95,20 +95,20 @@
    {
     "coordinates": "x, y",
     "status": "converged",
-    "seconds": 7.2,
+    "seconds": 9.3,
     "coefficients": 153,
     "estimate": 3e-09,
     "found": 6,
-    "error": 3.3e-14
+    "error": 5.3e-14
    },
    {
     "coordinates": "elliptic, Fourier in nu",
     "status": "converged",
-    "seconds": 12.1,
+    "seconds": 9.9,
     "coefficients": 663,
-    "estimate": 1.2e-13,
+    "estimate": 7.6e-14,
     "found": 6,
-    "error": 4.2e-14
+    "error": 2.7e-14
    }
   ]
  },
@@ -118,7 +118,7 @@
    {
     "coordinates": "x, y, z",
     "status": "converged",
-    "seconds": 65.5,
+    "seconds": 68.4,
     "coefficients": 6545,
     "estimate": 2.3e-06,
     "error": 2e-07
@@ -126,7 +126,7 @@
    {
     "coordinates": "spherical, Fourier in th and phi",
     "status": "not_converged",
-    "seconds": 49.8,
+    "seconds": 52.9,
     "coefficients": 500,
     "estimate": 0.072,
     "error": 0.027
@@ -139,7 +139,7 @@
    {
     "coordinates": "x, y",
     "status": "converged",
-    "seconds": 0.9,
+    "seconds": 1.7,
     "coefficients": 66,
     "estimate": 6.6e-15,
     "error": 2.1e-15
@@ -147,7 +147,7 @@
    {
     "coordinates": "polar, powers",
     "status": "not_converged",
-    "seconds": 3.5,
+    "seconds": 4.4,
     "coefficients": 1326,
     "estimate": 0.00017,
     "error": 0.00012
@@ -155,10 +155,10 @@
    {
     "coordinates": "own map s^3, powers",
     "status": "converged",
-    "seconds": 0.7,
+    "seconds": 1.0,
     "coefficients": 210,
     "estimate": 1.5e-12,
-    "error": 1.7e-15
+    "error": 1.4e-15
    }
   ]
  },
@@ -167,16 +167,16 @@
   "rows": [
    {
     "coordinates": "x, y",
-    "status": "not_converged",
-    "seconds": 4.4,
-    "coefficients": 2652,
-    "estimate": 3.3e-08,
-    "error": 2.9e-08
+    "status": "converged",
+    "seconds": 1.2,
+    "coefficients": 132,
+    "estimate": 9.2e-16,
+    "error": 1.1e-15
    },
    {
     "coordinates": "radius only, powers",
     "status": "converged",
-    "seconds": 0.4,
+    "seconds": 0.7,
     "coefficients": 21,
     "estimate": 1.6e-11,
     "error": 1.4e-15
@@ -192,20 +192,20 @@
     "seconds": 0.4,
     "coefficients": 561,
     "estimate": 2.3e-13,
-    "error": 4.8e-16
+    "error": 4.7e-16
    },
    {
     "coordinates": "polar, powers",
     "status": "not_converged",
-    "seconds": 3.2,
+    "seconds": 5.7,
     "coefficients": 1326,
     "estimate": 4.5e-06,
-    "error": 9.3e-07
+    "error": 9.4e-07
    },
    {
     "coordinates": "polar, Fourier in phi",
     "status": "converged",
-    "seconds": 4.8,
+    "seconds": 6.0,
     "coefficients": 1037,
     "estimate": 3e-15,
     "error": 1.9e-15
@@ -218,7 +218,7 @@
    {
     "coordinates": "x, y",
     "status": "not_converged",
-    "seconds": 1.7,
+    "seconds": 2.4,
     "coefficients": 66,
     "estimate": 1.0,
     "error": 1400.0
@@ -226,7 +226,7 @@
    {
     "coordinates": "polar, powers",
     "status": "not_converged",
-    "seconds": 28.3,
+    "seconds": 30.7,
     "coefficients": 561,
     "estimate": 0.99,
     "error": 150.0
@@ -234,10 +234,10 @@
    {
     "coordinates": "polar, Fourier in phi",
     "status": "not_converged",
-    "seconds": 33.1,
+    "seconds": 45.4,
     "coefficients": 2291,
-    "estimate": 2.8e-06,
-    "error": 5.5e-06
+    "estimate": 2e-06,
+    "error": 4.3e-06
    }
   ]
  }

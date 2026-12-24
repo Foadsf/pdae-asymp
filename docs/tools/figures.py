@@ -100,6 +100,18 @@ def at(solution, x, y, **rest):
     return solution(x=np.clip(x, dx.start, dx.end), y=np.clip(y, dy.start, dy.end), **fixed)
 
 
+def beside_hole(solution, expr: str, radius: float):
+    """An expression on a plate with a round hole at the origin; inside the hole the value at its edge continues."""
+
+    def f(x, y):
+        x, y = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(y, dtype=float))
+        r, a = np.hypot(x, y), np.arctan2(y, x)
+        r = np.maximum(r, radius * (1 + 1e-10))
+        return solution.evaluate(expr, x=np.maximum(r * np.cos(a), 0), y=np.maximum(r * np.sin(a), 0))
+
+    return f
+
+
 def outline(geometry, **values) -> Outline:
     """The exact CAD outline as a matplotlib path; holes stay holes."""
     place = {sp.Symbol(k, real=True): v for k, v in values.items()} or None
@@ -204,25 +216,26 @@ def annulus() -> None:
     rng = np.random.default_rng(1)
     r, phi = 1 + rng.random(4000), rng.random(4000) * np.pi / 2
     px, py = r * np.cos(phi), r * np.sin(phi)
-    exact = np.log(r) / np.log(2)
+    warm = parse_modelica_file(DOCS / "warm_edge.pmo")
+    best = solve(warm, "polynomial", taylor=TaylorConfig(degree=24, tol=1e-12))(x=px, y=py)["T"]
     rows = []
-    for degree in (4, 6, 8, 10, 14, 18, 22, 26, 30, 34):
-        s = solve(model, "polynomial", taylor=TaylorConfig(degree=degree, tol=1e-12))
-        error = np.max(np.abs(s(x=px, y=py)["u"] - exact))
+    for degree in range(3, 17):
+        s = solve(warm, "polynomial", taylor=TaylorConfig(degree=degree, tol=1e-12))
+        error = np.max(np.abs(s(x=px, y=py)["T"] - best)) / 80
         rows.append((degree, s.raw.info["free_coefficients"], error))
-        print(f"  degree {degree}: {rows[-1][1]} free coefficients, true error {error:.1e}")
+        print(f"  one warm edge, degree {degree}: {rows[-1][1]} free coefficients, difference from degree 24 {error:.1e}")
     s = load(EXAMPLES / "annulus.pmo")
-    print(f"  true error {np.max(np.abs(s(x=px, y=py)['u'] - exact)):.1e}")
+    print(f"  true error {np.max(np.abs(s(x=px, y=py)['u'] - np.log(r) / np.log(2))):.1e}")
     fig, (a, b) = plt.subplots(1, 2, figsize=(10, 4.3), width_ratios=(1, 1.15), layout="constrained")
     data = field_on(part, lambda x, y: at(s, x, y)["u"])
     bar(fig, paint(a, data, WATER, levels=np.arange(0.1, 1, 0.1)), a, "u")
-    a.set_title("One polynomial on the CAD outline")
+    a.set_title("One formula on the CAD outline")
     d, free, e = np.array(rows).T
     b.semilogy(d, e, "o-", color=BLUE, markersize=7, markeredgecolor=PAPER)
-    for k in (0, 3, 6, 9):
+    for k in (1, 5, 9, 13):
         b.annotate(f"{int(free[k])} numbers", (d[k], e[k]), textcoords="offset points", xytext=(9, 5), color=INK, fontsize=10)
-    b.set(xlabel="polynomial degree", xlim=(2, 42))
-    b.set_title("True error against log(r)/log(2)")
+    b.set(xlabel="polynomial degree", xlim=(2, 21))
+    b.set_title("One warm edge: error over the degree")
     save(fig, "annulus")
 
 

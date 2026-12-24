@@ -3,6 +3,8 @@
 
 The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (`domain`), coordinate systems (`coordinates`), fields of several coordinates (`field`), partial derivatives (`pder`), boundary conditions, shapes from STEP files (`transclude`), and assignments with `:=` for initial and boundary conditions. <<not-supported,What is missing>> is listed at the end.
 
+This page describes the language for fields. Models that depend on time only can use nearly the whole of Modelica and its standard library: see xref:reference/modelica.adoc[Modelica models of time only].
+
 Files end in `.mo` or `.pmo`; comments are `//` and `/++*++ ++*++/`.
 
 [source,modelica]
@@ -99,7 +101,7 @@ at(x = 1): pder(u, x) = -2 * u;
 * *Periodic*: `u(0) = u(1); pder(u, x)(0) = pder(u, x)(1);`
 * *Gauge*: `p(0, 0) = 0;` fixes a constant that the equations leave free, such as the pressure level in incompressible flow or the mean of a pure Neumann problem.
 * *Free scalars*: one extra condition per scalar unknown determines it, for example an unknown rate `Real k;` in a boundary value problem.
-* *Integral conditions*: `on(Wire.skin): integral(pder(V, n)) = Q;` with an unknown number `Real c;` and `on(Wire.skin): V = c;` gives a conductor its charge instead of its potential. `integral(u) = 6;` without a place goes over the whole domain. The integral always covers the whole place. It can be multiplied by numbers, and next to it only numbers and unknown numbers may stand. Such conditions need a problem without time, and powers: they are refused together with a xref:tutorials/choose-series.adoc[chosen series].
+* *Integral conditions*: `on(Wire.skin): integral(pder(V, n)) = Q;` with an unknown number `Real c;` and `on(Wire.skin): V = c;` gives a conductor its charge instead of its potential. `integral(u) = 6;` without a place goes over the whole domain. The integral always covers the whole place. It can be multiplied by numbers, and next to it only numbers and unknown numbers may stand. Such conditions need a problem without time. They also work with a xref:tutorials/choose-series.adoc[chosen series], except plane waves and exponentials, but not in eigenvalue problems with one.
 * *Coupling*: a field of `t` only can appear in the boundary conditions of a PDE and have its own `der` equation.
 
 Each coordinate needs as many conditions as the order of the equations in it, counting both ends. An end where the factor of the highest derivative is zero needs none: the axis of a cylinder, the pole of a sphere, or infinity in a coordinate such as `1/r`. See xref:reference/method.adoc#ends-without-a-condition[Ends without a condition]. Run `--check` to see how conditions were assigned.
@@ -242,7 +244,7 @@ The variable `v` of component `c` is called `c.v`, on the command line too: `--e
 * Coordinates of different components that never meet in an equation, such as the depths in the layers of a wall, are treated as one. Ten layers then need no more dimensions than one. See xref:tutorials/house-wall.adoc[the house wall].
 * A flow out of a field is an ordinary equation, `a.q = -k*pder(u, x)(0, t);`. It may stand under `equation` or `boundary equation`.
 
-A file may hold several classes. The last complete model is solved, or the one named with `--model`. All classes must be in the same file; there is no Modelica Standard Library.
+A file may hold several classes. The last complete model is solved, or the one named with `--model`. All classes must be in the same file, without the Modelica Standard Library.
 
 == Events
 
@@ -375,4 +377,4 @@ Radii, semi-axes, cone angles (`semi++_++angle`) and the points that place lines
 
 == Not supported
 
-Compared with Modelica: the Modelica Standard Library, several files, `redeclare`, `stream` connectors, enumerations, external functions, whole records in equations, overloaded operators, clocks and state machines, and the check of units. `assert` is checked if its condition does not depend on the solution. In partial differential equations: `when`, delays and integrals over an unknown.
+In models with fields, compared with Modelica: the Modelica Standard Library, several files, `redeclare`, `stream` connectors, enumerations, external functions, whole records in equations, overloaded operators, clocks and state machines, and the check of units. Without fields, xref:reference/modelica.adoc[the other engine] knows all of these except the check of units, and few external functions. `assert` is checked if its condition does not depend on the solution. In partial differential equations: `when`, delays and integrals over an unknown.

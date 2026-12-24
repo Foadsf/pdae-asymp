@@ -5,16 +5,16 @@
    {
     "series": "powers",
     "status": "converged",
-    "seconds": 0.9,
+    "seconds": 1.9,
     "coefficients": 1326,
     "expansions": 1,
     "estimate": 8.9e-12,
-    "error": 1.9e-14
+    "error": 6.9e-14
    },
    {
     "series": "t = fourier",
     "status": "converged",
-    "seconds": 0.6,
+    "seconds": 1.7,
     "coefficients": 306,
     "expansions": 1,
     "estimate": 7.7e-13,
@@ -28,7 +28,7 @@
    {
     "series": "powers",
     "status": "converged",
-    "seconds": 29.2,
+    "seconds": 43.0,
     "coefficients": 6532,
     "expansions": 22,
     "estimate": 1.6e-09,
@@ -46,7 +46,7 @@
    {
     "series": "x = sine, t = exponential",
     "status": "converged",
-    "seconds": 0.3,
+    "seconds": 0.7,
     "coefficients": 16,
     "expansions": 1,
     "estimate": 5.8e-14,
@@ -60,7 +60,7 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 60.1,
+    "seconds": 60.3,
     "coefficients": 66,
     "expansions": 1,
     "estimate": 0.98,
@@ -69,16 +69,16 @@
    {
     "series": "x = sine",
     "status": "converged",
-    "seconds": 5.7,
+    "seconds": 2.5,
     "coefficients": 2828,
     "expansions": 1,
-    "estimate": 7.1e-12,
-    "error": 1.6e-13
+    "estimate": 7.3e-12,
+    "error": 1.7e-13
    },
    {
     "series": "x = sine, t = exponential",
     "status": "converged",
-    "seconds": 0.5,
+    "seconds": 0.3,
     "coefficients": 16,
     "expansions": 1,
     "estimate": 3.8e-13,
@@ -101,7 +101,7 @@
    {
     "series": "x = sine",
     "status": "not_converged",
-    "seconds": 60.1,
+    "seconds": 60.2,
     "coefficients": 4249,
     "expansions": 1,
     "estimate": 0.12,
@@ -110,7 +110,7 @@
    {
     "series": "x = sine, t = exponential",
     "status": "converged",
-    "seconds": 0.7,
+    "seconds": 0.4,
     "coefficients": 16,
     "expansions": 1,
     "estimate": 1.9e-12,
@@ -124,25 +124,25 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 26.3,
+    "seconds": 16.5,
     "coefficients": 1326,
     "expansions": 1,
-    "estimate": 2.2e-08,
+    "estimate": 2e-08,
     "error": 2.1e-08
    },
    {
     "series": "x = chebyshev, y = chebyshev",
     "status": "converged",
-    "seconds": 8.0,
+    "seconds": 3.3,
     "coefficients": 2056,
     "expansions": 1,
-    "estimate": 7e-15,
-    "error": 9.3e-15
+    "estimate": 7.3e-15,
+    "error": 1.1e-14
    },
    {
     "series": "x = plane-waves, y = plane-waves",
     "status": "converged",
-    "seconds": 1.3,
+    "seconds": 0.3,
     "coefficients": 92,
     "expansions": 1,
     "estimate": 2.1e-09,
@@ -156,16 +156,16 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 32.4,
+    "seconds": 15.3,
     "coefficients": 1326,
     "expansions": 1,
-    "estimate": 0.53,
-    "error": 16.0
+    "estimate": 0.29,
+    "error": 17.0
    },
    {
     "series": "x = chebyshev, y = chebyshev",
     "status": "not_converged",
-    "seconds": 33.7,
+    "seconds": 36.8,
     "coefficients": 4011,
     "expansions": 1,
     "estimate": 0.71,
@@ -174,11 +174,11 @@
    {
     "series": "x = plane-waves, y = plane-waves",
     "status": "converged",
-    "seconds": 1.1,
+    "seconds": 0.8,
     "coefficients": 292,
     "expansions": 1,
-    "estimate": 9.4e-14,
-    "error": 9.6e-14
+    "estimate": 9.1e-14,
+    "error": 9.1e-14
    }
   ]
  },
@@ -198,17 +198,17 @@
    {
     "series": "x = chebyshev",
     "status": "converged",
-    "seconds": 6.6,
+    "seconds": 1.5,
     "coefficients": 140,
     "expansions": 1,
-    "estimate": 1.7e-13,
+    "estimate": 7.8e-14,
     "found": 6,
-    "error": 2e-14
+    "error": 1.2e-14
    },
    {
     "series": "x = fourier",
     "status": "converged",
-    "seconds": 4.8,
+    "seconds": 1.3,
     "coefficients": 95,
     "expansions": 1,
     "estimate": 6.1e-14,
@@ -223,7 +223,7 @@
    {
     "series": "powers",
     "status": "converged",
-    "seconds": 4.6,
+    "seconds": 2.0,
     "coefficients": 861,
     "expansions": 1,
     "estimate": 2.7e-09,
@@ -232,7 +232,7 @@
    {
     "series": "p = fourier",
     "status": "converged",
-    "seconds": 2.9,
+    "seconds": 1.5,
     "coefficients": 351,
     "expansions": 1,
     "estimate": 1.9e-10,
@@ -246,7 +246,7 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 18.2,
+    "seconds": 9.6,
     "coefficients": 16,
     "expansions": 1,
     "estimate": 2.0,
@@ -255,7 +255,7 @@
    {
     "series": "s = fourier",
     "status": "converged",
-    "seconds": 0.4,
+    "seconds": 0.7,
     "coefficients": 56,
     "expansions": 1,
     "estimate": 2.2e-12,
@@ -269,7 +269,7 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 150.2,
+    "seconds": 150.6,
     "coefficients": 66,
     "expansions": 1,
     "estimate": 0.17,
@@ -278,7 +278,7 @@
    {
     "series": "x = fourier",
     "status": "converged",
-    "seconds": 22.4,
+    "seconds": 23.2,
     "coefficients": 3102,
     "expansions": 1,
     "estimate": 4.3e-08,
@@ -292,7 +292,7 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 6.3,
+    "seconds": 9.0,
     "coefficients": 66,
     "expansions": 1,
     "estimate": 1.0,
@@ -301,7 +301,7 @@
    {
     "series": "x = chebyshev",
     "status": "converged",
-    "seconds": 7.4,
+    "seconds": 10.8,
     "coefficients": 2764,
     "expansions": 1,
     "estimate": 2.3e-09,
@@ -310,7 +310,7 @@
    {
     "series": "x = fourier+powers",
     "status": "not_converged",
-    "seconds": 39.3,
+    "seconds": 46.3,
     "coefficients": 210,
     "expansions": 1,
     "estimate": 0.97,
@@ -324,7 +324,7 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 1.0,
+    "seconds": 0.8,
     "coefficients": 501,
     "expansions": 1,
     "estimate": 1.2e-06,
@@ -333,11 +333,11 @@
    {
     "series": "x = chebyshev",
     "status": "converged",
-    "seconds": 2.6,
+    "seconds": 2.8,
     "coefficients": 1179,
     "expansions": 1,
-    "estimate": 1.2e-15,
-    "error": 2e-15
+    "estimate": 1.4e-15,
+    "error": 1.7e-15
    }
   ]
  },
@@ -356,7 +356,7 @@
    {
     "series": "x = chebyshev",
     "status": "converged",
-    "seconds": 0.2,
+    "seconds": 0.1,
     "coefficients": 28,
     "expansions": 1,
     "estimate": 3.6e-15,
@@ -365,7 +365,7 @@
    {
     "series": "x = fourier",
     "status": "not_converged",
-    "seconds": 4.1,
+    "seconds": 5.3,
     "coefficients": 17,
     "expansions": 1,
     "estimate": 1.2,

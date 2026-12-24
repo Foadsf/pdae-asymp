@@ -46,14 +46,16 @@ You do not have to move anything else: the corners of the part are where its edg
 ----
 $ pdae-asymp plate_sizes.pmo -p R=0.8 -p H=5 --tol 1e-3 --range "on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
 Status        : converged
-Est. rel. err : 9.5e-04
-Degree        : 50
-  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.7952988914 at x=1.99985, y=0
-  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.74835633 at x=0.800153, y=0
+Est. rel. err : 8.0e-05
+Degree        : 19
+  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.796834247 at x=1.9992, y=0
+  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.738048315 at x=0.800802, y=0
 ----
 
 The formula after `--range` is the stress in the direction of the pull, and edge 21 is the narrow section beside the hole.
 The largest stress is at the edge of the hole.
+`--range` looks at points along the edge and stops just before its ends, so it misses the last 0.3 % here.
+The value exactly at the hole is 3.748, and Python gives it.
 
 In Python a loop does the rest, here with a loose tolerance to be quick:
 
@@ -61,15 +63,14 @@ In Python a loop does the rest, here with a loose tolerance to be quick:
 ----
 from pdae_asymp import TaylorConfig, parse_modelica_file, solve
 
-stress = "on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
+stress = "(pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
 for R in (1.0, 1.4):
     model = parse_modelica_file("plate_sizes.pmo", param_overrides={"R": R})
     solution = solve(model, taylor=TaylorConfig(tol=2e-2))
-    lowest, highest = solution.extremes(stress)
-    print(R, solution.status, highest)
+    print(R, solution.status, solution.evaluate(stress, x=R, y=0).round(2))
 ----
 
-`extremes` returns each value together with its place. The figure uses `tol=2e-3`.
+This prints 4.62 and 7.75. The figure uses `tol=2e-3`.
 
 == Is it right?
 
@@ -89,7 +90,7 @@ The values agree within 1 %. They are not supposed to agree better: this plate h
 
 == Where it gets difficult
 
-* Small holes in a long plate need more: with `R = 0.4` and `H = 5` the program stops at degree 50 with `not_converged` and an estimated error of 5e-3. One polynomial has to describe the small hole and the long plate at once.
+* The size of the hole is no difficulty, because the solution contains functions about its centre. With `R = 0.02` the stress is 3.004, and an endless plate has 3. With `R = 1.95`, where only 1/40 of the width is left, it is 82.
 * You can make the hole larger, but not remove it or add another.
 * With `-p R=2.5` the hole is wider than the plate. The program refuses such a shape and names the edges that cross.
 * The numbers of the entities belong to this file. If the CAD program saves it again, look them up again.

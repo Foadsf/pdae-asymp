@@ -1,5 +1,5 @@
 = A CAD shape without a mesh
-:description: Solve the Laplace equation on a STEP outline with 87 numbers and a true error of 5e-8.
+:description: Solve the Laplace equation on a STEP outline with 74 numbers, exact to rounding.
 
 The usual way to solve a field equation on a CAD part is to cut the part into thousands of small elements.
 Here the part stays whole, and one formula covers it.
@@ -31,31 +31,35 @@ Edges without a name are selected by their number, `on(Omega.#42)`.
 ----
 $ pdae-asymp examples/annulus.pmo --eval x=1,y=1 --compare "u=log(sqrt(x^2+y^2))/log(2)"
 Status        : converged
-Est. rel. err : 8.1e-08
-Degree        : 19
-Coefficients  : 210
-Set by BC     : 87
+Est. rel. err : 1.1e-15
+Degree        : 10
+Coefficients  : 66
+Set by BC     : 74
 
 --- Evaluation at x=1, y=1 ---
-  u = 0.500000000315
+  u = 0.5
 
 --- Deviation from the given reference (relative) ---
-  u: 2.58e-08
+  u: 5.55e-16
 ----
 
-image::annulus.webp[The field on the quarter annulus; the true error falls from 4e-3 to 2e-10 when the degree rises from 4 to 34]
+image::annulus.webp[The field on the quarter annulus; with one warm edge the error falls from 1e-4 to 1e-13 when the degree rises from 3 to 16,title="Left: this model. Right: the same part with one warm edge, compared with the result of degree 24."]
 
 == What happened
 
-The Laplace equation relates the 210 coefficients of the polynomial to each other and leaves 39 of them free.
-The four corners add 48 functions with logarithms, which describe what can happen where two edges meet.
-Whatever values these 87 numbers have, the result satisfies the equation everywhere, exactly.
+The Laplace equation relates the 66 coefficients of the polynomial to each other and leaves 21 of them free.
+The other 53 numbers belong to functions that no polynomial can replace.
+Those for the four corners describe what can happen where two edges meet, with logarithms, and those for the two arcs have their singular point in the common centre of the arcs, outside the part.
+Whatever values these 74 numbers have, the result satisfies the equation everywhere, exactly.
 They are chosen so that the boundary conditions hold as well as possible, by integrating the squared error along the arcs and lines of the STEP file.
+
+Here one function for the arcs, `log(r)`, is the solution itself, so the error is only rounding.
+Other problems on the same part have no such luck: on the right of the picture, one edge is warm and the others are cold, as in xref:tutorials/assignments.adoc#all-edges-except-one[another tutorial].
 
 There are two practical consequences:
 
 * The error is a *boundary* error. For the Laplace equation with given boundary values, the largest error on the boundary is the largest error anywhere.
-* More accuracy costs little. From degree 14 to degree 34, the number of free coefficients goes from 69 to 125 and the error drops from 1e-7 to 2e-10.
+* More accuracy costs little. With the warm edge, going from degree 4 to degree 16 raises the number of free coefficients from 42 to 114, and the error drops from 1e-6 to 1e-13.
 
 == Try it
 

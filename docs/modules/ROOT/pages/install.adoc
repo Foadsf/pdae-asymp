@@ -11,6 +11,9 @@ $ pip install "pdae-asymp[plot] @ git+https://github.com/Foadsf/pdae-asymp"
 It uses NumPy, SciPy and SymPy.
 The `[plot]` part adds matplotlib for `--plot`; leave it out if you do not need pictures.
 
+If your computer has a C compiler, pip also compiles the core of the engine for xref:reference/modelica.adoc[Modelica models of time only].
+Without a compiler everything still works, but large models of that kind take much longer.
+
 Check that it works:
 
 [source,console]

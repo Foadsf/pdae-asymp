@@ -30,8 +30,8 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Finite elements or volumes with a refined mesh
 
 |Very stiff ODEs, with rates that differ by more than about 10,000
-|Stops with a message
-|An implicit integrator, such as Radau or BDF in SciPy
+|The engine for fields needs very many expansions, and stops with a message when the time is over. `--engine time` solves many of them quickly with implicit steps, see xref:reference/modelica.adoc#stiff-equations[Stiff equations]
+|An implicit integrator, such as Radau or BDF in SciPy, if that fails too
 
 |Shocks
 |Slow convergence or refusal
@@ -73,12 +73,12 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Not supported
 |A finite element program
 
-|Large Modelica models, or models that use the Modelica Standard Library
-|Classes, `connect`, functions and `when` work, but all classes must be in one file; hundreds of coupled states are slow
-|OpenModelica
+|Models of the Modelica Standard Library, large Modelica models
+|Without fields: 479 of 534 library models with a stop time run to their end, and thousands of variables are possible, see xref:reference/modelica.adoc[Modelica models of time only]. Together with fields the library is not available, and hundreds of coupled states are slow
+|OpenModelica, for what does not run
 
 |Narrow humps in a given source, such as `exp(-20*((x - 0.4)^2 + y^2))`
-|`not_converged` with powers, even in a box, and the values are useless. In a box `--basis chebyshev` reaches 1e-12; in a disk, polar coordinates with a Fourier series reached 5e-6
+|`not_converged` with powers, even in a box, and the values are useless. In a box `--basis chebyshev` reaches 1e-12; in a disk, polar coordinates with a Fourier series reached 4e-6
 |Finite elements with local refinement
 
 |Waves much shorter than the part
@@ -90,7 +90,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |A program that steps through time
 |===
 
-Delay, integral and stochastic equations are not supported.
+Integral and stochastic equations are not supported, and `delay` only in models without fields.
 An unbounded domain works if you write the equations in a coordinate such as `s = 1/r`, see xref:tutorials/sphere-scatter.adoc[the sound around a ball].
 
 A solution that is a chain of polynomials can be evaluated, integrated and plotted, but not exported as one formula.

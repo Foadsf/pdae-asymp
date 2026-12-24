@@ -59,5 +59,6 @@
 .Reference
 * xref:reference/method.adoc[How it works]
 * xref:reference/language.adoc[Language]
+* xref:reference/modelica.adoc[Modelica models of time only]
 * xref:reference/command-line.adoc[Command line]
 * xref:reference/limits.adoc[Limits, and when to use something else]

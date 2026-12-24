@@ -23,18 +23,18 @@ Download: xref:attachment$plate_with_hole.pmo[plate_with_hole.pmo], xref:attachm
 ----
 $ pdae-asymp plate_with_hole.pmo --tol 1e-4
 Status        : converged
-Est. rel. err : 3.7e-05
-Degree        : 50
-Coefficients  : 2652
-Set by BC     : 202
+Est. rel. err : 8.4e-05
+Degree        : 32
+Coefficients  : 1122
+Set by BC     : 260
 ----
 
-Two polynomials, 202 numbers that depend on the shape and the load.
+Two polynomials with a few terms for the hole, 260 numbers that depend on the shape and the load.
 
 == The result
 
 Stress contains derivatives of the displacement.
-Derivatives of a polynomial are exact, so the stress is as smooth as the displacement, also at the edge of the hole, where you need it.
+Its derivatives are exact, so the stress is as smooth as the displacement, also at the edge of the hole, where you need it.
 
 [cols="3,1",options="header"]
 |===
@@ -42,11 +42,11 @@ Derivatives of a polynomial are exact, so the stress is as smooth as the displac
 |highest stress, at the side of the hole |4.617
 |the same from an independent finite-element calculation |4.617
 |stress at the top of the hole (compression) |-2.145
-|force through the narrowest section, should be 2 |2.00002
+|force through the narrowest section, should be 2 |2.00001
 |===
 
 An infinitely wide plate would have 3 at the side of the hole and -1 at its top.
 Here the hole takes half of the width.
 
 NOTE: The corner next to the hole is a corner of the _quarter_, not of the plate.
-A sharp notch would be different: the stress there is infinite, and the polynomial converges slowly.
+A sharp notch would be different: the stress there is infinite, and the program adds special functions for it, see xref:reference/method.adoc#corners[Corners].

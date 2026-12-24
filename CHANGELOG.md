@@ -10,6 +10,7 @@
 * Functions, also with loops, recursion, arrays and several outputs. Calls are replaced by exact expressions.
 * Classes and components: `extends`, modifiers, `connect` with `flow` variables, arrays of components, packages, `inner`/`outer`, short classes and types. `--model` chooses one of several models in a file. Components may contain partial differential equations.
 * Events in models that depend on time only: `when`/`elsewhen`, `reinit`, `pre`, `sample`, discrete and `Boolean` variables.
+* An engine for Modelica models that depend on time only, `--engine time` or `simulate(...)` in Python: packages, `redeclare`, records, overloaded operators, stream connectors, clocks, state machines and the Modelica Standard Library, with implicit steps for stiff models. `--library`, `--start`, `--stop` and `--show` belong to it. It is chosen automatically for classes of a library and for files that the language for fields cannot read. `benchmarks/scoreboard.md` lists what is supported, with compliance tests and times beside OpenModelica.
 * Array equations, matrix products, slices, and `sum`, `transpose`, `cross` and others.
 * Any radius or position in a STEP file can be changed by its place, `params=(#20.radius = R)`; the corners of the part follow.
 * Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped and supported plates, for plane elasticity and for flow along walls (Stokes and Navier-Stokes in stream-function form). On STEP parts and on boxes; on STEP parts also for second-order equations with first derivatives and variable coefficients, and around holes.
@@ -29,6 +30,7 @@
 * The syntax for PDEs of OpenModelica (`DomainLineSegment1D`, `indomain`).
 * Comparisons with all 42 tutorials of Elmer and with the examples of a collection of COMSOL documents (`docs/tools/elmer_cases.py`, `docs/tools/comsol_cases.py`), and with three more collections: ElmerStudio, documents about series, documents about Elmer (`docs/tools/replicate.py`).
 * Taylor polynomials over the whole domain for linear and nonlinear PDEs in any number of variables: coefficient recurrences from the equations, boundary conditions by the least boundary integral, automatic degree and an error estimate. On boxes and on STEP geometries, including parts that move or change size in time.
+* Functions about the common centre of hollow arcs, as in a quarter of a ring, which then needs a much lower degree.
 * Exact functions for parts with holes: Laplace and Poisson equations, also for long holes, plane elasticity, thin plates and slow flow.
 * Conical faces of STEP bodies.
 * Linear and quadratic eigenvalue problems (`eigenvalue Real k;`).

@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 import time
 
-from figures import AQUA, BLUE, DOCS, EXAMPLES, GRID, HEAT, INK, MUTED, ORANGE, PAPER, VIOLET, animate, bar, field_on, paint, plt, save
+from figures import AQUA, BLUE, DOCS, EXAMPLES, GRID, HEAT, INK, MUTED, ORANGE, PAPER, VIOLET, animate, bar, beside_hole, field_on, paint, plt, save
 from matplotlib.patches import Circle, Rectangle
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -252,14 +252,9 @@ def house() -> None:
 # ------------------------------------------------------------------------- dimensions of a drawing
 
 
-def stress(s):
+def stress(s, radius: float):
     """Stress in the direction of the pull, relative to the pull."""
-    names = [d.symbol for d in s.model.domains.values()]
-    p = s.polynomials()
-    import sympy as sp
-
-    x, y = (s.model.domains[n].symbol for n in "xy")
-    return sp.lambdify(names, (p["v"].diff(y) + 0.3 * p["u"].diff(x)) / (1 - 0.09), cse=True)
+    return beside_hole(s, "(pder(v,y) + nu*pder(u,x))/(1 - nu^2)", radius)
 
 
 def sizes() -> None:
@@ -267,7 +262,7 @@ def sizes() -> None:
     grid = fig.add_gridspec(1, 4, width_ratios=(1, 1, 1, 1.75))
     for k, r in enumerate((0.6, 1.0, 1.4)):
         s = solved(DOCS / "plate_sizes.pmo", params={"R": r}, tol=2e-3)
-        f = stress(s)
+        f = stress(s, r)
         print(f"  R = {r}: largest stress {f(r, 0.0):.3f}")
         gx, gy = np.meshgrid(np.linspace(-2, 2, 480), np.linspace(-3, 3, 720))
         z = f(np.abs(gx), np.abs(gy))
@@ -286,8 +281,8 @@ def sizes() -> None:
     share = np.linspace(0.3, 0.5, 9)
     found = []
     for q in share:
-        s = solved(DOCS / "plate_sizes.pmo", params={"R": 2 * q, "H": 5}, degree=50, tol=1e-2)
-        found.append(float(stress(s)(2 * q, 0.0)))
+        s = solved(DOCS / "plate_sizes.pmo", params={"R": 2 * q, "H": 5}, tol=1e-3)
+        found.append(float(stress(s, 2 * q)(2 * q, 0.0)))
         print(f"  hole / width = {q}: {found[-1]:.3f}, Howland {known.get(round(float(q), 3), '')}")
     ax = fig.add_subplot(grid[3])
     dense = np.linspace(share[0], share[-1], 400)  # a smooth line through the nine solved cases

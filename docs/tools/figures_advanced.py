@@ -24,6 +24,7 @@ from figures import (
     VIOLET,
     animate,
     bar,
+    beside_hole,
     load,
     plt,
     save,
@@ -174,12 +175,9 @@ def convection() -> None:
 
 def plate() -> None:
     s = load(DOCS / "plate_with_hole.pmo", tol=1e-4)
-    p = s.polynomials()
-    x, y = (s.model.domains[n].symbol for n in "xy")
-    nu = 0.3
-    ex, ey, gxy = p["u"].diff(x), p["v"].diff(y), p["u"].diff(y) + p["v"].diff(x)
-    sx, sy, tau = (ex + nu * ey) / (1 - nu**2), (ey + nu * ex) / (1 - nu**2), gxy / (2 * (1 + nu))
-    fx, fy, ft = compiled(s, sx), compiled(s, sy), compiled(s, tau)
+    fx = beside_hole(s, "(pder(u,x) + nu*pder(v,y))/(1 - nu^2)", 1)
+    fy = beside_hole(s, "(pder(v,y) + nu*pder(u,x))/(1 - nu^2)", 1)
+    ft = beside_hole(s, "(pder(u,y) + pder(v,x))/(2*(1 + nu))", 1)
     print(f"  largest stress {fy(1.0, 0.0):.4f}, smallest at the top of the hole {fx(0.0, 1.0):.4f}")
     r = np.linspace(1, 2, 400)
     print(f"  force through the middle section {np.trapezoid(fy(r, 0 * r), r):.6f} (applied: 2)")

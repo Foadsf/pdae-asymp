@@ -3,44 +3,44 @@
 |Problem |Coordinates |Converged |True error |Coefficients |Seconds
 
 .3+|Laplace equation in a ring, `+u = ln r + cos(phi)/r+`
-|x, y |yes |8e-16 |66 |0.7
-|polar, powers |yes |6e-15 |351 |0.8
-|polar, Fourier in phi |yes |7e-16 |198 |1
+|x, y |yes |7e-16 |66 |1.4
+|polar, powers |yes |5e-15 |351 |1.4
+|polar, Fourier in phi |yes |7e-16 |198 |1.8
 
 .3+|Flow around a cylinder between r = 1 and 2, stream function (r - 1/r) sin(phi)
-|x, y |yes |9e-16 |66 |0.5
-|polar, powers |yes |5e-15 |351 |0.9
-|polar, Fourier in phi |yes |7e-16 |198 |1
+|x, y |yes |6e-16 |66 |1
+|polar, powers |yes |4e-15 |351 |2
+|polar, Fourier in phi |yes |7e-16 |198 |2.3
 
 .3+|Ten lowest modes of a round membrane
-|x, y |yes |8e-13 |210 |4.1
-|polar, powers |yes |7e-11 |351 |4.1
-|polar, Fourier in phi |yes |2e-13 |663 |6.7
+|x, y |yes |8e-13 |210 |7.6
+|polar, powers |yes |3e-10 |351 |4.8
+|polar, Fourier in phi |yes |8e-14 |663 |9
 
 .2+|Six lowest modes of an elliptic membrane
-|x, y |yes |3e-14 |153 |7.2
-|elliptic, Fourier in nu |yes |4e-14 |663 |12.1
+|x, y |yes |5e-14 |153 |9.3
+|elliptic, Fourier in nu |yes |3e-14 |663 |9.9
 
 .2+|Potential in a ball, source outside at distance 1.5
-|x, y, z |yes |2e-7 |6545 |65.5
-|spherical, Fourier in th and phi |**no** |0.027 |500 |49.8
+|x, y, z |yes |2e-7 |6545 |68.4
+|spherical, Fourier in th and phi |**no** |0.027 |500 |52.9
 
 .3+|Re-entrant corner, `+u = r^(2/3) sin(2 phi/3)+`
-|x, y |yes |2e-15 |66 |0.9
-|polar, powers |**no** |1e-4 |1326 |3.5
-|own map s^3, powers |yes |2e-15 |210 |0.7
+|x, y |yes |2e-15 |66 |1.7
+|polar, powers |**no** |1e-4 |1326 |4.4
+|own map s^3, powers |yes |1e-15 |210 |1
 
 .2+|Displacement of a thick pipe under pressure (Lame)
-|x, y |**no** |3e-8 |2652 |4.4
-|radius only, powers |yes |1e-15 |21 |0.4
+|x, y |yes |1e-15 |132 |1.2
+|radius only, powers |yes |1e-15 |21 |0.7
 
 .3+|Smooth and without any symmetry in a disk, `+u = exp(4 x) cos(4 y)+`
 |x, y |yes |5e-16 |561 |0.4
-|polar, powers |**no** |9e-7 |1326 |3.2
-|polar, Fourier in phi |yes |2e-15 |1037 |4.8
+|polar, powers |**no** |9e-7 |1326 |5.7
+|polar, Fourier in phi |yes |2e-15 |1037 |6
 
 .3+|Heat source beside the centre of a disk, `+u = exp(-20 ((x - 0.4)^2 + y^2))+`
-|x, y |**no** |1e3 |66 |1.7
-|polar, powers |**no** |1.5e+02 |561 |28.3
-|polar, Fourier in phi |**no** |5e-6 |2291 |33.1
+|x, y |**no** |1e3 |66 |2.4
+|polar, powers |**no** |1.5e+02 |561 |30.7
+|polar, Fourier in phi |**no** |4e-6 |2291 |45.4
 |===

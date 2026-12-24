@@ -38,7 +38,7 @@ These are the ones you will need most.
 
 [cols="1,3"]
 |===
-|`--tol 1e-8` |Relative tolerance (default 1e-6).
+|`--tol 1e-8` |Relative tolerance (default 1e-6; for <<models-of-time-only,models of time only>> 1e-10 per step).
 |`--degree 20` |Use this degree instead of increasing it automatically. A PDE then gets one polynomial for all times, never a chain.
 |`--max-time 60` |Stop after this many seconds (default 300) and return the best result.
 |`--guess 1` |Start value for nonlinear problems without `start=`.
@@ -85,6 +85,22 @@ Coordinates that you do not name keep powers. If several choices meet, the one f
 |`--format latex` |Also `python` and `json`.
 |`-o file` |Write the report to a file.
 |===
+
+== Models of time only
+
+These options belong to the engine for xref:reference/modelica.adoc[Modelica models of time only]. The model can also be a directory or a class such as `Modelica.Blocks.Examples.PID_Controller`.
+
+[cols="1,3"]
+|===
+|`--engine time` |Use this engine. `fields` uses the other one, `auto` (default) decides by the xref:reference/modelica.adoc#which-engine-is-used[model and the options].
+|`--library DIR` |A directory with Modelica libraries, or one library. Repeat for more.
+|`--start 0`, `--stop 10` |First and last moment, instead of those in the model.
+|`--show "motor.*"` |Variables for the output. Repeat for more. Without it you see at most 30.
+|`-m explicit`, `-m implicit` |Only steps of this kind. `auto` changes between them.
+|`--tol 1e-8` |Largest error of one step, relative to the size of the variables (default 1e-10).
+|===
+
+`--check`, `-p`, `--model`, `--eval time=2`, `--plot`, `--export-csv`, `--format json`, `--max-time` and `-o` work as above. The other options are refused with a message.
 
 == Exit codes
 

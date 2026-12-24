@@ -12,7 +12,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 == Problems that suit it
 
 * Smooth solutions on boxes and on parts made of lines, circles and other analytic curves.
-* Flat parts with corners and holes, for heat conduction, potentials, plane elasticity, thin plates and slow flow; corners also for waves and moderate flow. Several materials for heat conduction, potentials and waves.
+* Flat parts with corners and holes, for heat conduction, potentials, plane elasticity, thin plates and slow flow; corners also for waves and moderate flow. Several materials for heat conduction, potentials and waves; other second-order equations, for example with transport, on STEP parts.
 * Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.
 * Waves and other processes that take long compared with the time they need to cross the domain, in boxes.
 * Parts whose dimensions change with time.
@@ -45,8 +45,8 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Slow convergence, errors of 1e-2 to 1e-3
 |Finite elements with local refinement
 
-|Corners in equations with variable coefficients or transport (first derivatives), and corners between two elastic materials
-|Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows
+|Corners between two elastic materials; in boxes also corners in equations with variable coefficients or transport (first derivatives)
+|Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows. A rectangle with transport works as a STEP part
 |Finite elements with local refinement
 
 |Contradicting start and boundary values, except for linear diffusion in one coordinate (also the radius of a cylinder or ball, and also carried along by a flow that is at rest at the wall)
@@ -61,7 +61,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Works, to about 1 % or better
 |Finite elements, if you need more
 
-|Holes, except for potentials, heat conduction, plane elasticity, thin plates and slow flow in two dimensions
+|Holes, except for heat conduction, potentials and other second-order equations, plane elasticity, thin plates and slow flow in two dimensions
 |Works if the solution is smooth enough, otherwise `not_converged`. Eigenvalue problems are refused
 |Finite elements
 

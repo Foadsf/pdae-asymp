@@ -22,7 +22,7 @@ Every name is a link to the model. If it uses STEP files, put them in the same f
 include::partial$elmer-solved.adoc[]
 --
 
-video::step-flow.mp4[poster=step-flow-still.webp,opts="autoplay,loop,muted",title="GUI 19: the flow separates at the step and touches the floor again 4.95 step heights later. White dots drift with the computed velocity; the marker is a computed value too."]
+video::step-flow.mp4[poster=step-flow-still.webp,opts="autoplay,loop,muted",title="GUI 19: the flow separates at the step and touches the floor again 4.94 step heights later. White dots drift with the computed velocity; the marker is a computed value too."]
 
 === Where the numbers differ
 

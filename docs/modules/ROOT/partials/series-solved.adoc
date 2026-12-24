@@ -8,7 +8,7 @@
 |0 (exact)
 |3e-16
 |2e-13
-|0
+|1
 
 |SymPy manual, ordinary differential equations
 |xref:attachment$series/homogeneous.pmo[2 x f + (x² + f²) f' = 0]
@@ -177,7 +177,7 @@ One of several solutions; the start values choose it.
 |0 (exact)
 |4e-16
 |exact
-|0
+|1
 
 |SymPy manual, ordinary differential equations
 |xref:attachment$series/lie.pmo[f' + 2 x f = x exp(-x²)]
@@ -194,7 +194,7 @@ The singular point x = 0 lies inside; the polynomial passes through it.
 |0 (exact)
 |2e-15
 |exact
-|2
+|0
 
 |SymPy manual, ordinary differential equations
 |xref:attachment$series/first_series.pmo[exp(x) f' = f]
@@ -300,7 +300,7 @@ The other solution has f' = -1; the start value chooses.
 |0 (exact)
 |0e+00
 .2+|exact
-.2+|1
+.2+|0
 |largest error of g
 |0 (exact)
 |2e-16
@@ -392,7 +392,7 @@ The factor of the highest derivative vanishes at 1, and the solution ends with a
 |0 (Runge-Kutta from a series at 1)
 |2e-13
 |4e-10
-|1
+|0
 
 |Chebfun guide
 |xref:attachment$series/airy_layer.pmo[0.01 u'' - x u = 1]
@@ -400,7 +400,7 @@ The factor of the highest derivative vanishes at 1, and the solution ends with a
 |0 (exact, Airy functions)
 |2e-12
 |6e-13
-|1
+|0
 
 |Question on algorithms for power series
 |xref:attachment$series/wave_powers.pmo[Wave equation with polynomial data]
@@ -453,7 +453,7 @@ The manual computes until t = 10. The waves are about 0.05 wide on a length of 8
 |0.9385 (Fourier method, 1024 points)
 |0.9120
 |5e-02, tolerance not reached
-|607
+|609
 
 |Spectral method, Wikipedia
 |xref:attachment$series/poisson_periodic.pmo[Poisson equation with periodic sides] + 
@@ -471,7 +471,7 @@ Fourier series along x, as in the source; the start value is ours.
 |0 (exact, Cole and Hopf)
 |2e-14
 |2e-09
-|7
+|9
 
 |Cauchy-Kovalevskaya theorem, Wikipedia
 |xref:attachment$series/heat_pole.pmo[Heat equation with the start value 1/(1+x²)] + 
@@ -480,6 +480,6 @@ The power series in time about t = 0 converges nowhere. Functions fitted over th
 |0 (exact, error function)
 |1e-07
 |2e-06
-|38
+|41
 
 |===

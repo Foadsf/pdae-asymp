@@ -12,11 +12,12 @@
 * Events in models that depend on time only: `when`/`elsewhen`, `reinit`, `pre`, `sample`, discrete and `Boolean` variables.
 * Array equations, matrix products, slices, and `sum`, `transpose`, `cross` and others.
 * Any radius or position in a STEP file can be changed by its place, `params=(#20.radius = R)`; the corners of the part follow.
-* Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped and supported plates, for plane elasticity and for flow along walls (Stokes and Navier-Stokes in stream-function form). On STEP parts and on boxes.
+* Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped and supported plates, for plane elasticity and for flow along walls (Stokes and Navier-Stokes in stream-function form). On STEP parts and on boxes; on STEP parts also for second-order equations with first derivatives and variable coefficients, and around holes.
 * Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`.
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly or takes long, as for slender beams; also for eigenvalues.
-* Start values that jump or contradict the boundary values (linear diffusion in one coordinate, also with variable coefficients).
-* Conditions with integrals, `on(Wire.skin): integral(pder(V, n)) = Q;`.
+* Start values that jump or contradict the boundary values (linear diffusion in one coordinate, also with variable coefficients, and in a flow that is at rest at the wall, as where a pipe begins to be cooled).
+* Conditions with integrals, `on(Wire.skin): integral(pder(V, n)) = Q;`, also with a chosen series.
+* `--method taylor` starts from an axis, where the equation needs one condition less.
 * `pder(x, n)`, `pder(y, n)` and `pder(z, n)` in `on(...)` are the components of the outward normal.
 * Python: `Solution.evaluate("pder(u, x)", x=..., y=...)` for values of expressions, and `TaylorConfig(progress=...)` to follow and to end a run (`Progress`, `Cancelled`).
 * `--integral` and `--range`, `Solution.integral` and `Solution.extremes`: fluxes, forces, energies and extreme values.

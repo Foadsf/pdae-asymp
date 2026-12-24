@@ -4,7 +4,7 @@ Written by `benchmarks/scoreboard.py`; do not edit. It covers models that depend
 
 ## Modelica Language Specification 3.7
 
-Of 112 sections that ask something of a tool, **93 are supported**, 18 partly and 1 not; 182 small models test them. What is not supported is refused with a message, except where the note says that it is ignored.
+Of 112 sections that ask something of a tool, **93 are supported**, 18 partly and 1 not; 189 small models test them. What is not supported is refused with a message, except where the note says that it is ignored.
 
 | Section | Subject | State | Cases | Note |
 |---|---|---|--:|---|
@@ -24,21 +24,21 @@ Of 112 sections that ask something of a tool, **93 are supported**, 18 partly an
 | 3.7.2 | Event-triggering mathematical functions | supported | 2 |  |
 | 3.7.3 | Elementary mathematical functions | supported | 1 |  |
 | 3.7.4 | Derivative and special purpose operators | supported | 7 |  |
-| 3.7.5 | Event-related operators | supported | 2 |  |
+| 3.7.5 | Event-related operators | supported | 3 |  |
 | 3.8 | Variability of expressions | partly | 1 | discrete expressions in functions without events are not checked |
 | 4.1 | Access control: public and protected elements | supported | 1 |  |
 | 4.2 | Double declaration not allowed | supported | 1 |  |
 | 4.3 | Declaration order | supported | 1 |  |
-| 4.4 | Component declarations | supported | 4 |  |
+| 4.4 | Component declarations | supported | 5 |  |
 | 4.5 | Component variability | supported | 1 |  |
-| 4.6 | Class declarations | supported | 2 |  |
+| 4.6 | Class declarations | supported | 4 |  |
 | 4.7 | Specialized classes | supported | 2 | `operator` and `operator record`: chapter 14 |
 | 4.8 | Balanced models | partly | 2 | the whole model and every connector are counted, single components are not |
 | 4.9 | Predefined types and classes | supported | 4 | a violation of `min` or `max` is a warning, judged by one value in each step |
 | 5.1 | Flattening context | supported |  | tested with 5.3.2 |
 | 5.2 | Enclosing classes | supported |  | tested with 5.3.1 |
-| 5.3 | Static name lookup | supported | 3 |  |
-| 5.4 | Inner declarations: instance hierarchy name lookup | partly | 3 | an `outer` element inside a package of a component is not found |
+| 5.3 | Static name lookup | supported | 4 |  |
+| 5.4 | Inner declarations: instance hierarchy name lookup | partly | 4 | an `outer` element inside a package of a component is not found |
 | 5.5 | Simultaneous inner/outer declarations | supported | 1 |  |
 | 5.6 | Flattening process | supported |  | tested with 7.2.3 |
 | 6.1 | Interface terminology | nothing to do |  |  |
@@ -64,7 +64,7 @@ Of 112 sections that ask something of a tool, **93 are supported**, 18 partly an
 | 8.3.8 | terminate | supported | 1 |  |
 | 8.4 | Synchronous data-flow principle and single assignment | supported | 1 |  |
 | 8.5 | Events and synchronization | supported | 2 |  |
-| 8.6 | Initialization | supported | 4 |  |
+| 8.6 | Initialization | supported | 5 |  |
 | 9.1 | Connect-equations and connectors | partly | 3 | arrays of unknown size in expandable connectors are refused |
 | 9.2 | Generation of connection equations | supported | 1 |  |
 | 9.3 | Restrictions of connections and connectors | supported | 1 |  |
@@ -140,11 +140,11 @@ The suite of the Modelica Association (github.com/modelica/Modelica-Compliance, 
 | Chapter | pdae-asymp: must run | pdae-asymp: must be refused | OpenModelica: must run | OpenModelica: must be refused |
 |---|--:|--:|--:|--:|
 | 2 | 1 / 2 |  | 1 / 2 |  |
-| 3 | 87 / 89 | 32 / 33 | 87 / 89 | 29 / 33 |
-| 4 | 78 / 79 | 133 / 140 | 76 / 79 | 108 / 140 |
-| 5 | 35 / 36 | 31 / 36 | 36 / 36 | 25 / 36 |
+| 3 | 88 / 89 | 32 / 33 | 87 / 89 | 29 / 33 |
+| 4 | 78 / 79 | 136 / 140 | 76 / 79 | 108 / 140 |
+| 5 | 35 / 36 | 33 / 36 | 36 / 36 | 25 / 36 |
 | 7 | 52 / 52 | 69 / 72 | 50 / 52 | 20 / 72 |
-| 8 | 53 / 54 | 31 / 31 | 52 / 54 | 31 / 31 |
+| 8 | 54 / 54 | 31 / 31 | 52 / 54 | 31 / 31 |
 | 9 | 31 / 32 | 44 / 46 | 31 / 32 | 31 / 46 |
 | 10 | 155 / 155 | 19 / 20 | 154 / 155 | 20 / 20 |
 | 11 | 51 / 51 | 25 / 25 | 47 / 51 | 25 / 25 |
@@ -153,7 +153,7 @@ The suite of the Modelica Association (github.com/modelica/Modelica-Compliance, 
 | 14 | 11 / 11 | 5 / 5 | 10 / 11 | 5 / 5 |
 | 15 | 4 / 4 | 5 / 5 | 4 / 4 | 4 / 5 |
 | 17 | 1 / 1 | 2 / 2 | 1 / 1 | 2 / 2 |
-| **all** | 589 / 605 | 413 / 432 | 587 / 605 | 313 / 432 |
+| **all** | 591 / 605 | 418 / 432 | 587 / 605 | 313 / 432 |
 
 A test may belong to several chapters, whose numbers are those of the version of the specification that the test names.
 
@@ -180,18 +180,36 @@ All classes with a stop time in their `experiment` annotation.
 | Mechanics.MultiBody | 42 | 42 |
 | Mechanics.Rotational | 17 | 17 |
 | Mechanics.Translational | 16 | 16 |
-| Media | 21 | 20 |
+| Media | 21 | 21 |
 | StateGraph | 7 | 7 |
 | Thermal.FluidHeatFlow | 12 | 12 |
 | Thermal.HeatTransfer | 4 | 4 |
 | Utilities | 3 | 3 |
-| **all** | 534 | 528 |
+| **all** | 534 | 529 |
 
-The others end with: TimeoutError (2), TimeLimit (2), NoSolution (1), NoStart (1).
+The others end with: TimeoutError (2), NoSolution (1), NoStart (1), TimeLimit (1).
 
 ### Comparison with the results of the Modelica Association
 
-Not compared yet.
+The association keeps one result for every example and names the signals that count (computed with Dymola, mostly at a tolerance of 1e-6; github.com/modelica/MAP-LIB_ReferenceResults, version 4.1.0). Of 529 models, 529 were compared. The distance of the worst signal is relative to its range, and a jump may come 0.2 % of the simulated time earlier or later. Both tools are measured in the same way, at the moments of OpenModelica's results (tolerance 1e-10), for the models that both of them run. Below about 1e-5 the reference's own error decides.
+
+| Distance of the worst signal | Models | ≤ 1e-06 | ≤ 1e-05 | ≤ 1e-04 | ≤ 1e-03 | ≤ 1e-02 |
+|---|--:|--:|--:|--:|--:|--:|
+| this package | 516 | 313 | 392 | 452 | 497 | 505 |
+| OpenModelica | 516 | 307 | 382 | 435 | 473 | 479 |
+| this package, at all moments of the reference | 529 | 302 | 390 | 452 | 485 | 498 |
+
+This package above 1e-2: Magnetic.FluxTubes.Examples.MovingCoilActuator.ForceCurrentBehaviour (4e+00), Blocks.Examples.DemoSignalCharacteristic (1e+00), Clocked.Examples.Elementary.ClockSignals.LogicalSample (1e+00), Mechanics.Rotational.Examples.LossyGearDemo2 (1e+00), Electrical.Analog.Examples.OpAmps.SignalGenerator (5e-01), Fluid.Examples.AST_BatchPlant.Test.TwoTanks (4e-01), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_Transformer (7e-02), Fluid.Examples.AST_BatchPlant.Test.TankWithEmptyingPipe1 (7e-02), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_Initialize (6e-02), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_YD (4e-02), Blocks.Examples.Noise.ActuatorWithNoise (1e-02).
+
+OpenModelica above 1e-2: Mechanics.MultiBody.Examples.Systems.RobotR3.OneAxis (1e+09), Mechanics.Rotational.Examples.HeatLosses (1e+09), Electrical.Machines.Examples.InductionMachines.IMC_DCBraking (3e+08), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_YD (2e+01), Magnetic.FluxTubes.Examples.MovingCoilActuator.ForceCurrentBehaviour (4e+00), Electrical.Digital.Examples.Counter (2e+00), Electrical.Batteries.Examples.CCCV_StackRC (1e+00), Blocks.Examples.DemoSignalCharacteristic (1e+00), Electrical.PowerConverters.Examples.DCAC.SinglePhaseTwoLevel.SinglePhaseTwoLevel_R (1e+00), Clocked.Examples.Elementary.ClockSignals.LogicalSample (1e+00), Clocked.Examples.Elementary.ClockSignals.RotationalSample (1e+00), Electrical.Analog.Examples.OpAmps.Multivibrator (1e+00), Electrical.Analog.Examples.OpAmps.SignalGenerator (1e+00), Electrical.Digital.Examples.FlipFlop (1e+00), Fluid.Examples.PumpingSystem (1e+00), Mechanics.Rotational.Examples.Friction (1e+00), Mechanics.Rotational.Examples.LossyGearDemo2 (1e+00), Mechanics.Translational.Examples.Friction (1e+00), Mechanics.Translational.Examples.HeatLosses (1e+00), Electrical.PowerConverters.Examples.DCAC.PolyphaseTwoLevel.PolyphaseTwoLevel_RL (1e+00), Electrical.PowerConverters.Examples.DCAC.SinglePhaseTwoLevel.SinglePhaseTwoLevel_RL (1e+00), Electrical.PowerConverters.Examples.DCAC.PolyphaseTwoLevel.PolyphaseTwoLevel_R (1e+00), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.SynchronousMachines.SMEE_Generator (9e-01), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_Conveyor (5e-01), Fluid.Examples.TraceSubstances.RoomCO2WithControls (5e-01), Electrical.Analog.Examples.Lines.CompareLosslessLines (5e-01), Magnetic.FundamentalWave.Examples.BasicMachines.SynchronousMachines.SMPM_Braking (5e-01), Fluid.Examples.AST_BatchPlant.Test.TwoTanks (4e-01), Mechanics.MultiBody.Examples.Elementary.PointGravityWithPointMasses2 (2e-01), Fluid.Examples.Tanks.EmptyTanks (2e-01), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_Transformer (7e-02), Fluid.Examples.AST_BatchPlant.Test.TankWithEmptyingPipe1 (7e-02), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_Initialize (6e-02), Electrical.Batteries.Examples.ShowImpedance (4e-02), Electrical.Analog.Examples.Lines.SmoothStep (2e-02), Blocks.Examples.Noise.ActuatorWithNoise (1e-02).
+
+What is known about the larger distances:
+
+- Many belong to single moments at which several switches change, for example in the converters with thyristors or with pulse width modulation. Which of the values at such a moment is written differs from tool to tool. The line "at all moments of the reference" contains more of them, because the reference has about ten times as many moments.
+- In `Blocks.Examples.DemoSignalCharacteristic` and `Clocked.Examples.Elementary.ClockSignals.LogicalSample` both tools differ from the reference in the same way. In the second one rounding decides which of two simultaneous conditions comes first.
+- The temperature of an empty tank (`Fluid.Examples.AST_BatchPlant.Test`) is hardly determined by the equations; both tools agree with each other there and not with the reference.
+- In `Electrical.Batteries.Examples.CCCV_StackRC` the open-circuit voltage of OpenModelica stays constant, and in `Electrical.Digital.Examples.Counter` its counter stays undefined.
+- The other cases in which OpenModelica is far from the reference were not examined one by one, so they may come from the comparison and not from the tool.
 
 ## Times and errors
 
@@ -201,12 +219,12 @@ Processor time of all threads and processes for every eighth model of the librar
 
 | | Median | 90 % below | Largest | Sum |
 |---|--:|--:|--:|--:|
-| everything from the start of Python, this package | 2.14 s | 5.09 s | 32.4 s | 226.7 s |
+| everything from the start of Python, this package | 1.97 s | 5.05 s | 31 s | 202 s |
 | everything from the start of the compiler, OpenModelica | 47.1 s | 57.8 s | 179 s | 3370 s |
-| solve only, this package | 0.0079 s | 1.22 s | 14.7 s | 43.9 s |
+| solve only, this package | 0.0104 s | 0.923 s | 14.3 s | 39.77 s |
 | solve only, OpenModelica | 0.141 s | 0.5 s | 25.4 s | 51.34 s |
 
-OpenModelica solves 11 of these 66 models faster once they are translated: Electrical.Machines.Examples.SynchronousMachines.SMEE_LoadDump (15 s here, 0.83 s there), Media.Examples.ReferenceAir.Inverse_sh_TX (5.4 s here, 0.95 s there), Electrical.Machines.Examples.SynchronousMachines.SMR_DOL (3.6 s here, 0.19 s there), Fluid.Examples.Tanks.ThreeTanks (2.2 s here, 0.23 s there), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.SynchronousMachines.SMPM_CurrentSource (2.2 s here, 0.28 s there), Math.FastFourierTransform.Examples.RealFFT1 (1.2 s here, 0.094 s there), Electrical.Machines.Examples.InductionMachines.IMC_Steinmetz (0.48 s here, 0.27 s there), Electrical.Spice3.Examples.Spice3BenchmarkDifferentialPair (0.34 s here, 0.16 s there), Electrical.PowerConverters.Examples.ACDC.Rectifier1Pulse.Thyristor1Pulse_R_Characteristic (0.85 s here, 0.69 s there), Magnetic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_Steinmetz (0.29 s here, 0.2 s there), Magnetic.FluxTubes.Examples.Hysteresis.InductorWithHysteresis (0.17 s here, 0.11 s there).
+OpenModelica solves 12 of these 66 models faster once they are translated: Electrical.Machines.Examples.SynchronousMachines.SMEE_LoadDump (14 s here, 0.83 s there), Electrical.Machines.Examples.SynchronousMachines.SMR_DOL (3.8 s here, 0.19 s there), Fluid.Examples.Tanks.ThreeTanks (2.4 s here, 0.23 s there), Media.Examples.ReferenceAir.Inverse_sh_TX (2.1 s here, 0.95 s there), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.SynchronousMachines.SMPM_CurrentSource (1 s here, 0.28 s there), Math.FastFourierTransform.Examples.RealFFT1 (0.73 s here, 0.094 s there), Mechanics.MultiBody.Examples.Rotational3DEffects.BevelGear1D (0.92 s here, 0.5 s there), Electrical.Machines.Examples.InductionMachines.IMC_Steinmetz (0.44 s here, 0.27 s there), Electrical.Spice3.Examples.Spice3BenchmarkDifferentialPair (0.27 s here, 0.16 s there), Electrical.PowerConverters.Examples.ACDC.Rectifier1Pulse.Thyristor1Pulse_R_Characteristic (0.73 s here, 0.69 s there), Magnetic.FluxTubes.Examples.Hysteresis.InductorWithHysteresis (0.14 s here, 0.11 s there), Magnetic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_Steinmetz (0.23 s here, 0.2 s there).
 
 ### Single models, with their errors
 
@@ -216,7 +234,8 @@ OpenModelica solves 11 of these 66 models faster once they are translated: Elect
 |  | 4.6 s | 1e-10 | 0.21 s | 9e-13 | 49 s | 1e-10 | 1.6 s | 5e-09 |
 | Cauer low pass | 0.36 s | 1e-06 | 0.0024 s | 7e-11 | 85 s | 1e-06 | 0.072 s | 7e-06 |
 |  | 0.36 s | 1e-10 | 0.0024 s | 3e-12 | 85 s | 1e-10 | 0.089 s | 1e-08 |
-| rectifier | KeyError: "'iDC' is no variable of the model." |||||||||
+| rectifier | 0.53 s | 1e-06 | 0.062 s | 1e-07 | 26 s | 1e-06 | 0.41 s | 9e-06 |
+|  | 0.53 s | 1e-10 | 0.087 s | 2e-10 | 26 s | 1e-10 | 0.52 s | 6e-09 |
 | PID controller | 0.54 s | 1e-06 | 0.0039 s | 4e-12 | 28 s | 1e-06 | 0.062 s | 6e-06 |
 |  | 0.54 s | 1e-10 | 0.0035 s | 6e-14 | 28 s | 1e-10 | 0.065 s | 1e-09 |
 | double pendulum | 0.65 s | 1e-06 | 0.007 s | 3e-09 | 33 s | 1e-06 | 0.19 s | 4e-05 |

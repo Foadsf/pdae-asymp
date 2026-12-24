@@ -1,0 +1,15 @@
+model Channel "Dichromate in a channel between two copper walls that use it up at once"
+  parameter Real D = 1e-9 "diffusivity, m2/s";
+  parameter Real h = 2e-4 "half of the width, m";
+  parameter Real time = 0.79 "residence time, s";
+  domain Real x(start=-1, end=1) "distance from the middle / h";
+  domain Real t(start=0, end=1) "way along the channel / its length";
+  field Real c(x, t) "concentration in mM";
+equation
+  1.5*(1 - x^2)*pder(c,t) = D*time/h^2*pder(c,x,2);
+initial equation
+  c(x,0) = 0.36;
+boundary equation
+  at(x=-1): c = 0;
+  at(x=1): c = 0;
+end Channel;

@@ -1,0 +1,14 @@
+model Washcoat "Xylose in the porous layer on a strut; the layer is thin, so it is flat"
+  parameter Real kv = 3.77e-7 "reaction rate, 1/s";
+  parameter Real D = 8.8e-9 "diffusivity of xylose in water, m2/s";
+  parameter Real eps = 0.35 "porosity of the layer";
+  parameter Real tau = 3 "tortuosity";
+  parameter Real L = 60e-6 "thickness, m";
+  domain Real x(start=0, end=1) "distance from the strut / thickness";
+  field Real c(x) "concentration / concentration at the surface";
+equation
+  pder(c,x,2) = kv*L^2*tau/(D*eps)*c;
+boundary equation
+  at(x=0): pder(c,x) = 0;
+  at(x=1): c = 1;
+end Washcoat;

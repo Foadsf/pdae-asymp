@@ -15,6 +15,7 @@ So these are not copies. Each model here has the same physics with my own dimens
 
 image::comsol-cases.webp[Six of the cases: a pulley, diffusion around a grain, heat through a square, a tubular reactor, a pulse in a cable and a residence time]
 
+[#solved]
 == Solved
 
 Every name is a link to the model. If it uses STEP files, put them in the same folder; they are {repo-url}/tree/main/docs/modules/ROOT/attachments/comsol[all together on GitHub].
@@ -28,6 +29,16 @@ include::partial$comsol-solved.adoc[]
 
 Seven of them have a tutorial: xref:tutorials/sphere-scatter.adoc[the sphere], xref:tutorials/solitons.adoc[the solitons], xref:tutorials/muffler.adoc[the muffler], xref:tutorials/sloshing.adoc[the water], xref:tutorials/catalyst.adoc[the catalyst], xref:tutorials/heated-layers.adoc[the layers] and xref:tutorials/glass-plate.adoc[the glass plate].
 
+=== More numbers from the thesis, and cases that came later
+
+The packed bed with every value that the thesis varies, its other kinds of reactions, one channel of a monolith, and cases that once stood in the list below.
+Their models are {repo-url}/tree/main/docs/modules/ROOT/attachments/comsoldocs[in a folder of their own].
+
+[.scroll]
+--
+include::partial$comsoldocs-solved.adoc[]
+--
+
 === What the program had to learn
 
 Several of these did not work at first. The reasons were in the solver, and they are fixed there:
@@ -36,10 +47,15 @@ Several of these did not work at first. The reasons were in the solver, and they
 * *Infinity, poles and axes.* The program asked for a boundary condition where none is possible.
 * *Nonlinear equations.* The equations had too little weight against the boundary conditions, so Newton's method did not settle.
 * *Quotients and exponential functions* of the unknowns were slow.
+* *Walls that begin suddenly.* Where a fluid at rest on a wall meets a new temperature or concentration, the layer grows with the cube root of the way. The program now has functions for that.
+* *Reactions that level off early.* The first stretch of the chain was too long for Newton's method, and the program raised the degree instead of shortening it.
+* *Series that start on an axis.* There the equation needs one condition less.
 
 == Not solved
 
 include::partial$comsol-open.adoc[]
+
+include::partial$comsoldocs-open.adoc[]
 
 == Only named
 
@@ -79,5 +95,5 @@ COMSOL, for most engineering work, for the same reasons as xref:elmer.adoc#which
 
 This program, if you can write down the equations and the geometry is simple, and you want a formula, a parameter as a variable, or many digits.
 
-You can repeat everything on this page with `python docs/tools/comsol_cases.py`.
+You can repeat everything on this page with `python docs/tools/comsol_cases.py` and `python docs/tools/replicate.py comsoldocs`.
 COMSOL and COMSOL Multiphysics are trademarks of COMSOL AB. This project has no connection to that company, and none of these results were computed with its software.

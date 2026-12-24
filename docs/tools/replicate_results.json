@@ -1,4 +1,228 @@
 {
+ "comsoldocs:bed_kgl_0": {
+  "status": "converged",
+  "error": 3.789409172139643e-07,
+  "seconds": 1.9,
+  "degree": 14,
+  "expansions": 1,
+  "values": [
+   6.661338147750939e-16
+  ]
+ },
+ "comsoldocs:bed_kgl_1": {
+  "status": "converged",
+  "error": 1.4544614927074957e-08,
+  "seconds": 1.5,
+  "degree": 25,
+  "expansions": 1,
+  "values": [
+   1.887379141862766e-15
+  ]
+ },
+ "comsoldocs:bed_kgl_3": {
+  "status": "converged",
+  "error": 4.9196330822364905e-08,
+  "seconds": 6.5,
+  "degree": 34,
+  "expansions": 8,
+  "values": [
+   3.7414515929867775e-14
+  ]
+ },
+ "comsoldocs:bed_kls_0": {
+  "status": "converged",
+  "error": 1.9778060322066831e-07,
+  "seconds": 3.5,
+  "degree": 22,
+  "expansions": 7,
+  "values": [
+   2.5608037912405734e-10
+  ]
+ },
+ "comsoldocs:bed_kls_2": {
+  "status": "converged",
+  "error": 1.680625082291431e-07,
+  "seconds": 3.4,
+  "degree": 22,
+  "expansions": 7,
+  "values": [
+   2.5405777481779523e-10
+  ]
+ },
+ "comsoldocs:bed_kls_3": {
+  "status": "converged",
+  "error": 1.6619429802541258e-07,
+  "seconds": 4.2,
+  "degree": 22,
+  "expansions": 7,
+  "values": [
+   2.5389179647561377e-10
+  ]
+ },
+ "comsoldocs:bed_kv_0": {
+  "status": "converged",
+  "error": 8.280926496767087e-07,
+  "seconds": 3.8,
+  "degree": 22,
+  "expansions": 7,
+  "values": [
+   5.673383984827751e-10
+  ]
+ },
+ "comsoldocs:bed_kv_2": {
+  "status": "converged",
+  "error": 1.7040726389016246e-07,
+  "seconds": 4.8,
+  "degree": 26,
+  "expansions": 7,
+  "values": [
+   2.397415599375563e-12
+  ]
+ },
+ "comsoldocs:bed_kv_3": {
+  "status": "converged",
+  "error": 3.9770122371680974e-07,
+  "seconds": 5.4,
+  "degree": 34,
+  "expansions": 7,
+  "values": [
+   1.9984014443252818e-15
+  ]
+ },
+ "comsoldocs:bed_u_0": {
+  "status": "converged",
+  "error": 5.1661883438016456e-08,
+  "seconds": 4.6,
+  "degree": 26,
+  "expansions": 7,
+  "values": [
+   2.1582513554108118e-11
+  ]
+ },
+ "comsoldocs:bed_u_2": {
+  "status": "converged",
+  "error": 2.530116599253425e-07,
+  "seconds": 4.1,
+  "degree": 22,
+  "expansions": 7,
+  "values": [
+   4.910072348707217e-11
+  ]
+ },
+ "comsoldocs:channel": {
+  "status": "converged",
+  "error": 3.423969277362097e-07,
+  "seconds": 4.0,
+  "degree": 18,
+  "expansions": 1,
+  "values": [
+   0.359999552841747,
+   2.4338728588091385e-08
+  ]
+ },
+ "comsoldocs:helmholtz": {
+  "status": "unique",
+  "error": null,
+  "seconds": 13.1,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   1.0734582457098312e-06
+  ]
+ },
+ "comsoldocs:langmuir": {
+  "status": "converged",
+  "error": 8.988288626093542e-09,
+  "seconds": 68.9,
+  "degree": 34,
+  "expansions": 12,
+  "values": [
+   3.871818865519572e-09
+  ]
+ },
+ "comsoldocs:network": {
+  "status": "converged",
+  "error": 1.0833728765855134e-06,
+  "seconds": 15.9,
+  "degree": 26,
+  "expansions": 8,
+  "values": [
+   2.4665169906512574e-10
+  ]
+ },
+ "comsoldocs:plane": {
+  "status": "converged",
+  "error": 1.0851023707196222e-06,
+  "seconds": 17.2,
+  "degree": 15,
+  "expansions": 11,
+  "values": [
+   2.4512200935689066e-08
+  ]
+ },
+ "comsoldocs:projection": {
+  "status": "converged",
+  "error": 8.080002646020906e-05,
+  "seconds": 6.8,
+  "degree": 50,
+  "expansions": 1,
+  "values": [
+   0.0030219279252605953,
+   0.00186453459793044
+  ]
+ },
+ "comsoldocs:reactor": {
+  "status": "converged",
+  "error": 1.6868071340021522e-09,
+  "seconds": 0.7,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   8.425149466972925e-12
+  ]
+ },
+ "comsoldocs:sphere1400": {
+  "status": "converged",
+  "error": 3.8966045582353103e-10,
+  "seconds": 309.5,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   2.5814214781912825e-10
+  ]
+ },
+ "comsoldocs:sphere500": {
+  "status": "converged",
+  "error": 4.396312038823073e-06,
+  "seconds": 1.6,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   7.509390298691106e-09
+  ]
+ },
+ "comsoldocs:transport": {
+  "status": "converged",
+  "error": 0.0005286565492591622,
+  "seconds": 68.9,
+  "degree": 40,
+  "expansions": 1,
+  "values": [
+   1.5708603820480818,
+   1.5801618922313452,
+   1.9114331694690634
+  ]
+ },
+ "comsoldocs:washcoat": {
+  "status": "unique",
+  "error": 7.288485928640931e-14,
+  "seconds": 0.1,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   0.9999995593508821
+  ]
+ },
  "elmerdocs:beam8": {
   "status": "converged",
   "error": 2.432039313622502e-06,

@@ -44,7 +44,7 @@ def scattered(k: float, s: np.ndarray, m: np.ndarray) -> np.ndarray:
     from scipy.special import eval_legendre, spherical_jn, spherical_yn
 
     r, out = 1 / s, 0
-    for n in range(40):
+    for n in range(120):
         slope = spherical_jn(n, k, True)
         hankel, dhankel = spherical_jn(n, k * r) + 1j * spherical_yn(n, k * r), spherical_jn(n, k, True) + 1j * spherical_yn(n, k, True)
         out = out - 1j**n * (2 * n + 1) * slope / dhankel * hankel * eval_legendre(n, m)
@@ -296,17 +296,12 @@ CASES = [
 
 # Examples with a description or a picture in the documents.
 OPEN = [
-    ("Introduction", "Wrench", "The shape exists only as a COMSOL file. Contact with the bolt is not supported either."),
-    ("Introduction", "Busbar with titanium bolts, also with air flow", "Inward edges and several materials in 3D. The tutorial on the busbar has the same three kinds of physics in one curved bar."),
-    (MANUAL, "Transport with little diffusion (stabilization)", "Tried with 200 times the diffusion of the manual, estimated error 27 %. The boundary values jump in two corners, and the functions for such jumps do not exist for equations with transport."),
-    (BOOK, "Helmholtz coil", "Tried as a power series from the field on the axis. The solver finds the series but reports free coefficients, because the equation is singular on the axis."),
     (BOOK, "Heat sink with air flow", "The air flow between the fins needs 3D flow around corners. The tutorial on the heat spreader replaces the air by a transfer coefficient."),
     (BOOK, "Loudspeaker in a vented enclosure", "Electromagnetic, elastic and acoustic parts in 3D."),
     (BOOK, "Pyramidal absorber, corrugated horn, conical antenna", "Vector waves between different materials in 3D are not supported."),
     (BOOK, "Perforated well", "Many small holes in 3D. There are no Laurent terms in 3D."),
     (BLOG, "Wire gauze in a channel, shell-and-tube heat exchanger", "3D or turbulent flow with thin porous walls."),
     (BLOG, "Vibroacoustic loudspeaker, tonpilz array, Bessel panel, driver in a baffle", "Sound around bodies without spherical symmetry in unbounded 3D space."),
-    (THESIS, "Packed bed in two dimensions (axisymmetric)", "Not attempted. Its solution is that of the 1D model."),
     (THESIS, "Monoliths and random foams, flow and mass transfer", "Hundreds of struts in 3D."),
 ]  # fmt: skip
 

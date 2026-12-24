@@ -9,9 +9,19 @@ with the repeated integrals of the error function. No polynomial can imitate the
 dW_j/dt = a W_(j-2), the equation turns products into products. So the factors of all products follow from comparing
 coefficients, just like the coefficients of the polynomials, and one free number per order j remains. The boundary
 conditions determine it. What is left out has a high power of w, so the functions serve for the first stretch of time.
+
+If A vanishes at the end like a0 d, as the velocity of a flow along a wall does, the layer grows with the cube root of
+time instead. With a = B / a0 the functions are
+
+    W_j = w^j F_j(d / w),   w = (9 a t)^(1/3),   F_j(z) = exp(-z^3) U((2 + j)/3, 2/3, z^3)
+
+with Kummer's function U. Since F_j'' = 3 z (j F_j - z F_j'), the products w^i z^m F_j and w^i z^m F_j' with z = d / w
+are closed as well.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import numpy as np
 import sympy as sp
@@ -19,7 +29,7 @@ import sympy as sp
 from .jets import Jet, NotApplicable
 from .tps import Series, compile_series
 
-Terms = dict[tuple[int, int], float]  # factors of the products d^m W_j
+Terms = dict[tuple[int, ...], float]  # factors of the products d^m W_j; at a wall (i, m, k) stands for w^i z^m and slope k of F_j
 
 
 def repeated_erfc(top: int, z: np.ndarray) -> np.ndarray:
@@ -100,6 +110,114 @@ def onset_terms(order: int, top: int, factors: np.ndarray) -> Terms:
     return out
 
 
+def wall_functions(top: int, z: np.ndarray) -> dict[int, tuple[np.ndarray, np.ndarray]]:
+    """F_j and its slope for j = 0 ... top.
+
+    Downwards 3 F_(j-3) = j F_j - z F_j' has only positive terms.
+    """
+    from scipy.special import hyperu
+
+    first = max(top, 15) + 2  # SciPy's function loses digits at lower orders
+    s, fade = z**3, np.exp(-(z**3))
+    out = {j: (fade * hyperu((2 + j) / 3, 2 / 3, s), -3 * fade * hyperu(j / 3, 1 / 3, s)) for j in range(first - 2, first + 1)}
+    for j in range(first, 2, -1):
+        value = (j * out[j][0] - z * out[j][1]) / 3
+        out[j - 3] = value, (j - 1) * out[j][1] / 3 - 3 * z**2 * value
+    return out
+
+
+def _collect(pairs) -> Terms:
+    out: Terms = {}
+    for key, v in pairs:
+        if v:
+            out[key] = out.get(key, 0.0) + v
+    return out
+
+
+def along_wall(terms: Terms, j: int) -> Terms:
+    """Derivative with respect to d, next to a wall."""
+
+    def parts():
+        for (i, m, slope), v in terms.items():
+            yield (i - 1, m - 1, slope), m * v
+            if slope:
+                yield (i - 1, m + 1, 0), 3 * j * v
+                yield (i - 1, m + 2, 1), -3 * v
+            else:
+                yield (i - 1, m, 1), v
+
+    return _collect(parts())
+
+
+def later_wall(terms: Terms, j: int, a: float) -> Terms:
+    """Derivative with respect to time, next to a wall, where dw/dt = 3 a / w^2."""
+
+    def parts():
+        for (i, m, slope), v in terms.items():
+            yield (i - 3, m, slope), 3 * a * (i - m) * v
+            if slope:
+                yield (i - 3, m + 2, 0), -9 * a * j * v
+                yield (i - 3, m + 3, 1), 9 * a * v
+            else:
+                yield (i - 3, m + 1, 1), -3 * a * v
+
+    return _collect(parts())
+
+
+def _left_over(terms: Terms, j: int, rows: list[list[float]], power: int) -> dict[tuple[int, int], float]:
+    """What remains of the equation at one power of w: the factors of z^m F_j and z^m F_j'."""
+    a = rows[1][0] / rows[0][1]
+    slope = along_wall(terms, j)
+    out: dict[tuple[int, int], float] = {}
+    for sign, row, part in ((1, 0, later_wall(terms, j, a)), (-1, 1, along_wall(slope, j)), (-1, 2, slope), (-1, 3, terms)):
+        for (i, m, k), v in part.items():
+            n = power - i
+            if 0 <= n < len(rows[row]) and rows[row][n]:
+                out[m + n, k] = out.get((m + n, k), 0.0) + sign * rows[row][n] * v
+    return out
+
+
+def wall_terms(order: int, top: int, factors: np.ndarray) -> Terms:
+    """W_order and the corrections up to w^top that the equation demands with it, where A = factors[0, 1] d + ...
+
+    At every power of w a polynomial times F_j and another one times its slope cancel what the lower powers leave over.
+    """
+    rows = [[float(g) for g in row] for row in factors]
+    rows[0][0] = 0.0
+    leading = [[0.0, rows[0][1]], [rows[1][0]], [], []]
+    size = lambda m: (max(m, 1) / (3 * np.e)) ** (m / 3)  # largest value of z^m exp(-z^3)  # noqa: E731
+    out: Terms = {(order, 0, 0): 1.0}
+    for power in range(order + 1, top + 1):
+        wrong = _left_over(out, order, rows, power - 2)
+        if not wrong:
+            continue
+        keys = [(m, k) for m in range(4 * (power - order) + 2) for k in (0, 1)]
+        columns = [_left_over({(power, m, k): 1 / size(m)}, order, leading, power - 2) for m, k in keys]
+        places = {key: n for n, key in enumerate(sorted({*wrong, *(key for c in columns for key in c)}))}
+        matrix, right = np.zeros((len(places), len(keys))), np.zeros(len(places))
+        for col, column in enumerate(columns):
+            for key, v in column.items():
+                matrix[places[key], col] = v * size(key[0])
+        for key, v in wrong.items():
+            right[places[key]] = -v * size(key[0])
+        found = np.linalg.lstsq(matrix, right, rcond=1e-13)[0]
+        out |= {(power, m, k): float(v / size(m)) for (m, k), v in zip(keys, found) if abs(v) > 1e-15 * np.abs(found).max()}
+    return out
+
+
+@dataclass
+class _Part:
+    """One free function: the products that belong to W_order at one end for one unknown."""
+
+    name: str
+    end: float
+    sign: float  # direction of the distance d
+    a: float  # diffusivity
+    terms: Terms
+    order: int
+    wall: bool  # whether A vanishes at the end
+
+
 class Onset:
     """These functions for all unknowns that diffuse, at both ends of the domain."""
 
@@ -110,57 +228,71 @@ class Onset:
             raise NotApplicable("The functions for contradicting start values need diffusion in one coordinate.")
         self.k = found[0][1]
         self.top = 4 + degree // 3
-        self.parts: list[tuple[str, float, float, float, Terms]] = []  # unknown, end, direction of d, diffusivity, terms
+        self.parts: list[_Part] = []
         for name, k, coefficients in found:
             for end, sign in ((setup.lo[k], 1.0), (setup.hi[k], -1.0)):
                 rows = _series(coefficients, setup.symbols[k], end, sign, self.top + 2)
-                if rows[0, 0] / np.abs(rows[0]).max() < 1e-9 or rows[1, 0] <= 0:
+                wall = rows[0, 0] / np.abs(rows[0]).max() < 1e-9
+                if rows[0, int(wall)] / np.abs(rows[0]).max() < 1e-9 or rows[1, 0] <= 1e-9 * np.abs(rows[1]).max():
                     continue  # the middle of a sphere, for example, where nothing diffuses in from outside
-                a = float(rows[1, 0] / rows[0, 0])
+                a = float(rows[1, 0] / rows[0, int(wall)])
                 for order in range(self.top + 1):
-                    self.parts.append((name, float(end), sign, a, onset_terms(order, self.top, rows)))
+                    terms = (wall_terms if wall else onset_terms)(order, self.top, rows)
+                    self.parts.append(_Part(name, float(end), sign, a, terms, order, wall))
         self.n = len(self.parts)
 
     def reach(self) -> float:
         """The time in which the functions of one end stay away from the other end."""
         length = self.s.hi[self.k] - self.s.lo[self.k]
-        return float((length / 6.5) ** 2 / (4 * max(a for _, _, _, a, _ in self.parts))) if self.parts else np.inf
+        times = [(length / 3.5) ** 3 / (9 * p.a) if p.wall else (length / 6.5) ** 2 / (4 * p.a) for p in self.parts]
+        return float(min(times, default=np.inf))
 
     def keys(self) -> list[tuple]:
-        return [(name, end, min(j for m, j in terms if m == 0)) for name, end, _, _, terms in self.parts]
+        return [(p.name, p.end, p.order) for p in self.parts]
 
     def matrix(self, jet: Jet, x: np.ndarray) -> np.ndarray:
         out = np.zeros((len(x), self.n))
         k, tables = self.k, {}
-        if jet.field not in {p[0] for p in self.parts}:
+        if jet.field not in {p.name for p in self.parts}:
             return out
         at = [x[:, m] if jet.point[m] == self.s.symbols[m] else np.full(len(x), float(jet.point[m])) for m in range(2)]
         time = np.maximum(at[1 - k] - self.s.lo[1 - k], 0.0)
-        for col, (name, end, sign, a, terms) in enumerate(self.parts):
-            if name != jet.field:
+        for col, part in enumerate(self.parts):
+            if part.name != jet.field:
                 continue
+            terms = part.terms
             for _ in range(jet.orders[k]):
-                terms = {key: sign * v for key, v in along(terms).items()}
+                slope = along_wall(terms, part.order) if part.wall else along(terms)
+                terms = {key: part.sign * v for key, v in slope.items()}
             for _ in range(jet.orders[1 - k]):
-                terms = later(terms, a)
-            if (end, a) not in tables:
-                d = np.maximum(sign * (at[k] - end), 0.0)
+                terms = later_wall(terms, part.order, part.a) if part.wall else later(terms, part.a)
+            if (part.end, part.a) not in tables:
+                d = np.maximum(part.sign * (at[k] - part.end), 0.0)
                 d[d < 1e-14 * (self.s.hi[k] - self.s.lo[k])] = 0.0
-                width = np.sqrt(4 * a * time)
-                now = (width > 0) & (d < 26 * width)
+                width = np.cbrt(9 * part.a * time) if part.wall else np.sqrt(4 * part.a * time)
+                now = (width > 0) & (d < (8.9 if part.wall else 26) * width)
                 z = d[now] / width[now]
-                tables[end, a] = d[now], width[now], z, now, repeated_erfc(self.top + 1, z), {}
-            d, width, z, now, positive, negative = tables[end, a]
+                of_z = wall_functions(self.top, z) if part.wall else repeated_erfc(self.top + 1, z)
+                tables[part.end, part.a] = d[now], width[now], z, now, of_z, {}
+            d, width, z, now, of_z, negative = tables[part.end, part.a]
             value = np.zeros(len(d))
+            if part.wall:
+                low, high = min(i for i, _, _ in terms), max(i for i, _, _ in terms)
+                table = np.zeros((2, high - low + 1, 1 + max(m for _, m, _ in terms)))
+                for (i, m, slope), v in terms.items():
+                    table[slope, i - low, m] = v
+                in_width, in_z = np.power.outer(width, np.arange(low, high + 1.0)), np.vander(z, table.shape[2], increasing=True)
+                out[now, col] = sum(((in_width @ c) * in_z).sum(axis=1) * f for c, f in zip(table, of_z[part.order]))
+                continue
             for (m, j), v in terms.items():
                 if j >= 0:
-                    value += v * d**m * width**j * positive[j]
+                    value += v * d**m * width**j * of_z[j]
                     continue
                 if j not in negative:
                     from scipy.special import eval_hermite
 
                     negative[j] = 2 / np.sqrt(np.pi) * eval_hermite(-j - 1, z) * np.exp(-(z**2))
-                value += v * d**m * width**j * negative[j]
+                value += v * d**m * width ** float(j) * negative[j]
             out[now, col] = value
         return out
 

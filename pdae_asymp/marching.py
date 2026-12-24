@@ -88,8 +88,10 @@ def _stretch(model: ModelSpec, problem: Problem, orders: dict[str, int], lo: flo
             value = _value_at(before, name, k, m, lo)
             left = sp.Subs(sp.Derivative(u, (t, m)) if m else u, [t], [moment])
             out.initial_equations.append(EquationSpec(left, value, "initial", raw_text=f"{name} continues at {axis} = {lo:g}"))
-            if m == 0:  # the tangent is a good start for Newton's method
-                out.fields[name] = replace(decl, start=value + (t - moment) * _value_at(before, name, k, 1, lo))
+    for name, decl in model.fields.items():
+        if t in problem.space.field_axes(name):  # the tangent is a good start for Newton's method
+            tangent = _value_at(before, name, k, 0, lo) + (t - moment) * _value_at(before, name, k, 1, lo)
+            out.fields[name] = replace(decl, start=tangent)
     return out
 
 
@@ -143,8 +145,8 @@ def march(
     def chain(degrees: tuple[int, int], strict: float, onset: bool = False):
         before, fits, marks, gaps = [None, None], [], [start], []
         length, carried, earlier, failed = total / 64, 0.0, np.inf, set()
-        if onset:
-            length = min(length, Onset(_Setup(model), degrees[0]).reach())
+        if onset:  # as long as possible: the longer the first stretch, the smoother is what the next one starts from
+            length = min(total, Onset(_Setup(model), degrees[0]).reach())
         shortest = min(total / 4000, length / 16)
         shorter = False  # shorten the stretch or raise the degree? The two measures take turns.
         while marks[-1] < domain.end - 1e-9 * total:
@@ -158,6 +160,11 @@ def march(
                 if clock.monotonic() > deadline:
                     raise
                 error = np.inf
+            if not np.isfinite(error):  # Newton's method starts too far away; a higher degree is no remedy
+                if hi - lo < 1e-6 * total:
+                    raise _Useless
+                length, earlier = 0.25 * (hi - lo), np.inf
+                continue
             added = error - carried
             if added > (0.2 if shorter else 0.5) * earlier:  # the last measure did not help much
                 failed.add(shorter)

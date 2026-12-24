@@ -842,10 +842,10 @@ class StepGeometryBuilder:
                 if edge.entity_id in out:  # an edge that is passed twice, once in each direction, bounds nothing
                     del out[edge.entity_id]
                     continue
-                curve, forward, _ = self._basis_curve(edge.args[3])
-                sense = forward != (len(edge.args) > 4 and _is_false(edge.args[4]))
-                ends = [self._vertex(ref) for ref in edge.args[1:3]]
                 try:
+                    curve, forward, _ = self._basis_curve(edge.args[3])
+                    sense = forward != (len(edge.args) > 4 and _is_false(edge.args[4]))
+                    ends = [self._vertex(ref) for ref in edge.args[1:3]]
                     found = _as_list(self._build_curve_patch(curve, "", edge.entity_id, sense, ends))
                 except GeometryError:
                     return []

@@ -17,6 +17,7 @@ import sympy as sp
 from .ast_nodes import EquationSpec, FieldDecl, ModelSpec
 from .jets import Jet, JetSpace, NotApplicable, max_orders
 from .problem import IllPosed, build_problem, differentiate_rows
+from .watch import tick
 
 
 @dataclass
@@ -34,8 +35,10 @@ class SymbolicResult:
 
 
 def _tidy(expr: sp.Expr) -> sp.Expr:
-    expr = sp.expand(expr)
-    return sp.simplify(expr) if sp.count_ops(expr) < 200 else expr
+    """The shortest of a few equal forms: roots of different sums, for example, grow when they are expanded."""
+    flat = sp.expand(expr)
+    forms = [flat, expr, *([sp.simplify(flat)] if sp.count_ops(flat) < 200 else [])]
+    return min(forms, key=sp.count_ops)
 
 
 # ------------------------------------------------------------------------ Taylor in time
@@ -89,6 +92,9 @@ def taylor_in_time(model: ModelSpec, order: int = 6) -> SymbolicResult:
             eq = _tidy(expr.subs(subs, simultaneous=True).subs(time, t0))
             if eq != 0:
                 equations.append(eq)
+        # At a regular singular point, such as the axis r = 0, the factor of the highest derivative is zero: what it
+        # multiplies follows from a later stage.
+        unknown = {key: sym for key, sym in unknown.items() if any(e.has(sym) for e in equations) or not equations}
         syms = list(unknown.values())
         stray = [e for e in equations if not e.free_symbols & set(syms)]
         if any(sp.simplify(e) != 0 for e in stray):
@@ -96,7 +102,10 @@ def taylor_in_time(model: ModelSpec, order: int = 6) -> SymbolicResult:
         equations = [e for e in equations if e not in stray]
         if not syms:
             return
-        sols = sp.solve(equations, syms, dict=True) if equations else []
+        if len(equations) == len(syms) == 1 and not (slope := sp.diff(equations[0], syms[0])).has(syms[0]) and slope != 0:
+            sols = [{syms[0]: -equations[0].subs(syms[0], 0) / slope}]
+        else:
+            sols = sp.solve(equations, syms, dict=True) if equations else []
         if not sols:
             raise IllPosed(f"{what}: initial data missing for {sorted(k[0] for k in unknown)}.", "underdetermined")
         if len(sols) > 1:
@@ -112,9 +121,10 @@ def taylor_in_time(model: ModelSpec, order: int = 6) -> SymbolicResult:
     c, d = problem.structure.eq, problem.structure.var
     series = [differentiate_rows(space, r.expr, time, ci + order) for r, ci in zip(problem.interior, c)]
     for k in range(-max(c, default=0), order + 1):
+        tick()
         stage = [s[ci + k] for s, ci in zip(series, c) if ci + k >= 0]
         solve_stage(stage, f"Stage {k}")
-        if d and k + min(d) >= order:
+        if d and k + min(d) >= order and all((n, r) in known for n in problem.unknowns for r in range(order + 1)):
             break
 
     solutions = {}

@@ -1,0 +1,10 @@
+[cols="3,3,1,5",options="header"]
+|===
+|Where |Case |Status |Remark
+
+|Manual |Transport with little diffusion, 1e-4 as in the manual |open |Tried down to 0.002: not converged there (error 0.14). At 1e-4 the layers at the walls are 10,000 times thinner than the square.
+|Manual |Extrusion couplings |covered |No model needed: a solution can be evaluated at any place, and an unknown of one coordinate can stand in an equation with two, as in the packed beds.
+|Blog |Which of the two thin layers is heated |covered |The blog heats Layer 2, the lower side. Both blocks and both layers are alike in our model, so the other choice gives the mirror image.
+|Introduction |Wrench |elsewhere |Computed with a parametric shape in the collection of ElmerStudio, tolerance not reached, see the table there.
+|Introduction |Busbar with titanium bolts |elsewhere |Computed in the collection of ElmerStudio, tolerance not reached, see the table there. The variant with air flowing around it is open: 3D flow around corners.
+|===

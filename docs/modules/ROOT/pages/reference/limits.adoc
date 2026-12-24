@@ -49,7 +49,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows
 |Finite elements with local refinement
 
-|Contradicting start and boundary values, except for linear diffusion in one coordinate (also the radius of a cylinder or ball)
+|Contradicting start and boundary values, except for linear diffusion in one coordinate (also the radius of a cylinder or ball, and also carried along by a flow that is at rest at the wall)
 |Slow convergence, or no useful result; the estimate shows it
 |Finite elements or volumes
 

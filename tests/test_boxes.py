@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from scipy.optimize import brentq
 
 from pdae_asymp import TaylorConfig, parse_modelica_source, polynomial, solve
-from pdae_asymp.onset import repeated_erfc
+from pdae_asymp.onset import along_wall, later_wall, repeated_erfc, wall_functions, wall_terms
 from pdae_asymp.watch import limited
 
 HELD = "u(0,y) = 0; u(1,y) = 0; u(x,0) = 0; u(x,1) = 0;"
@@ -134,3 +135,61 @@ def test_pulled_bar_is_not_judged_by_steady_steps(slow, monkeypatch) -> None:
     s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-2, max_seconds=25))
     assert s.raw.info["principle"].startswith("stationary energy")
     assert float(s(x=1, y=0.025, z=0.05)["u"]) == pytest.approx(0.996, abs=4e-3)
+
+
+def test_functions_at_a_wall_satisfy_the_equation() -> None:
+    """A u_t = B u_dd + C u_d + D u, where A starts with 1.5 d as the velocity next to a wall does."""
+    rows = np.zeros((4, 14))
+    rows[0, 1:4], rows[1, :3], rows[2, :2], rows[3, 0] = (1.5, -0.7, 0.2), (0.3, 0.05, 0.02), (0.1, 0.2), -0.4
+    a, t = rows[1, 0] / rows[0, 1], 1e-3
+    width = np.cbrt(9 * a * t)
+    d = np.linspace(0, 3, 16) * width
+    for order in (0, 1, 4):
+        terms = wall_terms(order, 12, rows)
+        shapes = wall_functions(12, d / width)[order]
+        slope = along_wall(terms, order)
+        parts = [later_wall(terms, order, a), along_wall(slope, order), slope, terms]
+        values = [sum(v * width ** float(i) * (d / width) ** m * shapes[k] for (i, m, k), v in f.items()) for f in parts]
+        sizes = [np.polynomial.polynomial.polyval(d, row) * v for row, v in zip(rows, values)]
+        assert np.abs(sizes[0] - sum(sizes[1:])).max() < 1e-10 * np.abs(sizes[1]).max()
+
+
+def test_cooled_pipe_with_parabolic_flow() -> None:
+    """The temperature jumps where the cold wall begins, and the velocity is zero at the wall (Graetz)."""
+    model = parse_modelica_source(
+        """model M domain Real r(start=0, end=1); domain Real z(start=0, end=0.6); field Real T(r,z);
+        equation r*(1 - r^2)*pder(T,z) = r*pder(T,r,2) + pder(T,r);
+        initial equation T(r,0) = 1; boundary equation at(r=0): pder(T,r) = 0; at(r=1): T = 0; end M;"""
+    )
+    s = solve(model, taylor=TaylorConfig(tol=1e-6))
+    assert s.ok
+    # Far behind the start only the slowest shape is left, with the rate 2.70436^2.
+    late = s(r=[0.0, 0.0], z=[0.5, 0.6])["T"]
+    assert np.log(late[0] / late[1]) / 0.1 == pytest.approx(2.7043644199**2, abs=1e-4)
+    # Close to the start the wall looks flat (Leveque).
+    d, z = 1e-4, 1e-6
+    from scipy.special import gammainc
+
+    assert float(s(r=1 - d, z=z)["T"]) == pytest.approx(gammainc(1 / 3, 2 * d**3 / (9 * z)), rel=0.02)
+
+
+def test_first_stretch_gets_shorter_until_newton_converges() -> None:
+    """A reaction whose rate levels off at 1/72 of the final concentration, which the liquid passes at once."""
+    model = parse_modelica_source(
+        """model M domain Real t(start=0, end=1); domain Real r(start=0, end=1); field Real c(t,r); field Real l(t);
+        equation pder(c,r,2)*(1 + 72*c) = 20*c; pder(l,t) = 139*(1 - l) - 2*pder(c,r)(t,1);
+        initial equation l(0) = 0; boundary equation at(r=0): pder(c,r) = 0; at(r=1): c = l; end M;"""
+    )
+    s = solve(model, taylor=TaylorConfig(tol=1e-4, max_seconds=200))
+    assert s.ok
+    assert float(s(t=1.0, r=1.0)["l"]) == pytest.approx(0.996064, abs=1e-4)
+
+
+def test_minimum_of_the_energy_refutes_a_fit() -> None:
+    """The bar is twice as long as the fit says. That the tiny sideways displacement is not settled does not matter."""
+    lengthens, narrows = np.linspace(0, 1, 5), np.linspace(0, 1e-3, 5)
+    energy = SimpleNamespace(at_probes=lambda: {"u": lengthens, "v": narrows})
+    s = SimpleNamespace(blocks=[SimpleNamespace(fields={"u", "v"})])
+    rival = (1.2, energy, {"u": 5e-4, "v": 1.2})
+    assert polynomial._refuted(s, {"u": 0.5 * lengthens, "v": narrows}, rival)
+    assert not polynomial._refuted(s, {"u": 1.0005 * lengthens, "v": 0.5 * narrows}, rival)

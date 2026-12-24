@@ -1,0 +1,13 @@
+model Stabilization "Transport across a square with little diffusion"
+  parameter Real e = 0.01 "diffusion coefficient; the manual has 1e-4";
+  parameter Real p = 1.0471975511965976 "direction of the flow, 60 degrees";
+  domain geometry S = transclude("../comsol/square.step", coords=(x, y));
+  field Real u(S);
+equation
+  cos(p)*pder(u,x) + sin(p)*pder(u,y) = e*(pder(u,x,2) + pder(u,y,2)) + 1;
+boundary equation
+  on(S.west): u = 1;
+  on(S.south): u = 1;
+  on(S.east): u = 0;
+  on(S.north): u = 0;
+end Stabilization;

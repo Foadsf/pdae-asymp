@@ -68,6 +68,29 @@ def test_taylor_keeps_exact_space_dependence() -> None:
     assert sp.simplify(got - ref) == 0
 
 
+def test_taylor_from_the_axis_of_a_round_body() -> None:
+    """At r = 0 the factor of the highest derivative is zero, so the value alone decides."""
+    model = parse_modelica_source(
+        "model M domain Real r; domain Real z; field Real u(r,z); equation r*pder(u,r,2) + pder(u,r) + r*pder(u,z,2) = 0;"
+        "initial equation u(0,z)=cos(z); end M;"
+    )
+    r, z = sp.symbols("r z", real=True)
+    ref = sp.cos(z) * (1 + r**2 / 4 + r**4 / 64 + r**6 / 2304)
+    assert sp.simplify(taylor_in_time(model, 6).solutions["u"] - ref) == 0
+
+
+def test_taylor_with_roots_of_different_sums() -> None:
+    """Two rings of current: a common denominator of the two roots would grow with every derivative."""
+    model = parse_modelica_source(
+        "model M domain Real r; domain Real z; field Real u(r,z); equation r*pder(u,r,2) + pder(u,r) + r*pder(u,z,2) = 0;"
+        "initial equation u(0,z)=(1 + (z - 1/2)^2)^(-3/2) + (1 + (z + 1/2)^2)^(-3/2); end M;"
+    )
+    r, z = sp.symbols("r z", real=True)
+    found = taylor_in_time(model, 8).solutions["u"]
+    # The field of a ring close to its axis, from elliptic integrals.
+    assert float(found.subs({r: 0.2, z: 0.1})) == pytest.approx(1.431982533, abs=1e-6)
+
+
 def test_taylor_solves_index_3_dae(examples) -> None:
     sol = taylor_in_time(parse_modelica_file(examples / "pendulum.mo"), 6).solutions
     time = sp.Symbol("time", real=True)

@@ -27,7 +27,7 @@ ROOT = Path(__file__).parents[2]
 MODELS = ROOT / "docs/modules/ROOT/attachments"
 RESULTS = Path(__file__).with_name("replicate_results.json")
 TABLES = ROOT / "docs/modules/ROOT/partials"
-SOURCES = ("studio", "series", "elmerdocs")
+SOURCES = ("studio", "series", "elmerdocs", "comsoldocs")
 
 
 @dataclass
@@ -51,6 +51,8 @@ class Case:
     options: dict = field(default_factory=dict)
     params: dict = field(default_factory=dict)
     remark: str = ""
+    method: str = "auto"
+    order: int | None = None
 
 
 @dataclass
@@ -76,7 +78,7 @@ def run(source: str, key: str) -> tuple[str, dict]:
     try:
         model = parse_modelica_file(MODELS / f"{case.model}", param_overrides=case.params or None)
         options = {"max_seconds": 600, **case.options}
-        s = solve(model, taylor=TaylorConfig(**options))
+        s = solve(model, case.method, order=case.order, taylor=TaylorConfig(**options))
         took = time.time() - start
         info = getattr(s.raw, "info", None) or {}
         found = {"status": s.status, "error": s.estimated_error, "seconds": round(took, 1), "degree": info.get("degree"),
@@ -118,7 +120,8 @@ def tables(source: str, results: dict) -> None:
             if k == 0:
                 bad = r["status"] in ("not_converged", "inconsistent", "underdetermined")
                 small = r["error"] is None or r["error"] < 1e-13
-                lines += [f"{span}|{'exact' if small else format(r['error'], '.0e')}{', tolerance not reached' if bad else ''}"]
+                error = "none given" if r["error"] is None and c.method != "auto" else "exact" if small else format(r["error"], ".0e")
+                lines += [f"{span}|{error}{', tolerance not reached' if bad else ''}"]
                 lines += [f"{span}|{r['seconds']:.0f}"]
         lines.append("")
     TABLES.mkdir(parents=True, exist_ok=True)

@@ -2784,7 +2784,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
         if rival and best:
             errors = _contradicted(best[2], best[1].at_probes(), rival)
             best = (max(errors.values()), best[1], errors)
-        if found and (best is None or found[0] < best[0]):
+        if found and (best is None or found[0] < best[0] or rival and _refuted(s, best[1].at_probes(), rival)):
             best = found
 
     while steps:
@@ -2840,7 +2840,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                 errors = _contradicted(errors, values, rival)
             worst = max(errors.values())
             history.append(worst)
-            if best is None or worst < best[0]:
+            if best is None or worst < best[0] and not (rival and _refuted(s, values, rival)):
                 best = (worst, fit, errors)
             note(error=best[0])
             if worst <= cfg.tol and not balanced and fit.mismatch > max(10 * cfg.tol, 1e-3):
@@ -2938,6 +2938,22 @@ def _contradicted(errors: dict[str, float], values: dict[str, np.ndarray], rival
     """Errors of a fit, raised to its distance from the result of the energy less the error of that."""
     gap = relative_change(values, rival[1].at_probes())
     return {k: max(v, gap[k] - rival[2][k]) for k, v in errors.items()}
+
+
+def _refuted(s: _Setup, values: dict[str, np.ndarray], rival: tuple) -> bool:
+    """Whether a fit is farther from the minimum of the energy than what following degrees would still change there.
+
+    Then the minimum is closer to the solution. Unknowns of one group are measured on one scale: a tiny sideways
+    displacement says little about which of two results describes a bent bar better.
+    """
+    there, errors = rival[1].at_probes(), rival[2]
+    for block in s.blocks:
+        names = [n for n in values if n in block.fields]
+        size = {n: float(np.max(np.abs(there[n]), initial=0.0)) for n in names}
+        gap = max((float(np.max(np.abs(values[n] - there[n]))) for n in names), default=0.0)
+        if gap > max(2 * max((errors[n] * size[n] for n in names), default=0.0), 1e-6 * max(size.values(), default=0.0)):
+            return True
+    return False
 
 
 def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:

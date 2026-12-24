@@ -463,7 +463,10 @@
 <h2 id="energy"><a class="anchor" href="#energy"></a>Energy</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, or the next degree would take the run beyond half of the time limit, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz&#8217;s method), and the report says <code>Principle</code>. This also works for joined parts of different materials. A fit on the boundary is rejected, even with a small boundary error, if it lies farther from the result with the least energy than that result itself still changes with the degree. Eigenvalues are found in this way first.</p>
+<p>The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, or the next degree would take the run beyond half of the time limit, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz&#8217;s method), and the report says <code>Principle</code>. This also works for joined parts of different materials. For waves that leave through the boundary the energy has no minimum, only a stationary point; the program looks for that as well. A fit on the boundary is rejected, even with a small boundary error, if it lies farther from the result with the least energy than that result itself still changes with the degree. Eigenvalues are found in this way first.</p>
+</div>
+<div class="paragraph">
+<p>Large deformations of an elastic body have an energy as well, but one that is not quadratic. For parts from a STEP file, Newton&#8217;s method finds the state in which it is stationary, starting from the fit at a low degree. For the <a href="../../elmer/" class="xref page">bent rod</a> two successive degrees then differ by 1 % where the fit on the boundary still differs by 16 %.</p>
 </div>
 </div>
 </div>
@@ -507,7 +510,7 @@
 <h2 id="choice-of-the-degree"><a class="anchor" href="#choice-of-the-degree"></a>Choice of the degree</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The degree grows until two successive results differ by less than <code>--tol</code> at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error.</p>
+<p>The degree grows until two successive results differ by less than <code>--tol</code> at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error. The difference is compared with the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.</p>
 </div>
 </div>
 </div>

@@ -378,7 +378,12 @@ This page helps you to know in advance.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3D bodies with inward edges</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Refused as one part. Cut into boxes that are joined by conditions, errors of 1e-2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Refused as one part. Cut into parts that are joined by conditions, errors of 1e-2 to 1e-3. All parts together may have about 7000 coefficients: the <a href="../../elmer/" class="xref page">thermal actuator</a> has 26 boxes with three displacements each</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3D bodies with faces other than planes, cylinders, cones and spheres</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Refused. A bent rod or pipe can be straightened: in coordinates that follow its axis it is a cylinder, and the equations contain the bend, as in the <a href="../../elmer/" class="xref page">bent rod</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements</p></td>
 </tr>
 <tr>
@@ -417,7 +422,12 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">A CFD program</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Contact, large displacements in 3D, free surfaces, radiation between surfaces</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Large displacements in 3D</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Work for elastic laws with an energy, on parts from STEP files and as joined parts</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements, for complicated shapes</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Contact, free surfaces, radiation between surfaces</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Not supported</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">A finite element program</p></td>
 </tr>

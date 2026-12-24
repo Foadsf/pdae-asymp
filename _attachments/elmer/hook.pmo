@@ -1,0 +1,48 @@
+// First Piola-Kirchhoff stress of a St. Venant-Kirchhoff material / Young's modulus, from the gradient of displacement
+function stress
+  input Real G[3, 3];
+  input Real nu;
+  output Real P[3, 3];
+protected
+  Real F[3, 3] = identity(3) + G;
+  Real E[3, 3] = (G + transpose(G) + transpose(G)*G)/2 "Green strain";
+algorithm
+  P := F*(nu/(1 - 2*nu)*(E[1,1] + E[2,2] + E[3,3])*identity(3) + E)/(1 + nu);
+end stress;
+
+model Hook "Elmer GUI 8: a rod bent to a U is pressed together at its ends, large displacements; lengths / 1 cm"
+  // s runs along the axis, a points away from the centre of the bend, b is normal to the plane of the U. In these
+  // coordinates the rod is a straight cylinder. A quarter is drawn, up to the top of the U; u and v are the
+  // displacements in the directions of a, b and s.
+  parameter Real d = 0.6 "displacement of each end";
+  parameter Real nu = 0.3;
+  constant Real k = 1 "curvature of the axis";
+  domain geometry A = transclude("hook_arm.step", coords=(a, b, s));
+  domain geometry B = transclude("hook_bend.step", coords=(a, b, s));
+  field Real u[3](A), v[3](B);
+  field Real P[3, 3](A) = stress({{pder(u[i],a), pder(u[i],b), pder(u[i],s)} for i in 1:3}, nu);
+  // In the bend a step along the axis is 1 + k*a times as long as ds, and the directions of a and s turn. Q is the
+  // force per area of the straight cylinder, so its columns for the faces along the axis contain this factor.
+  field Real Q[3, 3](B) = stress({{pder(v[1],a), pder(v[1],b), (pder(v[1],s) - k*v[3])/(1 + k*a)},
+                                  {pder(v[2],a), pder(v[2],b), pder(v[2],s)/(1 + k*a)},
+                                  {pder(v[3],a), pder(v[3],b), (pder(v[3],s) + k*v[1])/(1 + k*a)}}, nu)
+                             *{{1 + k*a, 0, 0}, {0, 1 + k*a, 0}, {0, 0, 1}};
+equation
+  for i in 1:3 loop
+    pder(P[i,1], a) + pder(P[i,2], b) + pder(P[i,3], s) = 0;
+  end for;
+  pder(Q[1,1], a) + pder(Q[1,2], b) + pder(Q[1,3], s) - k*Q[3,3] = 0;
+  pder(Q[2,1], a) + pder(Q[2,2], b) + pder(Q[2,3], s) = 0;
+  pder(Q[3,1], a) + pder(Q[3,2], b) + pder(Q[3,3], s) + k*Q[1,3] = 0;
+boundary equation
+  on(A.start): u[1] = -d;  on(A.start): u[2] = 0;  on(A.start): u[3] = 0;
+  for i in 1:3 loop
+    on(A.side): a*P[i,1] + b*P[i,2] = 0;
+    on(B.side): a*Q[i,1] + b*Q[i,2] = 0;
+    on(A.stop): u[i] = v[i];
+    on(A.stop): P[i,3] = Q[i,3];
+  end for;
+  on(A.middle): u[2] = 0;  on(A.middle): P[1,2] = 0;  on(A.middle): P[3,2] = 0;
+  on(B.middle): v[2] = 0;  on(B.middle): Q[1,2] = 0;  on(B.middle): Q[3,2] = 0;
+  on(B.stop): v[3] = 0;  on(B.stop): Q[1,3] = 0;  on(B.stop): Q[2,3] = 0;  // the plane of symmetry
+end Hook;

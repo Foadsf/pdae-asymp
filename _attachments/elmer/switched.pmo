@@ -1,0 +1,27 @@
+model Switched "Elmer GUI 5: two plates that a bar connects from t = 5.1 on; left half"
+  // Until t = 5.1 the bar conducts no heat. By then both plates have reached their steady states to 2e-5 K,
+  // and time starts at this moment.
+  domain geometry L = transclude("switched_low.step", coords=(x, y));
+  domain geometry B = transclude("switched_bar.step", coords=(x, y));
+  domain geometry H = transclude("switched_high.step", coords=(x, y));
+  domain Real t(start=0, end=9.9);
+  field Real a(L, t);
+  field Real b(B, t);
+  field Real c(H, t);
+equation
+  pder(a,t) = pder(a,x,2) + pder(a,y,2);
+  10*pder(b,t) = pder(b,x,2) + pder(b,y,2);
+  pder(c,t) = pder(c,x,2) + pder(c,y,2) + 10;
+initial equation
+  a = 1;
+  b = 5;
+  c = 10 + 5*(1 - (y - 2)^2);
+boundary equation
+  on(L.bottom): a = 1;
+  on(H.top): c = 10;
+  on(L.middle): pder(a,n) = 0;  on(L.right): pder(a,n) = 0;  on(L.left): pder(a,n) = 0;  on(L.side): pder(a,n) = 0;
+  on(B.right): pder(b,n) = 0;  on(B.left): pder(b,n) = 0;
+  on(H.left): pder(c,n) = 0;  on(H.right): pder(c,n) = 0;  on(H.middle): pder(c,n) = 0;  on(H.side): pder(c,n) = 0;
+  on(L.joint): a = b;  on(L.joint): pder(a,n) = pder(b,n);
+  on(H.joint): c = b;  on(H.joint): pder(c,n) = pder(b,n);
+end Switched;

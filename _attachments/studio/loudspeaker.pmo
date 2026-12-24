@@ -1,0 +1,54 @@
+model Loudspeaker "Piston in the top of a closed box; air up to 5 dm from the centre, a quarter in four parts, lengths in dm"
+  parameter Real f = 800 "frequency in Hz";
+  parameter Real c = 343 "speed of sound in m/s";
+  parameter Real a0 = 1 "acceleration of the piston in m/s2";
+  parameter Real rho = 1.2 "density of air in kg/m3";
+  parameter Real k = 2*3.141592653589793*f/c*0.1 "wave number in 1/dm";
+  parameter Real R = 5 "radius of the air in dm";
+  domain geometry T = transclude("air_top.step", coords=(x, y, z));
+  domain geometry S = transclude("air_beside.step", coords=(x, y, z));
+  domain geometry B = transclude("air_behind.step", coords=(x, y, z));
+  domain geometry L = transclude("air_low.step", coords=(x, y, z));
+  // real and imaginary part of the pressure in Pa
+  field Real at(T), bt(T);
+  field Real as(S), bs(S);
+  field Real ab(B), bb(B);
+  field Real al(L), bl(L);
+equation
+  pder(at,x,2) + pder(at,y,2) + pder(at,z,2) + k^2*at = 0;
+  pder(bt,x,2) + pder(bt,y,2) + pder(bt,z,2) + k^2*bt = 0;
+  pder(as,x,2) + pder(as,y,2) + pder(as,z,2) + k^2*as = 0;
+  pder(bs,x,2) + pder(bs,y,2) + pder(bs,z,2) + k^2*bs = 0;
+  pder(ab,x,2) + pder(ab,y,2) + pder(ab,z,2) + k^2*ab = 0;
+  pder(bb,x,2) + pder(bb,y,2) + pder(bb,z,2) + k^2*bb = 0;
+  pder(al,x,2) + pder(al,y,2) + pder(al,z,2) + k^2*al = 0;
+  pder(bl,x,2) + pder(bl,y,2) + pder(bl,z,2) + k^2*bl = 0;
+boundary equation
+  on(T.piston): pder(at,n) = 0.1*rho*a0;  on(T.piston): pder(bt,n) = 0;
+  on(T.wall): pder(at,n) = 0;  on(T.wall): pder(bt,n) = 0;
+  on(T.mirror): pder(at,n) = 0;  on(T.mirror): pder(bt,n) = 0;
+  // spherical waves leave
+  on(T.far): pder(at,n) = -at/R + k*bt;  on(T.far): pder(bt,n) = -bt/R - k*at;
+  on(S.wall): pder(as,n) = 0;  on(S.wall): pder(bs,n) = 0;
+  on(S.mirror): pder(as,n) = 0;  on(S.mirror): pder(bs,n) = 0;
+  // spherical waves leave
+  on(S.far): pder(as,n) = -as/R + k*bs;  on(S.far): pder(bs,n) = -bs/R - k*as;
+  on(B.wall): pder(ab,n) = 0;  on(B.wall): pder(bb,n) = 0;
+  on(B.mirror): pder(ab,n) = 0;  on(B.mirror): pder(bb,n) = 0;
+  // spherical waves leave
+  on(B.far): pder(ab,n) = -ab/R + k*bb;  on(B.far): pder(bb,n) = -bb/R - k*ab;
+  on(L.wall): pder(al,n) = 0;  on(L.wall): pder(bl,n) = 0;
+  on(L.mirror): pder(al,n) = 0;  on(L.mirror): pder(bl,n) = 0;
+  // spherical waves leave
+  on(L.far): pder(al,n) = -al/R + k*bl;  on(L.far): pder(bl,n) = -bl/R - k*al;
+  on(T.beside_top): at = as;  on(T.beside_top): pder(at,n) = pder(as,n);
+  on(T.beside_top): bt = bs;  on(T.beside_top): pder(bt,n) = pder(bs,n);
+  on(T.behind_top): at = ab;  on(T.behind_top): pder(at,n) = pder(ab,n);
+  on(T.behind_top): bt = bb;  on(T.behind_top): pder(bt,n) = pder(bb,n);
+  on(L.beside_low): al = as;  on(L.beside_low): pder(al,n) = pder(as,n);
+  on(L.beside_low): bl = bs;  on(L.beside_low): pder(bl,n) = pder(bs,n);
+  on(L.behind_low): al = ab;  on(L.behind_low): pder(al,n) = pder(ab,n);
+  on(L.behind_low): bl = bb;  on(L.behind_low): pder(bl,n) = pder(bb,n);
+  on(B.beside): ab = as;  on(B.beside): pder(ab,n) = pder(as,n);
+  on(B.beside): bb = bs;  on(B.beside): pder(bb,n) = pder(bs,n);
+end Loudspeaker;

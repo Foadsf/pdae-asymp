@@ -388,20 +388,18 @@ You do not have to move anything else: the corners of the part are where its edg
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp plate_sizes.pmo -p R=0.8 -p H=5 --tol 1e-3 --range "on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
 Status        : converged
-Est. rel. err : 8.0e-05
-Degree        : 19
-  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.796834247 at x=1.9992, y=0
-  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.738048315 at x=0.800802, y=0</code></pre>
+Est. rel. err : 4.8e-04
+Degree        : 14
+  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.7968880441 at x=2, y=0
+  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.748442909 at x=0.8, y=0</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>The formula after <code>--range</code> is the stress in the direction of the pull, and edge 21 is the narrow section beside the hole.
-The largest stress is at the edge of the hole.
-<code>--range</code> looks at points along the edge and stops just before its ends, so it misses the last 0.3 % here.
-The value exactly at the hole is 3.748, and Python gives it.</p>
+The largest stress is at the edge of the hole, up to an error in the fourth digit.</p>
 </div>
 <div class="paragraph">
-<p>In Python a loop does the rest, here with a loose tolerance to be quick:</p>
+<p>In Python a loop goes through several radii, here with a loose tolerance to be quick:</p>
 </div>
 <div class="listingblock">
 <div class="content">

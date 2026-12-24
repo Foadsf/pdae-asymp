@@ -358,6 +358,10 @@ end Name;</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">unknown function; <code>u(x, t, start=x^2)</code> gives an initial guess</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>field Real q(x, y) = -k*pder(T, x);</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">name for an expression in the other fields, no unknown. It may stand in equations and conditions, be differentiated, and is part of the result. Arrays work too: <code>field Real P[3, 3](Rod) = stress(&#8230;&#8203;);</code></p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Real z;</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">scalar unknown when domains are declared, otherwise a function of <code>time</code></p></td>
 </tr>

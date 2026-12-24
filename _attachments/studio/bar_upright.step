@@ -7,6 +7,16 @@ FILE_NAME('Open CASCADE Shape Model','2026-12-21T00:00:00',('Author'),(
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
 ENDSEC;
 DATA;
+/* @param W = 5 */
+/* @bind #58.coordinates[1] = 0 + 0.5*W */
+/* @bind #86.coordinates[1] = 0 + 0.5*W */
+/* @bind #89.coordinates[1] = 0 + 0.5*W */
+/* @bind #102.coordinates[1] = 0 + 0.5*W */
+/* @bind #379.coordinates[1] = 0 + 0.5*W */
+/* @bind #403.coordinates[1] = 0 + 0.5*W */
+/* @bind #426.coordinates[1] = 0 + 0.5*W */
+/* @bind #429.coordinates[1] = 0 + 0.5*W */
+/* @bind #452.coordinates[1] = 0 + 0.5*W */
 #1 = APPLICATION_PROTOCOL_DEFINITION('international standard',
   'automotive_design',2000,#2);
 #2 = APPLICATION_CONTEXT(
@@ -15,8 +25,8 @@ DATA;
 #4 = PRODUCT_DEFINITION_SHAPE('','',#5);
 #5 = PRODUCT_DEFINITION('design','',#6,#9);
 #6 = PRODUCT_DEFINITION_FORMATION('','',#7);
-#7 = PRODUCT('Open CASCADE STEP translator 7.8 14',
-  'Open CASCADE STEP translator 7.8 14','',(#8));
+#7 = PRODUCT('Open CASCADE STEP translator 7.8 18',
+  'Open CASCADE STEP translator 7.8 18','',(#8));
 #8 = PRODUCT_CONTEXT('',#2,'mechanical');
 #9 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #10 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#15),#505);

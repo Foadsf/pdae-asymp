@@ -1,0 +1,19 @@
+model Vortices "Elmer GUI 23: flow past a cylinder that starts from rest, Re = 100; stream function, lengths in diameters, time in diameters / mean velocity"
+  parameter Real Re = 100;
+  parameter Real end = 5 "the tutorial ends at 80";
+  domain Real t(start=0, end=end);
+  domain geometry C = transclude("../studio/benchmark.step", coords=(x, y));
+  field Real f(C, t);
+equation
+  pder(f,x,2,t,1) + pder(f,y,2,t,1) + pder(f,y)*(pder(f,x,3) + pder(f,x,1,y,2)) - pder(f,x)*(pder(f,x,2,y,1) + pder(f,y,3))
+    = (pder(f,x,4) + 2*pder(f,x,2,y,2) + pder(f,y,4))/Re;
+initial equation
+  f(x, y, 0) = 0;
+boundary equation
+  on(C.inlet): f = (1 - exp(-t^2))*(12.3*y^2 - 2*y^3)/4.1^2;
+  on(C.inlet): pder(f,n) = 0;
+  on(C.floor): f = 0;  on(C.floor): pder(f,n) = 0;
+  on(C.roof): f = 4.1*(1 - exp(-t^2));  on(C.roof): pder(f,n) = 0;
+  on(C.outlet): pder(f,x) = 0;  on(C.outlet): pder(f,x,3) = 0;
+  on(C.cylinder): pder(f,x) = 0;  on(C.cylinder): pder(f,y) = 0;
+end Vortices;

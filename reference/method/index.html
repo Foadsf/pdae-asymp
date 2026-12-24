@@ -255,6 +255,9 @@
     <a class="nav-link" href="../language/">Language</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../command-line/">Command line</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -368,7 +371,7 @@
 <p>A wave that runs to and fro for a long time needs a very high degree. If one polynomial does not reach the tolerance, the program follows the solution with a chain of them, for problems in boxes: the values at the end of one stretch of time are the start of the next polynomial. This is the same idea as for ordinary differential equations below. The report shows the number of <code>Expansions</code>.</p>
 </div>
 <div class="paragraph">
-<p>Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered.</p>
+<p>Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered. If Newton&#8217;s method finds no solution on a stretch, the program tries a quarter of its length.</p>
 </div>
 </div>
 </div>
@@ -416,7 +419,7 @@
 <h2 id="ends-without-a-condition"><a class="anchor" href="#ends-without-a-condition"></a>Ends without a condition</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Where the factor of the highest derivative is zero, no boundary condition is needed or possible: on the axis of a cylinder, at the poles of a sphere, or infinitely far away in the variable <code>1/r</code>. The equation itself selects the solution there, and a polynomial can only describe the regular one.</p>
+<p>Where the factor of the highest derivative is zero, no boundary condition is needed or possible: on the axis of a cylinder, at the poles of a sphere, or infinitely far away in the variable <code>1/r</code>. The equation itself selects the solution there, and a polynomial can only describe the regular one. <code>--method taylor</code> can start its expansion on such an axis too.</p>
 </div>
 </div>
 </div>
@@ -435,7 +438,7 @@
 <h2 id="corners"><a class="anchor" href="#corners"></a>Corners</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>In an inward corner the slope of the solution is infinite, and no polynomial can follow it. How the solution behaves there is known. For the Laplace, Poisson and Helmholtz equations it consists of the powers <code>r^p</code>, with <code>p</code> a multiple of <code>pi / angle</code>, and of logarithms if <code>p</code> is a whole number or if the prescribed values jump. The program reads the angle from the outline, picks the powers that fit the conditions on both sides, and adds these functions to the polynomial. They satisfy the equation, so again only the boundary has to be fitted.</p>
+<p>In an inward corner the slope of the solution is infinite, and no polynomial can follow it. How the solution behaves there is known. For the Laplace, Poisson and Helmholtz equations it consists of the powers <code>r^p</code>, with <code>p</code> a multiple of <code>pi / angle</code>, and of logarithms if <code>p</code> is a whole number or if the prescribed values jump. The program reads the angle from the outline, picks the powers that fit the conditions on both sides, and adds these functions to the polynomial. They satisfy the equation, so again only the boundary has to be fitted. If a second-order equation has other terms too, such as transport, or factors that vary, as around an axis, further terms make up for what these functions leave over near the corner of a STEP part, and the rest is minimised inside. The same holds around a hole.</p>
 </div>
 <div class="paragraph">
 <p>A box can have such corners as well: on a square, the Poisson equation has a logarithm in every corner.</p>
@@ -444,7 +447,7 @@
 <p>In plane elasticity the powers <code>p</code> depend on the angle and on how both sides are held (Williams). Clamped or supported plates and flow along walls have their own corner functions, with complex powers <code>p</code> from <code>sin(p angle)^2 = p^2 sin(angle)^2</code>. For the Navier-Stokes equations, written with the stream function, they describe the leading behaviour. The equation is then satisfied in the mean, tested with every function of the solution (Galerkin&#8217;s method), and the inertia of the fluid is brought in step by step.</p>
 </div>
 <div class="paragraph">
-<p>In one dimension, a jump between start and boundary values, or within the start values, is handled in the same way with repeated integrals of the error function. If the coefficients of the equation vary, as for the radius of a cylinder or a ball, these functions are multiplied by powers of the distance from the end and serve for the first stretch of time.</p>
+<p>In one dimension, a jump between start and boundary values, or within the start values, is handled in the same way with repeated integrals of the error function. If the coefficients of the equation vary, as for the radius of a cylinder or a ball, these functions are multiplied by powers of the distance from the end and serve for the first stretch of time. Where a fluid is at rest on a wall and the wall temperature changes suddenly, the layer grows with the cube root of the way instead, and the program uses the functions that belong to that.</p>
 </div>
 </div>
 </div>
@@ -460,7 +463,7 @@
 <h2 id="energy"><a class="anchor" href="#energy"></a>Energy</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, or the next degree would take the run beyond half of the time limit, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz&#8217;s method), and the report says <code>Principle</code>. Eigenvalues are found in this way first.</p>
+<p>The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, or the next degree would take the run beyond half of the time limit, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz&#8217;s method), and the report says <code>Principle</code>. This also works for joined parts of different materials. A fit on the boundary is rejected, even with a small boundary error, if it lies farther from the result with the least energy than that result itself still changes with the degree. Eigenvalues are found in this way first.</p>
 </div>
 </div>
 </div>
@@ -473,7 +476,7 @@
 <div class="ulist">
 <ul>
 <li>
-<p><strong>Time</strong> is divided into stretches for ODEs, DAEs, and PDEs with long times. Each has its own polynomial.</p>
+<p><strong>Time</strong> is divided into stretches for ODEs, DAEs, and PDEs with long times. Each has its own polynomial. The engine for <a href="../modelica/" class="xref page">Modelica models of time only</a> works in the same way, with many short steps.</p>
 </li>
 <li>
 <p><strong>Parts</strong> have one polynomial each if a model consists of several. For a few of the <a href="../../elmer/" class="xref page">Elmer cases</a> a body was cut into boxes by hand, which is close to using a few very large elements.</p>
@@ -521,6 +524,9 @@
 <div class="sectionbody">
 <div class="paragraph">
 <p>Without space dependence each unknown is expanded in time. The coefficients follow order by order from small linear systems. Which equation has to be differentiated how often is found with Pryce&#8217;s structural analysis, so an index-3 mechanism is solved as it is written, and its constraints hold together with their derivatives.</p>
+</div>
+<div class="paragraph">
+<p>This section is about the engine for fields; Modelica models of time only have <a href="../modelica/#how-it-works" class="xref page">an engine of their own</a>.</p>
 </div>
 <div class="paragraph">
 <p>One Taylor series is valid only up to the nearest singularity in the complex plane. The ratio of the last coefficients shows how far that is. Longer intervals are covered by expanding again about a new point (analytic continuation). At an <code>if</code>, <code>abs</code>, <code>min</code> or <code>max</code> the switching time is a root of a polynomial and the next expansion starts exactly there.</p>

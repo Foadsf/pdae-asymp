@@ -255,6 +255,9 @@
     <a class="nav-link" href="../../reference/language/">Language</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../reference/command-line/">Command line</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -385,15 +388,17 @@ You do not have to move anything else: the corners of the part are where its edg
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp plate_sizes.pmo -p R=0.8 -p H=5 --tol 1e-3 --range "on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
 Status        : converged
-Est. rel. err : 9.5e-04
-Degree        : 50
-  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.7952988914 at x=1.99985, y=0
-  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.74835633 at x=0.800153, y=0</code></pre>
+Est. rel. err : 8.0e-05
+Degree        : 19
+  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.796834247 at x=1.9992, y=0
+  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.738048315 at x=0.800802, y=0</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>The formula after <code>--range</code> is the stress in the direction of the pull, and edge 21 is the narrow section beside the hole.
-The largest stress is at the edge of the hole.</p>
+The largest stress is at the edge of the hole.
+<code>--range</code> looks at points along the edge and stops just before its ends, so it misses the last 0.3 % here.
+The value exactly at the hole is 3.748, and Python gives it.</p>
 </div>
 <div class="paragraph">
 <p>In Python a loop does the rest, here with a loose tolerance to be quick:</p>
@@ -402,16 +407,15 @@ The largest stress is at the edge of the hole.</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from pdae_asymp import TaylorConfig, parse_modelica_file, solve
 
-stress = "on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
+stress = "(pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
 for R in (1.0, 1.4):
     model = parse_modelica_file("plate_sizes.pmo", param_overrides={"R": R})
     solution = solve(model, taylor=TaylorConfig(tol=2e-2))
-    lowest, highest = solution.extremes(stress)
-    print(R, solution.status, highest)</code></pre>
+    print(R, solution.status, solution.evaluate(stress, x=R, y=0).round(2))</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p><code>extremes</code> returns each value together with its place. The figure uses <code>tol=2e-3</code>.</p>
+<p>This prints 4.62 and 7.75. The figure uses <code>tol=2e-3</code>.</p>
 </div>
 </div>
 </div>
@@ -464,7 +468,7 @@ With <code>H = 5</code> the plate is long enough to compare:</p>
 <div class="ulist">
 <ul>
 <li>
-<p>Small holes in a long plate need more: with <code>R = 0.4</code> and <code>H = 5</code> the program stops at degree 50 with <code>not_converged</code> and an estimated error of 5e-3. One polynomial has to describe the small hole and the long plate at once.</p>
+<p>The size of the hole is no difficulty, because the solution contains functions about its centre. With <code>R = 0.02</code> the stress is 3.004, and an endless plate has 3. With <code>R = 1.95</code>, where only 1/40 of the width is left, it is 82.</p>
 </li>
 <li>
 <p>You can make the hole larger, but not remove it or add another.</p>

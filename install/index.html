@@ -255,6 +255,9 @@
     <a class="nav-link" href="../reference/language/">Language</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../reference/modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../reference/command-line/">Command line</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -310,6 +313,10 @@
 <div class="paragraph">
 <p>It uses NumPy, SciPy and SymPy.
 The <code>[plot]</code> part adds matplotlib for <code>--plot</code>; leave it out if you do not need pictures.</p>
+</div>
+<div class="paragraph">
+<p>If your computer has a C compiler, pip also compiles the core of the engine for <a href="../reference/modelica/" class="xref page">Modelica models of time only</a>.
+Without a compiler everything still works, but large models of that kind take much longer.</p>
 </div>
 <div class="paragraph">
 <p>Check that it works:</p>

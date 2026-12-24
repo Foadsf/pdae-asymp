@@ -254,6 +254,9 @@
     <a class="nav-link" href="../language/">Language</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../command-line/">Command line</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
@@ -365,8 +368,8 @@ This page helps you to know in advance.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Very stiff ODEs, with rates that differ by more than about 10,000</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Stops with a message</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">An implicit integrator, such as Radau or BDF in SciPy</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The engine for fields needs very many expansions, and stops with a message when the time is over. <code>--engine time</code> solves many of them quickly with implicit steps, see <a href="../modelica/#stiff-equations" class="xref page">Stiff equations</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An implicit integrator, such as Radau or BDF in SciPy, if that fails too</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Shocks</p></td>
@@ -419,13 +422,13 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">A finite element program</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Large Modelica models, or models that use the Modelica Standard Library</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Classes, <code>connect</code>, functions and <code>when</code> work, but all classes must be in one file; hundreds of coupled states are slow</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">OpenModelica</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Models of the Modelica Standard Library, large Modelica models</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Without fields: 479 of 534 library models with a stop time run to their end, and thousands of variables are possible, see <a href="../modelica/" class="xref page">Modelica models of time only</a>. Together with fields the library is not available, and hundreds of coupled states are slow</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenModelica, for what does not run</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Narrow humps in a given source, such as <code>exp(-20*x - 0.4)^2 + y^2</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not_converged</code> with powers, even in a box, and the values are useless. In a box <code>--basis chebyshev</code> reaches 1e-12; in a disk, polar coordinates with a Fourier series reached 5e-6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not_converged</code> with powers, even in a box, and the values are useless. In a box <code>--basis chebyshev</code> reaches 1e-12; in a disk, polar coordinates with a Fourier series reached 4e-6</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements with local refinement</p></td>
 </tr>
 <tr>
@@ -441,7 +444,7 @@ This page helps you to know in advance.</p>
 </tbody>
 </table>
 <div class="paragraph">
-<p>Delay, integral and stochastic equations are not supported.
+<p>Integral and stochastic equations are not supported, and <code>delay</code> only in models without fields.
 An unbounded domain works if you write the equations in a coordinate such as <code>s = 1/r</code>, see <a href="../../tutorials/sphere-scatter/" class="xref page">the sound around a ball</a>.</p>
 </div>
 <div class="paragraph">

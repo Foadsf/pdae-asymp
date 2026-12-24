@@ -255,6 +255,9 @@
     <a class="nav-link" href="../../reference/language/">Language</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../reference/command-line/">Command line</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -459,13 +462,12 @@ The rest, 0.1077 J, is what the capacitor and the inductor hold at the end.</p>
 <p>Connect a load to the capacitor: <code>Resistor load(R = 10);</code> with <code>connect(load.p, c.p);</code> and <code>connect(load.n, c.n);</code>. The voltage then settles at 0.96 V.</p>
 </li>
 <li>
-<p>Write a new part, for example a diode with <code>i = Is*(exp(v/Vt) - 1)</code>. Very steep characteristics make the system stiff, which is a <a href="../../reference/limits/" class="xref page">weakness</a> of this method.</p>
+<p>Write a new part, for example a diode with <code>i = Is*(exp(v/Vt) - 1)</code>. Very steep characteristics make the system stiff; then add <a href="../../reference/modelica/" class="xref page"><code>--engine time</code></a>.</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
-<p>There is no Modelica Standard Library here, and all classes must be in one file.
-If you have a circuit of library components, use OpenModelica.
+<p>This file needs no library. A circuit made of components of the Modelica Standard Library runs with the <a href="../../reference/modelica/" class="xref page">engine for models of time only</a>.
 See <a href="../../reference/language/#components" class="xref page">Components</a> for what is supported.</p>
 </div>
 </div>

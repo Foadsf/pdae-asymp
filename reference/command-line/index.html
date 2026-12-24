@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Command line :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/command-line/">
-    <link rel="prev" href="../language/">
+    <link rel="prev" href="../modelica/">
     <link rel="next" href="../limits/">
     <meta name="description" content="Options and exit codes of the pdae-asymp command.">
     <meta name="generator" content="Antora 3.2.0">
@@ -254,6 +254,9 @@
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../language/">Language</a>
   </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../modelica/">Modelica models of time only</a>
+  </li>
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="./">Command line</a>
   </li>
@@ -400,7 +403,7 @@ These are the ones you will need most.</p>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--tol 1e-8</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Relative tolerance (default 1e-6).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Relative tolerance (default 1e-6; for <a href="#models-of-time-only">models of time only</a> 1e-10 per step).</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--degree 20</code></p></td>
@@ -544,6 +547,49 @@ These are the ones you will need most.</p>
 </div>
 </div>
 <div class="sect1">
+<h2 id="models-of-time-only"><a class="anchor" href="#models-of-time-only"></a>Models of time only</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>These options belong to the engine for <a href="../modelica/" class="xref page">Modelica models of time only</a>. The model can also be a directory or a class such as <code>Modelica.Blocks.Examples.PID_Controller</code>.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--engine time</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Use this engine. <code>fields</code> uses the other one, <code>auto</code> (default) decides by the <a href="../modelica/#which-engine-is-used" class="xref page">model and the options</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--library DIR</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A directory with Modelica libraries, or one library. Repeat for more.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--start 0</code>, <code>--stop 10</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">First and last moment, instead of those in the model.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--show "motor.*"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Variables for the output. Repeat for more. Without it you see at most 30.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>-m explicit</code>, <code>-m implicit</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Only steps of this kind. <code>auto</code> changes between them.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--tol 1e-8</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Largest error of one step, relative to the size of the variables (default 1e-10).</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><code>--check</code>, <code>-p</code>, <code>--model</code>, <code>--eval time=2</code>, <code>--plot</code>, <code>--export-csv</code>, <code>--format json</code>, <code>--max-time</code> and <code>-o</code> work as above. The other options are refused with a message.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="exit-codes"><a class="anchor" href="#exit-codes"></a>Exit codes</h2>
 <div class="sectionbody">
 <table class="tableblock frame-all grid-all stretch">
@@ -573,7 +619,7 @@ These are the ones you will need most.</p>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="../language/">Language</a></span>
+  <span class="prev"><a href="../modelica/">Modelica models of time only</a></span>
   <span class="next"><a href="../limits/">Limits, and when to use something else</a></span>
 </nav>
 </article>

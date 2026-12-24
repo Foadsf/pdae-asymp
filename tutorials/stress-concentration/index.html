@@ -255,6 +255,9 @@
     <a class="nav-link" href="../../reference/language/">Language</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../reference/command-line/">Command line</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -350,14 +353,14 @@ end PlateWithHole;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp plate_with_hole.pmo --tol 1e-4
 Status        : converged
-Est. rel. err : 3.7e-05
-Degree        : 50
-Coefficients  : 2652
-Set by BC     : 202</code></pre>
+Est. rel. err : 8.4e-05
+Degree        : 32
+Coefficients  : 1122
+Set by BC     : 260</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Two polynomials, 202 numbers that depend on the shape and the load.</p>
+<p>Two polynomials with a few terms for the hole, 260 numbers that depend on the shape and the load.</p>
 </div>
 </div>
 </div>
@@ -366,7 +369,7 @@ Set by BC     : 202</code></pre>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Stress contains derivatives of the displacement.
-Derivatives of a polynomial are exact, so the stress is as smooth as the displacement, also at the edge of the hole, where you need it.</p>
+Its derivatives are exact, so the stress is as smooth as the displacement, also at the edge of the hole, where you need it.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -394,7 +397,7 @@ Derivatives of a polynomial are exact, so the stress is as smooth as the displac
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">force through the narrowest section, should be 2</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2.00002</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.00001</p></td>
 </tr>
 </tbody>
 </table>
@@ -410,7 +413,7 @@ Here the hole takes half of the width.</p>
 </td>
 <td class="content">
 The corner next to the hole is a corner of the <em>quarter</em>, not of the plate.
-A sharp notch would be different: the stress there is infinite, and the polynomial converges slowly.
+A sharp notch would be different: the stress there is infinite, and the program adds special functions for it, see <a href="../../reference/method/#corners" class="xref page">Corners</a>.
 </td>
 </tr>
 </table>

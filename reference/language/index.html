@@ -6,7 +6,7 @@
     <title>Language :: pdae-asymp</title>
     <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/language/">
     <link rel="prev" href="../method/">
-    <link rel="next" href="../command-line/">
+    <link rel="next" href="../modelica/">
     <meta name="description" content="Declarations, equations, coordinate systems, assignments, functions, components, events and STEP geometry.">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="stylesheet" href="../../_/css/site.css">
@@ -255,6 +255,9 @@
     <a class="nav-link" href="./">Language</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../command-line/">Command line</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -302,6 +305,9 @@
 <div class="sectionbody">
 <div class="paragraph">
 <p>The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (<code>domain</code>), coordinate systems (<code>coordinates</code>), fields of several coordinates (<code>field</code>), partial derivatives (<code>pder</code>), boundary conditions, shapes from STEP files (<code>transclude</code>), and assignments with <code>:=</code> for initial and boundary conditions. <a href="#not-supported">What is missing</a> is listed at the end.</p>
+</div>
+<div class="paragraph">
+<p>This page describes the language for fields. Models that depend on time only can use nearly the whole of Modelica and its standard library: see <a href="../modelica/" class="xref page">Modelica models of time only</a>.</p>
 </div>
 <div class="paragraph">
 <p>Files end in <code>.mo</code> or <code>.pmo</code>; comments are <code>//</code> and <code>/* */</code>.</p>
@@ -545,7 +551,7 @@ at(x = 1): pder(u, x) = -2 * u;</code></pre>
 <p><strong>Free scalars</strong>: one extra condition per scalar unknown determines it, for example an unknown rate <code>Real k;</code> in a boundary value problem.</p>
 </li>
 <li>
-<p><strong>Integral conditions</strong>: <code>on(Wire.skin): integral(pder(V, n)) = Q;</code> with an unknown number <code>Real c;</code> and <code>on(Wire.skin): V = c;</code> gives a conductor its charge instead of its potential. <code>integral(u) = 6;</code> without a place goes over the whole domain. The integral always covers the whole place. It can be multiplied by numbers, and next to it only numbers and unknown numbers may stand. Such conditions need a problem without time, and powers: they are refused together with a <a href="../../tutorials/choose-series/" class="xref page">chosen series</a>.</p>
+<p><strong>Integral conditions</strong>: <code>on(Wire.skin): integral(pder(V, n)) = Q;</code> with an unknown number <code>Real c;</code> and <code>on(Wire.skin): V = c;</code> gives a conductor its charge instead of its potential. <code>integral(u) = 6;</code> without a place goes over the whole domain. The integral always covers the whole place. It can be multiplied by numbers, and next to it only numbers and unknown numbers may stand. Such conditions need a problem without time. They also work with a <a href="../../tutorials/choose-series/" class="xref page">chosen series</a>, except plane waves and exponentials, but not in eigenvalue problems with one.</p>
 </li>
 <li>
 <p><strong>Coupling</strong>: a field of <code>t</code> only can appear in the boundary conditions of a PDE and have its own <code>der</code> equation.</p>
@@ -723,7 +729,7 @@ end Circuit;</code></pre>
 </ul>
 </div>
 <div class="paragraph">
-<p>A file may hold several classes. The last complete model is solved, or the one named with <code>--model</code>. All classes must be in the same file; there is no Modelica Standard Library.</p>
+<p>A file may hold several classes. The last complete model is solved, or the one named with <code>--model</code>. All classes must be in the same file, without the Modelica Standard Library.</p>
 </div>
 </div>
 </div>
@@ -907,13 +913,13 @@ boundary equation
 <h2 id="not-supported"><a class="anchor" href="#not-supported"></a>Not supported</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Compared with Modelica: the Modelica Standard Library, several files, <code>redeclare</code>, <code>stream</code> connectors, enumerations, external functions, whole records in equations, overloaded operators, clocks and state machines, and the check of units. <code>assert</code> is checked if its condition does not depend on the solution. In partial differential equations: <code>when</code>, delays and integrals over an unknown.</p>
+<p>In models with fields, compared with Modelica: the Modelica Standard Library, several files, <code>redeclare</code>, <code>stream</code> connectors, enumerations, external functions, whole records in equations, overloaded operators, clocks and state machines, and the check of units. Without fields, <a href="../modelica/" class="xref page">the other engine</a> knows all of these except the check of units, and few external functions. <code>assert</code> is checked if its condition does not depend on the solution. In partial differential equations: <code>when</code>, delays and integrals over an unknown.</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
   <span class="prev"><a href="../method/">How it works</a></span>
-  <span class="next"><a href="../command-line/">Command line</a></span>
+  <span class="next"><a href="../modelica/">Modelica models of time only</a></span>
 </nav>
 </article>
   </div>

@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Modelica models of time only :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/reference/modelica/">
+    <link rel="prev" href="../language/">
+    <link rel="next" href="../command-line/">
+    <meta name="description" content="Library models, stiff equations and models with thousands of variables: how to run them, what is supported, and measured numbers beside those of OpenModelica.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Modelica models of time only">
+    <meta property="og:description" content="Library models, stiff equations and models with thousands of variables: how to run them, what is supported, and measured numbers beside those of OpenModelica.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../../tutorials/first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../collections/">Examples from three more collections</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/python/">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/choose-series/">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/choose-coordinates/">Choose coordinates</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/heated-layers/">Two thin layers, one of them hot</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/onset/">When does a pan of water start to move?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/events/">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/house-wall/">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/assignments/">Conditions as assignments</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/catalyst/">From one grain to a reactor</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../tutorials/pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../language/">Language</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Reference</li>
+    <li><a href="./">Modelica models of time only</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/reference/modelica.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Modelica models of time only</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Circuits, drives and mechanisms often depend on time and on nothing else.
+For them the program has a second engine that reads Modelica as the Modelica Language Specification 3.7 describes it, and also runs models of the Modelica Standard Library.
+It knows no fields and no partial derivatives; those need the <a href="../language/" class="xref page">language for fields</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="run-a-model-of-a-library"><a class="anchor" href="#run-a-model-of-a-library"></a>Run a model of a library</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ python -m pdae_asymp Modelica.Electrical.Analog.Examples.CauerLowPassAnalog --show C5.v
+=== Model: Modelica.Electrical.Analog.Examples.CauerLowPassAnalog ===
+Status        : solved from t = 0 to 60
+Method        : Taylor series of order 14; 48 step(s), 1 event(s)
+Size          : 5 state(s), 29 unknown(s) after equal variables are removed
+Kernel        : compiled
+
+--- Values at t = 60 ---
+  C5.v = 0.499705586139 V</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The library itself does not come with this program.
+Libraries are looked for in three places: the directories that you give with <code>--library</code>, those in the environment variable <code>MODELICAPATH</code>, and the directory where OpenModelica keeps its libraries.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="stiff-equations"><a class="anchor" href="#stiff-equations"></a>Stiff equations</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>In a stiff model something very fast has long died out, but still forces short steps.
+Robertson&#8217;s reaction is the classical example: its rates differ by nine powers of ten.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model StiffReaction "Robertson's reaction: a slow, a fast and a very fast step"
+  Real a(start = 1, fixed = true);
+  Real b(start = 0, fixed = true);
+  Real c(start = 0, fixed = true);
+equation
+  der(a) = -0.04*a + 1e4*b*c;
+  der(b) = 0.04*a - 1e4*b*c - 3e7*b^2;
+  der(c) = 3e7*b^2;
+  annotation(experiment(StopTime = 40));
+end StiffReaction;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/stiff_reaction.mo" class="xref attachment">stiff_reaction.mo</a>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp stiff_reaction.mo --engine time
+Status        : solved from t = 0 to 40
+Method        : Taylor series of order 14 (100 steps), then implicit Taylor series of degree 7 (19 steps); 119 step(s), 0 event(s)
+
+--- Values at t = 40 ---
+  a = 0.715827068732
+  b = 9.18553475545e-06
+  c = 0.284163745734</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Solving takes about 0.02 s. Without <code>--engine time</code> this file goes to the engine for fields, which has no implicit steps: it needs thousands of short expansions and took almost five minutes here.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="which-engine-is-used"><a class="anchor" href="#which-engine-is-used"></a>Which engine is used?</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>--engine auto</code> is the default. It takes the engine for time only</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>for the name of a class in a library, for a directory, and for a file in the directory of a package,</p>
+</li>
+<li>
+<p>if you use <code>--library</code>, <code>--show</code>, <code>--start</code>, <code>--stop</code>, <code>-m explicit</code> or <code>-m implicit</code>,</p>
+</li>
+<li>
+<p>for a file that the language for fields cannot read, if it is plain Modelica.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>All other files go to the engine for fields, also <code>.mo</code> files without fields.
+<code>--engine time</code> and <code>--engine fields</code> decide it yourself.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top">Engine for fields</th>
+<th class="tableblock halign-left valign-top">Engine for time only</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Error</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an estimate for the whole result</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no estimate</strong>; the error of each step is kept below <code>--tol</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--tol</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-6 for the result</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-10 for each step</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--integral</code>, <code>--range</code>, <code>--compare</code>, LaTeX and Python output</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">refused with a message</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Stiff models</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">very slow, or stopped by the time limit</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">implicit steps</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Large models</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">slow from hundreds of coupled states</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">thousands of variables</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>To see how far you can trust a result, run it again with a smaller <code>--tol</code> and compare.
+The options are listed on the <a href="../command-line/#models-of-time-only" class="xref page">command line</a> page.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="python"><a class="anchor" href="#python"></a>Python</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from pdae_asymp import simulate
+
+model = """
+model Cooling
+  parameter Real k = 0.5;
+  Real T(start = 80, fixed = true);
+equation
+  der(T) = -k*(T - 20);
+end Cooling;
+"""
+result = simulate(model, stop=4, parameters={"k": 0.25})
+print(result("T", [0, 2, 4]).round(6))                 # [80.       56.39184  42.072766]</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Instead of the text you can give a file, a directory or the name of a class in a library.
+<code>simulate(&#8230;&#8203;, library=["path"])</code> names more places to look, and <code>result.events</code> lists the times of the events.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="how-it-works"><a class="anchor" href="#how-it-works"></a>How it works</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Time is divided into steps, and each step has its own polynomials.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Explicit steps</strong>: a Taylor series of order 14 for every variable, computed order by order.</p>
+</li>
+<li>
+<p><strong>Implicit steps</strong> for stiff models: a polynomial of degree 7. It begins at the known value, and what the equation leaves over may only be a multiple of one combination of two Legendre polynomials (Lanczos' tau method). The conditions are for the coefficients, so no points inside the step are used. For linear equations these steps have the stability of the Radau IIA formulas.</p>
+</li>
+<li>
+<p>The program changes from explicit to implicit steps when they are much longer. <code>-m explicit</code> and <code>-m implicit</code> choose one of them.</p>
+</li>
+<li>
+<p>Events are located on the polynomials, and constraints of a high index are reduced before the solution starts.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The core is written in C and compiled during the installation.
+Without a compiler the same core in Python is used, and the report says <code>Kernel: Python</code>.
+In the filter above, solving then took 0.19 s instead of 0.003 s.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-is-supported"><a class="anchor" href="#what-is-supported"></a>What is supported</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The specification has 112 sections that ask something of a tool.
+90 are supported, 21 partly and one, encrypted libraries, not at all.
+The most important gaps:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>spatialDistribution</code> is refused.</p>
+</li>
+<li>
+<p>Foreign code in C or Fortran is never loaded. The external functions of the standard library that were written again in Python work.</p>
+</li>
+<li>
+<p>Units are not checked, and <code>min</code> and <code>max</code> give no message.</p>
+</li>
+<li>
+<p>Clocked partitions are solved with the Euler or the trapezoidal rule only.</p>
+</li>
+<li>
+<p>Loops in models whose end depends on variables, and arrays of unknown size in expandable connectors, are refused.</p>
+</li>
+<li>
+<p>The tolerance and the interval in <code>annotation(experiment(&#8230;&#8203;))</code> are not used; the times are.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The <a href="https://github.com/Foadsf/pdae-asymp/blob/main/benchmarks/scoreboard.md">scoreboard</a> lists every section.</p>
+</div>
+<div class="sect2">
+<h3 id="the-compliance-tests-of-the-modelica-association"><a class="anchor" href="#the-compliance-tests-of-the-modelica-association"></a>The compliance tests of the Modelica Association</h3>
+<div class="paragraph">
+<p>These are small models that must run, and others that a tool must refuse:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Tests passed</th>
+<th class="tableblock halign-left valign-top">This program</th>
+<th class="tableblock halign-left valign-top">OpenModelica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">must run</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">588 of 605</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">587 of 605</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">must be refused</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">411 of 432</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">313 of 432</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>OpenModelica is ahead for functions, chapter 12, where it runs 47 of 51 models and this program 41.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="the-modelica-standard-library-4-1-0"><a class="anchor" href="#the-modelica-standard-library-4-1-0"></a>The Modelica Standard Library 4.1.0</h3>
+<div class="paragraph">
+<p>Of the 534 models with a stop time, 479 run to their end within a minute.
+The largest gaps:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 66.6666%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Part</th>
+<th class="tableblock halign-left valign-top">Run to their end</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Magnetic</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">51 of 69</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fluid</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12 of 23</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Electrical.Machines</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">37 of 43</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Electrical.Spice3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9 of 14</p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+"Runs to its end" does not mean that the result was checked. A comparison of these models with the results of OpenModelica has not been made yet.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="times"><a class="anchor" href="#times"></a>Times</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Model</th>
+<th class="tableblock halign-left valign-top">Translate</th>
+<th class="tableblock halign-left valign-top">Run</th>
+<th class="tableblock halign-left valign-top">Error</th>
+<th class="tableblock halign-left valign-top">Translate, OpenModelica</th>
+<th class="tableblock halign-left valign-top">Run, OpenModelica</th>
+<th class="tableblock halign-left valign-top">Error, OpenModelica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chain of 1000 resistors and capacitors</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.6 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.21 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">49 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.2 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-6</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Cauer low pass</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.36 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.0024 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">85 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.072 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-6</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PID controller</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.54 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.0039 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">28 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.062 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-6</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Double pendulum</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.65 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.007 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">33 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.19 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-5</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Both programs had the tolerance 1e-6; OpenModelica was version 1.26.3.
+The numbers are processor times of one thread on a laptop, the best of several runs; the error is the largest deviation from a more accurate solution, relative to the range of the variable.
+For OpenModelica, translating includes its C compiler, and running includes about 0.05 s for the start of its program.
+These are four models that suit Taylor series. Stiff models and models with many events are not among them, and almost half of the library models that failed above ran out of time.</p>
+</div>
+<div class="paragraph">
+<p>You can repeat the measurements with the scripts in <a href="https://github.com/Foadsf/pdae-asymp/tree/main/benchmarks">benchmarks</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="when-to-use-openmodelica-instead"><a class="anchor" href="#when-to-use-openmodelica-instead"></a>When to use OpenModelica instead</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>Your model needs foreign code, encrypted libraries or an export as FMU.</p>
+</li>
+<li>
+<p>It is one of the library models that do not run here.</p>
+</li>
+<li>
+<p>You want a graphical editor.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../language/">Language</a></span>
+  <span class="next"><a href="../command-line/">Command line</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

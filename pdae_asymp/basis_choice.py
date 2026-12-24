@@ -166,12 +166,13 @@ def _check(model: ModelSpec, problem, wanted: Wanted) -> None:
         raise NotApplicable("Models with when clauses are solved with Taylor polynomials; leave out the choice of a series.")
     if problem and problem.start_rows:
         raise NotApplicable("Write start values as initial equations, u(0) = ..., if you choose a series for the time.")
+    special = kinds & {"plane-waves", "exponential"} or any(f.is_eigenvalue for f in model.fields.values())
+    if special and any(eq.whole for eq in model.all_equations):
+        raise NotApplicable("Conditions with `integral(...)` are not possible with plane waves, exponentials or eigenvalues.")
 
 
 def solve_in_series(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialResult:
     """Solve with the chosen series; the number of their functions grows until two results agree to `tol`."""
-    if any(eq.whole for eq in model.all_equations):
-        raise NotApplicable("A condition with `integral(...)` is not possible with a chosen series yet; leave the series out.")
     if shared := share_coordinates(model):
         out = _solve(shared.small, cfg, {(f, shared.new_name(n)): v for (f, n), v in wanted.items()})
         lines = []
@@ -219,7 +220,7 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
         return _exact_result(model, problem, cfg, exact, lines)
     fixed = any(v.terms for v in wanted.values()) or cfg.degree
     time = problem.time if problem and problem.axes and not fixed else None
-    chains = time and all(v.kind in ("taylor", "chebyshev") for (_, n), v in wanted.items() if n == time)
+    chains = time and not s.whole and all(v.kind in ("taylor", "chebyshev") for (_, n), v in wanted.items() if n == time)
     (worst, fit, errors), unique = refine(s, make, sizes, cfg, start + (0.3 if chains else 1.0) * cfg.max_seconds, bool(chains))
     warnings = list(problem.warnings) if problem else []
     if chains and unique and worst > cfg.tol:

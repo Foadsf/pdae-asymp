@@ -3,17 +3,10 @@
 |Where |Case |Status |Remark
 
 |Dedalus manual |Rayleigh-Bénard convection |solved on another page |xref:elmer.adoc[Elmer, GUI 26] and xref:tutorials/onset.adoc[] have the onset and steady cells. The turbulent run of the manual is out of reach.
-|Dedalus manual |Korteweg-de Vries and Burgers equation |open |Not tried yet. xref:tutorials/solitons.adoc[] solves the equation without viscosity.
 |Dedalus manual |Kelvin-Helmholtz instability |open |Many small vortices; one polynomial, or a chain in time, needs more coefficients than memory allows.
-|Dedalus manual |Taylor-Couette flow |open |Not tried yet.
-|Dedalus slides |Wave equation |open |Not tried yet; the slides give no start values.
 |Dedalus slides |Flow in a ball; vortices behind a cylinder; stellar convection |open |Turbulent or unsteady flow with many scales.
-|Spectral method, Wikipedia |Poisson equation with periodic sides |open |Not tried yet.
-|Spectral method, Wikipedia |Burgers equation with periodic ends |open |Not tried yet.
 |WKB approximation, Wikipedia |ε² y'' = Q(x) y, and the Schrödinger equation |solved on another page |xref:tutorials/tunnelling.adoc[]
-|Paper on nonlinear equations with Laurent series in several variables |The worked example |open |Not tried yet. The solution has negative and fractional powers of the coordinates.
 |Question on PDEs with Taylor series |General system |nothing to solve |No equations are given.
-|Cauchy-Kovalevskaya theorem, Wikipedia |Heat equation with the start value 1/(1+x²) |open |Not tried yet. The series in time has no radius of convergence.
 |Chebyshev polynomials, Runge's phenomenon, formal power series, Broyden's method, Cauchy-Hadamard |Formulas and algorithms |nothing to solve |These sources contain no differential equation.
 |LibPoly, Polynomial class, SymPy and FriCAS notes |Algebra with polynomials |nothing to solve |These sources are about software.
 |===

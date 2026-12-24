@@ -206,8 +206,8 @@ def _jet_values(solution, field: str, orders: dict[str, int], place: dict[str, n
         def on(k: int, here: np.ndarray) -> np.ndarray:
             s = fits[k].ansatz.s
             args = s.model.fields[field].domain_args
-            middle = np.zeros(int(here.sum()))
-            x = np.column_stack([home[n][0][here] if n in home else middle + c for n, c in zip(s.names, s.centre)])
+            centre = [np.mean([s.model.domains[n].start, s.model.domains[n].end]) for n in s.names]  # where nothing depends on it
+            x = np.column_stack([home[n][0][here] if n in home else np.full(int(here.sum()), c) for n, c in zip(s.names, centre)])
             out = fits[k].derivative(Jet(field, tuple(home[n][1] for n in args), s.space.field_axes(field)), x)
             for p in s.parts or [s]:
                 if p.geometry and p.clock is None and field in p.fields:

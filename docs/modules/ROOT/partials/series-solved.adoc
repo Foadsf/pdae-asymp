@@ -410,4 +410,76 @@ The factor of the highest derivative vanishes at 1, and the solution ends with a
 |exact
 |0
 
+.4+|Paper on nonlinear equations with Laurent series in several variables
+.4+|xref:attachment$series/cone.pmo[y u_xx + u + y³ u u_y + 1 = 0] + 
+With p = x²/y and r = y² the exponents are whole and not negative.
+|coefficient of y⁻²
+|0.3333333 (paper)
+|0.3333333
+.4+|2e-09
+.4+|2
+|coefficient of x² y⁻³
+|0.0050505 (paper)
+|0.0050505
+|coefficient of x² y⁻¹
+|0.1000000 (paper)
+|0.1000000
+|coefficient of x⁴ y⁻⁴
+|-0.0001871 (paper)
+|-0.0001871
+
+|Dedalus manual
+|xref:attachment$series/taylor_couette.pmo[Vortices between a turning cylinder and a fixed one] + 
+The manual follows the growth in time; here the rate is an eigenvalue.
+|growth rate * gap² / viscosity
+|0.430108693 (value in the manual, from Barenghi)
+|0.430108692
+|1e-11
+|1
+
+|Dedalus slides
+|xref:attachment$series/wave_system.pmo[Wave equation as a system of the first order] + 
+The slides give no start values; these are ours.
+|largest error
+|0 (exact)
+|1e-14
+|5e-10
+|1
+
+|Dedalus manual
+|xref:attachment$series/kdv_burgers.pmo[Korteweg-de Vries and Burgers equation until t = 1] + 
+The manual computes until t = 10. The waves are about 0.05 wide on a length of 8, so very many functions are needed.
+|highest wave at t = 1
+|0.9385 (Fourier method, 1024 points)
+|0.9120
+|5e-02, tolerance not reached
+|607
+
+|Spectral method, Wikipedia
+|xref:attachment$series/poisson_periodic.pmo[Poisson equation with periodic sides] + 
+Fourier series, as in the source, with a right-hand side of ours.
+|largest error
+|0 (exact)
+|9e-16
+|9e-12
+|3
+
+|Spectral method, Wikipedia
+|xref:attachment$series/burgers_periodic.pmo[Burgers equation with periodic ends] + 
+Fourier series along x, as in the source; the start value is ours.
+|largest error
+|0 (exact, Cole and Hopf)
+|2e-14
+|2e-09
+|7
+
+|Cauchy-Kovalevskaya theorem, Wikipedia
+|xref:attachment$series/heat_pole.pmo[Heat equation with the start value 1/(1+x²)] + 
+The power series in time about t = 0 converges nowhere. Functions fitted over the whole time converge. x = tan(s) covers the unbounded line.
+|largest error
+|0 (exact, error function)
+|1e-07
+|2e-06
+|38
+
 |===

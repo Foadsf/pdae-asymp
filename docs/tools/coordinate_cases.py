@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 
+import checkout  # noqa: F401
 import numpy as np
 from scipy import integrate, linalg, special
 

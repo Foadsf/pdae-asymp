@@ -8,6 +8,7 @@ The files are committed, so this is only needed to change a shape.
 
 from __future__ import annotations
 
+from itertools import product
 from pathlib import Path
 import re
 
@@ -197,6 +198,7 @@ def studio() -> None:
     export(flat(outline(around)), "around_coil",
            ("middle", "inside", "windingtop", "outside", "middle", "far", "far", "axis", "coretop", "coreside"))  # fmt: skip
     wrench()
+    bath()
     # Position and time of a bar that hits a wall, cut along the fronts of the waves. Time in units of length / wave speed.
     export(flat(outline([(0, 0), (1, 0), (1, 1)])), "wave_ahead", ("start", "end", "front"))
     export(flat(outline([(0, 0), (1, 1), (0.7, 1.3), (0, 1.3)])), "wave_behind", ("front", "echo", "late", "wall"))
@@ -232,6 +234,56 @@ def wrench() -> None:
         export(body, f"wrench_head{k + 1}", tuple(names))
     handle = cq.Workplane("XY").box(15 - neck, 0.6, 0.6, centered=False).translate((neck, 0, -0.3))
     export(handle, "wrench_handle", ("neck", "end", "middle", "side", "low", "high"))
+
+
+def spline(poles: list[tuple[float, float]], end: float) -> cq.Edge:
+    """The first part of a clamped cubic B-spline with whole numbers as knots, up to the parameter `end`."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+    from OCP.Geom import Geom_BSplineCurve
+    from OCP.gp import gp_Pnt
+    from OCP.TColgp import TColgp_Array1OfPnt
+    from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal
+
+    spans = len(poles) - 3
+    points, knots, times = TColgp_Array1OfPnt(1, len(poles)), TColStd_Array1OfReal(1, spans + 1), TColStd_Array1OfInteger(1, spans + 1)
+    for k, (x, y) in enumerate(poles, 1):
+        points.SetValue(k, gp_Pnt(x, y, 0))
+    for k in range(spans + 1):
+        knots.SetValue(k + 1, float(k))
+        times.SetValue(k + 1, 4 if k in (0, spans) else 1)
+    curve = Geom_BSplineCurve(points, knots, times, 3)
+    curve.Segment(0.0, end)
+    return cq.Edge(BRepBuilderAPI_MakeEdge(curve).Edge())
+
+
+def horseshoe() -> None:
+    """Upper half of a horseshoe magnet in a round piece of air, lengths in units of 0.4 of the length of its arm."""
+    outer = spline([(0.6, 0.4), (1, 0.4), (1, 0), (1, 0), (1, -0.4), (0.6, -0.4)], 1.5)
+    inner = spline([(0.6, 0.2), (0.8, 0.2), (0.8, 0), (0.8, -0.2), (0.6, -0.2)], 1.0)
+    a, b = outer.endPoint(), inner.endPoint()
+    line = lambda p, q: cq.Edge.makeLine(cq.Vector(*p), cq.Vector(*q))  # noqa: E731
+    export(flat(rectangle(0, 0.2, 0.4, 0.4)), "magnet_bar", ("low", "joint", "top", "pole"))
+    bend = [line((0.4, 0.2), (0.6, 0.2)), inner, line((b.x, 0), (a.x, 0)), outer, line((0.6, 0.4), (0.4, 0.4)), line((0.4, 0.4), (0.4, 0.2))]
+    export(flat(cq.Wire.assembleEdges(bend)), "magnet_bend", ("under", "inner", "middle", "outer", "over", "joint"))
+    # The air: between the arms, close to the magnet, and far away.
+    gap = [line((0, 0), (b.x, 0)), inner, line((0.6, 0.2), (0.4, 0.2)), line((0.4, 0.2), (0, 0.2)), line((0, 0.2), (0, 0))]
+    export(flat(cq.Wire.assembleEdges(gap)), "magnet_gap", ("middle", "inner", "under", "low", "mouth"))
+    middle, r = 0.45, 1.05
+    half = lambda x, q: cq.Edge.makeThreePointArc(cq.Vector(x + q, 0, 0), cq.Vector(x, q, 0), cq.Vector(x - q, 0, 0))  # noqa: E731
+    near = [line((middle - r, 0), (0, 0)), line((0, 0), (0, 0.2)), line((0, 0.2), (0, 0.4)), line((0, 0.4), (0.4, 0.4)),
+            line((0.4, 0.4), (0.6, 0.4)), outer, line((a.x, 0), (middle + r, 0)), half(middle, r)]  # fmt: skip
+    export(flat(cq.Wire.assembleEdges(near)), "magnet_near", ("middle", "mouth", "pole", "top", "over", "outer", "middle", "round"))
+    far = [line((-3, 0), (middle - r, 0)), half(middle, r), line((middle + r, 0), (3, 0)), half(0, 3)]
+    export(flat(cq.Wire.assembleEdges(far)), "magnet_far", ("middle", "round", "middle", "far"))
+
+
+def bath() -> None:
+    """Half of a bath around a plate of 6 x 1 x 5 mm, cut along the planes of the plate, lengths in mm."""
+    x, y, z = {"n": (0, 3), "f": (3, 10)}, {"l": (-10, -0.5), "m": (-0.5, 0.5), "r": (0.5, 10)}, {"l": (-10, -5), "h": (-5, 0)}
+    for (a, i), (b, j), (c, k) in product(x.items(), y.items(), z.items()):
+        if a + b + c != "nmh":
+            box = cq.Workplane("XY").box(i[1] - i[0], j[1] - j[0], k[1] - k[0], centered=False).translate((i[0], j[0], k[0]))
+            export(box, f"bath_{a}{b}{c}", ("west", "east", "south", "north", "bottom", "top"))
 
 
 def bolted_bar(width: float = 5.0, mark: str = "") -> None:

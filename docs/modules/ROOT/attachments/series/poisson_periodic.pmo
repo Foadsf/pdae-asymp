@@ -1,0 +1,14 @@
+model PoissonPeriodic "Poisson's equation with periodic sides; the mean of the solution is zero"
+  domain Real x(start=0, end=2*pi);
+  domain Real y(start=0, end=2*pi);
+  field Real f(x, y);
+equation
+  // the right-hand side belongs to f = exp(sin(x))*sin(y)
+  pder(f,x,2) + pder(f,y,2) = exp(sin(x))*sin(y)*(cos(x)^2 - sin(x) - 1);
+boundary equation
+  f(0, y) = f(2*pi, y);
+  pder(f,x)(0, y) = pder(f,x)(2*pi, y);
+  f(x, 0) = f(x, 2*pi);
+  pder(f,y)(x, 0) = pder(f,y)(x, 2*pi);
+  integral(f) = 0;
+end PoissonPeriodic;

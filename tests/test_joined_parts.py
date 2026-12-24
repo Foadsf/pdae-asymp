@@ -100,3 +100,11 @@ def test_parts_with_unequal_powers() -> None:
     with watching(TaylorConfig()):
         found = _by_energy(s, TaylorConfig(tol=0.5), time.monotonic() + 60)
     assert found is not None and all(p.cost[2] == 2 for p in s.parts)
+
+
+def test_derivatives_at_points_of_a_part() -> None:
+    """This once failed for every model with several parts."""
+    s = solve(parse_modelica_file(STUDIO / "bar_wave.pmo"), taylor=TaylorConfig(tol=1e-8))
+    assert s.evaluate("pder(b,x)", x=0.2, t=0.6) == pytest.approx(-1, abs=1e-9)
+    assert s.evaluate("pder(c,t)", x=0.98, t=1.2) == pytest.approx(1, abs=1e-9)
+    assert np.isnan(s.evaluate("pder(b,x)", x=0.9, t=0.2))  # not a point of this part

@@ -54,6 +54,39 @@ def matrix(a: list[list[float]], b: list[float], start: list[float], k: int):
     return exact
 
 
+def gap(name: str, exact, **axes):
+    """Largest difference from the exact solution on a grid of points."""
+
+    def value(solution) -> float:
+        grid = dict(zip(axes, np.meshgrid(*axes.values())))
+        return float(np.abs(solution(**grid)[name] - exact(*grid.values())).max())
+
+    return value
+
+
+def heat_from_pole(s: np.ndarray, t: np.ndarray) -> np.ndarray:
+    """Integral of exp(-k - k^2 t) cos(k x) over all k > 0, for x = tan(s)."""
+    return (np.sqrt(np.pi / t) / 2 * special.erfcx((1 - 1j * np.tan(s)) / (2 * np.sqrt(t)))).real
+
+
+def tallest_wave(a: float = 2e-4, b: float = 1e-4, n: int = 20, until: float = 1.0, steps: int = 4000, points: int = 1024) -> float:
+    """Highest value of the Korteweg-de Vries and Burgers equation, by a Fourier method that treats the linear terms exactly."""
+    x, h = -2 + 8 * np.arange(points) / points, until / steps
+    k = 2j * np.pi / 8 * np.fft.rfftfreq(points, 1 / points)
+    rate = h * (a * k**2 + b * k**3)
+    keep = np.arange(len(k)) < points // 3  # without the waves that products would give a wrong place
+    square = lambda w: -0.5 * k * np.fft.rfft(np.fft.irfft(w) ** 2) * keep  # noqa: E731
+    w = np.fft.rfft((np.logaddexp(0, 2 * (np.logaddexp(n, -n) - np.logaddexp(n * x, -n * x)))) / (2 * n))
+    whole, half = np.exp(rate), np.exp(rate / 2)
+    for _ in range(steps):  # classical Runge-Kutta steps for exp(-rate t) w
+        one = square(w)
+        two = square(half * (w + h / 2 * one))
+        three = square(half * w + h / 2 * two)
+        four = square(whole * w + h * half * three)
+        w = whole * w + h / 6 * (whole * one + 2 * half * (two + three) + four)
+    return float(np.fft.irfft(w, 16 * points).max() * 16)
+
+
 def log_potential(x: np.ndarray) -> np.ndarray:
     grid = np.linspace(0.2, 5, 400)
     rates = lambda r, u: np.array([u[1], -u[1] / r + (np.log(r) + 1) * u[0]])  # noqa: E731
@@ -164,22 +197,41 @@ CASES = [
     ode("airy_layer", "Chebfun guide", "0.01 u'' - x u = 1", -5, 5, airy_layer, "exact, Airy functions", {"tol": 1e-9}),
     Case("wave_powers", "Question on algorithms for power series", "Wave equation with polynomial data", "series/wave_powers.pmo",
          [Want("largest error", 0.0, "exact", lambda s: float(max(abs(s(x=x, t=t)["u"] - (x + t) ** 2 - x - t) for x in (-1, 0.3, 1) for t in (0, 0.4, 1))), ".0e")]),
+    Case("cone", "Paper on nonlinear equations with Laurent series in several variables", "y u_xx + u + y³ u u_y + 1 = 0", "series/cone.pmo",
+         [Want("coefficient of y⁻²", 1 / 3, "paper", lambda s: float(s.evaluate("pder(g,p)", p=0, r=0)), ".7f"),
+          Want("coefficient of x² y⁻³", 1 / 198, "paper", lambda s: float(s.evaluate("pder(g,p,2)/2", p=0, r=0)), ".7f"),
+          Want("coefficient of x² y⁻¹", 1 / 10, "paper", lambda s: float(s.evaluate("pder(g,p,2,r,1)/2", p=0, r=0)), ".7f"),
+          Want("coefficient of x⁴ y⁻⁴", -1 / 5346, "paper", lambda s: float(s.evaluate("pder(g,p,3)/6", p=0, r=0)), ".7f")], {"tol": 1e-7},
+         remark="With p = x²/y and r = y² the exponents are whole and not negative."),
+    Case("taylorcouette", "Dedalus manual", "Vortices between a turning cylinder and a fixed one", "series/taylor_couette.pmo",
+         [Want("growth rate * gap² / viscosity", 0.430108693, "value in the manual, from Barenghi", lambda s: 80 * float(np.real(s.eigenvalues).max()), ".9f")],
+         {"tol": 1e-9, "n_eigenvalues": 4}, remark="The manual follows the growth in time; here the rate is an eigenvalue."),
+    Case("wavesystem", "Dedalus slides", "Wave equation as a system of the first order", "series/wave_system.pmo",
+         [Want("largest error", 0.0, "exact", gap("u", lambda x, t: np.sin(np.pi * x) * np.cos(np.pi * t), x=np.linspace(0, 1, 41), t=np.linspace(0, 2, 41)), ".0e")],
+         {"tol": 1e-9}, remark="The slides give no start values; these are ours."),
+    Case("kdv", "Dedalus manual", "Korteweg-de Vries and Burgers equation until t = 1", "series/kdv_burgers.pmo",
+         [Want("highest wave at t = 1", tallest_wave(), "Fourier method, 1024 points", lambda s: s.extremes("at(t=1): u")[1][0], ".4f")],
+         {"tol": 1e-3, "basis": "chebyshev"}, remark="The manual computes until t = 10. The waves are about 0.05 wide on a length of 8, so very many functions are needed."),
+    Case("poissonperiodic", "Spectral method, Wikipedia", "Poisson equation with periodic sides", "series/poisson_periodic.pmo",
+         [Want("largest error", 0.0, "exact", gap("f", lambda x, y: np.exp(np.sin(x)) * np.sin(y), x=np.linspace(0, 6.2, 61), y=np.linspace(0, 6.2, 61)), ".0e")],
+         {"tol": 1e-9, "basis": "fourier"}, remark="Fourier series, as in the source, with a right-hand side of ours."),
+    Case("burgersperiodic", "Spectral method, Wikipedia", "Burgers equation with periodic ends", "series/burgers_periodic.pmo",
+         [Want("largest error", 0.0, "exact, Cole and Hopf",
+               gap("u", lambda x, t: 0.4 * np.exp(-0.2 * t) * np.sin(x) / (1.25 + np.exp(-0.2 * t) * np.cos(x)), x=np.linspace(0, 6.2, 61), t=np.linspace(0, 2, 11)), ".0e")],
+         {"tol": 1e-8, "basis": {"x": "fourier", "t": "chebyshev"}}, remark="Fourier series along x, as in the source; the start value is ours."),
+    Case("heatpole", "Cauchy-Kovalevskaya theorem, Wikipedia", "Heat equation with the start value 1/(1+x²)", "series/heat_pole.pmo",
+         [Want("largest error", 0.0, "exact, error function", gap("u", heat_from_pole, s=np.linspace(-1.5, 1.5, 81), t=np.array([0.01, 0.1, 0.5, 1.0])), ".0e")],
+         {"tol": 1e-5, "basis": {"s": "fourier", "t": "chebyshev"}},
+         remark="The power series in time about t = 0 converges nowhere. Functions fitted over the whole time converge. x = tan(s) covers the unbounded line."),
 ]  # fmt: skip
 
 HERE, NOT, NONE = "solved on another page", "open", "nothing to solve"
 OPEN = [
     Open("Dedalus manual", "Rayleigh-Bénard convection", "xref:elmer.adoc[Elmer, GUI 26] and xref:tutorials/onset.adoc[] have the onset and steady cells. The turbulent run of the manual is out of reach.", HERE),
-    Open("Dedalus manual", "Korteweg-de Vries and Burgers equation", "Not tried yet. xref:tutorials/solitons.adoc[] solves the equation without viscosity.", NOT),
     Open("Dedalus manual", "Kelvin-Helmholtz instability", "Many small vortices; one polynomial, or a chain in time, needs more coefficients than memory allows.", NOT),
-    Open("Dedalus manual", "Taylor-Couette flow", "Not tried yet.", NOT),
-    Open("Dedalus slides", "Wave equation", "Not tried yet; the slides give no start values.", NOT),
     Open("Dedalus slides", "Flow in a ball; vortices behind a cylinder; stellar convection", "Turbulent or unsteady flow with many scales.", NOT),
-    Open("Spectral method, Wikipedia", "Poisson equation with periodic sides", "Not tried yet.", NOT),
-    Open("Spectral method, Wikipedia", "Burgers equation with periodic ends", "Not tried yet.", NOT),
     Open("WKB approximation, Wikipedia", "ε² y'' = Q(x) y, and the Schrödinger equation", "xref:tutorials/tunnelling.adoc[]", HERE),
-    Open("Paper on nonlinear equations with Laurent series in several variables", "The worked example", "Not tried yet. The solution has negative and fractional powers of the coordinates.", NOT),
     Open("Question on PDEs with Taylor series", "General system", "No equations are given.", NONE),
-    Open("Cauchy-Kovalevskaya theorem, Wikipedia", "Heat equation with the start value 1/(1+x²)", "Not tried yet. The series in time has no radius of convergence.", NOT),
     Open("Chebyshev polynomials, Runge's phenomenon, formal power series, Broyden's method, Cauchy-Hadamard", "Formulas and algorithms", "These sources contain no differential equation.", NONE),
     Open("LibPoly, Polynomial class, SymPy and FriCAS notes", "Algebra with polynomials", "These sources are about software.", NONE),
 ]

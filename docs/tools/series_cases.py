@@ -13,6 +13,7 @@ from pathlib import Path
 import sys
 import time
 
+import checkout  # noqa: F401
 import numpy as np
 from scipy import integrate, optimize, special
 

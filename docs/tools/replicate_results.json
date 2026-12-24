@@ -241,6 +241,16 @@
    7.877961688648842e-15
   ]
  },
+ "series:burgersperiodic": {
+  "status": "converged",
+  "error": 1.950992497788818e-09,
+  "seconds": 7.0,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   1.51684220739412e-14
+  ]
+ },
  "series:catenary": {
   "status": "converged",
   "error": 6.881231885383512e-15,
@@ -259,6 +269,19 @@
   "expansions": 10,
   "values": [
    4.2442224974157695e-16
+  ]
+ },
+ "series:cone": {
+  "status": "converged",
+  "error": 2.387391869389508e-09,
+  "seconds": 2.0,
+  "degree": 19,
+  "expansions": 1,
+  "values": [
+   0.33333333333327236,
+   0.0050505050542575015,
+   0.10000000027097483,
+   -0.0001870558524507205
   ]
  },
  "series:euler": {
@@ -361,6 +384,16 @@
    1.5513619627574244e-13
   ]
  },
+ "series:heatpole": {
+  "status": "converged",
+  "error": 1.6208327726164791e-06,
+  "seconds": 38.4,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   1.4585896209763638e-07
+  ]
+ },
  "series:hermite": {
   "status": "converged",
   "error": 2.416038882422348e-13,
@@ -389,6 +422,16 @@
   "expansions": 1,
   "values": [
    1.6283271027835629e-15
+  ]
+ },
+ "series:kdv": {
+  "status": "not_converged",
+  "error": 0.049201715307522154,
+  "seconds": 607.3,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   0.9120493008326108
   ]
  },
  "series:kummer": {
@@ -539,6 +582,16 @@
    3.9462078193449313e-16
   ]
  },
+ "series:poissonperiodic": {
+  "status": "converged",
+  "error": 9.436500695811853e-12,
+  "seconds": 2.7,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   8.881784197001252e-16
+  ]
+ },
  "series:reduced": {
   "status": "converged",
   "error": 3.1425038772889345e-14,
@@ -619,6 +672,16 @@
    5.284661597215745e-14
   ]
  },
+ "series:taylorcouette": {
+  "status": "converged",
+  "error": 1.3858470550800635e-11,
+  "seconds": 0.8,
+  "degree": 28,
+  "expansions": 1,
+  "values": [
+   0.4301086919717867
+  ]
+ },
  "series:undetermined": {
   "status": "converged",
   "error": 1.7905211149201365e-14,
@@ -647,6 +710,16 @@
   "expansions": 1,
   "values": [
    5.551115123125783e-16
+  ]
+ },
+ "series:wavesystem": {
+  "status": "converged",
+  "error": 5.134792086130445e-10,
+  "seconds": 0.6,
+  "degree": 25,
+  "expansions": 1,
+  "values": [
+   1.4765966227514582e-14
   ]
  },
  "studio:balls": {
@@ -723,15 +796,25 @@
    9.999999999999861
   ]
  },
+ "studio:bath": {
+  "status": "not_converged",
+  "error": 0.04186365677089944,
+  "seconds": 137.5,
+  "degree": 8,
+  "expansions": 1,
+  "values": [
+   14.949475601681735
+  ]
+ },
  "studio:benchmark": {
   "status": "converged",
-  "error": 0.0006697686703021522,
-  "seconds": 321.9,
+  "error": 0.0007494684818716221,
+  "seconds": 217.6,
   "degree": 28,
   "expansions": 1,
   "values": [
-   -414629414.0682175,
-   0.845349033301698
+   5.579444586326231,
+   0.846763083568943
   ]
  },
  "studio:block": {
@@ -759,14 +842,14 @@
  },
  "studio:busbar": {
   "status": "not_converged",
-  "error": 0.05284358102418696,
-  "seconds": 267.1,
-  "degree": 6,
+  "error": 0.08537738649710958,
+  "seconds": 485.6,
+  "degree": 10,
   "expansions": 1,
   "values": [
-   330.9206327567986,
-   323.03431414191414,
-   162.76672943194907
+   330.2377957075485,
+   322.49699792357353,
+   159.82339458812325
   ]
  },
  "studio:capacitor": {
@@ -802,9 +885,14 @@
   ]
  },
  "studio:coil": {
-  "status": "failed",
-  "reason": "ValueError: NumPy boolean array indexing assignment cannot assign 16 input values to the 28 output values where the mask is true",
-  "seconds": 74.7
+  "status": "not_converged",
+  "error": 0.2990057762137881,
+  "seconds": 612.5,
+  "degree": 32,
+  "expansions": 1,
+  "values": [
+   23.45513072722233
+  ]
  },
  "studio:compression": {
   "status": "converged",
@@ -821,7 +909,7 @@
  "studio:cylinder": {
   "status": "converged",
   "error": 0.00022983899114316898,
-  "seconds": 558.6,
+  "seconds": 590.1,
   "degree": 37,
   "expansions": 1,
   "values": [
@@ -1181,6 +1269,16 @@
   "values": [
    2125.9278887151477,
    1874.7145800083138
+  ]
+ },
+ "studio:wrench": {
+  "status": "not_converged",
+  "error": 0.4442625650234597,
+  "seconds": 452.5,
+  "degree": 8,
+  "expansions": 1,
+  "values": [
+   3.1016269104381333
   ]
  }
 }

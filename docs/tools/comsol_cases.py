@@ -17,6 +17,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import checkout  # noqa: F401
 import numpy as np
 
 ROOT = Path(__file__).parents[2]

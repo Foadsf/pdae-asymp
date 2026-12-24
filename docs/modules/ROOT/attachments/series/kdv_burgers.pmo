@@ -1,0 +1,17 @@
+model KdvBurgers "Korteweg-de Vries and Burgers equation of the Dedalus manual"
+  parameter Real a = 2e-4;
+  parameter Real b = 1e-4;
+  parameter Real n = 20;
+  parameter Real T = 1 "end; the manual computes until 10";
+  domain Real x(start=-2, end=6);
+  domain Real t(start=0, end=T);
+  field Real u(x, t);
+equation
+  pder(u,t) + u*pder(u,x) = a*pder(u,x,2) + b*pder(u,x,3);
+initial equation
+  u(x, 0) = log(1 + cosh(n)^2/cosh(n*x)^2)/(2*n);
+boundary equation
+  u(-2, t) = 0;
+  pder(u,x)(-2, t) = 0;
+  pder(u,x)(6, t) = 0;
+end KdvBurgers;

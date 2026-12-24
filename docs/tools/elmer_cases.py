@@ -16,6 +16,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import checkout  # noqa: F401
 import numpy as np
 
 ROOT = Path(__file__).parents[2]
@@ -64,6 +65,12 @@ def outlet(solution) -> str:
 
 def capacitance(solution) -> float:
     return -sum(solution.integral(f"on({g}.z0): pder({f},n)") for g, f in (("A", "a"), ("B", "b"), ("C", "c"))) / 25
+
+
+def ball(name: str):
+    """Charge on the ball at h = e, radius 0.5 m, for both balls at 1 V (P) or at 1 and -1 V (N), in bispherical coordinates."""
+    slope = f"(sqrt(b - m)*pder({name},h) + sqrt(b^2 - 1)/(2*sqrt(b - m))*{name})/(b - m)"
+    return lambda s: np.pi * np.sqrt(3) * s.integral(f"at(h=e): {slope}")
 
 
 def reattachment(solution) -> float:
@@ -117,11 +124,17 @@ CASES = [
      "Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh."),
     ("GUI 11", "Fringe field of a capacitor", "fringe", {"tol": 5e-3},
      [("capacitance", 13.697, lambda s: s.integral("on(Air.plate): pder(V,n)"), ".3f")], ""),
+    ("GUI 12", "Capacitance of two balls", "../studio/two_balls", {"tol": 1e-9},
+     [("self capacitance / ε₀ (m)", 5.019, ball("P"), ".4f"), ("mutual capacitance / ε₀ (m)", 1.691, lambda s: (ball("N")(s) - ball("P")(s)) / 2, ".4f")],
+     "The values in the third column are the approximate formulas that the tutorial compares with; its own results are 5.08 and 1.698. Here space is unbounded."),
     ("GUI 13, non-GUI 3", "Perforated capacitor plate", "perforated", {"degree": 9},
      [("capacitance / that of a full plate", 0.965, capacitance, ".3f")], ""),
     ("GUI 14", "Wire with alternating current", "wire", {"tol": 1e-8},
      [("largest real part of B (mT)", 1.11, largest("sqrt(pder(a,x)^2+pder(a,y)^2)", 1e3), ".3f"),
       ("largest imaginary part (mT)", 5.22, largest("sqrt(pder(b,x)^2+pder(b,y)^2)", 1e3), ".3f")], ""),
+    ("GUI 15", "Horseshoe magnet", "horseshoe", {"tol": 1e-3},
+     [("flux density in the middle between the arms (T)", None,
+       lambda s: 4e-7 * np.pi * 5000 * 750e3 * abs(float(s.evaluate("pder(g,x)", x=0.2, y=0.0))), ".4f")], "Elmer prints no number."),
     ("GUI 17", "Sound in a cavity", "cavity", {"tol": 1e-6},
      [("largest pressure", 0.32, largest("sqrt(a^2+b^2)"), ".4f"), ("smallest pressure", 0.21, smallest("sqrt(a^2+b^2)"), ".4f")], ""),
     ("GUI 18", "Bent waveguide", "waveguide", {"tol": 1e-3},
@@ -161,9 +174,7 @@ OPEN = [
     ("GUI 4", "Radiation between surfaces", "View factors are not supported."),
     ("GUI 5", "Active and passive elements", "Regions that switch on and off during a run are not supported."),
     ("GUI 8", "Bending with large displacements, 3D", "Large displacements of 3D bodies are not supported."),
-    ("GUI 12", "Capacitance of two balls", "Not attempted. The field around two balls needs Laurent terms in 3D, which do not exist here."),
-    ("GUI 15", "Horseshoe magnet", "Not attempted. Elmer prints no number to compare with."),
-    ("GUI 16, non-GUI 4", "Induction heating of a crucible", "Not attempted. The functions for corners between materials exist for plane problems only, and this one is axisymmetric."),
+    ("GUI 16, non-GUI 4", "Induction heating of a crucible", "Attempted with xref:attachment$elmer/crucible.pmo[this model]. The coil is a long thin hole in the gas, and the conditions are still violated by a few percent of the largest term at the highest degree that fits into memory."),
     ("GUI 21", "Turbulent flow over a step", "There are no turbulence models."),
     ("GUI 22", "Compressible flow over a step", "Not attempted. The functions for flow round a corner exist for one incompressible fluid only."),
     ("GUI 23", "Vortex shedding", "Not attempted. Unsteady flow around a body needs a higher degree than memory allows."),
@@ -205,7 +216,7 @@ def tables(results: dict) -> None:
     lines = ['[cols="2,3,3,2,2,1,1,1",options="header"]', "|===", "|Elmer |Case |Quantity |Elmer's value |Here |Difference |Estimated error |Time (s)", ""]
     for number, title, model, _, wanted, remark in CASES:
         r = results[model]
-        link = f"xref:attachment$elmer/{model}.pmo[{title}]"
+        link = f"xref:attachment${model[3:] if model.startswith('../') else 'elmer/' + model}.pmo[{title}]"
         rows = len(wanted) if "values" in r else 1
         span = f".{rows}+" if rows > 1 else ""
         lines.append(f"{span}|{number}")

@@ -88,6 +88,20 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |2e-04
 |7
 
+.2+|GUI 12
+.2+|xref:attachment$studio/two_balls.pmo[Capacitance of two balls] + 
+The values in the third column are the approximate formulas that the tutorial compares with; its own results are 5.08 and 1.698. Here space is unbounded.
+|self capacitance / ε₀ (m)
+|5.019
+|5.0428
+|+0.5 %
+.2+|3e-12
+.2+|2
+|mutual capacitance / ε₀ (m)
+|1.691
+|1.6917
+|0.0 %
+
 |GUI 13, non-GUI 3
 |xref:attachment$elmer/perforated.pmo[Perforated capacitor plate]
 |capacitance / that of a full plate
@@ -109,6 +123,16 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |5.22
 |5.291
 |+1.4 %
+
+|GUI 15
+|xref:attachment$elmer/horseshoe.pmo[Horseshoe magnet] + 
+Elmer prints no number.
+|flux density in the middle between the arms (T)
+|
+|0.9133
+|
+|3e-04
+|50
 
 .2+|GUI 17
 .2+|xref:attachment$elmer/cavity.pmo[Sound in a cavity]

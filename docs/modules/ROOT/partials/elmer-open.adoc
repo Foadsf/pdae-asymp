@@ -6,9 +6,7 @@
 |GUI 4 |Radiation between surfaces |View factors are not supported.
 |GUI 5 |Active and passive elements |Regions that switch on and off during a run are not supported.
 |GUI 8 |Bending with large displacements, 3D |Large displacements of 3D bodies are not supported.
-|GUI 12 |Capacitance of two balls |Not attempted. The field around two balls needs Laurent terms in 3D, which do not exist here.
-|GUI 15 |Horseshoe magnet |Not attempted. Elmer prints no number to compare with.
-|GUI 16, non-GUI 4 |Induction heating of a crucible |Not attempted. The functions for corners between materials exist for plane problems only, and this one is axisymmetric.
+|GUI 16, non-GUI 4 |Induction heating of a crucible |Attempted with xref:attachment$elmer/crucible.pmo[this model]. The coil is a long thin hole in the gas, and the conditions are still violated by a few percent of the largest term at the highest degree that fits into memory.
 |GUI 21 |Turbulent flow over a step |There are no turbulence models.
 |GUI 22 |Compressible flow over a step |Not attempted. The functions for flow round a corner exist for one incompressible fluid only.
 |GUI 23 |Vortex shedding |Not attempted. Unsteady flow around a body needs a higher degree than memory allows.

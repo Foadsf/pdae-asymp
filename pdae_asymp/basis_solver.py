@@ -443,6 +443,35 @@ class Balance:
         return out
 
 
+class Mean:
+    """A condition with an integral over the domain: one row, which says that the mean of the integrand vanishes."""
+
+    def __init__(self, s: _Setup, eq) -> None:
+        self.s, self.eq, self.pieces = s, eq, (None, [])
+
+    def unseen(self, a: SeriesAnsatz) -> dict[str, float]:
+        return {}
+
+    def rank_of_sources(self, axis: str, share: float) -> int:
+        return 0
+
+    def rows(
+        self, a: SeriesAnsatz, c: np.ndarray, active: set[str], only_rest: bool = False
+    ) -> tuple[sparse.csr_matrix | None, np.ndarray]:
+        if self.pieces[0] is not a:
+            self.pieces = a, [b for b in _boundary(self.s, a.degree) if b.eq is self.eq]
+        parts, none = [], Laurent(self.s, 0)
+        for b in self.pieces[1]:
+            main, _, rest = _condition_rows(b, a, none, c, np.zeros(0), fields=active)
+            parts.append((b.project(main), b.project(rest)))
+        rest = np.concatenate([v for _, v in parts])
+        return None if only_rest else sparse.csr_matrix(np.vstack([m for m, _ in parts])), rest
+
+
+def compare(s: _Setup, eq) -> Balance | Mean:
+    return Mean(s, eq) if eq.spec.whole else Balance(s, eq)
+
+
 class _Multiplier:
     """Products of the functions of one coordinate with those of a table, projected on the rows that are compared."""
 
@@ -726,7 +755,7 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
     out.coupled = coupled
     for b in _boundary(s, max(a.degree // 2, 6), 3) if s.conditions else ():
         _, _, f = _condition_rows(b, a, out.extra, c, out.q)
-        out.boundary = max(out.boundary, float(np.max(np.abs(f), initial=0.0)))
+        out.boundary = max(out.boundary, float(np.max(np.abs(b.project(f) if b.eq.spec.whole else f), initial=0.0)))
     return out
 
 
@@ -742,7 +771,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
     second with that number everywhere.
     `impatient` gives up when expensive attempts bring little, since there is another way.
     """
-    balances = [Balance(s, e) for e in (*s.interior, *s.conditions)]
+    balances = [compare(s, e) for e in (*s.interior, *s.conditions)]
     previous = old = best = None
     failure, history, unique, dims, spent = None, [], True, len(s.names), 0.0
     last, halved, earlier = {}, 0, {}

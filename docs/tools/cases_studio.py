@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import sympy as sp
 from scipy.optimize import brentq
 
 from replicate import Case, Open, Want
@@ -104,14 +105,20 @@ def coil_energy(solution) -> float:
     return math.pi * 2e6 * 2 * 0.01**3 * solution.integral("r^2*w")
 
 
-def drag(solution, length: float = 22.0, height: float = 4.1, Re: float = 20.0) -> float:
-    """Drag coefficient from the balance of momentum between inlet, outlet and walls; lengths in diameters."""
-    slope = f"(-(pder(f,x,3) + pder(f,x,1,y,2))/{Re} + pder(f,y)*pder(f,x,2) - pder(f,x)*pder(f,x,1,y,1))"  # of the pressure along y
-    through = f"({height} - y)*{slope} + pder(f,y)^2 - 2/{Re}*pder(f,x,1,y,1)"
-    force = solution.integral(f"on(C.inlet): {through}") - solution.integral(f"on(C.outlet): {through}")
-    force -= height / Re * solution.integral("on(C.floor): pder(f,y,3) + pder(f,x,2,y,1)")
-    force += (solution.integral("on(C.roof): pder(f,y,2)") - solution.integral("on(C.floor): pder(f,y,2)")) / Re
-    return 2 * force
+def drag(solution, x: float = 2.0, y: float = 2.0, Re: float = 20.0) -> float:
+    """Drag coefficient from an integral over the whole fluid that needs second derivatives only.
+
+    The momentum equation is multiplied by a flow without divergence that is 1 along x on the cylinder and dies away before
+    the walls. Its stream function is (y - 2) (1 + 7q) exp(-7q) with q = distance^2 - 1/4. The pressure drops out.
+    """
+    X, Y = sp.symbols("x y")
+    q = 7 * ((X - x) ** 2 + (Y - y) ** 2 - sp.Rational(1, 4))
+    w = (Y - y) * (1 + q) * sp.exp(-q)
+    at = lambda *v: f"({sp.sstr(sp.simplify(sp.diff(w, *v)))})"  # noqa: E731
+    fx, fy, fxx, fxy, fyy = "pder(f,x)", "pder(f,y)", "pder(f,x,2)", "pder(f,x,1,y,1)", "pder(f,y,2)"
+    friction = f"({fxx}*{at(X, 2)} + 2*{fxy}*{at(X, Y)} + {fyy}*{at(Y, 2)})/{Re}"
+    inertia = f"({fy}*{fxy} - {fx}*{fyy})*{at(Y)} + ({fy}*{fxx} - {fx}*{fxy})*{at(X)}"
+    return -2 * solution.integral(f"{friction} + {inertia}".replace("**", "^"))
 
 
 def wake(x: float):
@@ -304,6 +311,9 @@ CASES = [
     Case("wrench", "Library, Tutorials", "Ring wrench with 150 N across its end", "studio/wrench.pmo",
          [Want("deflection of the end (mm)", 3.117, "Elmer; 3.19 from beam theory without the head", lambda s: -10 * float(s(x=15, y=0, z=0)["wh"]), ".3f")],
          {"tol": 1e-2, "max_seconds": 900}, remark="Half of the wrench, drawn as four parts. The largest stress is infinite in the corner between handle and head and is not compared."),
+    Case("bath", "Tutorials, Electrochemistry", "Plate electrode in a bath, 3D", "studio/plate_bath.pmo",
+         [Want("current to the wall at 1 V (mA)", None, "none given", lambda s: -2 * sum(s.integral(f"on({p}.north): pder(v{p.lower()},y)") for p in ("NRL", "NRH", "FRL", "FRH")), ".3f")],
+         {"tol": 1e-2, "max_seconds": 900}, remark="Half of the bath, drawn as eleven boxes between the planes of the plate. The current density is infinite along the edges of the plate."),
     Case("cylinder", "Library, Tutorials", "Flow past a cylinder with an even inflow, Re 20", "studio/cylinder.pmo",
          [Want("length of the zone of back flow (diameters)", None, "none given", wake(5), ".3f")], {"tol": 1e-3, "max_seconds": 900}),
     Case("benchmark", "Check of the case above", "Flow past a cylinder, benchmark 2D-1 of Schäfer and Turek", "studio/benchmark.pmo",
@@ -348,7 +358,6 @@ def scattering(solution, ka: float) -> float:
 
 TODO = "Not tried yet."
 OPEN = [
-    Open("Tutorials, Electrochemistry", "Plate electrode in a bath, 3D", TODO),
     Open("Tutorials, Electrochemistry", "Rough anode that dissolves for ten minutes", TODO),
     Open("Tutorials", "Busbar for widths of 6 to 10 cm", TODO),
     Open("Library", "Busbar with bolt holes only", TODO),

@@ -2986,15 +2986,18 @@ def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float) -> tupl
         fit = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
         values = fit.at_probes()
         if old is not None:
-            errors = relative_change(old, values)
+            errors = now = relative_change(old, values)
             if last is not None:  # what the following degrees will still add, if the changes keep shrinking like this
                 errors = _extrapolated(errors, last)
             worst = max(errors.values())
-            if best is None or worst < best[0]:
+            # Every degree contains the one before, so a minimum gets closer as long as the changes shrink, even if the
+            # first error, which knew no trend yet, looked smaller.
+            closer = s.minimum and last is not None and max(now.values()) < max(last.values())
+            if best is None or worst < best[0] or closer:
                 best = (worst, fit, errors)
             if worst <= cfg.tol:
                 break
-            last = relative_change(old, values)
+            last = now
         old = values
     return best
 

@@ -394,3 +394,17 @@ def test_check_names_who_chose(tmp_path, capsys):
     assert "x: Chebyshev polynomials, 30 terms (chosen as an option)" in out and "t: Fourier series (chosen in the model)" in out
     file.write_text(WALL.format(""), encoding="utf-8")
     assert main([str(file), "--check"]) == 0 and "Series" not in capsys.readouterr().out
+
+
+def test_an_integral_fixes_the_mean_of_periodic_waves():
+    """Poisson's equation with periodic sides leaves a constant free; a condition with an integral once was refused."""
+    solution = run(
+        """model P domain Real x(start=0, end=2*pi); domain Real y(start=0, end=2*pi); field Real f(x, y);
+        equation pder(f, x, 2) + pder(f, y, 2) = exp(sin(x))*sin(y)*(cos(x)^2 - sin(x) - 1);
+        boundary equation f(0, y) = f(2*pi, y); pder(f, x)(0, y) = pder(f, x)(2*pi, y);
+        f(x, 0) = f(x, 2*pi); pder(f, y)(x, 0) = pder(f, y)(x, 2*pi); integral(f - 1) = 0; end P;""",
+        "fourier",
+        tol=1e-9,
+    )
+    x, y = np.meshgrid(np.linspace(0, 6, 31), np.linspace(0, 6, 31))
+    assert solution.ok and np.abs(solution(x=x, y=y)["f"] - np.exp(np.sin(x)) * np.sin(y) - 1).max() < 1e-9

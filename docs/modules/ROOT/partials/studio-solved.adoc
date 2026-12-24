@@ -404,7 +404,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |1.50000 (exact)
 |1.50002
 .2+|7e-05
-.2+|30
+.2+|38
 |velocity half a height behind the inlet, in the middle
 |none given
 |1.39829
@@ -461,24 +461,42 @@ Elmer: 1.05805 mA, 2 % too high because the current is infinite at the edge of t
 Half of the bar, drawn as seven parts. The current is infinite along the edges where the bolts meet the copper, so the error falls slowly.
 |highest temperature (K)
 |330.50 (Elmer)
-|330.92
-.3+|5e-02, tolerance not reached
-.3+|267
+|330.24
+.3+|9e-02, tolerance not reached
+.3+|486
 |mean temperature (K)
 |322.80 (Elmer)
-|323.03
+|322.50
 |current (A)
 |none given
-|162.8
+|159.8
 
 |Library, Postprocessing
 |xref:attachment$studio/coil.pmo[Coil with an iron core] + 
 The outer boundary is 10 cm away, as in the library model.
-|
-|
-|not solved: ValueError: NumPy boolean array indexing assignment cannot assign 16 input values to the 28 output values where the mask is true
-|
-|75
+|magnetic energy (mJ)
+|23.00 (Elmer, coarse net; 22.8 to 23.4 with finer ones)
+|23.46
+|3e-01, tolerance not reached
+|612
+
+|Library, Tutorials
+|xref:attachment$studio/wrench.pmo[Ring wrench with 150 N across its end] + 
+Half of the wrench, drawn as four parts. The largest stress is infinite in the corner between handle and head and is not compared.
+|deflection of the end (mm)
+|3.117 (Elmer; 3.19 from beam theory without the head)
+|3.102
+|4e-01, tolerance not reached
+|452
+
+|Tutorials, Electrochemistry
+|xref:attachment$studio/plate_bath.pmo[Plate electrode in a bath, 3D] + 
+Half of the bath, drawn as eleven boxes between the planes of the plate. The current density is infinite along the edges of the plate.
+|current to the wall at 1 V (mA)
+|none given
+|14.949
+|4e-02, tolerance not reached
+|138
 
 |Library, Tutorials
 |xref:attachment$studio/cylinder.pmo[Flow past a cylinder with an even inflow, Re 20]
@@ -486,18 +504,18 @@ The outer boundary is 10 cm away, as in the library model.
 |none given
 |0.662
 |2e-04
-|559
+|590
 
 .2+|Check of the case above
 .2+|xref:attachment$studio/benchmark.pmo[Flow past a cylinder, benchmark 2D-1 of Schäfer and Turek]
 |drag coefficient
 |5.5795 (published value)
-|-414629414.0682
+|5.5794
 .2+|7e-04
-.2+|322
+.2+|218
 |length of the zone of back flow (diameters)
 |0.8470 (published range 0.842 to 0.852)
-|0.8453
+|0.8468
 
 .2+|OpenCourant
 .2+|xref:attachment$studio/bar_wave.pmo[Elastic wave in a bar that hits a wall with 10 m/s] + 

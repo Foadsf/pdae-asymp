@@ -1,0 +1,49 @@
+model Horseshoe "Horseshoe magnet: arms magnetised along x in opposite directions, joined by an iron bend; upper half"
+  parameter Real mur = 5000 "relative permeability of all three pieces";
+  parameter Real M = 750e3 "magnetisation in A/m";
+  constant Real B0 = 4e-7*3.141592653589793*mur*M "scale of the flux density in T; in the arms B = mu0*mur*(H + M)";
+  domain geometry Bar = transclude("magnet_bar.step", coords=(x, y));
+  domain geometry Bend = transclude("magnet_bend.step", coords=(x, y));
+  domain geometry Gap = transclude("magnet_gap.step", coords=(x, y));
+  domain geometry Near = transclude("magnet_near.step", coords=(x, y));
+  domain geometry Far = transclude("magnet_far.step", coords=(x, y));
+  // vector potential / B0; the flux density is B0*(pder(a,y), -pder(a,x))
+  field Real m(Bar);
+  field Real w(Bend);
+  field Real g(Gap) "air between the arms";
+  field Real a(Near) "air close to the magnet";
+  field Real f(Far) "the rest of the air";
+equation
+  pder(m,x,2) + pder(m,y,2) = 0;
+  pder(w,x,2) + pder(w,y,2) = 0;
+  pder(g,x,2) + pder(g,y,2) = 0;
+  pder(a,x,2) + pder(a,y,2) = 0;
+  pder(f,x,2) + pder(f,y,2) = 0;
+boundary equation
+  on(Bend.middle): pder(w,n) = 0;  // the lower half is a mirror image
+  on(Gap.middle): pder(g,n) = 0;
+  on(Near.middle): pder(a,n) = 0;
+  on(Far.middle): pder(f,n) = 0;
+  on(Gap.mouth): g = a;
+  on(Gap.mouth): pder(g,n) = pder(a,n);
+  on(Near.round): a = f;
+  on(Near.round): pder(a,n) = pder(f,n);
+  on(Far.far): pder(f,n) = -f/3;  // the field of a magnet in unbounded air falls off like 1/r^2
+  on(Bar.joint): m = w;
+  on(Bar.joint): pder(m,n) = pder(w,n);
+  // the field along each face is the same on both sides
+  on(Bar.low): m = g;
+  on(Bar.low): pder(m,n) + 1 = mur*pder(g,n);
+  on(Bar.top): m = a;
+  on(Bar.top): pder(m,n) - 1 = mur*pder(a,n);
+  on(Bar.pole): m = a;
+  on(Bar.pole): pder(m,n) = mur*pder(a,n);
+  on(Bend.under): w = g;
+  on(Bend.under): pder(w,n) = mur*pder(g,n);
+  on(Bend.inner): w = g;
+  on(Bend.inner): pder(w,n) = mur*pder(g,n);
+  on(Bend.outer): w = a;
+  on(Bend.outer): pder(w,n) = mur*pder(a,n);
+  on(Bend.over): w = a;
+  on(Bend.over): pder(w,n) = mur*pder(a,n);
+end Horseshoe;

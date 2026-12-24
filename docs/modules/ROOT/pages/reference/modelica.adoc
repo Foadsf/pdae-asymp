@@ -153,6 +153,8 @@ WARNING: "Runs to its end" does not mean that the result was checked. A comparis
 
 == Times
 
+[.scroll]
+--
 [cols="2,1,1,1,1,1,1",options="header"]
 |===
 |Model |Translate |Run |Error |Translate, OpenModelica |Run, OpenModelica |Error, OpenModelica
@@ -161,6 +163,7 @@ WARNING: "Runs to its end" does not mean that the result was checked. A comparis
 |PID controller |0.54 s |0.0039 s |4e-12 |28 s |0.062 s |6e-6
 |Double pendulum |0.65 s |0.007 s |3e-9 |33 s |0.19 s |4e-5
 |===
+--
 
 Both programs had the tolerance 1e-6; OpenModelica was version 1.26.3.
 The numbers are processor times of one thread on a laptop, the best of several runs; the error is the largest deviation from a more accurate solution, relative to the range of the variable.

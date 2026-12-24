@@ -736,6 +736,13 @@ class Simulation:
         self._present(t)
         self._checks(t)
 
+    def _settle_equal(self) -> None:
+        """At the end of a run nothing comes after: what is equal then, like the time and its last value, counts as equal."""
+        k, p = self.kernel, self.program
+        for y, i in enumerate(self.relation):
+            if i >= 0 and k.c[p.a[i], 0] == k.c[p.b[i], 0]:
+                k.hint[y] = math.nan
+
     def _present(self, t: float) -> None:
         """A function without a value is an error if a variable needs it."""
         k = self.kernel
@@ -750,6 +757,8 @@ class Simulation:
         k = self.kernel
         if not (self.check_slots or self.stops or self.actions):
             return
+        if self.program.ends and k.c[self.program.terminal, 0]:
+            self._settle_equal()
         k.live(True)
         k.values(self.check_plan)
         k.live(False)
@@ -995,6 +1004,7 @@ class Simulation:
         if p.ends:  # the event at the end of a successful run
             self._before()
             k.c[p.terminal, 0] = 1.0
+            self._settle_equal()
             self.event(t)
             k.c[p.terminal, 0] = 0.0
             events.append(t)

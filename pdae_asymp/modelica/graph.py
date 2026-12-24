@@ -163,10 +163,15 @@ def node(op: str, args: tuple, type_: str, extra: Any = None) -> Node:
     return found
 
 
+_PLAIN = {float: "R", int: "I", bool: "B", str: "S"}
+
+
 def kind(v: Any) -> str:
     """R, I, B, S or E"""
     if isinstance(v, Node):
         return v.type
+    if (k := _PLAIN.get(v.__class__)) is not None:
+        return k
     if isinstance(v, bool):
         return "B"
     if isinstance(v, int):
@@ -191,6 +196,10 @@ _KINDS = {"R": "Real", "I": "Integer", "B": "Boolean", "S": "String", "E": "an e
 
 
 def _numeric(a: Any, b: Any, op: str) -> str:
+    ka = a.type if isinstance(a, Node) else _PLAIN.get(a.__class__)
+    kb = b.type if isinstance(b, Node) else _PLAIN.get(b.__class__)
+    if ka == "R" and (kb == "R" or kb == "I") or kb == "R" and ka == "I":
+        return "R"
     ka, kb = _number(a, op), _number(b, op)
     return "I" if ka == "I" == kb else "R"
 

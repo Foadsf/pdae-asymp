@@ -124,7 +124,7 @@ class Whole:
             (n,) = g.substitute([n], new, done)
             if isinstance(n, Node):
                 oracle.decisions[n.id] = n, v
-        oracle.solved[:] = [(u, *g.substitute([rest], new, done), x) for u, rest, x in oracle.solved]
+        oracle.solved[:] = [(us, g.substitute(rests, new, done), x) for us, rests, x in oracle.solved]
         return g.substitute(results, new, done)
 
     def compute(self, values: list[Any], oracle: Oracle | None = None) -> list[Any]:
@@ -143,6 +143,7 @@ class Whole:
         state = {k: getattr(w, k) for k in ("oracle", "guard", "in_when", "flowing", "procedure", "frame_start")}
         frame = Frame()
         frame.values.update(self.before)
+        frame.body, frame.results = self.body, set(self.start)
         w.oracle, w.guard, w.in_when, w.procedure, w.frame_start = oracle, True, False, None, self.start
         try:
             w.execute(self.body, Env(self.env.scope, self.env.names, False, frame))

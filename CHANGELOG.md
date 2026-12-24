@@ -14,7 +14,7 @@
 * Any radius or position in a STEP file can be changed by its place, `params=(#20.radius = R)`; the corners of the part follow.
 * Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped and supported plates, for plane elasticity and for flow along walls (Stokes and Navier-Stokes in stream-function form). On STEP parts and on boxes.
 * Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`.
-* Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly, as for slender beams; also for eigenvalues.
+* Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly or takes long, as for slender beams; also for eigenvalues.
 * Start values that jump or contradict the boundary values (linear diffusion in one coordinate, also with variable coefficients).
 * Conditions with integrals, `on(Wire.skin): integral(pder(V, n)) = Q;`.
 * `pder(x, n)`, `pder(y, n)` and `pder(z, n)` in `on(...)` are the components of the outward normal.
@@ -49,8 +49,9 @@
 ### Fixed
 
 * The time limit was looked at between two degrees only, so a long step could not be ended.
+* On slow computers the boundary fits could use up the time before Ritz's method was tried.
 * High degrees in one coordinate lost their digits; they are now computed with Legendre polynomials.
-* Integrals over round 3D bodies are exact, and large whole numbers in exact expressions no longer stop the evaluation.
+* Integrals over round 3D bodies are exact, and large whole numbers in exact expressions and in coordinate maps no longer stop the evaluation.
 * Exponentials, sines and cosines in Taylor series of a degree above 170 stopped with an overflow.
 * `--plot` stopped with an error for vibration modes.
 * The result `unique` was reported for nonlinear problems with several solutions, and `start=` was ignored when an exact series existed.

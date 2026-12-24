@@ -100,7 +100,7 @@ Each part has its own polynomial. Conditions such as `on(A.face): T1 = T2` join 
 
 == Energy
 
-The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz's method), and the report says `Principle`. Eigenvalues are found in this way first.
+The least error on the boundary is a poor guide for a slender beam: a small error of the load on its long side bends it a lot. Many steady equations describe the minimum of an energy, and that gives every error its proper weight. If the fit on the boundary improves slowly, or the next degree would take the run beyond half of the time limit, the program looks for factors that make the equations and the flux conditions the derivative of one energy. If they exist, it uses the energy (Ritz's method), and the report says `Principle`. Eigenvalues are found in this way first.
 
 == What is divided and what is sampled
 

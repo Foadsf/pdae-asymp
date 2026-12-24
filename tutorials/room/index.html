@@ -359,9 +359,9 @@ The walls absorb a part of the sound; <code>b</code> says how much.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp room.pmo --tol 4e-2 --eval x=2,y=1.2,z=1.2
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp room.pmo --tol 1e-1 --eval x=2,y=1.2,z=1.2
 Status        : converged
-Est. rel. err : 3.7e-02
+Est. rel. err : 8.2e-02
 Principle     : stationary energy (Ritz)
 Degree        : 12
 Coefficients  : 910</code></pre>
@@ -404,8 +404,8 @@ Both are integrals of the polynomials over the walls:</p>
 </table>
 <div class="paragraph">
 <p>The balance is exact, because the energy contains it. It says nothing about the pressure itself.
-With <code>--tol 1e-3</code> the program goes on to degree 15, where the power is 4.6444, and stops without reaching the tolerance: the last step still changed the pressure by 3 %.
-Right at the loudspeaker this pressure is 5 % higher than with degree 12, more than the estimated 3.7 %. Beyond 0.3 m from that wall the two results differ by at most 2 %.</p>
+With <code>--tol 4e-2</code> the program goes on to degree 21, where the power is 4.6453. That takes a few minutes.
+Right at the loudspeaker the pressure of degree 12 differs from this by 7 % of the largest pressure, within the estimated 8.2 %. Beyond 0.3 m from that wall the two results differ by at most 1 %.</p>
 </div>
 </div>
 </div>

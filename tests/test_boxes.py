@@ -193,3 +193,18 @@ def test_minimum_of_the_energy_refutes_a_fit() -> None:
     rival = (1.2, energy, {"u": 5e-4, "v": 1.2})
     assert polynomial._refuted(s, {"u": 0.5 * lengthens, "v": narrows}, rival)
     assert not polynomial._refuted(s, {"u": 1.0005 * lengthens, "v": 0.5 * narrows}, rival)
+
+
+def test_the_energy_measures_its_error_on_the_edges_too() -> None:
+    """Heat enters through a short piece of one side; there the series is farthest from the solution, not inside."""
+    text = """model M domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real u(x,y);
+    equation pder(u,x,2) + pder(u,y,2) = u; boundary equation at(x=0): pder(u,x) = -exp(-((y - 0.5)/0.04)^2);
+    at(x=1): pder(u,x) = 0; at(y=0): pder(u,y) = 0; at(y=1): pder(u,y) = 0; end M;"""
+    s = polynomial._Setup(parse_modelica_source(text))
+    s.probes = {"u": polynomial._inside_points(s, 400)}
+    k = np.arange(2, 90, 2)
+    waves = 2 * 0.04 * np.sqrt(np.pi) * np.exp(-((0.04 * k * np.pi / 2) ** 2))  # even cosines, up to sign, are 1 at 0.5
+    size = np.sqrt(1 + (k * np.pi) ** 2)
+    exact = 0.04 * np.sqrt(np.pi) / np.tanh(1) + np.sum(waves / size / np.tanh(size))
+    error, fit, _ = polynomial._by_energy(s, TaylorConfig(tol=5e-3), time.monotonic() + 60)
+    assert error > abs(float(fit.values("u", np.array([[0.0, 0.5]]))[0]) / exact - 1)

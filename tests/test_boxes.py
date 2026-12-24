@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import time
+
 import numpy as np
 import pytest
 from scipy.optimize import brentq
 
-from pdae_asymp import TaylorConfig, parse_modelica_source, solve
+from pdae_asymp import TaylorConfig, parse_modelica_source, polynomial, solve
 from pdae_asymp.onset import repeated_erfc
 
 HELD = "u(0,y) = 0; u(1,y) = 0; u(x,0) = 0; u(x,1) = 0;"
@@ -96,8 +98,21 @@ def test_quenched_sphere(biot: float) -> None:
     assert s.ok
 
 
-def test_pulled_bar_is_not_judged_by_steady_steps() -> None:
-    """The fit of conditions settles at half the true elongation here, in small steps; the energy exposes that."""
+@pytest.mark.parametrize("slow", [False, True])
+def test_pulled_bar_is_not_judged_by_steady_steps(slow, monkeypatch) -> None:
+    """The fit of conditions settles at half the true elongation here, in small steps; the energy exposes that.
+
+    On a slow computer the fits once used up the time, and the energy was never asked.
+    """
+    if slow:  # a clock on which every fit takes 20 seconds
+        now, true, fit = [0.0], time.monotonic, polynomial._fit
+
+        def slowly(*args, **kwargs):
+            now[0] += 20
+            return fit(*args, **kwargs)
+
+        monkeypatch.setattr(time, "monotonic", lambda: true() + now[0])
+        monkeypatch.setattr(polynomial, "_fit", slowly)
     lame, m = 0.3 / (1.3 * 0.4), 1 / 2.6
     free = "".join(
         f"at({n}={v}): {lame + 2 * m}*pder({c},{n}) + {lame}*({o}) = 0; at({n}={v}): pder(u,{n}) + pder({c},x) = 0; "
@@ -113,6 +128,6 @@ def test_pulled_bar_is_not_judged_by_steady_steps() -> None:
     boundary equation u(0,y,z) = 0; v(0,y,z) = 0; w(0,y,z) = 0; {free}
     at(x=1): {lame + 2 * m}*pder(u,x) + {lame}*(pder(v,y)+pder(w,z)) = 1;
     at(x=1): pder(u,y)+pder(v,x) = 0; at(x=1): pder(u,z)+pder(w,x) = 0; end M;"""
-    s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-2, max_seconds=12))
+    s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-2, max_seconds=60 if slow else 20))
     assert s.raw.info["principle"].startswith("stationary energy")
     assert float(s(x=1, y=0.025, z=0.05)["u"]) == pytest.approx(0.996, abs=4e-3)

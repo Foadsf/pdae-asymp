@@ -2445,18 +2445,37 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
     if cfg.degree:
         ladder = (max(2, cfg.degree - max(2, cfg.degree // 5)), cfg.degree)
     deadline = clock.monotonic() + cfg.max_seconds
+    halfway = deadline - 0.5 * cfg.max_seconds
     best, previous, old, last = None, None, None, None
     failure: SolveFailure | None = None
     unique, history, balanced, rival = True, [], False, None
     spent, known = 0.0, 1  # seconds that the last degree took, and its number of coefficients
     steps = list(ladder)
+
+    def ask_energy() -> None:
+        """Compare the best fit with the result of the energy method, and take the better one."""
+        nonlocal best, rival, balanced
+        balanced = True
+        found = _by_energy(s, cfg, deadline)
+        rival = found if s.minimum else None  # a saddle point, as for waves, may be far off at a low degree
+        if rival and best:
+            errors = _contradicted(best[2], best[1].at_probes(), rival)
+            best = (max(errors.values()), best[1], errors)
+        if found and (best is None or found[0] < best[0]):
+            best = found
+
     while steps:
         degree = steps.pop(0)
         reach = MAX_COEFFICIENTS * (1 + all(b.homogeneous for b in s.blocks))
         size = _size(s, degree)
         if size > reach and best is not None and not cfg.degree:
             break
-        if best is not None and too_long(spent * (size / known) ** 2, deadline):
+        expected = spent * (size / known) ** 2
+        if previous is not None and not balanced and not cfg.degree and clock.monotonic() + expected > halfway:
+            ask_energy()  # while there is time for it, also on a slow computer
+            if best is not None and best[0] <= cfg.tol:
+                break
+        if best is not None and too_long(expected, deadline):
             break
         note(degree=degree)
         began = clock.monotonic()
@@ -2509,14 +2528,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                 if worst * (worst / history[-3]) ** (0.5 * left) > cfg.tol:
                     break
             if slow and not balanced and not cfg.degree:
-                balanced = True
-                found = _by_energy(s, cfg, deadline)
-                rival = found if s.minimum else None  # a saddle point, as for waves, may be far off at a low degree
-                if rival:
-                    errors = _contradicted(best[2], best[1].at_probes(), rival)
-                    best = (max(errors.values()), best[1], errors)
-                if found and found[0] < best[0]:
-                    best = found
+                ask_energy()
                 if best[0] <= cfg.tol:
                     break
             if rival and best[1].principle == "energy" and len(history) >= 2:

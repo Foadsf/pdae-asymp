@@ -14,6 +14,7 @@ import sympy as sp
 import pdae_asymp
 from pdae_asymp import Cancelled, NotApplicable, SolveConfig, SolveFailure, TaylorConfig, parse_modelica_source, solve
 from pdae_asymp.lambdas import lambdify
+from pdae_asymp.parser import parse_modelica_file
 
 EXAMPLES = Path(__file__).parents[1] / "examples"
 X = np.linspace(0, 1, 7)
@@ -240,3 +241,26 @@ def test_normal_on_a_cone() -> None:
 
 def test_names_are_public() -> None:
     assert pdae_asymp.Progress(1.0).error is None and issubclass(pdae_asymp.Cancelled, pdae_asymp.SolveFailure)
+
+
+# ------------------------------------------------------------------------------------ extremes on faces
+
+
+def test_extremes_reach_the_ends_of_an_edge() -> None:
+    s = solve(parse_modelica_file(EXAMPLES / "annulus.pmo"))
+    edge = next(p for p in s.model.geometries["Omega"].geometry.patches if p.kind == "LINE")
+    low, high = s.extremes(f"on(Omega.#{edge.entity_id}): x + y")
+    ends = edge.evaluate(np.array(edge.param_ranges[0])[:, None])[0].sum(axis=1)
+    assert (low[0], high[0]) == pytest.approx((ends.min(), ends.max()), abs=1e-12)
+
+
+def test_extremes_reach_the_outline_of_a_flat_face() -> None:
+    """The end of half a round rod: the sum is largest on the arc and smallest in a corner."""
+    file = EXAMPLES.parent / "docs/modules/ROOT/attachments/elmer/pipe_in.step"
+    s = run(f"""domain geometry P = transclude("{file.as_posix()}", coords=(x, y, z)); field Real u(P);
+      equation pder(u,x,2) + pder(u,y,2) + pder(u,z,2) = 0; boundary equation on(P.start): u = 0; on(P.stop): u = 3;
+      on(P.wall): pder(u,n) = 0; on(P.middle): pder(u,n) = 0;""")  # fmt: skip
+    (low, corner), (high, place) = s.extremes("on(P.stop): u + x + y")
+    assert (low, high) == pytest.approx((2, 3 + 2**0.5), abs=1e-9)
+    assert (corner["x"], corner["y"]) == pytest.approx((-1, 0), abs=1e-9)
+    assert (place["x"], place["y"], place["z"]) == pytest.approx((0.5**0.5, 0.5**0.5, 3), abs=1e-4)

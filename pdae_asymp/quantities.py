@@ -317,6 +317,34 @@ def extremes(solution, text: str) -> tuple[tuple[float, dict[str, float]], tuple
     return tuple((v, {n: x for n, x in at.items() if n in used}) for v, at in ends)
 
 
+def _curves(s, eq: _Equation) -> list[tuple]:
+    """The edge on which an expression is wanted, or the outline of a flat face, with its ends.
+
+    Each is a function that gives places and normals for the parameter of the curve and the coordinates that are no
+    lengths, with the ranges of these numbers.
+    """
+    if not s.geometry or s.clock is not None:
+        return []
+    ks = [s.names.index(c) for c in s.geometry.coord_names]
+    free = [k for k, n in enumerate(s.names) if n in eq.row.free and k not in ks]
+    out = []
+    for face in s.geometry.resolve_selector(eq.spec.manifold_ref.selector):
+        for line in [face] if len(face.param_ranges) == 1 else face.outline:
+
+            def curve(p: np.ndarray, face=face, line=line) -> tuple[np.ndarray, np.ndarray]:
+                found, normal = line.evaluate(p[:, :1])
+                if line is not face:
+                    found, normal = face.evaluate(found)
+                x = np.tile(s.centre, (len(p), 1))
+                x[:, ks], x[:, free] = found, p[:, 1:]
+                for name, values in eq.row.fixed.items():
+                    x[:, s.names.index(name)] = float(values[0])
+                return x, np.pad(normal, ((0, 0), (0, 3 - normal.shape[1])))
+
+            out.append((curve, [line.param_ranges[0], *((s.lo[k], s.hi[k]) for k in free)]))
+    return out
+
+
 def _extremes(fit, eq: _Equation, pieces: list) -> tuple[tuple[float, dict[str, float]], tuple[float, dict[str, float]]]:
     from scipy.optimize import minimize
 
@@ -337,10 +365,33 @@ def _extremes(fit, eq: _Equation, pieces: list) -> tuple[tuple[float, dict[str, 
             x, normals = np.vstack([x, corners]), np.vstack([normals, np.zeros((len(corners), 3))])
     values = _values(fit, eq, x, normals)
     spread = float(np.nanmax(values) - np.nanmin(values))
+    curves = _curves(home, eq) if surface else []
     out = []
     for sign in (1.0, -1.0):
         best = int(np.nanargmin(sign * values))
         value, at = float(values[best]), x[best]
+        for curve, bounds in curves:
+
+            def along(p: np.ndarray, sign: float = sign, curve=curve) -> np.ndarray:
+                found = sign * _values(fit, eq, *curve(p))
+                return np.where(np.isfinite(found), found, np.inf)
+
+            lo, hi = np.array(bounds, dtype=float).T
+            grid = np.meshgrid(*(np.linspace(a, b, 9 if k else 65) for k, (a, b) in enumerate(bounds)), indexing="ij")
+            p = np.column_stack([g.ravel() for g in grid])
+            first = along(p)
+            start, step = p[int(first.argmin())], (hi - lo) / 64
+            simplex = np.vstack([start, start + np.diag(np.where(start + step < hi, step, -step))])
+            found = minimize(
+                lambda z, along=along, lo=lo, hi=hi: float(along(np.clip(z, lo, hi)[None])[0]),
+                start,
+                method="Nelder-Mead",
+                options={"initial_simplex": simplex, "xatol": 1e-9, "fatol": 1e-13},
+            )
+            # Of two equal values the one on the lattice counts, as the ends of the curve belong to it.
+            least, z = (found.fun, np.clip(found.x, lo, hi)) if found.fun < first.min() - 1e-11 * spread else (first.min(), start)
+            if least < sign * value - 1e-11 * spread:
+                value, at = sign * float(least), curve(z[None])[0][0]
         if not surface:
 
             def cost(z: np.ndarray, sign: float = sign) -> float:

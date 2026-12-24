@@ -114,13 +114,13 @@ Large deformations of an elastic body have an energy as well, but one that is no
 * *Boundary conditions* are integrated with Gauss quadrature on lines and faces. A condition with `integral(...)` fixes such an integral.
 * *Energies*, the mean square on STEP parts, and the equation itself where the corner functions satisfy only a part of it (clamped plates with further terms, Navier-Stokes), are integrated with quadrature points inside the part.
 * *Weights* of the equations come from the largest of nine values per coordinate of each factor.
-* *Error estimates* compare values at 400 points.
+* *Error estimates* compare values at 400 points inside the domain, and for energies also at points on the faces.
 
 In all of these the unknowns are the coefficients of the polynomials or of the other functions. Points serve to compute integrals, weights and error estimates.
 
 == Choice of the degree
 
-The degree grows until two successive results differ by less than `--tol` at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error. The difference is compared with the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.
+The degree grows until two successive results differ by less than `--tol` at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error. Where an energy is made stationary, the results are also compared at points on the faces, because the largest errors are often there: next to a small loudspeaker or a small heated spot, for example. The difference is compared with the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.
 
 == Eigenvalues
 

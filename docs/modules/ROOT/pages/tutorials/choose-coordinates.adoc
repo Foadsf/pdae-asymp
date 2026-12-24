@@ -161,7 +161,7 @@ xref:tutorials/stress-concentration.adoc[The plate with a hole] is no such part 
 Other coordinates are no gain in themselves.
 This table solves the same problems both ways; `x` and `y` always work on a STEP part.
 The tolerance was 1e-8, with one minute for each run. The ball had a tolerance of 1e-5 and two minutes.
-The computer was busy with other things, so the times are upper limits, and some runs ended later than they should.
+The computer was busy with other things, so the times are upper limits.
 
 include::partial$coordinate-table.adoc[]
 
@@ -172,7 +172,7 @@ What the table shows:
 * *A round edge is no reason.* In a ring, a disk and an ellipse `x` and `y` are as good and need fewer coefficients, because the program takes the exact outline from the STEP file.
 * *Polar coordinates with powers in the angle* need more coefficients than `x` and `y`, or miss the tolerance. Choose Fourier for an angle that closes.
 * *A full ball in all three coordinates* does not reach the tolerance within two minutes; `x`, `y`, `z` do.
-* *A narrow heat source* beside the centre misses the tolerance in all three versions. Only the Fourier series in the angle comes near, with an error below 1e-5. An error above 1 means that the result is useless.
+* *A narrow heat source* beside the centre misses the tolerance in all three versions. `x`, `y` and the Fourier series in the angle come near, with errors below 1e-5. An error above 1 means that the result is useless.
 
 The models are in `docs/tools/coordinate_cases.py`, which runs them all.
 

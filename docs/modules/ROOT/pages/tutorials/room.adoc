@@ -47,8 +47,8 @@ Both are integrals of the polynomials over the walls:
 |===
 
 The balance is exact, because the energy contains it. It says nothing about the pressure itself.
-With `--tol 4e-2` the program goes on to degree 21, where the power is 4.6453. That takes a few minutes.
-Right at the loudspeaker the pressure of degree 12 differs from this by 7 % of the largest pressure, within the estimated 8.2 %. Beyond 0.3 m from that wall the two results differ by at most 1 %.
+With `--tol 4e-2` the program goes on to degree 21, where the power is 4.6453. That takes one to three minutes.
+Right at the loudspeaker the pressure of degree 12 differs from this by 7 % of the largest pressure, within the estimated 8.2 %. Beyond 0.3 m from that wall the two results differ by at most 2 %.
 
 == What to try
 

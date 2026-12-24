@@ -86,7 +86,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |OpenModelica, for what does not run
 
 |Narrow humps in a given source, such as `exp(-20*((x - 0.4)^2 + y^2))`
-|`not_converged` with powers, even in a box, and the values are useless. In a box `--basis chebyshev` reaches 1e-12; in a disk, polar coordinates with a Fourier series reached 4e-6
+|`not_converged` with powers. In a box their values are useless, and `--basis chebyshev` reaches 1e-12. In a disk, `x` and `y` came to an error of 8e-6, and polar coordinates with a Fourier series to 4e-6
 |Finite elements with local refinement
 
 |Waves much shorter than the part

@@ -1248,7 +1248,8 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             geometry = next((g for g in self.model.geometries.values() if used & {self._domain(c) for c in g.coord_names}), None)
         spatial = {self._domain(c) for c in geometry.coord_names} if geometry else set()
         system, size = self.system if self._system_text and not geometry else None, 1.0
-        if system and used & (own := {self.model.domains[n].symbol for n in system.names if n in self.model.domains}):
+        own = {self.model.domains[n].symbol for n in system.names if n in self.model.domains} if system else set()
+        if own & (used | set(fixed)):
             spatial = own  # true lengths, areas and volumes
             size = system.size({str(v): float(p) for v, p in fixed.items() if str(v) in system.names})
         others = [d for d in self.model.domains.values() if d.symbol in used - spatial]

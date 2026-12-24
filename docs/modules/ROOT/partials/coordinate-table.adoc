@@ -22,8 +22,8 @@
 |elliptic, Fourier in nu |yes |3e-14 |663 |9.9
 
 .2+|Potential in a ball, source outside at distance 1.5
-|x, y, z |yes |2e-7 |6545 |68.4
-|spherical, Fourier in th and phi |**no** |0.027 |500 |52.9
+|x, y, z |yes |2e-7 |6545 |123.9
+|spherical, Fourier in th and phi |**no** |0.027 |500 |201.6
 
 .3+|Re-entrant corner, `+u = r^(2/3) sin(2 phi/3)+`
 |x, y |yes |2e-15 |66 |1.7
@@ -40,7 +40,7 @@
 |polar, Fourier in phi |yes |2e-15 |1037 |6
 
 .3+|Heat source beside the centre of a disk, `+u = exp(-20 ((x - 0.4)^2 + y^2))+`
-|x, y |**no** |1e3 |66 |2.4
-|polar, powers |**no** |1.5e+02 |561 |30.7
-|polar, Fourier in phi |**no** |4e-6 |2291 |45.4
+|x, y |**no** |0.012 |190 |3.6
+|polar, powers |**no** |1.5e+02 |561 |73.1
+|polar, Fourier in phi |**no** |5e-6 |2291 |33.7
 |===

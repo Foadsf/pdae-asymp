@@ -65,7 +65,7 @@ Coefficients  : 2275
 ----
 
 This is the edge of what the method can do in a few minutes, and the program says so.
-The small sideways velocity `v` still changes by 19 % between the degrees 10 and 12.
+It estimates an error of 6 %, measured by the largest velocity. The sideways velocity `v` is small, and between the degrees 10 and 12 it still changes by 19 % of its own largest value.
 The large quantities are much better.
 The heat through the cube is between 1.062 and 1.078, depending on where you measure it; https://arxiv.org/pdf/1809.02502[published values] are 1.070 and 1.085.
 

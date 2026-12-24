@@ -30,7 +30,7 @@ Each section can also be an `algorithm`: `algorithm`, `boundary algorithm`, `ini
 |`parameter Real k(unit="1/s") = 2++*++pi "text";` |constant; override with `-p k=3`
 |`domain Real x(start=0, end=1, center=0, order=6);` |coordinate; `center` and `order` only matter for series
 |`field Real u(x, t);` |unknown function; `u(x, t, start=x^2)` gives an initial guess
-|`field Real q(x, y) = -k*pder(T, x);` |name for an expression in the other fields, no unknown. It may stand in equations and conditions, be differentiated, and is part of the result. Arrays work too: `field Real P++[++3, 3++]++(Rod) = stress(...);`
+|`field Real q(x, y) = -k*pder(T, x);` |<<names-for-expressions,name for an expression>> in the other fields, no unknown. Arrays work too: `field Real P++[++3, 3++]++(Rod) = stress(...);`
 |`Real z;` |scalar unknown when domains are declared, otherwise a function of `time`
 |`Real y = 2++*++z;` |unknown together with its equation
 |`Real T++[++5++]++(each start=0);` |array; elements are `T++[++1++]++` ... `T++[++5++]++`
@@ -55,6 +55,30 @@ Without any `domain` declaration the model is ordinary Modelica: `time` runs fro
 |`pder(u, n)` or `nder(u)` |outward normal derivative, only after `on(...)`
 |`pder(x, n)`, `pder(y, n)`, `pder(z, n)` |components of the outward normal, only after `on(...)`. They also vary along curved faces, as in xref:attachment$studio/pulley.pmo[a pulley under load].
 |===
+
+== Names for expressions
+
+[source,modelica]
+----
+model TwoWayPlate "conducts heat three times better along x"
+  parameter Real k = 3;
+  domain Real x(start=0, end=2);
+  domain Real y(start=0, end=1);
+  field Real T(x, y);
+  field Real q[2](x, y) = {-k*pder(T, x), -pder(T, y)} "flow of heat";
+equation
+  pder(q[1], x) + pder(q[2], y) = 1;
+boundary equation
+  T(0, y) = 0;
+  T(x, 1) = 0;
+  at(y=0): q[2] = 0;
+  at(x=2): q[1] = T;
+end TwoWayPlate;
+----
+
+Only `T` is an unknown here. `q` is replaced by what it stands for, so it costs nothing, and its derivatives are exact. It is still printed with the result, and `--eval`, `--integral` and `--range` accept it. The xref:attachment$elmer/hook.pmo[bent rod] uses this for the stress.
+
+A field stays an unknown with an equation of its own if it has a `start` value, depends on itself or on one coordinate only, or if the model looks for eigenvalues.
 
 == Coordinate systems
 

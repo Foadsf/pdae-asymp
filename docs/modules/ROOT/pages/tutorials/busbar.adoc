@@ -36,7 +36,7 @@ Degree        : 12
 Coefficients  : 2275
 ----
 
-This takes one to two minutes.
+This takes a few minutes.
 The answer is five polynomials in x, y and z.
 
 The voltage and the temperature depend on each other, but not on the displacement.

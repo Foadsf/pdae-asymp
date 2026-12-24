@@ -153,6 +153,7 @@ CASES: dict[str, dict] = {
           boundary equation on(P.rim): u = 1/sqrt((x - 1.2)^2 + (y - 0.9)^2 + z^2); end Ball;""",
         "exact": point_source,
         "tol": 1e-5,
+        "limit": 120,
         "choices": [("", None), ("coordinates (x, y, z) = spherical(r, th, phi);", {"th": "fourier", "phi": "fourier"})],
     },
     "corner": {
@@ -244,7 +245,7 @@ def run(case: dict, more: str, basis: dict | None) -> dict:
         try:
             model = parse_modelica_source(text, base_dir=Path(folder))
             options = TaylorConfig(
-                basis=basis, tol=case.get("tol", 1e-8), max_seconds=LIMIT, n_eigenvalues=case.get("count", 6)
+                basis=basis, tol=case.get("tol", 1e-8), max_seconds=case.get("limit", LIMIT), n_eigenvalues=case.get("count", 6)
             )
             s = solve(model, "polynomial", taylor=options)
         except (ValueError, RuntimeError) as exc:

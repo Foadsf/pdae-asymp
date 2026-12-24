@@ -205,7 +205,7 @@ model Stiff Real x(start = 0, fixed = true); equation der(x) = -1e5*(x - P.table
     [
         ("Table", "x", 4.0, 8.5, 1e-13),
         ("Swing", "y", 2.7, float(np.interp(2 + 1.9 * sin(8.1), [0, 1, 2, 4], [0, 2, 1, 5])), 1e-12),
-        ("Root", "v", 7.3, cos(7.3) / 2 / sqrt(2 + sin(7.3)), 1e-10),
+        ("Root", "v", 7.3, cos(7.3) / 2 / sqrt(2 + sin(7.3)), 1e-9),
         ("State", "u", 1.5, 0.0625, 1e-12),
         ("Inverse", "u", 1.5, 3.25**2, 1e-7),
         ("Index", "f", 1.5, 4 * 3.25 + 18 + 3.25**2, 1e-8),

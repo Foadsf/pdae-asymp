@@ -7,6 +7,7 @@ from math import atan2, exp, sin
 import numpy as np
 import pytest
 from scipy.optimize import brentq
+from scipy.special import ellipk
 
 from pdae_asymp.modelica import evaluate, kernel
 from pdae_asymp.modelica.api import load, simulate
@@ -489,3 +490,116 @@ def test_the_inverse_of_a_plant_in_a_clocked_controller() -> None:
         t = 0.1 * k
         assert abs(r("y", t + 0.05) - (a - b + b**3)) < 1e-14 and abs(r("w", t + 0.05) - (1 + t + a)) < 1e-14
         a, b = a + 0.1 * (1 + t - a), b + 0.1 * (a - b)
+
+
+def _search(body: str, more: str = "", then: str = "") -> str:
+    """A function that looks for the third root of a, used along a solution."""
+    return f"""
+    model M
+      function f
+        input Real a;
+        output Real x;
+        {more}
+      protected
+        Integer i = 0;
+        Real d = 1;
+        Boolean found = false;
+      algorithm
+        x := 1;
+        {body}
+        {then}
+      end f;
+      Real u(start = 2, fixed = true);
+      Real v = f(u);
+      Real s(start = 0, fixed = true);
+    equation
+      der(u) = 0.5*cos(time);
+      der(s) = v;
+    end M;"""
+
+
+def _settled(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
+    seen: list[bool] = []
+    real = evaluate.settle
+
+    def watched(*args) -> bool:
+        seen.append(real(*args))
+        return seen[-1]
+
+    monkeypatch.setattr(evaluate, "settle", watched)
+    return seen
+
+
+STEP = "d := 0.4*(x^3 - a)/(3*x^2); x := x - d; i := i + 1;"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        f"while i < 90 and abs(d) > 1e-8 loop {STEP} end while;",
+        # It gives up before it is content; the point where it would have come to rest is the better answer.
+        f"while i < 40 and not found loop if abs(d) < 1e-10 then found := true; end if; {STEP} end while;",
+    ],
+)
+def test_a_loop_that_comes_to_rest_is_the_equation_of_its_fixed_point(both, body, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _settled(monkeypatch)
+    r = simulate(_search(body), stop=3.0)
+    assert seen and all(seen)
+    t = np.linspace(0.0, 3.0, 7)
+    assert r("v", t) == pytest.approx((2 + 0.5 * np.sin(t)) ** (1 / 3), rel=1e-9)
+
+
+def test_two_unknowns_that_come_to_rest_together(both, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _settled(monkeypatch)
+    body = """while i < 60 and not found loop
+      d := x^2 + y - a;
+      e := y^2 - x - 1;
+      if abs(d) < 1e-7 and abs(e) < 1e-7 then found := true; end if;
+      det := 4*x*y + 1;
+      x := x - 0.5*(2*y*d - e)/det;
+      y := y - 0.5*(d + 2*xold*e)/det;
+      xold := x;
+      i := i + 1;
+    end while;"""
+    text = _search(body).replace("Real d = 1;", "Real d; Real e; Real det; Real y = 1; Real xold = 1;")
+    # The slopes of the function are needed as well: u is found from its value.
+    text = text.replace("der(u) = 0.5*cos(time);", "der(w) = 0.5*cos(time); w = f(u);").replace(
+        "Real u(start = 2, fixed = true);", "Real u(start = 3); Real w(start = 1.2, fixed = true);"
+    )
+    r = simulate(text, stop=3.0)
+    assert seen and all(seen)
+    t = np.linspace(0.0, 3.0, 7)
+    x = 1.2 + 0.5 * np.sin(t)
+    assert r("u", t) == pytest.approx(x**2 + np.sqrt(x + 1), rel=1e-8)
+
+
+@pytest.mark.parametrize(
+    ("text", "exact"),
+    [
+        # a sum has no point of rest of its own
+        (
+            _search("x := 0; while abs(d) > 1e-16 loop i := i + 1; x := x + d; d := d*a/(8*i); end while;"),
+            lambda a: np.exp(a / 8),
+        ),
+        # the point depends on where it begins: a mean of 1 and a
+        (
+            _search("d := a; while abs(x - d) > 1e-15*x loop e := (x + d)/2; d := sqrt(x*d); x := e; end while;").replace(
+                "Real d = 1;", "Real d; Real e;"
+            ),
+            lambda a: a * np.pi / 2 / ellipk(1 - a**-2.0),
+        ),
+        # the number of passes is a result
+        (
+            _search(f"while i < 90 and abs(d) > 1e-13 loop {STEP} end while;", then="x := if i > 5 then x else -1;"),
+            lambda a: a ** (1 / 3),
+        ),
+        # few passes are written out
+        (_search("while i < 2 loop x := (x + a/x)/2; i := i + 1; end while;"), lambda a: ((1 + a) / 2 + 2 * a / (1 + a)) / 2),
+    ],
+)
+def test_other_loops_are_written_out(text: str, exact, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _settled(monkeypatch)
+    r = simulate(text, stop=3.0)
+    assert not any(seen)
+    t = np.linspace(0.0, 3.0, 7)
+    assert r("v", t) == pytest.approx(exact(2 + 0.5 * np.sin(t)), rel=1e-9)

@@ -466,10 +466,14 @@ class Flattener(Evaluator):
         """The moments at which a condition, or one of several, becomes true."""
         value = self.ev(test, env)
         out: Any = False
-        for c in elements(value):
+        conditions = elements(value)
+        trees = test.items if isinstance(test, s.Array) and len(test.items) == len(conditions) else [test] * len(conditions)
+        for c, tree in zip(conditions, trees):
             self.need_boolean(c, test)
             if not isinstance(c, Node):
                 continue  # a constant never becomes true
+            if c.op == "initial" and not (isinstance(tree, s.Call) and s.dotted(tree.name) == "initial"):
+                continue  # only the operator itself makes the clause active at the beginning (8.6), not a value made of it
             if c.op in ("sample", "initial", "terminal"):
                 out = g.or_(out, c)
             else:

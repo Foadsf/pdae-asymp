@@ -17,16 +17,19 @@ import numpy as np
 
 from . import graph as g
 from . import syntax as s
+from .compiled import AFTER, Again, translated
 from .graph import ModelError, Node, Unsupported, Var
 from .instance import BREAK, DISABLED, Comp, Elem, Mod, Scope, Source, World, component
 from .library import Library
-from .rules import check_constant, check_inside, check_optional, check_step
+from .rules import check_constant, check_inside, check_optional, check_short, check_step, check_through_outer
+from .settle import settle
 from .trace import SOLVER, Family
 from .units import absolute_value, converted, literal, read_unit
-from .values import Func, Operators, Rec, array, assign_at, boxed, choose, elements, index, mapped, plain, tight
+from .values import _SCALAR, Func, Operators, Rec, array, assign_at, boxed, choose, elements, index, mapped, plain, tight
 
 
 LARGE = 500  # expressions in a function; more are not written out if it has branches
+_SINGLE = {float, int, Node, Var}
 
 
 class Opaque(Exception):
@@ -70,7 +73,7 @@ class Env:
 class Frame:
     """The variables of a running function or algorithm."""
 
-    __slots__ = ("values", "kinds", "done", "broke", "steps", "protected", "types", "waiting")
+    __slots__ = ("values", "kinds", "done", "broke", "steps", "protected", "types", "waiting", "body", "results")
 
     def __init__(self) -> None:
         self.values: dict[str, Any] = {}
@@ -80,6 +83,8 @@ class Frame:
         self.steps = 0
         self.types: dict[str, Any] = {}
         self.waiting: dict[str, Input] = {}  # local variables whose declarations have not been needed yet
+        self.body: Any = None  # all statements, and the names of the results, if a loop may ask for them
+        self.results: Any = ()
 
 
 class Evaluator(World):
@@ -109,8 +114,12 @@ class Evaluator(World):
         self.optional_allowed = False  # whether components with a condition may be named
         self.parted = 0  # the number of expressions when the present function began
         self.apart = 0  # how many undecided conditions of the present function hold here
+        self.constants: dict[tuple[int, int], tuple] = {}  # what a name in a function means that is not its own
         self.called = ""  # the function that is called for its effect
         self.oracle: Any = None  # decides what depends on variables, see `trace.py`
+        self.translations: dict[int, Any] = {}  # functions in Python, by the id of their type, see `compiled.py`
+        self.translating = True
+        self.unsettled: dict[int, int] = {}  # how often a loop had to be written out, see `settle.py`
         self.guard: Any = True  # the condition under which the present statement or equation counts
         self._dispatch = {
             s.Num: self._num, s.Str: lambda e, env: e.value, s.Bool: lambda e, env: e.value, s.Ref: self._ref,
@@ -203,8 +212,11 @@ class Evaluator(World):
             if name in env.names:
                 cur = env.names[name]
                 return self._descend(cur, subs, e.parts[1:], e, env)
-            if env.frame is not None and name in env.frame.values:
-                return self._descend(self._local(name, env, e), subs, e.parts[1:], e, env)
+            if env.frame is not None:
+                if name in env.frame.values:
+                    return self._descend(self._local(name, env, e), subs, e.parts[1:], e, env)
+                if (known := self.constants.get((id(e), id(env.scope)))) is not None:
+                    return self._descend(*known[2:], e, env)
         found = self.root.lookup(name) if e.root else env.scope.lookup(name)
         if found is None:
             if name == "time" and len(e.parts) == 1:
@@ -238,6 +250,10 @@ class Evaluator(World):
         c = component(found)
         if c is DISABLED:
             return c
+        if env.frame is not None and self._outside(found, env) and not found.first.outer:
+            self.constants[id(e), id(env.scope)] = e, env.scope, c, subs, rest  # both are kept, so their numbers stay theirs
+        if rest and found.first.outer and not found.first.inner:
+            check_through_outer(found, rest[0][0], self.place(e, env.scope))
         return self._descend(c, subs, rest, e, env)
 
     def _look_into_partial(self, found: Elem, e: s.Ref, env: Env) -> None:
@@ -338,6 +354,9 @@ class Evaluator(World):
         for axis, x in enumerate(subs):
             if isinstance(x, s.Colon):
                 out.append(None)
+                continue
+            if x.__class__ is s.Num and x.value.__class__ is int and x.unit is None:
+                out.append(x.value)
                 continue
             env.ends.append(v.shape[axis] if isinstance(v, np.ndarray) and axis < v.ndim else 0)
             try:
@@ -591,6 +610,8 @@ class Evaluator(World):
         if a.__class__ is float and b.__class__ is float and op in "+-*":
             return a + b if op == "+" else a - b if op == "-" else a * b
         try:
+            if a.__class__ in _SINGLE and b.__class__ in _SINGLE and (f := _SCALAR.get(op)) is not None:
+                return f(a, b)
             return self.ops.binary(op, a, b, env.events)
         except ModelError as exc:
             if "Division by zero" in str(exc):
@@ -946,9 +967,10 @@ class Evaluator(World):
             raise ModelError(f"The function {s.dotted(ref)!r} is not known in {env.scope.path!r}.")
         rest = ref.parts[1:]
         if not found.is_class:
+            check_optional(found, self.place(ref, env.scope))
+            if any(subs is not None for _, subs in ref.parts):
+                raise ModelError(f"A function cannot be reached through an element of an array: {s.dotted(ref)!r}.")
             c: Any = component(found)
-            if ref.parts[0][1] is not None:
-                c = self._subscript(c, ref.parts[0][1], ref, env)
             while rest and isinstance(c, Comp) and c.scope is not None:
                 name, subs = rest[0]
                 inner = c.scope.local(name)
@@ -969,6 +991,7 @@ class Evaluator(World):
             found = inner
         if found.first.outer:
             found = self._inner_class(found, env)
+        check_short(found)
         return found
 
     def _inner_class(self, e: Elem, env: Env) -> Elem:
@@ -1282,6 +1305,14 @@ class Evaluator(World):
             return self.oracle.solve(self, t, given)
         if t.elem.tree.partial and not t.external:
             raise ModelError(f"The function {t.elem.path!r} is partial and cannot be called.")
+        if self.oracle is None and self.translating and t.algorithms:
+            if t.runs < AFTER:
+                t.runs += not any(_symbolic(v) for v in given.values())
+            elif (fast := translated(self, t)) is not None:
+                try:
+                    return fast(given)
+                except Again:
+                    pass
         frame = Frame()
         env = Env(t.scope, events=False, frame=frame)
         for i in t.inputs:
@@ -1307,6 +1338,8 @@ class Evaluator(World):
                 self._start_local(frame.waiting.pop(i.name), env)
         if t.external:
             return self._external(t, env)
+        if self.oracle is not None:
+            frame.body, frame.results = [x for _, x in t.algorithms], {i.name for i in t.outputs}
         for scope, statements in t.algorithms:
             self.execute(statements, Env(scope, events=False, frame=frame))
         out = tuple(self._result(i, frame, t) for i in t.outputs)
@@ -1337,10 +1370,8 @@ class Evaluator(World):
         fields: dict[str, Any] = {}
         inner = Env(t.scope, frame=Frame())
         inner.frame.values = fields
-        for e in t.scope.order:
-            if e.is_class:
-                continue
-            i = Input(self, e)
+        for i in t.by_all.values():
+            e = i.elem
             m = mod.sub.get(e.name) if mod is not None else None
             if m is not None and m.source not in (None, BREAK):
                 fields[e.name] = self.typed(i, self._mod_value(m, env), inner)
@@ -1522,6 +1553,8 @@ class Evaluator(World):
 
     def _execute_while(self, st: s.While, env: Env) -> str:
         frame = env.frame
+        if self.oracle is not None and settle(self, st, env):
+            return ""
         while True:
             c = self.decided(self.ev(st.test, env))
             self.need_boolean(c, st.test)
@@ -1917,6 +1950,7 @@ class FunctionType:
 
     def __init__(self, ev: Evaluator, f: Elem) -> None:
         self.elem, self.ev = f, ev
+        self.runs = 0  # calls with numbers, up to a few
         self.partials: tuple[str, ...] = ()  # the inputs with respect to which it is differentiated
         self.scope = f.static().open()
         kind = self.scope.kind()

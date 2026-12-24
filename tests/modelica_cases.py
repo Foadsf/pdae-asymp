@@ -62,6 +62,7 @@ case("3.7.5", "sample, pre, edge, change, initial",
              " when {initial(), edge(b), change(b)} then m = pre(m) + 1; end when;"), n=4, m=2)
 case("3.7.5", "noEvent and smooth", shortly("Real x = noEvent(if time > 0.5 then time else 0.5); Real y = smooth(0, if time > 0.5 then time else 0.5);"),
      {"x@0.25": 0.5, "x": 1, "y": 1})
+case("3.7.5", "the time at the end", shortly("Boolean b(start = false, fixed = true); equation when terminal() then b = time >= 1; end when; if terminal() then assert(time >= 1, \"too early\"); end if;"), b=1)
 case("3.8", "a parameter may not depend on time", shortly("parameter Real p = time;"), "p")
 
 # -------------------------------------------------------------------------------- 4 classes, types and declarations
@@ -73,7 +74,10 @@ case("4.4.4", "bindings without cycles", shortly("parameter Real a = b; paramete
 case("4.4.5", "conditional components", "connector Out = output Real; connector In = input Real; model A parameter Real k; Out y = k; end A;"
      " model B In u; Real z = 2*u; end B; model M parameter Boolean on = false; A a(k = 5) if on; A b(k = 7) if not on; B c; equation connect(a.y, c.u); connect(b.y, c.u); end M;", {"c.z": 14})
 case("4.4.5", "conditional components in equations", shortly("Real x = 1 if time < 2; Real y = 2 if true; Real z = y;"), "condition")
+case("4.4.5", "functions of conditional components", "model A function f input Real x; output Real y; algorithm y := x; end f; end A; model M A a if true; Real x = a.f(2); end M;", "has a condition")
 case("4.6.1", "short classes and arrays of them", shortly("type V = Real[3](each unit = \"m\"); V v = {1, 2, 3}; Real s = sum(v);"), s=6)
+case("4.6", "a class is not a function", "function f input Real x; output Real y; algorithm y := x; end f; class g = f; model M Real x = g(2); end M;", "declared as a class")
+case("4.6", "another name for a function", "function f input Real x; output Real y; algorithm y := x; end f; function g = f; model M Real x = g(2); end M;", x=2)
 case("4.6.2", "a class with several bases", "model A Real x = 1; end A; model B Real y = 2; end B;"
      " model M extends A; extends B; Real z = x + y; end M;", z=3)
 case("4.7", "records", "record R Real a; Real b = 2; end R; model M R r(a = 1); R q = R(3, 4); Real x = r.a + r.b + q.a + q.b; end M;", x=10)
@@ -91,10 +95,12 @@ case("4.9.7", "StateSelect", shortly("Real x(start = 1, fixed = true, stateSelec
 
 # --------------------------------------------------------------------------- 5 scoping, name lookup and flattening
 case("5.3.2", "composite names", "package P constant Real c = 4; package Q constant Real d = 2*c; end Q; end P; model M Real x = P.Q.d; end M;", x=8)
+case("5.3.2", "functions through elements of arrays", "model A function f input Real x; output Real y; algorithm y := x; end f; end A; model M A a[3]; Real x = a[2].f(2); end M;", "element of an array")
 case("5.3.3", "global names", "package P constant Real c = 1; end P; model M package P constant Real c = 2; end P; Real x = .P.c + 10*P.c; end M;", x=21)
 case("5.3.1", "unknown name", shortly("Real x = nothing;"), "nothing")
 case("5.4", "inner and outer", "model A outer Real t0; Real x = 2*t0; end A; model M inner Real t0 = time; A a; end M;", {"a.x": 2})
 case("5.4", "outer without inner", "model A outer Real t0; Real x = 2*t0; end A; model M A a; end M;", "Without an equation")
+case("5.4", "only what the outer class has", "record R Real a; end R; record S extends R; Real b; end S; model A outer R r; Real x = r.b; end A; model M inner S r(a = 1, b = 2); A a; end M;", "has no 'b'")
 
 # ------------------------------------------------------------------------- 6 and 7 types, inheritance, modification
 case("6.7", "types that do not fit", shortly("Real x = true;"), "x")
@@ -139,6 +145,7 @@ case("8.4", "constraints between states (index 3)", shortly("Real x(start = 0.6)
 case("8.5", "events at the same moment", shortly("Integer a(start = 0, fixed = true); Integer b(start = 0, fixed = true);"
      " equation when time >= 0.5 then a = pre(a) + 1; end when; when a > 0 then b = a + 1; end when;"), a=1, b=2)
 case("8.6", "initial equations", shortly("Real x; parameter Real p(fixed = false); initial equation der(x) = 0; p = 2*x; equation der(x) = 3 - x;"), x=3, p=6)
+case("8.6", "initial() as an argument", "function f input Boolean b; output Boolean c; algorithm c := b; end f; model M Real x(start = 0, fixed = true); Real y(start = 0, fixed = true); equation der(x) = 0; der(y) = 0; when f(initial()) then reinit(x, 1); end when; when {initial(), time > 5} then reinit(y, 1); end when; end M;", x=0, y=1)
 case("8.6", "initial algorithm", shortly("Real x; initial algorithm x := 2; equation der(x) = 1;"), x=3)
 case("8.6", "contradicting initial equations", shortly("Real x(start = 1, fixed = true); initial equation x = 2; equation der(x) = 1;"), "contradict")
 

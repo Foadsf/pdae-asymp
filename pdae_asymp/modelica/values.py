@@ -275,6 +275,8 @@ def index(v: Any, subs: list[Any], where: str = "") -> Any:
         raise ModelError(f"Too many subscripts: {len(subs)} for an array with {v.ndim} dimension(s){where}.")
     if any(isinstance(i, Node) for i in subs):
         return _variable_index(v, subs, where)
+    if len(subs) == v.ndim and all(i.__class__ is int and 0 < i <= n for i, n in zip(subs, v.shape)):
+        return plain(v[subs[0] - 1] if len(subs) == 1 else v[tuple([i - 1 for i in subs])])
     where_to = []
     for axis, i in enumerate(subs):
         size = v.shape[axis]

@@ -249,6 +249,24 @@ def check_optional(e: Elem, at: str) -> None:
         raise ModelError(f"{e.name!r} has a condition, so it can be used in connections only{at}.")
 
 
+def check_short(f: Elem) -> None:
+    """`class g = f` is a class and not a function, even if f is one (4.6)."""
+    while f.is_class and f.tree.form == "short" and f.tree.base is not None:
+        base = f.up.find_class(f.tree.base)
+        if f.tree.kind == "class" and base.static().kind() == "function":
+            raise ModelError(f"{f.path!r} is declared as a class, so it cannot be called; write 'function {f.name} = ...'.")
+        f = base
+
+
+def check_through_outer(e: Elem, name: str, at: str) -> None:
+    """Only what the class of the outer element has can be used, although the inner one may have more (5.4)."""
+    cls = e.up.find_class(e.tree.type)
+    if cls.simple() or cls.static().open().is_expandable():
+        return
+    if cls.static().local(name) is None:
+        raise ModelError(f"The outer element {e.name!r} is of the class {cls.path!r}, which has no {name!r}{at}.")
+
+
 def check_constant(c: Comp, mod: Any) -> None:
     """The value of a constant may not depend on parameters or variables (3.8.2)."""
     tree, scope = getattr(mod.source, "tree", None), getattr(mod.source, "scope", None)

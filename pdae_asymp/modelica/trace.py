@@ -29,7 +29,7 @@ class Oracle:
     def __init__(self, inputs: dict[int, Any]) -> None:
         self.values = inputs  # by the id of a node
         self.decisions: dict[int, tuple[Node, Any]] = {}
-        self.solved: list[tuple[Var, Any, float]] = []  # unknown, what must be zero, value
+        self.solved: list[tuple[list[Var], list[Any], list[float]]] = []  # unknowns, what must be zero, values
 
     def value(self, root: Any) -> Any:
         if not isinstance(root, Node):
@@ -67,7 +67,7 @@ class Oracle:
         f = given["f"]
         free = [i.name for i in ev.function(f.elem).inputs if i.name not in f.given]
         rest = ev.call(f.elem, [], f.given | {free[0]: unknown})
-        self.solved.append((unknown, rest, u))
+        self.solved.append(([unknown], [rest], [u]))
         for a, b in ((given["u_min"], unknown), (unknown, given["u_max"])):
             self.decide(g.compare("<=", a, b, False))
         return unknown
@@ -134,16 +134,17 @@ class Formula:
         with g.apart():
             oracle = Oracle({x.id: float(values[k]) for k, x in inputs.items()})
             results = call.formula([inputs.get(k, v) for k, v in enumerate(values)], oracle)
-            slopes = _Slopes(oracle.solved, inputs)
+            slopes = _Slopes(oracle, inputs)
             roots = [*results, *(slopes.of(results[part], ways) for part, ways in call.wanted)]
             self.program = p = Program(
                 SimpleNamespace(
-                    all_states=list(inputs.values()), unknowns=[u for u, _, _ in oracle.solved], discrete=[], parameters=[],
+                    all_states=list(inputs.values()), unknowns=[u for us, _, _ in oracle.solved for u in us], discrete=[],
+                    parameters=[],
                     time=None, flat=SimpleNamespace(open={}),
                 ),
                 top,
             )  # fmt: skip
-            groups = [Group([u], [Equation(rest, 0.0, call.name)]) for u, rest, _ in oracle.solved]
+            groups = [Group(us, [Equation(e, 0.0, call.name) for e in rests]) for us, rests, _ in oracle.solved]
             seen: set[int] = set()
             seenk: set[int] = set()
             self.plan = p.plan([])
@@ -154,7 +155,7 @@ class Formula:
             p._operations(data, [*self.decisions, *self.results], seen, seenk, True)
             p.watch(self.plan, self.plan, self.plan)
         self.inputs = np.array([p.slots[x.id] for x in inputs.values()], dtype=int)
-        self.solved = [(p.slots[u.id], v) for u, _, v in oracle.solved]
+        self.solved = [(p.slots[u.id], v) for us, _, x in oracle.solved for u, v in zip(us, x)]
         self.expected: np.ndarray | None = None
 
     def fits(self, call: Any, moving: tuple[int, ...], values: list[Any]) -> bool:
@@ -195,9 +196,10 @@ class Course:
 class _Slopes:
     """Derivatives of formulas in which some variables are defined by equations."""
 
-    def __init__(self, solved: list[tuple[Var, Any, float]], inputs: dict[int, Var]) -> None:
-        self.solved, self.inputs = solved, inputs
+    def __init__(self, oracle: Oracle, inputs: dict[int, Var]) -> None:
+        self.oracle, self.inputs = oracle, inputs
         self.known: dict[int, dict[int, Any]] = {}
+        self.matrices: dict[int, tuple] = {}
 
     def of(self, e: Any, ways: tuple[int, ...]) -> Any:
         for k in ways:
@@ -211,11 +213,43 @@ class _Slopes:
         found = self.known.get(k)
         if found is None:
             found = self.known[k] = {self.inputs[k].id: 1.0}
-            for u, rest, _ in self.solved:
-                (a,) = g.forward([rest], lambda n: found.get(n.id, 0.0) if n.op == "var" else None, {})
-                (b,) = g.forward([rest], lambda n, u=u: float(n is u) if n.op == "var" else None, {})
-                found[u.id] = g.neg(g.div(a, b))
+            for block, (us, rests, _) in enumerate(self.oracle.solved):
+                a = g.forward(rests, lambda n: found.get(n.id, 0.0) if n.op == "var" else None, {})
+                if block not in self.matrices:
+                    self.matrices[block] = self._factors(
+                        [g.forward(rests, lambda n, u=u: float(n is u) if n.op == "var" else None, {}) for u in us]
+                    )
+                found.update(zip((u.id for u in us), self._solve(*self.matrices[block], [g.neg(e) for e in a])))
         return found
+
+    def _factors(self, columns: list[list[Any]]) -> tuple[list[int], list[list[Any]]]:
+        """Triangular factors of a small matrix of expressions; the numbers of the present course choose the pivots."""
+        n = len(columns)
+        m = [[columns[j][i] for j in range(n)] for i in range(n)]
+        rows = list(range(n))
+        scale = [max((abs(self.oracle.value(e)) for e in row), default=0.0) or 1.0 for row in m]
+        for k in range(n):
+            best = max(range(k, n), key=lambda i: abs(self.oracle.value(m[i][k])) / scale[i])
+            for x in (m, rows, scale):
+                x[k], x[best] = x[best], x[k]
+            for i in range(k + 1, n):
+                m[i][k] = f = g.div(m[i][k], m[k][k])
+                for j in range(k + 1, n):
+                    m[i][j] = g.sub(m[i][j], g.mul(f, m[k][j]))
+        return rows, m
+
+    @staticmethod
+    def _solve(rows: list[int], m: list[list[Any]], right: list[Any]) -> list[Any]:
+        n = len(rows)
+        x = [right[i] for i in rows]
+        for i in range(n):
+            for j in range(i):
+                x[i] = g.sub(x[i], g.mul(m[i][j], x[j]))
+        for i in reversed(range(n)):
+            for j in range(i + 1, n):
+                x[i] = g.sub(x[i], g.mul(m[i][j], x[j]))
+            x[i] = g.div(x[i], m[i][i])
+        return x
 
 
 class Traced:

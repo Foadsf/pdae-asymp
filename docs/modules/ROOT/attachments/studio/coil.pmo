@@ -5,7 +5,7 @@ model Coil "Coil of 10 x 40 mm with an iron core of 20 x 60 mm; half section, up
   domain geometry K = transclude("core.step", coords=(r, z));
   domain geometry W = transclude("winding.step", coords=(r, z));
   domain geometry A = transclude("around_coil.step", coords=(r, z));
-  // r^2 times these is the vector potential times r, divided by the unit of length^2
+  // r times these is the vector potential in T*m
   field Real k(K);
   field Real w(W);
   field Real a(A);

@@ -146,7 +146,7 @@ The thesis does not give the stiffness that belongs to its displacements.
 
 .3+|Thesis, UPS
 .3+|xref:attachment$elmer/pulled_plate.pmo[Plate with a round hole, pulled with 2 MPa] + 
-The plate is ten times as wide as the radius of the hole, so its stress is a little higher than in an infinite one.
+The document compares with an infinite plate. The sides of this one are five radii away from the middle, which raises the stress at the hole by 12 %.
 |stress across the hole, 5 cm from its centre (MPa)
 |6.0000 (exact for an infinite plate)
 |6.7202

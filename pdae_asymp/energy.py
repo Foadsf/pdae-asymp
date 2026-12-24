@@ -399,6 +399,13 @@ def modes(s, a) -> tuple[np.ndarray, np.ndarray] | None:
     return values, space @ (unit @ q)
 
 
+def possible(s) -> bool:
+    """Whether the equations look like those of a stationary energy; only `system` can tell for certain."""
+    if s.clock is not None or s.layers or s.whole:
+        return False
+    return all(b.linear and all(e.order == 2 for e in b.interior) for b in s.blocks)
+
+
 def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
     """Admissible functions (columns), one that satisfies the given values, and the matrix and load of the energy."""
     from .polynomial import Laurent, _boundary, _condition_rows
@@ -463,8 +470,9 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         rows = np.vstack([piece.project(main) for piece, main, _ in essential]) @ basis
         given = np.concatenate([piece.project(f) for piece, _, f in essential])
         if s.geometry or s.parts:
+            q, rows = sla.qr(rows, mode="economic", check_finite=False)
             u, sizes, right = sla.svd(rows, full_matrices=True)
-            rank = int((sizes > 1e-9 * sizes[0]).sum())
+            given, rank = q.T @ given, int((sizes > 1e-9 * sizes[0]).sum())
             lift = basis @ (right[:rank].T @ (u[:, :rank].T @ given / sizes[:rank]))
             space = basis @ right[rank:].T
         else:
@@ -533,15 +541,16 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
             factors[used] += sla.lstsq(table[:, used] / scale[used], left, cond=1e-10)[0] / scale[used]
             left = -skew(stiff) - table @ factors
         weights = np.ones(len(shares))
-        if len(shares) > 1 and np.linalg.norm(left) > 1e-7 * np.linalg.norm(skew(np.triu(stiff))):
+        if len(shares) > 1 and np.linalg.norm(left) > 1e-5 * np.linalg.norm(skew(np.triu(stiff))):
             # The equations of the parts need factors as well, such as conductivities by which the user divided them.
-            all_ = np.column_stack([*(skew(m) for m, _ in shares), table])
-            size_of = np.append([np.linalg.norm(skew(np.triu(m))) for m, _ in shares], np.where(used, scale, np.inf))
+            all_ = np.column_stack([*(skew(m) for m, _ in shares), table[:, used]])
+            size_of = np.append([np.linalg.norm(skew(np.triu(m))) for m, _ in shares], scale[used])
             _, values, right = sla.svd(all_ / size_of, full_matrices=False)
             free = right[values < max(1e-7 * values[0], 3 * values[-1])]
-            wanted = np.append(size_of[: len(shares)], np.zeros(len(works)))
+            wanted = np.append(size_of[: len(shares)], np.zeros(used.sum()))
             found = free.T @ (free @ wanted) / size_of
-            weights, factors = found[: len(shares)], found[len(shares) :]
+            weights, factors = found[: len(shares)], np.zeros(len(works))
+            factors[used] = found[len(shares) :]
             stiff, load = sum(c * m for c, (m, _) in zip(weights, shares)), sum(c * v for c, (_, v) in zip(weights, shares))
         for factor, w in zip(factors, works):
             stiff = stiff + factor * w[:, :-1]

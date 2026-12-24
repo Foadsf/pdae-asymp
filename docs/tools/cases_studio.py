@@ -41,6 +41,7 @@ def mode(k: int, scale: float = 1.0):
 
 # ------------------------------------------------------------------ plates and beams
 STEEL, RHO = 200e9, 7850.0
+FRONTS = "The speeds of the waves are known, so position and time are divided along the fronts, where strain and speed jump."
 D = 70e9 * 1e-6 / (12 * (1 - 0.3**2))
 PLATE = D / (2700 * 0.01)
 
@@ -77,6 +78,45 @@ def table(e: float) -> float:
 
 def cell(k: int):
     return lambda s: (s(x=50, y=0)[f"p{k}"] - s(x=50, y=200)[f"p{k}"]) * 20e6 / 200
+
+
+def electrolyte(solution) -> float:
+    return -2 * math.pi * 1e-3 * 5 * solution.integral("on(C.counter): pder(V,z)*r")
+
+
+def bessel_disc() -> float:
+    """Current from a disc of 1 mm in the floor of a cylinder of 2 x 5 mm. The density is a sum of (1 - r^2)^(k - 1/2)."""
+    from scipy.special import gamma, j0, jn_zeros, jv
+
+    zeros = np.pi * (np.arange(1, 80001) + 0.25)
+    zeros[:200] = jn_zeros(1, 200)
+    for _ in range(4):
+        zeros -= jv(1, zeros) / (j0(zeros) - jv(1, zeros) / zeros)
+    k = zeros / 2
+    parts = np.array([2 ** (n - 0.5) * gamma(n + 0.5) * k ** -(n + 0.5) * jv(n + 0.5, k) for n in range(6)])
+    total = 1 / (2 * np.arange(6) + 1)
+    matrix = (parts * (np.tanh(5 * k) / k / (2 * j0(2 * k) ** 2))) @ parts.T + np.outer(total, total) * 5 / 2
+    return 2 * math.pi * 1e-3 * 5 * 0.1 * float(total @ np.linalg.solve(matrix, total))
+
+
+def coil_energy(solution) -> float:
+    """Energy (J) of the whole coil from the integral of J*A over the winding; the vector potential is r*w in T*m, lengths in 10 mm."""
+    return math.pi * 2e6 * 2 * 0.01**3 * solution.integral("r^2*w")
+
+
+def drag(solution, length: float = 22.0, height: float = 4.1, Re: float = 20.0) -> float:
+    """Drag coefficient from the balance of momentum between inlet, outlet and walls; lengths in diameters."""
+    slope = f"(-(pder(f,x,3) + pder(f,x,1,y,2))/{Re} + pder(f,y)*pder(f,x,2) - pder(f,x)*pder(f,x,1,y,1))"  # of the pressure along y
+    through = f"({height} - y)*{slope} + pder(f,y)^2 - 2/{Re}*pder(f,x,1,y,1)"
+    force = solution.integral(f"on(C.inlet): {through}") - solution.integral(f"on(C.outlet): {through}")
+    force -= height / Re * solution.integral("on(C.floor): pder(f,y,3) + pder(f,x,2,y,1)")
+    force += (solution.integral("on(C.roof): pder(f,y,2)") - solution.integral("on(C.floor): pder(f,y,2)")) / Re
+    return 2 * force
+
+
+def wake(x: float):
+    """Length of the zone behind the cylinder in which the fluid flows back, in diameters."""
+    return lambda s: brentq(lambda v: float(s.evaluate("pder(f,y)", x=v, y=2.0)), x + 0.55, x + 3) - x - 0.5
 
 
 # ------------------------------------------------------------------ sound and heat
@@ -243,7 +283,51 @@ CASES = [
     Case("strip2d", "NASTRAN-95", "Cantilever, frequencies in 2D", "studio/strip_modes.pmo",
          [Want("first frequency (Hz)", 40.72, "Elmer; 40.77 from beam theory", mode(1, STEEL / RHO), ".2f"),
           Want("second frequency (Hz)", 252.3, "Elmer; 255.5 from beam theory", mode(2, STEEL / RHO), ".1f")], {"tol": 1e-4, "n_eigenvalues": 2}),
+    Case("electrolyte", "Tutorials, Electrochemistry", "Cylinder of electrolyte with a disc electrode", "studio/electrolyte.pmo",
+         [Want("current at 0.1 V (mA)", 1e3 * bessel_disc(), "series of Bessel functions", lambda s: 1e3 * electrolyte(s), ".6f")], {"tol": 1e-6},
+         remark="Elmer: 1.05805 mA, 2 % too high because the current is infinite at the edge of the disc."),
+    Case("fullelectrode", "Tutorials, Electrochemistry", "The same with an electrode over the whole floor", "studio/electrolyte_full.pmo",
+         [Want("current at 0.1 V (mA)", 1e3 * 5 * 0.1 * math.pi * 0.002**2 / 0.005, EXACT, lambda s: 1e3 * electrolyte(s), ".6f")]),
+    Case("sink", "Library, Postprocessing", "Heat sink with six fins, 20 W", "studio/heat_sink.pmo",
+         [Want("highest temperature (°C)", 113.8, "Elmer", lambda s: 20 + s.extremes("u")[1][0], ".2f"),
+          Want("lowest temperature (°C)", 110.8, "Elmer", lambda s: 20 + min(s.extremes(f"u{k}")[0][0] for k in (1, 2, 3)), ".2f")],
+         {"tol": 1e-3}, {"P": 20}),
+    Case("busbar", "Tutorials, Library", "Busbar with titanium bolts, width 5 cm, 20 mV", "studio/busbar.pmo",
+         [Want("highest temperature (K)", 330.5, "Elmer", lambda s: 293.15 + max(s.extremes(f"T{c}")[1][0] for c in "fbulmhs"), ".2f"),
+          Want("mean temperature (K)", 322.8, "Elmer", lambda s: 293.15 + mean_of(s, "FBULMHS", "T"), ".2f"),
+          Want("current (A)", None, "none given", lambda s: 2 * 0.01 * 7.407e5 * s.integral("on(S.east): pder(Vs,n)"), ".1f")],
+         {"tol": 1e-2, "max_seconds": 900},
+         remark="Half of the bar, drawn as seven parts. The current is infinite along the edges where the bolts meet the copper, so the error falls slowly."),
+    Case("coil", "Library, Postprocessing", "Coil with an iron core", "studio/coil.pmo",
+         [Want("magnetic energy (mJ)", 23.00, "Elmer, coarse net; 22.8 to 23.4 with finer ones", lambda s: 1e3 * coil_energy(s), ".2f")],
+         {"tol": 1e-2, "max_seconds": 900}, remark="The outer boundary is 10 cm away, as in the library model."),
+    Case("wrench", "Library, Tutorials", "Ring wrench with 150 N across its end", "studio/wrench.pmo",
+         [Want("deflection of the end (mm)", 3.117, "Elmer; 3.19 from beam theory without the head", lambda s: -10 * float(s(x=15, y=0, z=0)["wh"]), ".3f")],
+         {"tol": 1e-2, "max_seconds": 900}, remark="Half of the wrench, drawn as four parts. The largest stress is infinite in the corner between handle and head and is not compared."),
+    Case("cylinder", "Library, Tutorials", "Flow past a cylinder with an even inflow, Re 20", "studio/cylinder.pmo",
+         [Want("length of the zone of back flow (diameters)", None, "none given", wake(5), ".3f")], {"tol": 1e-3, "max_seconds": 900}),
+    Case("benchmark", "Check of the case above", "Flow past a cylinder, benchmark 2D-1 of Schäfer and Turek", "studio/benchmark.pmo",
+         [Want("drag coefficient", 5.57953523384, "published value", drag, ".4f"),
+          Want("length of the zone of back flow (diameters)", 0.847, "published range 0.842 to 0.852", wake(2), ".4f")], {"tol": 1e-3, "max_seconds": 900}),
+    Case("barwave", "OpenCourant", "Elastic wave in a bar that hits a wall with 10 m/s", "studio/bar_wave.pmo",
+         [Want("stress behind the wave (MPa)", math.sqrt(210e9 * 7850) * 10 / 1e6, EXACT, lambda s: -math.sqrt(210e9 * 7850) * 10 / 1e6 * s.extremes("pder(b,x)")[1][0], ".4f"),
+          Want("speed of the free end after the reflection (m/s)", 10.0, EXACT, lambda s: 10 * s.extremes("pder(c,t)")[0][0], ".5f")], {"tol": 1e-8},
+         remark=FRONTS),
+    Case("barplastic", "OpenCourant", "Elastic-plastic bar with hardening", "studio/bar_hardening.pmo",
+         [Want("stress behind the plastic wave / yield stress", 2.0, EXACT, lambda s: 1 + (-s.extremes("pder(p,x)")[1][0] - 1) / 4, ".6f"),
+          Want("stress between the waves / yield stress", 1.0, EXACT, lambda s: -s.extremes("pder(b,x)")[1][0], ".6f")], {"tol": 1e-8}, remark=FRONTS),
+    Case("barperfect", "OpenCourant", "Elastic-plastic bar without hardening", "studio/bar_perfect.pmo",
+         [Want("stress behind the wave / yield stress", 1.0, EXACT, lambda s: -s.extremes("pder(b,x)")[1][0], ".6f"),
+          Want("plastic work at the wall per second / (yield stress * area * speed)", 0.5, EXACT, lambda s: -s.extremes("pder(b,t)")[1][0] / 2, ".6f")],
+         {"tol": 1e-8}, remark=FRONTS),
 ]  # fmt: skip
+
+
+def mean_of(solution, parts: str, name: str) -> float:
+    from pdae_asymp.polynomial import measure
+
+    volumes = [measure(solution.model.geometries[p].geometry) for p in parts]
+    return sum(solution.integral(f"{name}{p.lower()}") for p in parts) / sum(volumes)
 
 
 def charge(solution, name: str) -> float:
@@ -264,16 +348,11 @@ def scattering(solution, ka: float) -> float:
 
 TODO = "Not tried yet."
 OPEN = [
-    Open("Tutorials, Fluid", "Flow past a cylinder in a channel", TODO),
     Open("Tutorials, Electrochemistry", "Plate electrode in a bath, 3D", TODO),
     Open("Tutorials, Electrochemistry", "Rough anode that dissolves for ten minutes", TODO),
-    Open("Tutorials, Electrochemistry", "Cylinder of electrolyte with a full electrode and with a disc", TODO),
-    Open("Library", "Coil with an iron core", TODO),
-    Open("Library, Tutorials", "Busbar with bolts, also for several widths", TODO),
-    Open("Library", "Heat sink with six fins", TODO),
+    Open("Tutorials", "Busbar for widths of 6 to 10 cm", TODO),
+    Open("Library", "Busbar with bolt holes only", TODO),
     Open("Library", "Loudspeaker in a box, unbounded air", TODO),
-    Open("Library", "Wrench", TODO),
     Open("NASTRAN-95", "Plate with two temperatures", "The same problem as the block between 300 and 400 K above.", "solved in another row"),
-    Open("OpenCourant", "Elastic wave in a bar with a jump", TODO),
-    Open("OpenCourant", "Elastic-plastic bar, two cases, and a strip in plane strain", TODO),
+    Open("OpenCourant", "Elastic wave in a strip in plane strain", "The elastic wave above, with the modulus E/(1 - ν²).", "solved in another row"),
 ]

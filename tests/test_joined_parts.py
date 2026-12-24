@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 from pdae_asymp import TaylorConfig, energy, parse_modelica_file, solve
-from pdae_asymp.polynomial import _JointAnsatz, _patch_quadrature, _Regions, _volume_quadrature, measure
+from pdae_asymp.jets import Jet
+from pdae_asymp.polynomial import _by_energy, _inside_points, _JointAnsatz, _patch_quadrature, _Regions, _volume_quadrature
+from pdae_asymp.polynomial import measure
 from pdae_asymp.watch import watching
 
 STUDIO = Path(__file__).parents[1] / "docs/modules/ROOT/attachments/studio"
@@ -74,6 +77,26 @@ def test_equations_divided_by_their_conductivity_have_one_energy(busbar: _Region
 
 
 def _gradient(s: _Regions, name: str) -> list:
-    from pdae_asymp.jets import Jet
-
     return [Jet(name, tuple(int(k == j) for j in range(3)), s.space.field_axes(name)) for k in range(3)]
+
+
+def test_elastic_parts_with_a_round_side() -> None:
+    """The accuracy of the round faces once passed for a sign that the parts need other factors, and none were found."""
+    s = _Regions(parse_modelica_file(STUDIO / "wrench.pmo"))
+    with watching(TaylorConfig()):
+        a = _JointAnsatz(s, 4)
+        c = energy.balance(s, a, s.blocks[0], np.zeros(a.n))
+    assert c is not None
+    end = a.jet_matrix(Jet("wh", (0, 0, 0), s.space.field_axes("wh")), np.array([[15.0, 0.0, 0.0]])) @ c
+    assert -3.117 < 10 * end[0] < -2.95  # in mm; an energy with few functions is too stiff
+
+
+def test_parts_with_unequal_powers() -> None:
+    """Where the least squares have given one coordinate fewer powers, the energy needs all of them back."""
+    s = _Regions(parse_modelica_file(STUDIO / "heat_sink.pmo"))
+    for p in s.parts:
+        p.cost = np.array([1.0, 1.0, 2.0])
+    s.probes = {f: _inside_points(p, 50) for p in s.parts for f in p.fields}
+    with watching(TaylorConfig()):
+        found = _by_energy(s, TaylorConfig(tol=0.5), time.monotonic() + 60)
+    assert found is not None and all(p.cost[2] == 2 for p in s.parts)

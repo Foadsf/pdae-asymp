@@ -10,6 +10,7 @@ from scipy.optimize import brentq
 
 from pdae_asymp import TaylorConfig, parse_modelica_source, polynomial, solve
 from pdae_asymp.onset import repeated_erfc
+from pdae_asymp.watch import limited
 
 HELD = "u(0,y) = 0; u(1,y) = 0; u(x,0) = 0; u(x,1) = 0;"
 PLATE = "pder(u,x,4) + 2*pder(u,x,2,y,2) + pder(u,y,4) = 1;"
@@ -98,18 +99,20 @@ def test_quenched_sphere(biot: float) -> None:
     assert s.ok
 
 
-@pytest.mark.parametrize("slow", [False, True])
+@pytest.mark.parametrize("slow", [(), (5, 5), (0, 1000)])
 def test_pulled_bar_is_not_judged_by_steady_steps(slow, monkeypatch) -> None:
     """The fit of conditions settles at half the true elongation here, in small steps; the energy exposes that.
 
     On a slow computer the fits once used up the time, and the energy was never asked.
     """
-    if slow:  # a clock on which every fit takes 20 seconds
+    if slow:  # a clock on which every fit takes so many seconds, or until its limit
         now, true, fit = [0.0], time.monotonic, polynomial._fit
 
-        def slowly(*args, **kwargs):
-            now[0] += 20
-            return fit(*args, **kwargs)
+        @limited
+        def slowly(s, degree, cfg, previous, deadline, **kwargs):
+            now[0] += min(slow[previous is not None], max(deadline - time.monotonic(), 0) + 0.1)
+            polynomial.tick()
+            return fit(s, degree, cfg, previous, deadline, **kwargs)
 
         monkeypatch.setattr(time, "monotonic", lambda: true() + now[0])
         monkeypatch.setattr(polynomial, "_fit", slowly)
@@ -128,6 +131,6 @@ def test_pulled_bar_is_not_judged_by_steady_steps(slow, monkeypatch) -> None:
     boundary equation u(0,y,z) = 0; v(0,y,z) = 0; w(0,y,z) = 0; {free}
     at(x=1): {lame + 2 * m}*pder(u,x) + {lame}*(pder(v,y)+pder(w,z)) = 1;
     at(x=1): pder(u,y)+pder(v,x) = 0; at(x=1): pder(u,z)+pder(w,x) = 0; end M;"""
-    s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-2, max_seconds=60 if slow else 20))
+    s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-2, max_seconds=25))
     assert s.raw.info["principle"].startswith("stationary energy")
     assert float(s(x=1, y=0.025, z=0.05)["u"]) == pytest.approx(0.996, abs=4e-3)

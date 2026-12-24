@@ -184,7 +184,8 @@ class PlateCorner(Corner):
     are the roots of sin(p angle)^2 = p^2 sin(angle)^2 between clamped edges, of sin(p angle)^2 = sin(angle)^2 between
     simply supported ones and of sin(2 p angle) = p sin(2 angle) between one of each. An integer root comes with a
     logarithm. Where the prescribed slope jumps, as next to a moving wall, t log t and conj(t) log t join them. In slow
-    flow w is the stream function and the clamped edges are walls.
+    flow w is the stream function and the clamped edges are walls. If the data of the edges contradict each other in
+    the derivatives of order `start` first, only functions of the size |t|^start and smaller belong to the solution.
 
     A term (m, p, i, j) stands for conj(t)^m t^p (log t)^i conj(log t)^j. Inertia in a flow multiplies the leading terms
     with each other, which gives products of powers and of logarithms that no solution of the plate equation contains.
@@ -192,6 +193,7 @@ class PlateCorner(Corner):
 
     more: bool = False  # whether the equation has other terms than the biharmonic ones
     edges: tuple[str, str] = ("clamped", "clamped")
+    start: int = 1
 
     def _relation(self, p: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """The function whose roots are the powers, and its derivative."""
@@ -226,14 +228,15 @@ class PlateCorner(Corner):
         whole = {(m, round(p.real) + 0j, 1, 0) for m, p in out if not p.imag and abs(p.real - round(p.real)) < 1e-5}
         out = [(m, p, 0, 0) for m, p in out if p.imag or abs(p.real - round(p.real)) > 1e-5]
         if self.jump:
-            whole |= {(1, k + 0j, 1, 0) for k in range(4)} | {(0, k + 1 + 0j, 1, 0) for k in range(4)}
+            sizes = range(self.start, 5)
+            whole |= {(1, k - 1 + 0j, 1, 0) for k in sizes} | {(0, k + 0j, 1, 0) for k in sizes}
         if self.more:  # what the other terms of the equation make of the leading ones
             first = [q for q in self.roots(3.0) if q.imag or abs(q.real - round(q.real)) > 1e-5][:2]
             for q in first:
                 for r in {q, q.conjugate()}:
                     out += [(m, r + 1 + j - m, 0, 0) for j in (1, 2) for m in (2, 3)]
             if self.jump:
-                for size in range(2, 6):
+                for size in range(2 * self.start, 6):
                     for m in range(-1, size + 2):
                         for logs in ((0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2)):
                             n = size - m

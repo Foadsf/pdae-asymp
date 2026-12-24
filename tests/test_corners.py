@@ -190,3 +190,22 @@ def test_a_nonlinear_junction_does_not_depend_on_rounding() -> None:
     rock = out(x=[-2, 0.25, 2.5, 7], y=[-2, -0.4, -1.2, -2])["R"]
     assert rock == pytest.approx([4.581347, -4.502687, 5.315120, 12.972606], abs=5e-4)
     assert out(x=[0.25, 2.5, 4.75], y=[0.4] * 3)["U"] == pytest.approx([1.0545841, 1.0288402, 1.0217263], abs=1e-5)
+
+
+LID = """model M domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real f(x,y);
+equation pder(f,x,4) + 2*pder(f,x,2,y,2) + pder(f,y,4) = 0;
+boundary equation f(0,y) = 0; f(1,y) = 0; f(x,0) = 0; f(x,1) = 0; at(x=0): pder(f,x) = 0; at(x=1): pder(f,x) = 0;
+at(y=0): pder(f,y) = 0; at(y=1): pder(f,y) = SPEED; end M;"""
+
+
+@pytest.mark.parametrize("speed, order", [("1", 1), ("x*(1-x)", 2), ("x^2*(1-x)^2", 4)])
+def test_how_far_the_data_of_a_corner_agree(speed: str, order: int) -> None:
+    corners = _Setup(parse_modelica_source(LID.replace("SPEED", speed)))._plate_corners()["f"]
+    assert {(c.at.imag, c.start) for c in corners} == {(0.0, 4), (1.0, order)}
+
+
+def test_a_corner_without_a_jump_of_the_velocity() -> None:
+    """The parabola at the inlet ends at zero, but functions like r^2 log(r)^2 came in and spoiled the third derivatives."""
+    model = parse_modelica_file(FILES.parent / "studio/benchmark.pmo")
+    for corner in _Setup(model)._plate_corners()["f"]:
+        assert corner.start == 4 and min(m + complex(p).real for m, p, *_ in corner.terms(16)) > 3.7

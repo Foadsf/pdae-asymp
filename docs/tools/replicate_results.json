@@ -690,6 +690,50 @@
    0.09982851059780777
   ]
  },
+ "studio:barperfect": {
+  "status": "unique",
+  "error": 3.1138689051174584e-17,
+  "seconds": 1.7,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   0.9999999999999767,
+   0.4999999999999947
+  ]
+ },
+ "studio:barplastic": {
+  "status": "unique",
+  "error": 9.964380496375859e-17,
+  "seconds": 3.8,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   1.999999999999993,
+   0.9999999999999931
+  ]
+ },
+ "studio:barwave": {
+  "status": "converged",
+  "error": 2.5743704230890637e-15,
+  "seconds": 4.3,
+  "degree": 10,
+  "expansions": 1,
+  "values": [
+   406.01724101323157,
+   9.999999999999861
+  ]
+ },
+ "studio:benchmark": {
+  "status": "converged",
+  "error": 0.0006697686703021522,
+  "seconds": 321.9,
+  "degree": 28,
+  "expansions": 1,
+  "values": [
+   -414629414.0682175,
+   0.845349033301698
+  ]
+ },
  "studio:block": {
   "status": "unique",
   "error": 0.0,
@@ -713,6 +757,18 @@
    1600.433703635528
   ]
  },
+ "studio:busbar": {
+  "status": "not_converged",
+  "error": 0.05284358102418696,
+  "seconds": 267.1,
+  "degree": 6,
+  "expansions": 1,
+  "values": [
+   330.9206327567986,
+   323.03431414191414,
+   162.76672943194907
+  ]
+ },
  "studio:capacitor": {
   "status": "converged",
   "error": 7.948235750702202e-07,
@@ -726,13 +782,13 @@
  },
  "studio:channel": {
   "status": "converged",
-  "error": 7.26823984858823e-05,
-  "seconds": 29.8,
+  "error": 7.308947002920079e-05,
+  "seconds": 38.5,
   "degree": 28,
   "expansions": 1,
   "values": [
-   1.5000166347255774,
-   1.3982870712948983
+   1.5000168548256045,
+   1.398287385650795
   ]
  },
  "studio:clampedmodes": {
@@ -745,6 +801,11 @@
    88.24696572602186
   ]
  },
+ "studio:coil": {
+  "status": "failed",
+  "reason": "ValueError: NumPy boolean array indexing assignment cannot assign 16 input values to the 28 output values where the mask is true",
+  "seconds": 74.7
+ },
  "studio:compression": {
   "status": "converged",
   "error": 1.1447301402634737e-06,
@@ -755,6 +816,16 @@
    44914.702410920356,
    6294641.978650497,
    49361654.11199898
+  ]
+ },
+ "studio:cylinder": {
+  "status": "converged",
+  "error": 0.00022983899114316898,
+  "seconds": 558.6,
+  "degree": 37,
+  "expansions": 1,
+  "values": [
+   0.6616813249920641
   ]
  },
  "studio:diffusion": {
@@ -798,6 +869,16 @@
    0.16064172082516737
   ]
  },
+ "studio:electrolyte": {
+  "status": "converged",
+  "error": 5.028476510272021e-07,
+  "seconds": 28.9,
+  "degree": 40,
+  "expansions": 1,
+  "values": [
+   1.035647472280761
+  ]
+ },
  "studio:flatanode": {
   "status": "converged",
   "error": 5.321509286236758e-08,
@@ -828,6 +909,16 @@
    82632.93606849169,
    6634106.077921562,
    50304609.942313604
+  ]
+ },
+ "studio:fullelectrode": {
+  "status": "unique",
+  "error": 0.0,
+  "seconds": 1.0,
+  "degree": null,
+  "expansions": 1,
+  "values": [
+   1.2566370614313043
   ]
  },
  "studio:inflated": {
@@ -974,6 +1065,17 @@
   "expansions": 1,
   "values": [
    6.889405782987403e-10
+  ]
+ },
+ "studio:sink": {
+  "status": "converged",
+  "error": 0.00032331129577392186,
+  "seconds": 20.1,
+  "degree": 6,
+  "expansions": 1,
+  "values": [
+   113.79612767499893,
+   110.81535705808795
   ]
  },
  "studio:slab": {

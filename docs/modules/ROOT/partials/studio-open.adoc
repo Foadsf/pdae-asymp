@@ -2,16 +2,12 @@
 |===
 |Where |Case |Status |Remark
 
-|Tutorials, Fluid |Flow past a cylinder in a channel |open |Not tried yet.
 |Tutorials, Electrochemistry |Plate electrode in a bath, 3D |open |Not tried yet.
 |Tutorials, Electrochemistry |Rough anode that dissolves for ten minutes |open |Not tried yet.
-|Tutorials, Electrochemistry |Cylinder of electrolyte with a full electrode and with a disc |open |Not tried yet.
-|Library |Coil with an iron core |open |Not tried yet.
-|Library, Tutorials |Busbar with bolts, also for several widths |open |Not tried yet.
-|Library |Heat sink with six fins |open |Not tried yet.
+|Tutorials |Busbar for widths of 6 to 10 cm |open |Not tried yet.
+|Library |Busbar with bolt holes only |open |Not tried yet.
 |Library |Loudspeaker in a box, unbounded air |open |Not tried yet.
 |Library |Wrench |open |Not tried yet.
 |NASTRAN-95 |Plate with two temperatures |solved in another row |The same problem as the block between 300 and 400 K above.
-|OpenCourant |Elastic wave in a bar with a jump |open |Not tried yet.
-|OpenCourant |Elastic-plastic bar, two cases, and a strip in plane strain |open |Not tried yet.
+|OpenCourant |Elastic wave in a strip in plane strain |solved in another row |The elastic wave above, with the modulus E/(1 - ν²).
 |===

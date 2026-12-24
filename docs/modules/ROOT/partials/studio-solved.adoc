@@ -428,4 +428,111 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |252.3 (Elmer; 255.5 from beam theory)
 |252.3
 
+|Tutorials, Electrochemistry
+|xref:attachment$studio/electrolyte.pmo[Cylinder of electrolyte with a disc electrode] + 
+Elmer: 1.05805 mA, 2 % too high because the current is infinite at the edge of the disc.
+|current at 0.1 V (mA)
+|1.035649 (series of Bessel functions)
+|1.035647
+|5e-07
+|29
+
+|Tutorials, Electrochemistry
+|xref:attachment$studio/electrolyte_full.pmo[The same with an electrode over the whole floor]
+|current at 0.1 V (mA)
+|1.256637 (exact)
+|1.256637
+|exact
+|1
+
+.2+|Library, Postprocessing
+.2+|xref:attachment$studio/heat_sink.pmo[Heat sink with six fins, 20 W]
+|highest temperature (°C)
+|113.80 (Elmer)
+|113.80
+.2+|3e-04
+.2+|20
+|lowest temperature (°C)
+|110.80 (Elmer)
+|110.82
+
+.3+|Tutorials, Library
+.3+|xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 5 cm, 20 mV] + 
+Half of the bar, drawn as seven parts. The current is infinite along the edges where the bolts meet the copper, so the error falls slowly.
+|highest temperature (K)
+|330.50 (Elmer)
+|330.92
+.3+|5e-02, tolerance not reached
+.3+|267
+|mean temperature (K)
+|322.80 (Elmer)
+|323.03
+|current (A)
+|none given
+|162.8
+
+|Library, Postprocessing
+|xref:attachment$studio/coil.pmo[Coil with an iron core] + 
+The outer boundary is 10 cm away, as in the library model.
+|
+|
+|not solved: ValueError: NumPy boolean array indexing assignment cannot assign 16 input values to the 28 output values where the mask is true
+|
+|75
+
+|Library, Tutorials
+|xref:attachment$studio/cylinder.pmo[Flow past a cylinder with an even inflow, Re 20]
+|length of the zone of back flow (diameters)
+|none given
+|0.662
+|2e-04
+|559
+
+.2+|Check of the case above
+.2+|xref:attachment$studio/benchmark.pmo[Flow past a cylinder, benchmark 2D-1 of Schäfer and Turek]
+|drag coefficient
+|5.5795 (published value)
+|-414629414.0682
+.2+|7e-04
+.2+|322
+|length of the zone of back flow (diameters)
+|0.8470 (published range 0.842 to 0.852)
+|0.8453
+
+.2+|OpenCourant
+.2+|xref:attachment$studio/bar_wave.pmo[Elastic wave in a bar that hits a wall with 10 m/s] + 
+The speeds of the waves are known, so position and time are divided along the fronts, where strain and speed jump.
+|stress behind the wave (MPa)
+|406.0172 (exact)
+|406.0172
+.2+|exact
+.2+|4
+|speed of the free end after the reflection (m/s)
+|10.00000 (exact)
+|10.00000
+
+.2+|OpenCourant
+.2+|xref:attachment$studio/bar_hardening.pmo[Elastic-plastic bar with hardening] + 
+The speeds of the waves are known, so position and time are divided along the fronts, where strain and speed jump.
+|stress behind the plastic wave / yield stress
+|2.000000 (exact)
+|2.000000
+.2+|exact
+.2+|4
+|stress between the waves / yield stress
+|1.000000 (exact)
+|1.000000
+
+.2+|OpenCourant
+.2+|xref:attachment$studio/bar_perfect.pmo[Elastic-plastic bar without hardening] + 
+The speeds of the waves are known, so position and time are divided along the fronts, where strain and speed jump.
+|stress behind the wave / yield stress
+|1.000000 (exact)
+|1.000000
+.2+|exact
+.2+|2
+|plastic work at the wall per second / (yield stress * area * speed)
+|0.500000 (exact)
+|0.500000
+
 |===

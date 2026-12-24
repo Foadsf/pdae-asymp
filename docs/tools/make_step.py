@@ -196,7 +196,42 @@ def studio() -> None:
     around = [(1, 0), (1.5, 0), (1.5, 2), (2.5, 2), (2.5, 0), (10, 0), (10, 10), (0, 10), (0, 3), (1, 3)]
     export(flat(outline(around)), "around_coil",
            ("middle", "inside", "windingtop", "outside", "middle", "far", "far", "axis", "coretop", "coreside"))  # fmt: skip
+    wrench()
+    # Position and time of a bar that hits a wall, cut along the fronts of the waves. Time in units of length / wave speed.
+    export(flat(outline([(0, 0), (1, 0), (1, 1)])), "wave_ahead", ("start", "end", "front"))
+    export(flat(outline([(0, 0), (1, 1), (0.7, 1.3), (0, 1.3)])), "wave_behind", ("front", "echo", "late", "wall"))
+    export(flat(outline([(1, 1), (1, 1.3), (0.7, 1.3)])), "wave_after", ("end", "late", "echo"))
+    export(flat(outline([(0, 0), (1, 0), (1, 0.9), (0.9, 0.9)])), "yield_ahead", ("start", "end", "late", "front"))
+    export(flat(outline([(0, 0), (0.9, 0.9), (0.45, 0.9)])), "yield_between", ("front", "late", "slow"))
+    export(flat(outline([(0, 0), (0.45, 0.9), (0, 0.9)])), "yield_behind", ("slow", "late", "wall"))
+    export(flat(outline([(0, 0), (0.9, 0.9), (0, 0.9)])), "yield_perfect", ("front", "late", "wall"))
     OUT = home
+
+
+def wrench() -> None:
+    """Half of a ring wrench, 6 mm thick, lengths in units of 10 mm: the head in three sectors, one per side of the hexagon."""
+    corner, neck = 1.7 / np.sqrt(3), float(np.sqrt(1.8**2 - 0.6**2))
+    at = lambda r, k: (float(r * np.cos(k * np.pi / 3)), float(r * np.sin(k * np.pi / 3)))  # noqa: E731
+    for k in range(3):
+        middle = (1.8 * float(np.cos((k + 0.5) * np.pi / 3)), 1.8 * float(np.sin((k + 0.5) * np.pi / 3)))
+        draw = cq.Workplane("XY", origin=(0, 0, -0.3)).moveTo(*at(corner, k))
+        if k == 0:  # the handle begins where its side meets the ring
+            middle = (1.8 * float(np.cos(0.7)), 1.8 * float(np.sin(0.7)))
+            draw = draw.lineTo(neck, 0).lineTo(neck, 0.6)
+        else:
+            draw = draw.lineTo(*at(1.8, k))
+        body = draw.threePointArc(middle, at(1.8, k + 1)).lineTo(*at(corner, k + 1)).close().extrude(0.6)
+        names = []
+        for f in body.val().Faces():
+            c, n = f.Center(), f.normalAt()
+            flat = f.geomType() == "PLANE"
+            angle = np.arctan2(c.y, c.x) / (np.pi / 3)
+            names.append("rim" if not flat else "low" if n.z < -0.5 else "high" if n.z > 0.5 else "neck" if n.x > 0.99
+                         else "middle" if abs(c.y) < 1e-9 else "hexagon" if abs(angle - k - 0.5) < 1e-6
+                         else "last" if angle < k + 0.5 else "next")  # fmt: skip
+        export(body, f"wrench_head{k + 1}", tuple(names))
+    handle = cq.Workplane("XY").box(15 - neck, 0.6, 0.6, centered=False).translate((neck, 0, -0.3))
+    export(handle, "wrench_handle", ("neck", "end", "middle", "side", "low", "high"))
 
 
 def bolted_bar(width: float = 5.0, mark: str = "") -> None:

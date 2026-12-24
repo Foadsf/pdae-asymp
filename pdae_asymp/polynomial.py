@@ -625,9 +625,43 @@ class _Setup:
             corner = self._corner(v, loops, 0.0, first=0.0, jump=False) if None not in edges and straight else None
             if corner and corner.beyond is None and abs(v.angle - np.pi) > 1e-6:
                 given = [{id(e) for e in self._conditions_on(name, patch)} for _, _, patch in v.sides]
-                place = (corner.at, None, corner.turn, corner.angle)
-                out.append(PlateCorner(*place, 0.0, given[0] != given[1], corner.reach, more=lower, edges=tuple(edges)))
+                place, kinds = (corner.at, None, corner.turn, corner.angle), {"more": lower, "edges": tuple(edges)}
+                kinds["start"] = self._contradiction(name, v)
+                out.append(PlateCorner(*place, 0.0, given[0] != given[1], corner.reach, **kinds))
         return {name: out} if out else {}
+
+    def _contradiction(self, name: str, v: _Vertex) -> int:
+        """Lowest order of derivatives for which no polynomial agrees with the data on both sides of a corner; at most 4."""
+        s, scale = sp.Symbol("_s"), float(np.min(self.half))
+        powers = [(a, b) for a in range(4) for b in range(4 - a)]
+        rows: list[tuple[int, list[float]]] = []  # order, factors of the coefficients and the given value
+        for along, normal, patch in v.sides:
+            place = {self.symbols[0]: v.at.real + s * scale * along.real, self.symbols[1]: v.at.imag + s * scale * along.imag}
+            place |= dict(zip(self.space.normals, map(float, normal)))
+            for e in self._conditions_on(name, patch):
+                if e.spec.whole or any(j.field != name for j in e.jets.values()):
+                    return 1
+                parts = [e.row.expr.subs(dict.fromkeys(e.jets, 0)).subs(place)]
+                for a, b in powers:
+                    jets = {}
+                    for q, j in e.jets.items():
+                        m, n = j.orders
+                        factor = sp.ff(a, m) * sp.ff(b, n) if m <= a and n <= b else 0
+                        size = float(along.real) ** max(a - m, 0) * float(along.imag) ** max(b - n, 0) / scale ** (m + n)
+                        jets[q] = factor * size * s ** max(a + b - m - n, 0)
+                    parts.append(e.row.expr.subs(jets).subs(place) - parts[0])
+                order = max(sum(j.orders) for j in e.jets.values())
+                for k in range(4 - order):
+                    try:
+                        rows.append((order + k, [float(p.diff(s, k).subs(s, 0)) * scale**order for p in (*parts[1:], parts[0])]))
+                    except (TypeError, ValueError):  # not smooth in the corner
+                        return max(order + k, 1)
+        for order in (1, 2, 3):
+            m = np.array([r for o, r in rows if o <= order])[:, [*(k for k, p in enumerate(powers) if sum(p) <= order), -1]]
+            found = np.linalg.lstsq(m[:, :-1], -m[:, -1], rcond=None)[0]
+            if np.abs(m[:, :-1] @ found + m[:, -1]).max() > 1e-9 * max(np.abs(m).max(), 1e-300):
+                return order
+        return 4
 
     def _shared(self, patch) -> bool:
         """Whether a condition on the curve also names unknowns of another part."""
@@ -2768,10 +2802,16 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             break
         note(degree=degree)
         began = clock.monotonic()
+        reserve = 0.0 if balanced or cfg.degree or not energy.possible(s) else 0.3 * cfg.max_seconds
         try:
-            fit = _fit(s, degree, cfg, previous, deadline)
+            fit = _fit(s, degree, cfg, previous, deadline - reserve)
         except Stopped as exc:
             failure = exc
+            if reserve and clock.monotonic() < deadline:  # the energy method gets the rest, or else the fit once more
+                ask_energy()
+                if best is None or best[1].principle != "energy" and best[0] > cfg.tol:
+                    steps.insert(0, degree)
+                    continue
             break
         except SolveFailure as exc:
             failure = exc
@@ -2904,19 +2944,22 @@ def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float) -> tuple | None:
     """Raise the degree with Ritz's method; the result settles in a regular way even if corners limit its smoothness."""
     if s.whole:
         return None
-    dims, usual, s.minimum = len(s.names), s.cost, True
+    everyone = [s, *s.parts]
+    dims, usual, s.minimum = len(s.names), [p.cost for p in everyone], True
     ladder = {1: (8, 14, 20, 28), 2: (6, 9, 13, 18, 24, 32), 3: (4, 6, 8, 10, 12, 15)}.get(dims, ())
     if dims == 3 and not s.geometry and not s.parts:
         # What happens next to the end of a slender body spans a distance like its thickness. A polynomial of degree n
         # can follow that if the distance is about 1 / n^2 of the length, so the long direction gets more powers.
         s.cost = np.clip(np.round(np.sqrt(s.half.max() / s.half)), 1, 3)
         ladder = [int(d * (1 + s.cost.max()) / 2) for d in ladder]
-    elif s.geometry:
-        s.cost = np.ones(dims)
+    for p in everyone:
+        if p.geometry:
+            p.cost = np.ones(len(p.names))
     try:
         return _raise_energy(s, ladder, cfg, deadline)
     finally:
-        s.cost = usual
+        for p, cost in zip(everyone, usual):
+            p.cost = cost
 
 
 @limited
@@ -2924,7 +2967,8 @@ def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float) -> tupl
     old, last, best, spent, known = None, None, None, 0.0, 1
     for degree in ladder:
         a = _JointAnsatz(s, degree) if s.parts else _Ansatz(s, degree)
-        if a.n > MAX_COEFFICIENTS // 2 or best is not None and too_long(spent * (a.n / known) ** 2, deadline):
+        together = max(sum(len(a.members(f)) for f in b.fields & set(s.fields)) for b in s.blocks)
+        if together > MAX_COEFFICIENTS // 2 or best is not None and too_long(spent * (a.n / known) ** 2, deadline):
             break
         note(degree=degree)
         began = clock.monotonic()

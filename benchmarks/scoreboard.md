@@ -4,7 +4,7 @@ Written by `benchmarks/scoreboard.py`; do not edit. It covers models that depend
 
 ## Modelica Language Specification 3.7
 
-Of 112 sections that ask something of a tool, **90 are supported**, 21 partly and 1 not; 171 small models test them. What is not supported is refused with a message, except where the note says that it is ignored.
+Of 112 sections that ask something of a tool, **93 are supported**, 18 partly and 1 not; 182 small models test them. What is not supported is refused with a message, except where the note says that it is ignored.
 
 | Section | Subject | State | Cases | Note |
 |---|---|---|--:|---|
@@ -23,7 +23,7 @@ Of 112 sections that ask something of a tool, **90 are supported**, 21 partly an
 | 3.7.1 | Numeric functions and conversion operators | supported | 1 |  |
 | 3.7.2 | Event-triggering mathematical functions | supported | 2 |  |
 | 3.7.3 | Elementary mathematical functions | supported | 1 |  |
-| 3.7.4 | Derivative and special purpose operators | partly | 7 | `spatialDistribution` is refused; `homotopy` takes the actual expression, without a path from the simplified one |
+| 3.7.4 | Derivative and special purpose operators | supported | 7 |  |
 | 3.7.5 | Event-related operators | supported | 2 |  |
 | 3.8 | Variability of expressions | partly | 1 | discrete expressions in functions without events are not checked |
 | 4.1 | Access control: public and protected elements | supported | 1 |  |
@@ -34,7 +34,7 @@ Of 112 sections that ask something of a tool, **90 are supported**, 21 partly an
 | 4.6 | Class declarations | supported | 2 |  |
 | 4.7 | Specialized classes | supported | 2 | `operator` and `operator record`: chapter 14 |
 | 4.8 | Balanced models | partly | 2 | the whole model and every connector are counted, single components are not |
-| 4.9 | Predefined types and classes | partly | 3 | limits `min` and `max` are kept, but a violation gives no message |
+| 4.9 | Predefined types and classes | supported | 4 | a violation of `min` or `max` is a warning, judged by one value in each step |
 | 5.1 | Flattening context | supported |  | tested with 5.3.2 |
 | 5.2 | Enclosing classes | supported |  | tested with 5.3.1 |
 | 5.3 | Static name lookup | supported | 3 |  |
@@ -77,7 +77,7 @@ Of 112 sections that ask something of a tool, **90 are supported**, 21 partly an
 | 10.6 | Scalar, vector, matrix, and array operator functions | supported | 4 |  |
 | 10.7 | Empty arrays | supported | 1 |  |
 | 11.1 | Algorithm sections | supported | 2 |  |
-| 11.2 | Statements | partly | 4 | a loop in a model, or one with `when`, whose end depends on variables is refused |
+| 11.2 | Statements | partly | 6 | a loop whose end depends on variables is refused if its algorithm contains `when` |
 | 12.1 | Function declaration | supported | 1 |  |
 | 12.2 | Function as a specialized class | supported | 1 |  |
 | 12.3 | Pure Modelica functions | partly | 3 | impure calls in continuous equations are refused, those hidden in functions without a mark are not found |
@@ -86,7 +86,7 @@ Of 112 sections that ask something of a tool, **90 are supported**, 21 partly an
 | 12.6 | Record constructor functions | supported | 1 |  |
 | 12.7 | Derivatives and inverses of functions | partly | 2 | derivatives always come from the algorithm; the annotations `derivative` and `inverse` are ignored |
 | 12.8 | Function inlining and event generation | partly | 1 | functions are written out where possible, large ones with branches and those with loops over changing values are followed along their course; `GenerateEvents` is ignored |
-| 12.9 | External function interface | partly | 2 | foreign code is never loaded: only `builtin` and the external functions of the standard library that are written again in Python |
+| 12.9 | External function interface | partly | 2 | the external functions of the standard library are written again in Python, files are written and deleted below the current directory only, and no programs are started; other C code runs only with `--foreign-code`, and where no derivatives are needed; no Fortran, no records as arguments |
 | 13.1 | Package as a specialized class | supported | 1 |  |
 | 13.2 | Importing definitions from a package | supported | 1 |  |
 | 13.3 | The library path MODELICAPATH | supported |  | tested with tests/test_modelica_engine.py::test_libraries_in_directories |
@@ -111,7 +111,7 @@ Of 112 sections that ask something of a tool, **90 are supported**, 21 partly an
 | 16.5 | Partitioning operators | supported | 3 |  |
 | 16.6 | Clocked when-clause | supported | 2 |  |
 | 16.7 | Clock partitioning | supported | 1 |  |
-| 16.8 | Discretized sub-partition | partly | 2 | explicit and implicit Euler and the trapezoidal rule; no index reduction inside a clock |
+| 16.8 | Discretized sub-partition | partly | 2 | explicit and implicit Euler and the trapezoidal rule are the only solver methods |
 | 16.9 | Initialization of clocked partitions | supported |  | tested with 16.3 |
 | 16.10 | Other operators | supported | 1 |  |
 | 17.1 | Transitions | supported | 6 |  |
@@ -124,10 +124,10 @@ Of 112 sections that ask something of a tool, **90 are supported**, 21 partly an
 | 18.8 | Usage restrictions | partly |  | ignored without a message |
 | 18.9 | Graphical objects | ignored, as allowed |  |  |
 | 18.10 | Graphical user interface | ignored, as allowed |  |  |
-| 18.11 | Versions | partly |  | directories with a version in the name are found; `uses` and `conversion` are not used |
+| 18.11 | Versions | partly |  | directories with a version in the name are found; `uses` asking for another version is a warning, and nothing is converted |
 | 18.12 | Access control to protect intellectual property | missing |  | encrypted libraries cannot be read |
 | 18.13-18.15 | Licence texts, functions, choices | ignored, as allowed |  |  |
-| 19 | Unit expressions | partly | 1 | units are carried along, but not checked |
+| 19 | Unit expressions | supported | 9 | numbers with units are converted or refused as 19.2 says; `--check` lists contradictions between units |
 | 20 | The Modelica Standard Library | partly |  | see the counts below |
 | A | Modelica concrete syntax | supported |  | all of 3.7; every file of the standard library is read |
 | B | Modelica DAE representation | supported |  | tested with 8.4 |
@@ -140,20 +140,20 @@ The suite of the Modelica Association (github.com/modelica/Modelica-Compliance, 
 | Chapter | pdae-asymp: must run | pdae-asymp: must be refused | OpenModelica: must run | OpenModelica: must be refused |
 |---|--:|--:|--:|--:|
 | 2 | 1 / 2 |  | 1 / 2 |  |
-| 3 | 88 / 89 | 32 / 33 | 87 / 89 | 29 / 33 |
-| 4 | 77 / 79 | 131 / 140 | 76 / 79 | 108 / 140 |
+| 3 | 87 / 89 | 32 / 33 | 87 / 89 | 29 / 33 |
+| 4 | 78 / 79 | 133 / 140 | 76 / 79 | 108 / 140 |
 | 5 | 35 / 36 | 31 / 36 | 36 / 36 | 25 / 36 |
 | 7 | 52 / 52 | 69 / 72 | 50 / 52 | 20 / 72 |
 | 8 | 53 / 54 | 31 / 31 | 52 / 54 | 31 / 31 |
 | 9 | 31 / 32 | 44 / 46 | 31 / 32 | 31 / 46 |
 | 10 | 155 / 155 | 19 / 20 | 154 / 155 | 20 / 20 |
-| 11 | 50 / 51 | 25 / 25 | 47 / 51 | 25 / 25 |
+| 11 | 51 / 51 | 25 / 25 | 47 / 51 | 25 / 25 |
 | 12 | 41 / 51 | 19 / 19 | 47 / 51 | 18 / 19 |
 | 13 | 7 / 7 | 10 / 10 | 7 / 7 | 7 / 10 |
 | 14 | 11 / 11 | 5 / 5 | 10 / 11 | 5 / 5 |
 | 15 | 4 / 4 | 5 / 5 | 4 / 4 | 4 / 5 |
 | 17 | 1 / 1 | 2 / 2 | 1 / 1 | 2 / 2 |
-| **all** | 588 / 605 | 411 / 432 | 587 / 605 | 313 / 432 |
+| **all** | 589 / 605 | 413 / 432 | 587 / 605 | 313 / 432 |
 
 A test may belong to several chapters, whose numbers are those of the version of the specification that the test names.
 
@@ -163,37 +163,52 @@ All classes with a stop time in their `experiment` annotation.
 
 | Part | Models | Run to their end |
 |---|--:|--:|
-| Blocks | 31 | 28 |
-| Clocked | 77 | 76 |
+| Blocks | 31 | 31 |
+| Clocked | 77 | 77 |
 | ComplexBlocks | 2 | 2 |
 | Electrical.Analog | 55 | 55 |
 | Electrical.Batteries | 8 | 8 |
-| Electrical.Digital | 23 | 22 |
-| Electrical.Machines | 43 | 37 |
+| Electrical.Digital | 23 | 23 |
+| Electrical.Machines | 43 | 43 |
 | Electrical.Polyphase | 5 | 5 |
-| Electrical.PowerConverters | 47 | 44 |
+| Electrical.PowerConverters | 47 | 47 |
 | Electrical.QuasiStatic | 11 | 11 |
-| Electrical.Spice3 | 14 | 9 |
-| Fluid | 23 | 12 |
-| Magnetic | 69 | 51 |
+| Electrical.Spice3 | 14 | 13 |
+| Fluid | 23 | 19 |
+| Magnetic | 69 | 69 |
 | Math | 4 | 4 |
-| Mechanics.MultiBody | 42 | 39 |
+| Mechanics.MultiBody | 42 | 42 |
 | Mechanics.Rotational | 17 | 17 |
-| Mechanics.Translational | 16 | 15 |
-| Media | 21 | 19 |
+| Mechanics.Translational | 16 | 16 |
+| Media | 21 | 20 |
 | StateGraph | 7 | 7 |
 | Thermal.FluidHeatFlow | 12 | 12 |
 | Thermal.HeatTransfer | 4 | 4 |
-| Utilities | 3 | 2 |
-| **all** | 534 | 479 |
+| Utilities | 3 | 3 |
+| **all** | 534 | 528 |
 
-The others end with: TimeoutError (21), NoSolution (18), ModelError (4), TimeLimit (4), NoStart (4), NotDetermined (2), AssertionFailed (2).
+The others end with: TimeoutError (2), TimeLimit (2), NoSolution (1), NoStart (1).
 
-### Agreement with OpenModelica
+### Comparison with the results of the Modelica Association
 
 Not compared yet.
 
 ## Times and errors
+
+### The library
+
+Processor time of all threads and processes for every eighth model of the library in the order of the names (67; not run: 1 by this package, 1 by OpenModelica, both left out), each measured once on a machine in use, in a new process that has read nothing before. Tolerances: here 1e-10 for the states (1e-9 for implicit steps) and 1e-8 for all other variables, there that of the model, mostly 1e-6. Translating includes reading the library, for OpenModelica also the C compiler. Its simulation times contain the start of the program (about 0.05 s), and no results are written.
+
+| | Median | 90 % below | Largest | Sum |
+|---|--:|--:|--:|--:|
+| everything from the start of Python, this package | 2.14 s | 5.09 s | 32.4 s | 226.7 s |
+| everything from the start of the compiler, OpenModelica | 47.1 s | 57.8 s | 179 s | 3370 s |
+| solve only, this package | 0.0079 s | 1.22 s | 14.7 s | 43.9 s |
+| solve only, OpenModelica | 0.141 s | 0.5 s | 25.4 s | 51.34 s |
+
+OpenModelica solves 11 of these 66 models faster once they are translated: Electrical.Machines.Examples.SynchronousMachines.SMEE_LoadDump (15 s here, 0.83 s there), Media.Examples.ReferenceAir.Inverse_sh_TX (5.4 s here, 0.95 s there), Electrical.Machines.Examples.SynchronousMachines.SMR_DOL (3.6 s here, 0.19 s there), Fluid.Examples.Tanks.ThreeTanks (2.2 s here, 0.23 s there), Magnetic.QuasiStatic.FundamentalWave.Examples.BasicMachines.SynchronousMachines.SMPM_CurrentSource (2.2 s here, 0.28 s there), Math.FastFourierTransform.Examples.RealFFT1 (1.2 s here, 0.094 s there), Electrical.Machines.Examples.InductionMachines.IMC_Steinmetz (0.48 s here, 0.27 s there), Electrical.Spice3.Examples.Spice3BenchmarkDifferentialPair (0.34 s here, 0.16 s there), Electrical.PowerConverters.Examples.ACDC.Rectifier1Pulse.Thyristor1Pulse_R_Characteristic (0.85 s here, 0.69 s there), Magnetic.FundamentalWave.Examples.BasicMachines.InductionMachines.IMC_Steinmetz (0.29 s here, 0.2 s there), Magnetic.FluxTubes.Examples.Hysteresis.InductorWithHysteresis (0.17 s here, 0.11 s there).
+
+### Single models, with their errors
 
 | Model | Translate | Tolerance | Run | Error | Translate (OM) | Tolerance (OM) | Run (OM) | Error (OM) |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|

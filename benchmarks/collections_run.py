@@ -70,15 +70,18 @@ def attempt(test: dict, paths: list[str], limit: float) -> dict:
 
     faulthandler.dump_traceback_later(2 * limit + 30, exit=True)
     out = dict(test)
-    begun = time.process_time()
+    begun, share = time.process_time(), None
     try:
         r = simulate(test["name"], library=paths, max_time=limit)
         out |= {"outcome": "ran", "seconds": round(sum(r.times.values()), 4), **r.counts, "stopped": r.stopped}
+        share = r.times["solve"] / sum(r.times.values())
     except Exception as exc:  # noqa: BLE001 - every kind of failure is counted
         out |= {"outcome": type(exc).__name__, "message": str(exc)[:300]}
     finally:
         faulthandler.cancel_dump_traceback_later()
     out["cpu"] = round(time.process_time() - begun, 3)
+    if share is not None:
+        out["solve"] = round(share * out["cpu"], 4)  # the part of it after the translation
     if "should_pass" in test:
         out["ok"] = (out["outcome"] == "ran") == test["should_pass"] and out["outcome"] not in ("TimeLimit", "TimeoutError")
     else:

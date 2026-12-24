@@ -153,29 +153,86 @@ def library() -> list[str]:
     return [*lines, "", "The others end with: " + ", ".join(f"{k} ({n})" for k, n in why.most_common()) + "."]
 
 
-def agreement() -> list[str]:
-    rows = [r for r in rows_of("compare_Modelica.jsonl") if r.get("variables")]
+def reference() -> list[str]:
+    """Against the results that the Modelica Association keeps, for this package and OpenModelica."""
+    rows = rows_of("association_Modelica.jsonl")
     if not rows:
         return ["Not compared yet."]
-    limits = (1e-6, 1e-4, 1e-3, 1e-2)
-    ours = [sum(r["most"] <= x for r in rows) for x in limits]
-    key = "OpenModelica at its own tolerance"
+    limits = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2)
+    ran = [r for r in rows if r["outcome"] == "compared" and r.get("signals")]
+    both = [r for r in ran if "tube" in r.get("OpenModelica", {}) and "tube" in r.get("sampled", {})]
+
+    def line(name: str, values: list[float]) -> str:
+        return f"| {name} | {len(values)} | " + " | ".join(str(sum(v <= x for v in values)) for x in limits) + " |"
+
     lines = [
-        f"{len(rows)} models were run with OpenModelica as well (tolerance 1e-10). The table counts the models of which nine out "
-        "of ten variables differ by less than the limit, relative to the range of each variable; the neighbourhood of events is "
-        "left out. The last line compares OpenModelica with itself: the tolerance of the model against 1e-10. "
-        "A difference tells that the tools disagree, not which one is right.",
+        f"The association keeps one result for every example and names the signals that count (computed with Dymola, mostly at a "
+        f"tolerance of 1e-6; github.com/modelica/MAP-LIB_ReferenceResults, version 4.1.0). Of {len(rows)} models, {len(ran)} "
+        "were compared. The distance of the worst signal is relative to its range, and a jump may come 0.2 % of the simulated time "
+        "earlier or later. Both tools are measured in the same way, at the moments of OpenModelica's results (tolerance 1e-10), for "
+        "the models that both of them run. Below about 1e-5 the reference's own error decides.",
         "",
-        "| Difference below | " + " | ".join(f"{x:.0e}" for x in limits) + " |",
-        "|---|" + "--:|" * len(limits),
-        "| this package | " + " | ".join(map(str, ours)) + " |",
-        "| OpenModelica at the model's tolerance | "
-        + " | ".join(str(sum(r[key] is not None and r[key] <= x for r in rows)) for x in limits)
-        + " |",
+        "| Distance of the worst signal | Models | " + " | ".join(f"≤ {x:.0e}" for x in limits) + " |",
+        "|---|--:|" + "--:|" * len(limits),
+        line("this package", [r["sampled"]["tube"] for r in both]),
+        line("OpenModelica", [r["OpenModelica"]["tube"] for r in both]),
+        line("this package, at all moments of the reference", [r["tube"] for r in ran]),
     ]
-    far = sorted((r for r in rows if r["most"] > 1e-2), key=lambda r: -r["most"])
-    if far:
-        lines += ["", "Above 1e-2: " + ", ".join(f"{r['name'].removeprefix('Modelica.')} ({r['most']:.0e})" for r in far) + "."]
+    for title, far in (
+        ("This package", [(r["name"], r["sampled"]["tube"]) for r in both]),
+        ("OpenModelica", [(r["name"], r["OpenModelica"]["tube"]) for r in both]),
+    ):
+        far = sorted((x for x in far if x[1] > 1e-2), key=lambda x: -x[1])
+        if far:
+            lines += [
+                "",
+                f"{title} above 1e-2: " + ", ".join(f"{n.removeprefix('Modelica.')} ({v:.0e})" for n, v in far) + ".",
+            ]
+    if (notes := HERE / "association_notes.md").exists():
+        lines += ["", notes.read_text(encoding="utf-8").strip()]
+    return lines
+
+
+def library_times() -> list[str]:
+    """Processor times for a sample of the library."""
+    sample = sorted(r["name"] for r in rows_of("library_Modelica.jsonl"))[::8]
+    theirs = {r["name"]: r for r in rows_of("times_openmodelica.jsonl") if r["name"] in sample}
+    ours = {r["name"]: r for r in rows_of("times_here.jsonl") if r["name"] in theirs}
+    both = sorted(n for n, r in ours.items() if r["outcome"] == "ran" and theirs[n]["outcome"] == "ran")
+    if not both:
+        return ["Not measured yet."]
+
+    def line(name: str, values: list[float]) -> str:
+        v = sorted(values)
+        return f"| {name} | {v[len(v) // 2]:.3g} s | {v[int(0.9 * (len(v) - 1))]:.3g} s | {v[-1]:.3g} s | {sum(v):.4g} s |"
+
+    slower = sorted((n for n in both if ours[n]["solve"] > theirs[n]["own"]), key=lambda n: theirs[n]["own"] - ours[n]["solve"])
+    wrong = {
+        t: sum(r["outcome"] != "ran" for r in rows.values()) for t, rows in (("this package", ours), ("OpenModelica", theirs))
+    }
+    lines = [
+        f"Processor time of all threads and processes for every eighth model of the library in the order of the names ({len(ours)}; not run: "
+        f"{wrong['this package']} by this package, {wrong['OpenModelica']} by OpenModelica, both left out), each measured once on "
+        "a machine in use, in a new process that has read nothing before. Tolerances: here 1e-10 for the states (1e-9 for implicit steps) and 1e-8 for all other variables, there that of the model, mostly 1e-6. Translating includes reading the library, "
+        "for OpenModelica also the C compiler. Its simulation times contain the start of the program (about 0.05 s), and no "
+        "results are written.",
+        "",
+        "| | Median | 90 % below | Largest | Sum |",
+        "|---|--:|--:|--:|--:|",
+        line("everything from the start of Python, this package", [ours[n]["all"] for n in both]),
+        line("everything from the start of the compiler, OpenModelica", [theirs[n]["build"] + theirs[n]["own"] for n in both]),
+        line("solve only, this package", [ours[n]["solve"] for n in both]),
+        line("solve only, OpenModelica", [theirs[n]["own"] for n in both]),
+    ]
+    if slower:
+        lines += [
+            "",
+            f"OpenModelica solves {len(slower)} of these {len(both)} models faster once they are translated: "
+            + ", ".join(
+                f"{n.removeprefix('Modelica.')} ({ours[n]['solve']:.2g} s here, {theirs[n]['own']:.2g} s there)" for n in slower
+            )
+            + ".",
+        ]
     return lines
 
 
@@ -245,11 +302,17 @@ def main() -> int:
             "",
             *library(),
             "",
-            "### Agreement with OpenModelica",
+            "### Comparison with the results of the Modelica Association",
             "",
-            *agreement(),
+            *reference(),
             "",
             "## Times and errors",
+            "",
+            "### The library",
+            "",
+            *library_times(),
+            "",
+            "### Single models, with their errors",
             "",
             *speed(),
             "",

@@ -62,7 +62,10 @@ def reference(name: str, where: Path, tool) -> dict:
                 )
             done = tool.start([program, f"-r={key}.csv"], folder, 120)
             if done is not None and "successfully" in done.stdout and (folder / f"{key}.csv").exists():
-                names, values = table(folder / f"{key}.csv")
+                try:
+                    names, values = table(folder / f"{key}.csv")
+                except ValueError:  # a table that was not written to its end
+                    continue
                 data |= {key: values, f"{key}_names": np.array(names)}
         record["outcome"] = "ok" if "tight" in data else "own tolerance only" if data else "failed"
         if data:
@@ -70,6 +73,26 @@ def reference(name: str, where: Path, tool) -> dict:
         return record
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+
+
+def largest_jump(result) -> float:
+    """How much a state changes from the end of one step to the beginning of the next, without an event; relative to its size.
+    This shows errors without any other tool."""
+    states = [result.column[v.id] for v in result.system.all_states]
+    if not states or len(result.begin) < 2 or result.system.reinits:
+        return 0.0
+    c, t = result.coefficients[:, states], result.begin[1:]
+
+    def value(k: slice) -> np.ndarray:
+        h, out = (t - result.origin[k])[:, None], 0.0
+        for j in range(c.shape[2] - 1, -1, -1):
+            out = out * h + c[k, :, j]
+        return out
+
+    a, b = value(slice(None, -1)), value(slice(1, None))
+    quiet = ~np.isin(t, result.events)
+    size = np.maximum(np.abs(a).max(axis=0), 1e-6)
+    return float((np.abs(a - b) / size)[quiet].max(initial=0.0))
 
 
 def deviations(result, file: Path) -> dict:
@@ -118,7 +141,8 @@ def one(name: str, where: Path, limit: float) -> dict:
     from pdae_asymp.modelica.api import simulate
 
     try:
-        return {"name": name, "outcome": "compared", **deviations(simulate(name, max_time=limit), where / f"{name}.npz")}
+        result = simulate(name, max_time=limit)
+        return {"name": name, "outcome": "compared", **deviations(result, where / f"{name}.npz"), "jump": largest_jump(result)}
     except Exception as exc:  # noqa: BLE001 - every kind of failure is counted
         return {"name": name, "outcome": type(exc).__name__, "message": str(exc)[:200]}
 

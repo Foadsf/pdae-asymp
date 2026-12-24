@@ -362,11 +362,11 @@ class _Setup:
         In 2D the area integral of a polynomial is an integral along the outline (divergence theorem), so the part
         does not have to be divided into anything.
 
-        In a part that fills little of its box some polynomials are nearly zero. In 3D the mean squares of all products
-        hide those below 1e-8 of the largest in rounding. For the weights of a fit that is good enough. With `sharp`
-        an orthogonal reduction of the values keeps them, at several times the cost.
+        In a part that fills little of its box some polynomials are nearly zero. The mean squares of all products hide
+        those below 1e-8 of the largest in rounding. For the weights of a fit that is good enough. With `sharp` an
+        orthogonal reduction of the values keeps them, at several times the cost.
         """
-        if len(self.names) == 3:
+        if len(self.names) == 3 or sharp:
             if (n, True) not in self._weights and (n, sharp) not in self._weights:
                 self._weights[n, sharp] = self._weight_of_body(n, sharp)
             return self._weights[n, True] if (n, True) in self._weights else self._weights[n, False]
@@ -378,7 +378,12 @@ class _Setup:
             norm = np.sqrt(2 * np.arange(n + 1) + 1)
             pieces = len(self.geometry.patches)
             for patch in self.geometry.patches:
-                x, normal, ds = _patch_quadrature(self.geometry, patch, n + 12 if pieces < 12 else n // 4 + 12)
+                many = n + 12 if pieces < 12 else n // 4 + 12
+                if patch.kind in ("CIRCLE", "ELLIPSE"):  # along an arc the products oscillate, the more the longer it is
+                    angle = patch.param_ranges[0][1] - patch.param_ranges[0][0]
+                    parts = max(1, round(angle / 1.6)) if patch.is_closed[0] else 1  # as they are divided there
+                    many = parts * (int(np.ceil(1.5 * n * max(1.0, angle / parts / 1.6))) + 12)
+                x, normal, ds = _patch_quadrature(self.geometry, patch, many)
                 share = ds * normal[:, 0]
                 keep = np.abs(share) > 1e-14 * np.abs(ds).max()
                 xi, share = ((x - self.centre) / self.half)[keep], share[keep]
@@ -397,8 +402,9 @@ class _Setup:
         return self._weights[n]
 
     def _weight_of_body(self, n: int, sharp: bool) -> np.ndarray:
-        x, w = _volume_quadrature(self.geometry, n + 1)
-        powers = np.argwhere(total_degree(3, n) <= n)
+        dims = len(self.names)
+        x, w = _volume_quadrature(self.geometry, n + 1) if dims == 3 else _area_quadrature(self.geometry, 2 * n + 4)
+        powers = np.argwhere(total_degree(dims, n) <= n)
         size = max(4000, 3 * len(powers)) if sharp else 4000
         found, gram = np.zeros((0, len(powers))), np.zeros((len(powers),) * 2)
         for start in range(0, len(x), size):
@@ -2583,7 +2589,8 @@ def _least_squares(matrix: np.ndarray, rhs: np.ndarray) -> tuple[np.ndarray, int
         reduced = sla.qr(np.column_stack([matrix, rhs]), mode="r", check_finite=False, overwrite_a=True)[0][: matrix.shape[1] + 1]
         matrix, rhs = reduced[:, :-1], reduced[:, -1]
         square = np.triu(matrix[:-1])  # the last row holds only what remains of the right side
-        if len(square) == matrix.shape[1] and sla.lapack.dtrcon(square)[0] > 1e-8:  # no column depends on the others
+        # A triangle is its own LU factorisation with L = 1. The routine for triangles is missing in older SciPy versions.
+        if len(square) == matrix.shape[1] and sla.lapack.dgecon(square, np.linalg.norm(square, 1))[0] > 1e-8:
             return sla.solve_triangular(square, rhs[:-1], check_finite=False), matrix.shape[1]
     solution, _, rank, _ = sla.lstsq(matrix, rhs, cond=CUT, lapack_driver="gelsy", check_finite=False)
     return solution, int(rank)

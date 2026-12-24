@@ -279,42 +279,52 @@ def _means_at_points(p, b, wanted: list[tuple], block, tests: np.ndarray, known:
     """`mean_product` for pairs of an unknown and an equation, for the test functions and for `lift`.
 
     The equations are linearised about `known`. Unknowns of the same coordinates have the same derivatives of their
-    functions, which are therefore evaluated only once.
+    functions, which are therefore evaluated only once. The means are taken of orthonormal polynomials. In a part that
+    does not fill its box these have coefficients as large as 1e9 in Legendre polynomials, so sums over products of
+    the latter would leave nothing but rounding.
     """
     from .jets import Jet
     from .polynomial import _area_quadrature, _volume_quadrature
 
     x, w = (_area_quadrature if len(p.names) == 2 else _volume_quadrature)(p.geometry, 2 * b.degree + 4)
-    sums = [np.zeros((len(b.members(f)), b.n + 1)) for f, _ in wanted]
+    own = orthonormal(p, b)
+    back = own.T / np.sum(own**2, axis=0)[:, None]  # the inverse, as the columns are orthogonal
+    others = sorted(block.fields & set(p.fields))
+    many = own.shape[1]
+    sums = [np.zeros((many, many * len(others) + 1)) for _ in wanted]
     for start in range(0, len(x), 4000):
         tick()
         at, share = x[start : start + 4000], w[start : start + 4000] / w.sum()
-        made: dict[tuple, np.ndarray] = {}
+        made: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
 
-        def derivative(jet, at=at, made=made) -> np.ndarray:
+        def derivative(jet, at=at, made=made) -> tuple[np.ndarray, np.ndarray]:
+            """Of the Legendre polynomials and of the orthonormal ones."""
             key = p.model.fields[jet.field].domain_args, jet.orders, jet.point
             if key not in made:
-                made[key] = b.own_columns(jet, at)
+                plain = b.own_columns(jet, at)
+                made[key] = plain, plain @ own
             return made[key]
 
         for (field, equation), total in zip(wanted, sums):
             jets = list(equation.jets.values())
             now = [
-                np.full(len(at), p.eigenvalue) if j.field in p.eigen else derivative(j) @ known[b.members(j.field)]
+                np.full(len(at), p.eigenvalue) if j.field in p.eigen else derivative(j)[0] @ known[b.members(j.field)]
                 for j in jets
             ]
             value, partials = equation.at(at, np.zeros((len(at), 3)), now)
             axes = p.space.field_axes(field)
-            test = derivative(Jet(field, (0,) * len(axes), axes)) * share[:, None]
-            for other in block.fields & set(p.fields):
+            test = derivative(Jet(field, (0,) * len(axes), axes))[1] * share[:, None]
+            for k, other in enumerate(others):
                 mine = [(g, j) for g, j in zip(partials, jets) if j.field == other and np.any(g)]
                 if mine:
-                    total[:, b.members(other)] += test.T @ sum(g[:, None] * derivative(j) for g, j in mine)
+                    total[:, k * many : (k + 1) * many] += test.T @ sum(g[:, None] * derivative(j)[1] for g, j in mine)
             total[:, -1] += test.T @ value
+    tested = {f: back @ tests[b.members(f)] for f in others}
+    all_tests, all_lift = np.vstack([tested[f] for f in others]), np.concatenate([back @ lift[b.members(f)] for f in others])
     out = []
     for (field, _), total in zip(wanted, sums):
-        rows = np.column_stack([total[:, :-1] @ tests, total[:, -1] + total[:, :-1] @ lift])
-        out.append(tests[b.members(field)].T @ rows)
+        rows = np.column_stack([total[:, :-1] @ all_tests, total[:, -1] + total[:, :-1] @ all_lift])
+        out.append(tested[field].T @ rows)
     return out
 
 

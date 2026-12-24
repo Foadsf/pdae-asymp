@@ -3240,6 +3240,12 @@ def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float, start: _Fit | None
 @limited
 def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float, start: _Fit | None = None) -> tuple | None:
     old, last, best, spent, known = None, None, None, 0.0, 1
+    # The energy satisfies conditions on fluxes approximately, so the largest errors are often on a face.
+    faces: dict[str, list[np.ndarray]] = {f: [s.probes[f]] for f in s.fields}
+    for b in _boundary(s, 6):
+        for f in {j.field for j in b.eq.jets.values()} & set(s.fields):
+            faces[f].append(b.x[:: max(1, len(b.x) // 200)])
+    points = {f: np.vstack(x) for f, x in faces.items()}
     nonlinear = not all(b.linear for b in s.blocks)
     if nonlinear:
         if start is None or start.extra.n:
@@ -3268,7 +3274,7 @@ def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float, start: 
             break
         spent, known = clock.monotonic() - began, a.n
         fit = start = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
-        values = fit.at_probes()
+        values = {f: fit.values(f, x) for f, x in points.items()}
         if old is not None:
             errors = now = relative_change(old, values, s.same)
             if last is not None:  # what the following degrees will still add, if the changes keep shrinking like this

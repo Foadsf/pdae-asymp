@@ -1,0 +1,22 @@
+model BarWave "Steel bar of 1 m that hits a wall with 10 m/s; position x in m, time t in units of length / wave speed"
+  // The fronts x = t and x = 2 - t divide the plane of position and time into three parts.
+  domain geometry A = transclude("wave_ahead.step", coords=(x, t));
+  domain geometry B = transclude("wave_behind.step", coords=(x, t));
+  domain geometry C = transclude("wave_after.step", coords=(x, t));
+  field Real a(A) "displacement before the wave arrives, in units of speed / wave speed * length";
+  field Real b(B) "behind the wave";
+  field Real c(C) "after the reflection at the free end";
+equation
+  pder(a,t,2) = pder(a,x,2);
+  pder(b,t,2) = pder(b,x,2);
+  pder(c,t,2) = pder(c,x,2);
+initial equation
+  on(A.start): a = 0;
+  on(A.start): pder(a,t) = -1;
+boundary equation
+  on(A.end): pder(a,x) = 0;
+  on(B.wall): b = 0;
+  on(B.front): b = a;
+  on(C.echo): c = b;
+  on(C.end): pder(c,x) = 0;
+end BarWave;

@@ -1,0 +1,16 @@
+model DispersionReactor "Reactor with axial dispersion and a reaction at the surface, for every transfer coefficient"
+  parameter Real F = 8.33333333333e-8 "flow of the liquid, m3/s (5 mL/min)";
+  parameter Real d = 0.01 "diameter, m";
+  parameter Real L = 0.01 "length, m";
+  parameter Real Dax = 1.25e-6 "axial dispersion coefficient, m2/s";
+  parameter Real u = 4*F/(3.141592653589793*d^2) "superficial velocity, m/s";
+  parameter Real Pe = u*L/Dax "Peclet number";
+  domain Real z(start=0, end=1) "height / L";
+  domain Real N(start=0, end=10) "transfer coefficient * area * L / u";
+  field Real c(z, N) "concentration / inlet";
+equation
+  pder(c,z,2)/Pe - pder(c,z) = N*c;
+boundary equation
+  at(z=0): c - pder(c,z)/Pe = 1;
+  at(z=1): pder(c,z) = 0;
+end DispersionReactor;

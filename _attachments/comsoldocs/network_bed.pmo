@@ -1,0 +1,33 @@
+model NetworkBed "Packed bed with the reactions A to B, B to C and back, A to D"
+  parameter Real D = 8.33e-10 "diffusivity in the spheres, m2/s";
+  parameter Real Rp = 1e-4 "radius of the spheres, m";
+  parameter Real kv = 1 "reaction rate, 1/s";
+  parameter Real kls = 1e-4 "mass transfer liquid to solid, m/s";
+  parameter Real kgl = 0.05685 "mass transfer gas to liquid, m/s";
+  parameter Real u = 0.0127 "velocity of the liquid, m/s";
+  parameter Real H = 0.1616 "Henry volatility";
+  parameter Real L = 0.01 "height of the reactor, m";
+  parameter Real g = kgl*4735*0.085*L/(0.8*u*H);
+  parameter Real q = D*30000*0.115*L/(0.8*u*Rp);
+  domain Real x(start=0, end=1) "height / L";
+  domain Real r(start=0, end=1) "distance from the centre of a sphere / Rp";
+  field Real a(x, r);  field Real b(x, r);  field Real c(x, r);  field Real d(x, r);
+  field Real la(x);  field Real lb(x);  field Real lc(x);  field Real ld(x);
+equation
+  D/Rp^2*(r*pder(a,r,2) + 2*pder(a,r)) = 1.5*kv*r*a;
+  D/Rp^2*(r*pder(b,r,2) + 2*pder(b,r)) = kv*r*(0.1*b - 0.05*c - a);
+  D/Rp^2*(r*pder(c,r,2) + 2*pder(c,r)) = kv*r*(0.05*c - 0.1*b);
+  D/Rp^2*(r*pder(d,r,2) + 2*pder(d,r)) = -0.5*kv*r*a;
+  pder(la,x) = g*(1 - la) - q*pder(a,r)(x,1);
+  pder(lb,x) = -q*pder(b,r)(x,1);
+  pder(lc,x) = -q*pder(c,r)(x,1);
+  pder(ld,x) = -q*pder(d,r)(x,1);
+initial equation
+  la(0) = 0;  lb(0) = 0;  lc(0) = 0;  ld(0) = 0;
+boundary equation
+  at(r=0): pder(a,r) = 0;  at(r=0): pder(b,r) = 0;  at(r=0): pder(c,r) = 0;  at(r=0): pder(d,r) = 0;
+  at(r=1): D/Rp*pder(a,r) = kls*(la - a);
+  at(r=1): D/Rp*pder(b,r) = kls*(lb - b);
+  at(r=1): D/Rp*pder(c,r) = kls*(lc - c);
+  at(r=1): D/Rp*pder(d,r) = kls*(ld - d);
+end NetworkBed;

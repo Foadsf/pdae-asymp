@@ -1,0 +1,21 @@
+model TaylorCouette "Growth of vortices between a turning cylinder and a fixed one, lengths in units of the gap"
+  parameter Real eta = 1/1.444 "inner / outer radius";
+  parameter Real alpha = 3.13 "wave number along the axis";
+  parameter Real Re = 80 "speed of the inner cylinder * gap / viscosity";
+  constant Real a = eta/(1 - eta);
+  constant Real b = 1/(1 - eta);
+  constant Real A = 1/(a - b^2/a);
+  eigenvalue Real s "growth rate * gap / speed of the inner cylinder";
+  domain Real r(start=a, end=b);
+  field Real u(r) "outward speed, times cos(alpha z)";
+  field Real v(r) "speed around the axis, times cos(alpha z)";
+equation
+  // The flow without vortices is A (r - b^2/r). The speed along the axis and the pressure have been eliminated.
+  r^4*pder(u,r,4) + 2*r^3*pder(u,r,3) - 3*r^2*pder(u,r,2) + 3*r*pder(u,r) - 3*u
+    - 2*alpha^2*r^2*(r^2*pder(u,r,2) + r*pder(u,r) - u) + alpha^4*r^4*u - 2*alpha^2*Re*A*r^2*(r^2 - b^2)*v
+    = s*Re*r^2*(r^2*pder(u,r,2) + r*pder(u,r) - u - alpha^2*r^2*u);
+  r^2*pder(v,r,2) + r*pder(v,r) - v - alpha^2*r^2*v - 2*A*Re*r^2*u = s*Re*r^2*v;
+boundary equation
+  u(a) = 0; pder(u,r)(a) = 0; v(a) = 0;
+  u(b) = 0; pder(u,r)(b) = 0; v(b) = 0;
+end TaylorCouette;

@@ -1,0 +1,18 @@
+model BarPerfect "Steel bar without hardening that hits a wall; it yields at the wall only"
+  // Units: length of the bar, length / wave speed, and yield strain * length for the displacement.
+  parameter Real V = 2 "speed of the bar * density * wave speed / yield stress";
+  domain geometry A = transclude("yield_ahead.step", coords=(x, t));
+  domain geometry B = transclude("yield_perfect.step", coords=(x, t));
+  field Real a(A) "displacement before the wave";
+  field Real b(B) "behind the wave";
+equation
+  pder(a,t,2) = pder(a,x,2);
+  pder(b,t,2) = pder(b,x,2);
+initial equation
+  on(A.start): a = 0;
+  on(A.start): pder(a,t) = -V;
+boundary equation
+  on(A.end): pder(a,x) = 0;
+  on(B.front): b = a;
+  on(B.wall): pder(b,x) = -1;  // the wall presses with the yield stress
+end BarPerfect;

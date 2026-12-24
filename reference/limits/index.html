@@ -320,7 +320,7 @@ This page helps you to know in advance.</p>
 <p>Smooth solutions on boxes and on parts made of lines, circles and other analytic curves.</p>
 </li>
 <li>
-<p>Flat parts with corners and holes, for heat conduction, potentials, plane elasticity, thin plates and slow flow; corners also for waves and moderate flow. Several materials for heat conduction, potentials and waves.</p>
+<p>Flat parts with corners and holes, for heat conduction, potentials, plane elasticity, thin plates and slow flow; corners also for waves and moderate flow. Several materials for heat conduction, potentials and waves; other second-order equations, for example with transport, on STEP parts.</p>
 </li>
 <li>
 <p>Cases where you want a formula: derivatives, integrals, symbolic parameters, a compact result.</p>
@@ -384,12 +384,12 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements with local refinement</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Corners in equations with variable coefficients or transport (first derivatives), and corners between two elastic materials</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Corners between two elastic materials; in boxes also corners in equations with variable coefficients or transport (first derivatives)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence: there are no corner functions for them. If the boundary values jump there, large errors, which the estimate shows. A rectangle with transport works as a STEP part</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements with local refinement</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Contradicting start and boundary values, except for linear diffusion in one coordinate (also the radius of a cylinder or ball)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Contradicting start and boundary values, except for linear diffusion in one coordinate (also the radius of a cylinder or ball, and also carried along by a flow that is at rest at the wall)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Slow convergence, or no useful result; the estimate shows it</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements or volumes</p></td>
 </tr>
@@ -404,7 +404,7 @@ This page helps you to know in advance.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements, if you need more</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Holes, except for potentials, heat conduction, plane elasticity, thin plates and slow flow in two dimensions</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Holes, except for heat conduction, potentials and other second-order equations, plane elasticity, thin plates and slow flow in two dimensions</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Works if the solution is smooth enough, otherwise <code>not_converged</code>. Eigenvalue problems are refused</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Finite elements</p></td>
 </tr>

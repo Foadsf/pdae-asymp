@@ -1,0 +1,13 @@
+model BurgersPeriodic "Burgers' equation with periodic ends; a wave that decays"
+  parameter Real rho = 0.2 "viscosity";
+  domain Real x(start=0, end=2*pi);
+  domain Real t(start=0, end=2);
+  field Real u(x, t);
+equation
+  pder(u,t) + u*pder(u,x) = rho*pder(u,x,2);
+initial equation
+  u(x, 0) = 2*rho*sin(x)/(1.25 + cos(x));
+boundary equation
+  u(0, t) = u(2*pi, t);
+  pder(u,x)(0, t) = pder(u,x)(2*pi, t);
+end BurgersPeriodic;

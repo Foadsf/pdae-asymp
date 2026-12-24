@@ -1,0 +1,24 @@
+model BarHardening "Elastic-plastic steel bar that hits a wall; the tangent modulus is a quarter of Young's modulus"
+  // Units: length of the bar, length / wave speed, and yield strain * length for the displacement.
+  parameter Real V = 3 "speed of the bar * density * wave speed / yield stress";
+  constant Real m = 1/4 "tangent modulus / Young's modulus; the plastic wave runs at half the speed";
+  domain geometry A = transclude("yield_ahead.step", coords=(x, t));
+  domain geometry B = transclude("yield_between.step", coords=(x, t));
+  domain geometry P = transclude("yield_behind.step", coords=(x, t));
+  field Real a(A) "displacement before the waves";
+  field Real b(B) "between the elastic and the plastic wave";
+  field Real p(P) "behind the plastic wave";
+equation
+  pder(a,t,2) = pder(a,x,2);
+  pder(b,t,2) = pder(b,x,2);
+  pder(p,t,2) = m*pder(p,x,2);
+initial equation
+  on(A.start): a = 0;
+  on(A.start): pder(a,t) = -V;
+boundary equation
+  on(A.end): pder(a,x) = 0;
+  on(B.front): b = a;
+  on(B.slow): pder(b,x) = -1;  // the material starts to yield where the plastic wave arrives
+  on(P.slow): p = b;
+  on(P.wall): p = 0;
+end BarHardening;

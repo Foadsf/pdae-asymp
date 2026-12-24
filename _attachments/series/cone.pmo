@@ -1,0 +1,10 @@
+model Cone "Series solution of y u_xx + u + y^3 u u_y + 1 = 0 whose exponents lie in a cone (Aroca, Cano, Jung)"
+  // The solution begins with 6/(x^2 y). With p = x^2/y and r = y^2 it is u = g(p, r)/(p r), and g has a power series.
+  domain Real p(start=0, end=1);
+  domain Real r(start=0, end=1);
+  field Real g(p, r, start=6);
+equation
+  4*p^2*pder(g,p,2) - 6*p*pder(g,p) + 6*g + g*(2*r*pder(g,r) - g - p*pder(g,p)) + p*g + p^2*r = 0;
+boundary equation
+  g(0, r) = 6;
+end Cone;

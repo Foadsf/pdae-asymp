@@ -363,7 +363,7 @@ Then <code>polynomials()</code> stops with an error. Evaluate the solution by ca
     print(p.seconds, p.degree, p.error)     # the error is None until there is a first estimate
     return p.error is None or p.error &gt; 1e-3
 
-model = parse_modelica_file("examples/annulus.pmo")
+model = parse_modelica_file("examples/kovasznay.pmo")
 early = solve(model, taylor=TaylorConfig(tol=1e-8, progress=report))
 print(early.status)                         # not_converged</code></pre>
 </div>

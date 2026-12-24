@@ -1,0 +1,33 @@
+model Coil "Coil of 10 x 40 mm with an iron core of 20 x 60 mm; half section, upper half, lengths in units of 10 mm"
+  parameter Real mur = 4000 "relative permeability of the core";
+  parameter Real J = 2e6 "current density in A/m2";
+  constant Real g = 4e-7*3.141592653589793*J*0.01^2 "vacuum permeability * J * length^2";
+  domain geometry K = transclude("core.step", coords=(r, z));
+  domain geometry W = transclude("winding.step", coords=(r, z));
+  domain geometry A = transclude("around_coil.step", coords=(r, z));
+  // r times these is the vector potential in T*m
+  field Real k(K);
+  field Real w(W);
+  field Real a(A);
+equation
+  r^3*pder(k,r,2) + 3*r^2*pder(k,r) + r^3*pder(k,z,2) = 0;
+  r^3*pder(w,r,2) + 3*r^2*pder(w,r) + r^3*pder(w,z,2) = -g*r^2;
+  r^3*pder(a,r,2) + 3*r^2*pder(a,r) + r^3*pder(a,z,2) = 0;
+boundary equation
+  on(K.middle): pder(k,z) = 0;
+  on(W.middle): pder(w,z) = 0;
+  on(A.middle): pder(a,z) = 0;
+  on(K.axis): pder(k,r) = 0;  // the field is smooth on the axis
+  on(A.axis): pder(a,r) = 0;
+  on(A.far): a = 0;
+  on(A.coreside): a = k;
+  on(A.coreside): mur*(r*pder(a,r) + 2*a) = r*pder(k,r) + 2*k;
+  on(A.coretop): a = k;
+  on(A.coretop): mur*pder(a,z) = pder(k,z);
+  on(A.inside): a = w;
+  on(A.inside): pder(a,r) = pder(w,r);
+  on(A.outside): a = w;
+  on(A.outside): pder(a,r) = pder(w,r);
+  on(A.windingtop): a = w;
+  on(A.windingtop): pder(a,z) = pder(w,z);
+end Coil;

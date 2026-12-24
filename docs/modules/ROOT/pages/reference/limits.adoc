@@ -82,7 +82,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |A finite element program
 
 |Models of the Modelica Standard Library, large Modelica models
-|Without fields: 479 of 534 library models with a stop time run to their end, and thousands of variables are possible, see xref:reference/modelica.adoc[Modelica models of time only]. Together with fields the library is not available, and hundreds of coupled states are slow
+|Without fields: 528 of 534 library models with a stop time run to their end, and thousands of variables are possible, see xref:reference/modelica.adoc[Modelica models of time only]. Together with fields the library is not available, and hundreds of coupled states are slow
 |OpenModelica, for what does not run
 
 |Narrow humps in a given source, such as `exp(-20*((x - 0.4)^2 + y^2))`

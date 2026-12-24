@@ -52,7 +52,7 @@ If a power series solves the problem exactly, you get it with fractions and symb
 ****
 Write a mechanism with its constraints, as in a textbook.
 No index reduction by hand.
-xref:reference/modelica.adoc[Models of the Modelica Standard Library] run too, though not all of them.
+xref:reference/modelica.adoc[Models of the Modelica Standard Library] run too, 528 of 534.
 ****
 
 [.card]

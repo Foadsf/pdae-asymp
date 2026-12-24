@@ -96,11 +96,14 @@ These options belong to the engine for xref:reference/modelica.adoc[Modelica mod
 |`--library DIR` |A directory with Modelica libraries, or one library. Repeat for more.
 |`--start 0`, `--stop 10` |First and last moment, instead of those in the model.
 |`--show "motor.*"` |Variables for the output. Repeat for more. Without it you see at most 30.
+|`--vary "motor.J=1,2,5"` |Run the model once for each value, see xref:reference/modelica.adoc#one-model-many-values[One model, many values]. `FIRST:LAST:NUMBER` gives equal distances. Repeat for parameters that change together. Needs `--show`.
+|`--processes 4` |Share the cases of `--vary` among processes (default 1).
+|`--foreign-code` |Translate and run external functions in C. Only for models that you trust.
 |`-m explicit`, `-m implicit` |Only steps of this kind. `auto` changes between them.
 |`--tol 1e-8` |Largest error of one step, relative to the size of the variables (default 1e-10).
 |===
 
-`--check`, `-p`, `--model`, `--eval time=2`, `--plot`, `--export-csv`, `--format json`, `--max-time` and `-o` work as above. The other options are refused with a message.
+`--check`, `-p`, `--model`, `--eval time=2`, `--plot`, `--export-csv`, `--format json`, `--max-time` and `-o` work as above; `--check` also xref:reference/modelica.adoc#units-and-limits[compares units]. `--check` and `--plot` do not go with `--vary`. The other options are refused with a message.
 
 == Exit codes
 

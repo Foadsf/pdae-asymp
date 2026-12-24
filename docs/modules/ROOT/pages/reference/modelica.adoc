@@ -12,7 +12,7 @@ It knows no fields and no partial derivatives; those need the xref:reference/lan
 $ python -m pdae_asymp Modelica.Electrical.Analog.Examples.CauerLowPassAnalog --show C5.v
 === Model: Modelica.Electrical.Analog.Examples.CauerLowPassAnalog ===
 Status        : solved from t = 0 to 60
-Method        : Taylor series of order 14; 48 step(s), 1 event(s)
+Method        : Taylor series of order 14; 47 step(s), 1 event(s)
 Size          : 5 state(s), 29 unknown(s) after equal variables are removed
 Kernel        : compiled
 
@@ -42,19 +42,83 @@ Status        : solved from t = 0 to 40
 Method        : Taylor series of order 14 (100 steps), then implicit Taylor series of degree 7 (19 steps); 119 step(s), 0 event(s)
 
 --- Values at t = 40 ---
-  a = 0.715827068732
-  b = 9.18553475545e-06
-  c = 0.284163745734
+  a = 0.715827068718
+  b = 9.18553476456e-06
+  c = 0.284163745747
 ----
 
-Solving takes about 0.02 s. Without `--engine time` this file goes to the engine for fields, which has no implicit steps: it needs thousands of short expansions and took almost five minutes here.
+Solving takes less than 0.1 s. Without `--engine time` this file goes to the engine for fields, which has no implicit steps: it needs thousands of short expansions and took almost five minutes here.
+
+== One model, many values
+
+`--vary` runs a model once for each value of a parameter. Here it changes the first inductor of the filter:
+
+[source,console]
+----
+$ python -m pdae_asymp Modelica.Electrical.Analog.Examples.CauerLowPassAnalog --vary "l1=1.2,1.3,1.4" --show C5.v --eval time=20 --eval time=60
+=== 3 case(s), translated once ===
+ l1  time         C5.v
+1.2    20  0.504382915
+1.2    60  0.500195976
+1.3    20  0.500495864
+1.3    60  0.499722296
+1.4    20  0.496857237
+1.4    60  0.499409906
+----
+
+`--vary "l1=1.2:1.4:3"` means the same: first value, last value, how many.
+If you give `--vary` for several parameters, they change together, so each needs the same number of values.
+The model is translated once, unless the parameter decides about its structure, such as the size of an array.
+
+`--processes 4` shares the cases among processes. Each has to start and translate the model, so this pays only when all cases together take more than about five seconds:
+
+[cols="1,1,1",options="header"]
+|===
+|Cases of 0.05 s |One process |Four processes
+|8 |1.9 s |5.7 s
+|32 |1.9 s |5.3 s
+|128 |6.5 s |4.6 s
+|===
+
+These times were measured on a laptop with 8 cores that was busy with other programs.
+Threads inside one simulation and graphics cards are not used; the {repo-url}/blob/main/benchmarks/computing.md[report on processors and graphics cards] says why.
+
+== Units and limits
+
+`--check` compares the units in all equations, and the parameters with their limits. This model has two mistakes:
+
+[source,modelica]
+----
+include::attachment$trip.mo[]
+----
+
+Download: xref:attachment$trip.mo[trip.mo].
+
+[source,console]
+----
+$ pdae-asymp trip.mo --engine time --check
+=== Model: Trip ===
+Declared      : 2 unknown(s), 2 equation(s)
+Reduced       : 1 unknown(s) after equal variables are removed
+States        : 1
+  x
+Units         : 1 contradiction(s)
+  [!] The units of duration and L * v differ: s and m2/s at line 7, col 3 of trip.mo.
+  [!] 'v' = 40 is outside its limits: max = 30.
+----
+
+The product should be a quotient, and the speed is above its own `max`.
+Variables without a unit fit everything, so the check finds contradictions only between units that are declared.
+
+A simulation does not compare units.
+It does give a message when a variable leaves its `min` or `max`, but it looks at one value in each step only, the first. A short violation, or one in the last step, can be missed.
 
 == Which engine is used?
 
 `--engine auto` is the default. It takes the engine for time only
 
 * for the name of a class in a library, for a directory, and for a file in the directory of a package,
-* if you use `--library`, `--show`, `--start`, `--stop`, `-m explicit` or `-m implicit`,
+* if you use `--library`, `--show`, `--start`, `--stop`, `--vary`, `--foreign-code`, `-m explicit` or `-m implicit`,
 * for a file that the language for fields cannot read, if it is plain Modelica.
 
 All other files go to the engine for fields, also `.mo` files without fields.
@@ -64,7 +128,7 @@ All other files go to the engine for fields, also `.mo` files without fields.
 |===
 | |Engine for fields |Engine for time only
 |Error |an estimate for the whole result |*no estimate*; the error of each step is kept below `--tol`
-|`--tol` |1e-6 for the result |1e-10 for each step
+|`--tol` |1e-6 for the result |1e-10 for each step and the states; about 1e-8 for all other variables
 |`--integral`, `--range`, `--compare`, LaTeX and Python output |yes |refused with a message
 |Stiff models |very slow, or stopped by the time limit |implicit steps
 |Large models |slow from hundreds of coupled states |thousands of variables
@@ -94,6 +158,18 @@ print(result("T", [0, 2, 4]).round(6))                 # [80.       56.39184  42
 Instead of the text you can give a file, a directory or the name of a class in a library.
 `simulate(..., library=["path"])` names more places to look, and `result.events` lists the times of the events.
 
+`study` is `--vary` for Python:
+
+[source,python]
+----
+from pdae_asymp.modelica.studies import study
+
+cases = study(model, vary={"k": [0.25, 0.5, 1]}, outputs=["T"], times=[2, 4], stop=4)
+print(cases["T"][:, 1].round(4))                       # [42.0728 28.1201 21.0989]
+----
+
+`cases["T"]` has a row for each `k` and a column for each time. A time after `stop` gives `nan`, without a message.
+
 == How it works
 
 Time is divided into steps, and each step has its own polynomials.
@@ -105,20 +181,23 @@ Time is divided into steps, and each step has its own polynomials.
 
 The core is written in C and compiled during the installation.
 Without a compiler the same core in Python is used, and the report says `Kernel: Python`.
-In the filter above, solving then took 0.19 s instead of 0.003 s.
+In the filter above, solving then took 0.14 s instead of 0.002 s.
 
 == What is supported
 
 The specification has 112 sections that ask something of a tool.
-90 are supported, 21 partly and one, encrypted libraries, not at all.
+93 are supported, 18 partly and one, encrypted libraries, not at all.
 The most important gaps:
 
-* `spatialDistribution` is refused.
-* Foreign code in C or Fortran is never loaded. The external functions of the standard library that were written again in Python work.
-* Units are not checked, and `min` and `max` give no message.
+* Foreign code in C runs only with `--foreign-code`, needs a C compiler, and is refused where derivatives of its results are needed. Fortran and records as arguments are not supported. The external functions of the standard library were written again in Python and need no permission.
+* `spatialDistribution` works for scalars only, and not with implicit steps.
+* The annotations `derivative` and `inverse` of functions are ignored; derivatives always come from the algorithm.
 * Clocked partitions are solved with the Euler or the trapezoidal rule only.
-* Loops in models whose end depends on variables, and arrays of unknown size in expandable connectors, are refused.
+* A loop whose end depends on variables is refused if its algorithm contains `when`. Arrays of unknown size in expandable connectors are refused.
+* Models written for another version of a library are not converted.
 * The tolerance and the interval in `annotation(experiment(...))` are not used; the times are.
+
+WARNING: Foreign code can do on your computer whatever you can do. Use `--foreign-code` only for models that you trust.
 
 The {repo-url}/blob/main/benchmarks/scoreboard.md[scoreboard] lists every section.
 
@@ -129,29 +208,53 @@ These are small models that must run, and others that a tool must refuse:
 [cols="2,1,1",options="header"]
 |===
 |Tests passed |This program |OpenModelica
-|must run |588 of 605 |587 of 605
-|must be refused |411 of 432 |313 of 432
+|must run |589 of 605 |587 of 605
+|must be refused |413 of 432 |313 of 432
 |===
 
 OpenModelica is ahead for functions, chapter 12, where it runs 47 of 51 models and this program 41.
 
 === The Modelica Standard Library 4.1.0
 
-Of the 534 models with a stop time, 479 run to their end within a minute.
-The largest gaps:
+Of the 534 models with a stop time, 528 run to their end within 100 s. Once the library has been read, half of them need less than 2 s.
+These six do not:
 
-[cols="2,1",options="header"]
+[cols="2,2",options="header"]
 |===
-|Part |Run to their end
-|Magnetic |51 of 69
-|Fluid |12 of 23
-|Electrical.Machines |37 of 43
-|Electrical.Spice3 |9 of 14
+|Model |What happens
+|`Electrical.Spice3.Examples.Spice3BenchmarkFourBitBinaryAdder` |too slow
+|`Fluid.Examples.AST_BatchPlant.BatchPlant_StandardWater` |too slow
+|`Fluid.Examples.HeatExchanger.HeatExchangerSimulation` |not translated in time
+|`Media.Examples.R134a.R134a2` |not translated in time
+|`Fluid.Examples.BranchingDynamicPipes` |stops at 2.1 s: an equation has no solution there
+|`Fluid.Examples.Explanatory.MomentumBalanceFittings` |finds no start values
 |===
 
 WARNING: "Runs to its end" does not mean that the result was checked. A comparison of these models with the results of OpenModelica has not been made yet.
 
 == Times
+
+=== Models of the library
+
+Every eighth model of the library was run once by both programs, each time in a new process. One of the 67, `HeatExchangerSimulation`, ran in neither; the table is about the other 66.
+
+[cols="3,1,1,1",options="header"]
+|===
+|Processor time |Median |90 % below |Largest
+|From the start to the end, this program |2.1 s |5.1 s |32 s
+|From the start to the end, OpenModelica |47 s |58 s |179 s
+|Solving only, this program |0.008 s |1.2 s |15 s
+|Solving only, OpenModelica |0.14 s |0.5 s |25 s
+|===
+
+OpenModelica spends most of its time in the C compiler, which it needs once for each model.
+After that it solves 11 of the 66 models faster than this program. The largest differences are in electrical machines: 0.8 s instead of 15 s for `SMEE_LoadDump`, and 0.2 s instead of 3.6 s for `SMR_DOL`.
+If you run such a model many times, OpenModelica is the better choice.
+
+The tolerances were not equal: here 1e-10 for the states, there that of the model, mostly 1e-6.
+The times of OpenModelica contain about 0.05 s for the start of its program. The computer was in use by other programs.
+
+=== Single models, with their errors
 
 [.scroll]
 --
@@ -168,12 +271,12 @@ WARNING: "Runs to its end" does not mean that the result was checked. A comparis
 Both programs had the tolerance 1e-6; OpenModelica was version 1.26.3.
 The numbers are processor times of one thread on a laptop, the best of several runs; the error is the largest deviation from a more accurate solution, relative to the range of the variable.
 For OpenModelica, translating includes its C compiler, and running includes about 0.05 s for the start of its program.
-These are four models that suit Taylor series. Stiff models and models with many events are not among them, and almost half of the library models that failed above ran out of time.
+These are four models that suit Taylor series. Stiff models and models with many events are not among them.
 
 You can repeat the measurements with the scripts in {repo-url}/tree/main/benchmarks[benchmarks].
 
 == When to use OpenModelica instead
 
-* Your model needs foreign code, encrypted libraries or an export as FMU.
-* It is one of the library models that do not run here.
+* Your model needs foreign code in Fortran, encrypted libraries or an export as FMU.
+* It is one of the six library models that do not run here, or one that is solved many times and is slower here.
 * You want a graphical editor.

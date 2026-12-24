@@ -57,7 +57,7 @@ Models that depend on time only can also use the Modelica Standard Library, if y
 python -m pdae_asymp Modelica.Blocks.Examples.PID_Controller --show "inertia1.*"
 ```
 
-Of the library's 534 models with a stop time, 479 run to their end, though their results are not compared with another tool yet. [What it supports, and times beside OpenModelica](https://foadsf.github.io/pdae-asymp/reference/modelica/).
+Of the library's 534 models with a stop time, 528 run to their end, though their results are not compared with another tool yet. [What it supports, and times beside OpenModelica](https://foadsf.github.io/pdae-asymp/reference/modelica/).
 
 Components with `connect`, inheritance, functions, algorithms, array equations and `when` clauses are supported too: see `examples/circuit.mo`, `examples/bouncing_ball.mo`, `examples/causal_conditions.pmo` and the [language reference](https://foadsf.github.io/pdae-asymp/reference/language/).
 

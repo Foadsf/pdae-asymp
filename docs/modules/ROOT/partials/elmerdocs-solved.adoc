@@ -8,7 +8,7 @@
 |350.66966 (exact)
 |350.66966
 |exact
-|1
+|0
 
 .2+|Solver manual
 .2+|xref:attachment$elmer/wave_source.pmo[Insulated square with a source that averages to zero] + 
@@ -17,7 +17,7 @@ The equations leave a constant free; here the mean along the line y = 0.5 is zer
 |-0.01261793 (exact)
 |-0.01261793
 .2+|4e-07
-.2+|9
+.2+|4
 |T at (0.5, 0.25)
 |0.01517950 (exact)
 |0.01517950
@@ -40,7 +40,7 @@ Both derivatives are set to zero, instead of a search that calls a program.
 |0.5755 (Elmer)
 |0.5758
 |2e-06
-|10
+|5
 
 |Guided examples
 |xref:attachment$elmer/beam2d.pmo[Beam in 2D, load rising to 1 GPa] + 
@@ -49,7 +49,7 @@ Linear theory, as there; the document itself says that it does not hold for such
 |5.755 (Elmer)
 |5.758
 |2e-06
-|9
+|6
 
 |Guided examples
 |xref:attachment$elmer/beam3d.pmo[Beam in 3D with gravity along its axis]
@@ -57,7 +57,7 @@ Linear theory, as there; the document itself says that it does not hold for such
 |none given; 64.0 from beam theory
 |63.05
 |1e-02
-|11
+|8
 
 |Guided examples
 |xref:attachment$elmer/both_ends.pmo[Beam in 2D with both ends fixed]
@@ -65,7 +65,7 @@ Linear theory, as there; the document itself says that it does not hold for such
 |none given
 |0.9112
 |6e-07
-|6
+|5
 
 .2+|Thesis, UPS
 .2+|xref:attachment$elmer/hot_edge.pmo[Plate of 2 m with one hot edge] + 
@@ -74,7 +74,7 @@ The thesis has 504.13 and 295.39 from an exact formula, probably after few terms
 |504.5747 (exact series)
 |504.5747
 .2+|5e-07
-.2+|5
+.2+|2
 |temperature at (2/3, 2/3) (°C)
 |295.4253 (exact series)
 |295.4253
@@ -86,7 +86,7 @@ The thesis has 498.378, 490.899 and 483.809 K, which do not follow from the thic
 |498.939 (exact, Bessel functions)
 |498.939
 .3+|3e-09
-.3+|1
+.3+|0
 |temperature at 35 mm (K)
 |495.601 (exact, Bessel functions)
 |495.601
@@ -101,7 +101,7 @@ The thesis does not say how the rim and the sides of its solid model were cooled
 |499.242 (Elmer)
 |498.773
 .2+|8e-06
-.2+|4
+.2+|1
 |temperature of the middle at 35 mm (K)
 |494.907 (Elmer)
 |494.672
@@ -112,7 +112,7 @@ The thesis does not say how the rim and the sides of its solid model were cooled
 |0.500000 (exact)
 |0.500000
 .2+|exact
-.2+|1
+.2+|0
 |value in the middle, source from the table
 |1.333333 (exact)
 |1.333333
@@ -124,7 +124,7 @@ The document leaves the shape open.
 |none given
 |-0.0137577
 |2e-08
-|12
+|4
 
 |Solver manual
 |xref:attachment$elmer/simple_radiation.pmo[Radiation law programmed by the user] + 
@@ -133,7 +133,7 @@ The manual gives no result, and temperatures in its example that mean nothing ph
 |none given
 |3.38270
 |6e-08
-|2
+|1
 
 |Thesis, UPS
 |xref:attachment$elmer/deep_cantilever.pmo[Deep cantilever, 4 m long and 4 m high] + 
@@ -142,7 +142,7 @@ The thesis does not give the stiffness that belongs to its displacements.
 |575620 (Elmer; 562245 from beam theory)
 |564216
 |5e-09
-|10
+|6
 
 .3+|Thesis, UPS
 .3+|xref:attachment$elmer/pulled_plate.pmo[Plate with a round hole, pulled with 2 MPa] + 
@@ -151,7 +151,7 @@ The document compares with an infinite plate. The sides of this one are five rad
 |6.0000 (exact for an infinite plate)
 |6.7202
 .3+|3e-07
-.3+|23
+.3+|19
 |stress across the hole, 11 cm from its centre (MPa)
 |2.3347 (exact for an infinite plate)
 |2.4787
@@ -165,7 +165,7 @@ The document compares with an infinite plate. The sides of this one are five rad
 |1.0167 (Elmer; 1.0206 from Fluent)
 |1.0108
 .4+|3e-03, tolerance not reached
-.4+|603
+.4+|460
 |speed at (-5.55, 0.5) (m/s)
 |1.2444 (Elmer; 1.2614 from Fluent)
 |1.2565

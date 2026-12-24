@@ -2,7 +2,7 @@
  "angle": {
   "status": "converged",
   "error": 3.329605158324995e-07,
-  "seconds": 7.254432678222656,
+  "seconds": 5.590008020401001,
   "degree": 14,
   "coefficients": 120,
   "values": [
@@ -12,7 +12,7 @@
  "intrusion": {
   "status": "converged",
   "error": 2.9297622196408894e-16,
-  "seconds": 2.4029183387756348,
+  "seconds": 1.0136826038360596,
   "degree": 10,
   "coefficients": 66,
   "values": [
@@ -22,7 +22,7 @@
  "beam2d": {
   "status": "converged",
   "error": 0.0004782230107985129,
-  "seconds": 8.655218601226807,
+  "seconds": 4.667209625244141,
   "degree": 10,
   "coefficients": 132,
   "values": [
@@ -32,7 +32,7 @@
  "plate": {
   "status": "converged",
   "error": 9.268305492467405e-08,
-  "seconds": 19.296895742416382,
+  "seconds": 14.403951644897461,
   "degree": 19,
   "coefficients": 210,
   "values": [
@@ -42,7 +42,7 @@
  "fringe": {
   "status": "converged",
   "error": 0.0002174809586241897,
-  "seconds": 13.948458671569824,
+  "seconds": 12.824759721755981,
   "degree": 10,
   "coefficients": 66,
   "values": [
@@ -51,19 +51,19 @@
  },
  "wire": {
   "status": "converged",
-  "error": 8.548781779627909e-10,
-  "seconds": 42.524280309677124,
+  "error": 1.6001736140565365e-14,
+  "seconds": 28.73518419265747,
   "degree": 25,
   "coefficients": 1404,
   "values": [
-   1.1122934157623048,
-   5.291059744245848
+   1.1122934155291087,
+   5.291058383412629
   ]
  },
  "cavity": {
   "status": "converged",
   "error": 6.383457135517852e-08,
-  "seconds": 61.41865062713623,
+  "seconds": 56.65638446807861,
   "degree": 14,
   "coefficients": 480,
   "values": [
@@ -73,19 +73,19 @@
  },
  "waveguide": {
   "status": "converged",
-  "error": 0.00011523334942070193,
-  "seconds": 35.738388776779175,
+  "error": 0.00011523345039937533,
+  "seconds": 25.52889609336853,
   "degree": 14,
   "coefficients": 720,
   "values": [
-   0.009721864985889965,
-   0.9999656520643745
+   0.009721864986370348,
+   0.9999656521653972
   ]
  },
  "glacier": {
   "status": "converged",
   "error": 2.678629698987566e-08,
-  "seconds": 8.384795427322388,
+  "seconds": 5.8855812549591064,
   "degree": 19,
   "coefficients": 210,
   "values": [
@@ -95,7 +95,7 @@
  "crossing": {
   "status": "converged",
   "error": 4.951981649057333e-05,
-  "seconds": 17.816469192504883,
+  "seconds": 18.71167826652527,
   "degree": 25,
   "coefficients": 351,
   "values": [
@@ -105,7 +105,7 @@
  "heater": {
   "status": "converged",
   "error": 3.6054827896317274e-07,
-  "seconds": 10.753966808319092,
+  "seconds": 13.719853162765503,
   "degree": 19,
   "coefficients": 210,
   "values": [
@@ -115,7 +115,7 @@
  "poisson1d": {
   "status": "unique",
   "error": 0.0,
-  "seconds": 0.22325921058654785,
+  "seconds": 0.12243509292602539,
   "degree": null,
   "coefficients": null,
   "values": [
@@ -125,7 +125,7 @@
  "volume_flow": {
   "status": "converged",
   "error": 0.0004108812682030539,
-  "seconds": 5.473523139953613,
+  "seconds": 4.923473596572876,
   "degree": 26,
   "coefficients": 1320,
   "values": [
@@ -135,8 +135,8 @@
  },
  "beam3d": {
   "status": "converged",
-  "error": 0.0036007661962196673,
-  "seconds": 21.300046682357788,
+  "error": 0.0036145871570996795,
+  "seconds": 15.127922534942627,
   "degree": 20,
   "coefficients": 756,
   "values": [
@@ -145,23 +145,23 @@
  },
  "pentagon": {
   "status": "converged",
-  "error": 3.46797859280322e-05,
-  "seconds": 11.142255544662476,
+  "error": 3.40879582427303e-05,
+  "seconds": 9.99378228187561,
   "degree": 25,
   "coefficients": 351,
   "values": [
-   18.77436369712496,
-   80.07033326588996,
-   209.25211574661984,
-   273.8732147438872,
-   456.1219135696116,
-   598.3991461722512
+   18.7742537952353,
+   80.07030819859791,
+   209.2520379072303,
+   273.8674950820054,
+   456.1208023666155,
+   598.3989957765697
   ]
  },
  "perforated": {
   "status": "not_converged",
   "error": 0.07334755991867471,
-  "seconds": 55.64988136291504,
+  "seconds": 38.37439680099487,
   "degree": 9,
   "coefficients": 1540,
   "values": [
@@ -171,7 +171,7 @@
  "step": {
   "status": "converged",
   "error": 0.0021239437982876045,
-  "seconds": 265.85240030288696,
+  "seconds": 272.05592465400696,
   "degree": 48,
   "coefficients": 625,
   "values": [
@@ -183,7 +183,7 @@
  "driven_cavity": {
   "status": "not_converged",
   "error": 0.00035174604974525105,
-  "seconds": 121.91669917106628,
+  "seconds": 126.05061030387878,
   "degree": 32,
   "coefficients": 561,
   "values": [
@@ -195,7 +195,7 @@
  "benard": {
   "status": "not_converged",
   "error": 0.0003742876341797424,
-  "seconds": 9.09710693359375,
+  "seconds": 3.928995132446289,
   "degree": 20,
   "coefficients": 462,
   "values": [
@@ -205,7 +205,7 @@
  "bedrock": {
   "status": "converged",
   "error": 0.00037105366028579554,
-  "seconds": 10.426491022109985,
+  "seconds": 11.487780809402466,
   "degree": 14,
   "coefficients": 240,
   "values": [
@@ -215,7 +215,7 @@
  "angle3d": {
   "status": "not_converged",
   "error": 0.0165488214802674,
-  "seconds": 53.58080434799194,
+  "seconds": 59.47603178024292,
   "degree": 12,
   "coefficients": 1820,
   "values": [
@@ -225,7 +225,7 @@
  "beam_modes": {
   "status": "not_converged",
   "error": 0.006641873310338853,
-  "seconds": 127.73485016822815,
+  "seconds": 135.5746476650238,
   "degree": 12,
   "coefficients": 1365,
   "values": [
@@ -238,7 +238,7 @@
  "../studio/two_balls": {
   "status": "converged",
   "error": 3.2781224882762484e-12,
-  "seconds": 2.53399920463562,
+  "seconds": 2.2255492210388184,
   "degree": 40,
   "coefficients": 1722,
   "values": [
@@ -249,7 +249,7 @@
  "horseshoe": {
   "status": "converged",
   "error": 0.00031695591507701964,
-  "seconds": 87.39157342910767,
+  "seconds": 68.25303888320923,
   "degree": 19,
   "coefficients": 1050,
   "values": [
@@ -259,7 +259,7 @@
  "switched_steady": {
   "status": "converged",
   "error": 8.248199548500814e-06,
-  "seconds": 11.027313232421875,
+  "seconds": 13.190037727355957,
   "degree": 10,
   "coefficients": 198,
   "values": [
@@ -269,24 +269,24 @@
  },
  "actuator": {
   "status": "not_converged",
-  "error": 0.015995747462865362,
-  "seconds": 1507.8108723163605,
+  "error": 0.01605442449672346,
+  "seconds": 966.0290493965149,
   "degree": 6,
   "coefficients": 8736,
   "values": [
-   3.3753230229421636,
-   21239.73365284889
+   3.375309771695205,
+   21239.74506895298
   ]
  },
  "hook": {
   "status": "converged",
-  "error": 0.0028759819227658716,
-  "seconds": 385.24093675613403,
+  "error": 0.00287485970051508,
+  "seconds": 344.6668496131897,
   "degree": 8,
   "coefficients": 990,
   "values": [
-   0.13195694887333193,
-   0.36347757651365076
+   0.13195694887333184,
+   0.3634775765136516
   ]
  }
 }

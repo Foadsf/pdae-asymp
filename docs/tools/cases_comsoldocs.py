@@ -216,6 +216,6 @@ OPEN = [
     Open(MANUAL, "Transport with little diffusion, 1e-4 as in the manual", "Tried down to 0.002: not converged there (error 0.14). At 1e-4 the layers at the walls are 10,000 times thinner than the square."),
     Open(MANUAL, "Extrusion couplings", "No model needed: a solution can be evaluated at any place, and an unknown of one coordinate can stand in an equation with two, as in the packed beds.", "covered"),
     Open(BLOG, "Which of the two thin layers is heated", "The blog heats Layer 2, the lower side. Both blocks and both layers are alike in our model, so the other choice gives the mirror image.", "covered"),
-    Open("Introduction", "Wrench", "Computed with a parametric shape in the collection of ElmerStudio, tolerance not reached, see the table there.", "elsewhere"),
+    Open("Introduction", "Wrench", "Computed with a parametric shape in the collection of ElmerStudio, see the table there.", "elsewhere"),
     Open("Introduction", "Busbar with titanium bolts", "Computed in the collection of ElmerStudio, tolerance not reached, see the table there. The variant with air flowing around it is open: 3D flow around corners.", "elsewhere"),
 ]

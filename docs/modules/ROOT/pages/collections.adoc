@@ -16,6 +16,7 @@ include::partial$case-counts.adoc[]
 
 "Tolerance not reached" means that the program gives a result, but its own estimate of the error is larger than what was asked for.
 Their numbers are in the tables, with that estimate.
+"Repeated" are examples that another row or another page of this site already solves; "nothing to solve" are sources without equations.
 
 "Exact" in the column of the reference means a formula or the root of one equation, evaluated separately.
 "Estimated error" is what the program itself reports for its solution as a whole, and it says so where the tolerance was not reached.

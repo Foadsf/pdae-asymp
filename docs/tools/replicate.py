@@ -133,16 +133,16 @@ def tables(source: str, results: dict) -> None:
 
 def counts(known: dict) -> None:
     """How many cases of every collection are solved, from the results of all scripts that solve cases."""
-    lines = ['[cols="4,1,1,1,1",options="header"]', "|===", "|Collection |Cases |Solved |Tolerance not reached |Without a solution", ""]
-    total = [0, 0, 0]
+    lines = ['[cols="4,1,1,1,1,1",options="header"]', "|===", "|Collection |Rows |Solved |Tolerance not reached |Without a solution |Repeated, or nothing to solve", ""]
+    total = [0, 0, 0, 0]
 
     def count(name: str, found: list[dict | None], left: list[str]) -> None:
-        other = sum(status == "solved in another row" for status in left)
+        other = sum(status != "open" for status in left)
         good = sum(bool(r) and r["status"] in ("converged", "exact", "unique") for r in found)
         far = sum(bool(r) and "values" in r for r in found) - good
-        row = [good + other, far, len(found) - good - far + len(left) - other]
+        row = [good, far, len(found) - good - far + len(left) - other, other]
         total[:] = [a + b for a, b in zip(total, row)]
-        lines.append(f"|{name} |{sum(row)} |{row[0]} |{row[1]} |{row[2]}")
+        lines.append(f"|{name} |{sum(row)} |{row[0]} |{row[1]} |{row[2]} |{row[3]}")
 
     sys.path[:0] = [str(Path(__file__).parent)]
     import comsol_cases
@@ -156,7 +156,7 @@ def counts(known: dict) -> None:
     for source, name in names.items():
         cases = load(source)
         count(name, [known.get(f"{source}:{c.key}") for c in cases.CASES], [o.status for o in cases.OPEN])
-    lines += [f"|*Together* |*{sum(total)}* |*{total[0]}* |*{total[1]}* |*{total[2]}*", "|===", ""]
+    lines += [f"|*Together* |*{sum(total)}* |*{total[0]}* |*{total[1]}* |*{total[2]}* |*{total[3]}*", "|===", ""]
     (TABLES / "case-counts.adoc").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 

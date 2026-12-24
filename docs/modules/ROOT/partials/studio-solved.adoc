@@ -8,7 +8,7 @@
 |45.000000 (exact)
 |45.000000
 |exact
-|2
+|1
 
 .2+|Verification, Postprocessing
 .2+|xref:attachment$studio/heat_block.pmo[Block between 300 and 400 K]
@@ -16,7 +16,7 @@
 |325.000000 (exact)
 |325.000000
 .2+|exact
-.2+|4
+.2+|1
 |largest deviation from a line (K)
 |0 (exact)
 |0e+00
@@ -35,7 +35,7 @@
 |0.40312 (beam theory with shear)
 |0.40094
 |6e-04
-|35
+|30
 
 |Library, Verification
 |xref:attachment$studio/cantilever_modes.pmo[Cantilever, eigenfrequencies in 3D]
@@ -43,15 +43,15 @@
 |40.80 (Elmer; 40.77 from beam theory)
 |40.89
 |4e-03, tolerance not reached
-|192
+|130
 
 |NASTRAN-95
 |xref:attachment$studio/pulled_bar3d.pmo[Bar pulled with 10 kN, 3D]
 |elongation (mm)
 |0.09980 (Elmer; 0.1 for a bar free to narrow at its end)
-|0.09987
-|9e-04
-|18
+|0.09989
+|6e-04
+|31
 
 |Verification
 |xref:attachment$studio/plate_clamped.pmo[Clamped square plate] + 
@@ -68,7 +68,7 @@ Thin plate; Elmer's elements include shear.
 |0.633727 (series of Navier)
 |0.633727
 |2e-09
-|4
+|5
 
 |Verification
 |xref:attachment$studio/plate_foundation.pmo[Plate on an elastic foundation]
@@ -76,7 +76,7 @@ Thin plate; Elmer's elements include shear.
 |0.448423 (series of Navier)
 |0.448424
 |4e-06
-|2
+|3
 
 |Verification
 |xref:attachment$studio/plate_strip.pmo[Strip of a plate, held at one end]
@@ -109,7 +109,7 @@ Thin plate; Elmer's elements include shear.
 |88.2470 (published value 35.985)
 |88.2470
 |1e-06, tolerance not reached
-|2
+|4
 
 |Verification
 |xref:attachment$studio/plate_capacitor.pmo[Parallel plates]
@@ -131,17 +131,17 @@ Thin plate; Elmer's elements include shear.
 |xref:attachment$studio/acoustic_duct.pmo[Sound in a duct]
 |largest deviation (Pa)
 |0 (exact)
-|8e-14
+|5e-16
 |2e-11
-|2
+|3
 
 .3+|Verification, Postprocessing
 .3+|xref:attachment$studio/spinning_ring.pmo[Spinning ring]
 |hoop stress at the bore (MPa)
 |25.71786 (exact, Lamé)
 |25.71786
-.3+|3e-10
-.3+|6
+.3+|1e-07
+.3+|4
 |hoop stress at the rim (MPa)
 |6.13355 (exact, Lamé)
 |6.13355
@@ -156,7 +156,7 @@ Unbounded air; the frequency is a coordinate, so one solution holds for all.
 |0 (exact)
 |2e-09
 |5e-07
-|4
+|3
 
 |Library, Acoustics
 |xref:attachment$comsol/sphere_scatter.pmo[Hard sphere in a sound wave, 500 Hz] + 
@@ -165,7 +165,7 @@ Unbounded air.
 |0 (exact)
 |7e-10
 |9e-07
-|2
+|1
 
 |Library, Acoustics
 |xref:attachment$comsol/sphere_scatter.pmo[Hard sphere in a sound wave, 1400 Hz] + 
@@ -174,7 +174,7 @@ Unbounded air.
 |0 (exact)
 |9e-12
 |2e-08
-|7
+|2
 
 .5+|Electrochemistry
 .5+|xref:attachment$studio/cell_kinetics.pmo[Cell with five laws for the current]
@@ -182,7 +182,7 @@ Unbounded air.
 |10000.000000 (root of one equation)
 |10000.000000
 .5+|exact
-.5+|3
+.5+|1
 |current density, linear law (A/m²)
 |190.893763 (root of one equation)
 |190.893763
@@ -223,14 +223,14 @@ The voltage is a coordinate.
 |1754.38596 (root of one equation)
 |1754.38596
 |exact
-|1
+|0
 
 .2+|Electrochemistry
 .2+|xref:attachment$studio/tertiary.pmo[Anode with a diffusion layer]
 |current density (A/m²)
 |1826.48402 (exact)
 |1826.48402
-.2+|1e-10
+.2+|exact
 .2+|1
 |concentration at the anode (mol/m³)
 |684.640 (Elmer)
@@ -242,7 +242,7 @@ The voltage is a coordinate.
 |215.05229 (exact series)
 |215.05229
 .2+|5e-08
-.2+|17
+.2+|16
 |centre after 300 s (°C)
 |21.92959 (exact series)
 |21.92959
@@ -263,7 +263,7 @@ In coordinates of the two balls, with unbounded space around them. Elmer: 5.0428
 |5.042778 (exact series)
 |5.042778
 .2+|3e-12
-.2+|3
+.2+|2
 |mutual capacitance / ε₀ (m)
 |1.691675 (exact series)
 |1.691675
@@ -275,7 +275,7 @@ Slender beam that does not stretch; Elmer solves the 2D body.
 |0.493457 (elastica)
 |0.493457
 .2+|3e-12
-.2+|1
+.2+|0
 |shortening / length
 |0.160640 (elastica)
 |0.160642
@@ -287,7 +287,7 @@ The load is a coordinate, so one solution holds for all load steps.
 |0.500000 (exact)
 |0.500000
 |2e-07
-|6
+|4
 
 |Nonlinear mechanics
 |xref:attachment$studio/inflated_block.pmo[Block under a pressure that follows its surface]
@@ -295,7 +295,7 @@ The load is a coordinate, so one solution holds for all load steps.
 |0.414214 (exact)
 |0.414214
 |exact
-|31
+|23
 
 .3+|Nonlinear mechanics
 .3+|xref:attachment$studio/beam_modes.pmo[Beam on two pins]
@@ -303,7 +303,7 @@ The load is a coordinate, so one solution holds for all load steps.
 |82630 (Timoshenko beam)
 |82633
 .3+|1e-06
-.3+|2
+.3+|1
 |ω² of mode 3 (1/s²)
 |6.634e+06 (Timoshenko beam)
 |6.6341e+06
@@ -360,7 +360,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |0.2094 (Elmer)
 |0.2100
 .3+|2e-07
-.3+|274
+.3+|244
 |equivalent stress at (19, 54) mm, 8000 rpm (MPa)
 |1.947 (Elmer)
 |1.940
@@ -374,7 +374,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |500000 (voltage / distance)
 |500000
 .2+|8e-07
-.2+|36
+.2+|26
 |capacitance / permittivity
 |none given
 |6.642713
@@ -385,7 +385,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |2126.0 (Elmer)
 |2125.9
 .2+|8e-10
-.2+|18
+.2+|16
 |current density in the trough (A/m²)
 |1875.0 (Elmer)
 |1874.7
@@ -396,7 +396,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |34.758498 (exact)
 |34.758498
 |5e-08
-|4
+|1
 
 .2+|Tutorials, Electrochemistry
 .2+|xref:attachment$studio/dissolving_anode.pmo[Rough anode that dissolves for ten minutes]
@@ -404,7 +404,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |3.390 (Elmer)
 |3.414
 .2+|7e-04
-.2+|3
+.2+|4
 |removed metal, mean (µm)
 |34.80 (Elmer)
 |34.81
@@ -415,7 +415,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |1.50000 (exact)
 |1.49993
 .2+|8e-05
-.2+|34
+.2+|26
 |velocity half a height behind the inlet, in the middle
 |none given
 |1.39801
@@ -425,8 +425,8 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |elongation (mm)
 |0.09990 (Elmer; 0.1 for a bar free to narrow at its end)
 |0.09994
-|2e-04, tolerance not reached
-|24
+|8e-04, tolerance not reached
+|16
 
 .2+|NASTRAN-95
 .2+|xref:attachment$studio/strip_modes.pmo[Cantilever, frequencies in 2D]
@@ -434,7 +434,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |40.72 (Elmer; 40.77 from beam theory)
 |40.72
 .2+|1e-04, tolerance not reached
-.2+|26
+.2+|18
 |second frequency (Hz)
 |252.3 (Elmer; 255.5 from beam theory)
 |252.3
@@ -446,7 +446,7 @@ Elmer: 1.05805 mA, 2 % too high because the current is infinite at the edge of t
 |1.035649 (series of Bessel functions)
 |1.035647
 |5e-07
-|38
+|33
 
 |Tutorials, Electrochemistry
 |xref:attachment$studio/electrolyte_full.pmo[The same with an electrode over the whole floor]
@@ -454,15 +454,15 @@ Elmer: 1.05805 mA, 2 % too high because the current is infinite at the edge of t
 |1.256637 (exact)
 |1.256637
 |exact
-|3
+|1
 
 .2+|Library, Postprocessing
 .2+|xref:attachment$studio/heat_sink.pmo[Heat sink with six fins, 20 W]
 |highest temperature (°C)
 |113.80 (Elmer)
 |113.80
-.2+|3e-04
-.2+|29
+.2+|5e-04
+.2+|20
 |lowest temperature (°C)
 |110.80 (Elmer)
 |110.82
@@ -473,8 +473,8 @@ Half of the bar, drawn as seven parts. The current is infinite along the edges w
 |highest temperature (K)
 |330.50 (Elmer)
 |330.23
-.3+|2e-02, tolerance not reached
-.3+|824
+.3+|3e-02, tolerance not reached
+.3+|765
 |mean temperature (K)
 |322.80 (Elmer)
 |322.50
@@ -488,8 +488,8 @@ The same model with another value of one parameter, which sets a dimension of th
 |mean temperature (K)
 |318.50 (Elmer)
 |318.29
-|2e-02, tolerance not reached
-|864
+|3e-02, tolerance not reached
+|769
 
 |Tutorials
 |xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 7 cm] + 
@@ -497,8 +497,8 @@ The same model with another value of one parameter, which sets a dimension of th
 |mean temperature (K)
 |315.30 (Elmer)
 |315.13
-|2e-02, tolerance not reached
-|948
+|3e-02, tolerance not reached
+|748
 
 |Tutorials
 |xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 8 cm] + 
@@ -506,8 +506,8 @@ The same model with another value of one parameter, which sets a dimension of th
 |mean temperature (K)
 |312.80 (Elmer)
 |312.67
-|2e-02, tolerance not reached
-|946
+|3e-02, tolerance not reached
+|712
 
 |Tutorials
 |xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 9 cm] + 
@@ -515,8 +515,8 @@ The same model with another value of one parameter, which sets a dimension of th
 |mean temperature (K)
 |310.90 (Elmer)
 |310.70
-|2e-02, tolerance not reached
-|746
+|3e-02, tolerance not reached
+|754
 
 |Tutorials
 |xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 10 cm] + 
@@ -524,8 +524,8 @@ The same model with another value of one parameter, which sets a dimension of th
 |mean temperature (K)
 |309.20 (Elmer)
 |309.09
-|2e-02, tolerance not reached
-|719
+|3e-02, tolerance not reached
+|728
 
 .2+|Library
 .2+|xref:attachment$studio/busbar_library.pmo[Busbar with holes, 20 mV between its ends] + 
@@ -533,8 +533,8 @@ Half of the bar, drawn as five parts. The inward edges limit the accuracy.
 |highest temperature (K)
 |none given
 |300.42
-.2+|9e-02, tolerance not reached
-.2+|856
+.2+|2e-01, tolerance not reached
+.2+|848
 |current (A)
 |none given
 |1389
@@ -545,8 +545,8 @@ A quarter in four parts. The piston is level with the box; in the source it stan
 |level in front minus level behind, 1 m (dB)
 |none given
 |5.18
-.2+|8e-02, tolerance not reached
-.2+|781
+.2+|1e-01, tolerance not reached
+.2+|815
 |fall of the level from 1 m to 2 m (dB)
 |3 to 9 in the check of the source, 6 far away
 |5.88
@@ -556,12 +556,12 @@ A quarter in four parts. The piston is level with the box; in the source it stan
 A quarter in four parts. The piston is level with the box; in the source it stands out by 1 cm. Outside the ball the pressure goes on as a sum of spherical waves.
 |level in front minus level behind, 1 m (dB)
 |more than 1 in the check of the source
-|9.08
-.2+|1e-01, tolerance not reached
-.2+|930
+|9.02
+.2+|5e-02, tolerance not reached
+.2+|818
 |fall of the level from 1 m to 2 m (dB)
 |3 to 9 in the check of the source, 6 far away
-|5.68
+|5.69
 
 |Library, Postprocessing
 |xref:attachment$studio/coil.pmo[Coil with an iron core] + 
@@ -570,7 +570,7 @@ The outer boundary is 10 cm away, as in the library model.
 |23.00 (Elmer, coarse net; 22.8 to 23.4 with finer ones)
 |23.46
 |3e-01, tolerance not reached
-|716
+|612
 
 |Library, Tutorials
 |xref:attachment$studio/wrench.pmo[Ring wrench with 150 N across its end] + 
@@ -579,7 +579,7 @@ Half of the wrench, drawn as four parts. The largest stress is infinite in the c
 |3.117 (Elmer; 3.19 from beam theory without the head)
 |3.102
 |6e-03
-|221
+|316
 
 |Tutorials, Electrochemistry
 |xref:attachment$studio/plate_bath.pmo[Plate electrode in a bath, 3D] + 
@@ -588,7 +588,7 @@ Half of the bath, drawn as eleven boxes between the planes of the plate. The cur
 |none given
 |14.842
 |4e-02, tolerance not reached
-|396
+|250
 
 |Library, Tutorials
 |xref:attachment$studio/cylinder.pmo[Flow past a cylinder with an even inflow, Re 20]
@@ -596,7 +596,7 @@ Half of the bath, drawn as eleven boxes between the planes of the plate. The cur
 |none given
 |0.662
 |2e-04
-|454
+|577
 
 .2+|Check of the case above
 .2+|xref:attachment$studio/benchmark.pmo[Flow past a cylinder, benchmark 2D-1 of Schäfer and Turek]
@@ -604,7 +604,7 @@ Half of the bath, drawn as eleven boxes between the planes of the plate. The cur
 |5.5795 (published value)
 |5.5794
 .2+|8e-04
-.2+|431
+.2+|259
 |length of the zone of back flow (diameters)
 |0.8470 (published range 0.842 to 0.852)
 |0.8467
@@ -616,7 +616,7 @@ The speeds of the waves are known, so position and time are divided along the fr
 |406.0172 (exact)
 |406.0172
 .2+|exact
-.2+|10
+.2+|6
 |speed of the free end after the reflection (m/s)
 |10.00000 (exact)
 |10.00000
@@ -628,7 +628,7 @@ The speeds of the waves are known, so position and time are divided along the fr
 |2.000000 (exact)
 |2.000000
 .2+|exact
-.2+|6
+.2+|5
 |stress between the waves / yield stress
 |1.000000 (exact)
 |1.000000
@@ -640,7 +640,7 @@ The speeds of the waves are known, so position and time are divided along the fr
 |1.000000 (exact)
 |1.000000
 .2+|exact
-.2+|7
+.2+|2
 |plastic work at the wall per second / (yield stress * area * speed)
 |0.500000 (exact)
 |0.500000

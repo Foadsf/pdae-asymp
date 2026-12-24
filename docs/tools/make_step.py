@@ -85,6 +85,17 @@ def elmer() -> None:
     export(flat(rectangle(0, 0, 2, 2)), "square2", sides)
     export(flat(outline([(-10, -0.5), (-6, -0.5), (-6, -1.5), (10, -1.5), (10, 1.5), (-10, 1.5)])), "step20",
            ("floor", "floor", "floor", "outlet", "roof", "inlet"))  # fmt: skip
+    # Half section (r, z) of a graphite crucible in insulation with powder in it, a coil and the air around, in cm.
+    shell = [(0, -6), (4, -6), (4, 6), (0, 6), (0, 4), (2.5, 4), (2.5, -4), (0, -4)]
+    export(flat(outline(shell)), "insulation", ("outside",) * 3 + ("axis",) + ("inside",) * 3 + ("axis",))
+    shell = [(0, -4), (2.5, -4), (2.5, 4), (0, 4), (0, 3), (2, 3), (2, -2), (2, -3), (0, -3)]
+    export(flat(outline(shell)), "crucible", ("outside",) * 3 + ("axis", "gas", "gas", "powder", "powder", "axis"))
+    export(flat(rectangle(0, -3, 2, -2)), "powder", ("wall", "wall", "top", "axis"))
+    export(flat(rectangle(0, -2, 2, 3)), "gas", ("powder", "wall", "wall", "axis"))
+    export(flat(rectangle(5, -6, 5.5, 6)), "coil", ("skin",) * 4)
+    around = [(0, -12), (15, -12), (15, 12), (0, 12), (0, 6), (4, 6), (4, -6), (0, -6)]
+    export(flat(outline(around), rectangle(5, -6, 5.5, 6)), "around_crucible",
+           ("far",) * 3 + ("axis",) + ("insulation",) * 3 + ("axis",) + ("coil",) * 4)  # fmt: skip
     # Glacier in km; its front is a parabola.
     front = cq.Edge.makeBezier([cq.Vector(2, 1.04, 0), cq.Vector(0, 1, 0), cq.Vector(0, 0, 0)])
     ice = [cq.Edge.makeLine(cq.Vector(*a), cq.Vector(*b)) for a, b in (((0, 0), (7, 0.1)), ((7, 0.1), (7, 1.2)), ((7, 1.2), (2, 1.04)))]
@@ -167,6 +178,16 @@ def studio() -> None:
     line = lambda a, b: cq.Edge.makeLine(cq.Vector(*a), cq.Vector(*b))  # noqa: E731
     edges = [wave, line((0.5, -0.01), (0.5, 2)), line((0.5, 2), (0, 2)), line((0, 2), (0, 0.01))]
     export(flat(cq.Wire.assembleEdges(edges)), "wavy", ("anode", "right", "cathode", "left"))
+    # A quarter of a heat sink with six fins, lengths in cm: the base, whose top is divided along the fins, and the fins.
+    ends = [0, 0.225, 0.375, 0.825, 0.975, 1.425, 1.575, 1.8]
+    side = [(0, 0), (1.8, 0), *((x, 0.4) for x in reversed(ends))]
+    wire = cq.Workplane("XZ").polyline(side).close().wire().val()
+    names = ("bottom", "middle", "top", "foot3", "top", "foot2", "top", "foot1", "top", "end", "front", "back")
+    export(cq.Workplane(cq.Solid.extrudeLinear(wire, [], cq.Vector(0, 2, 0))), "sink_base", names)
+    for k in range(3):
+        fin = cq.Workplane("XY").box(0.15, 2, 2.5, centered=False).translate((0.225 + 0.6 * k, 0, 0.4))
+        export(fin, f"sink_fin{k + 1}", ("left", "right", "front", "back", "foot", "tip"))
+    bolted_bar()
     # Half sections (r, z) of round parts. Cylinder of electrolyte in mm, with a disc electrode in its floor.
     export(flat(outline([(0, 0), (1, 0), (2, 0), (2, 5), (0, 5)])), "electrolyte", ("disc", "floor", "wall", "counter", "axis"))
     # Coil with an iron core in air, upper half, lengths in units of 10 mm.
@@ -176,6 +197,33 @@ def studio() -> None:
     export(flat(outline(around)), "around_coil",
            ("middle", "inside", "windingtop", "outside", "middle", "far", "far", "axis", "coretop", "coreside"))  # fmt: skip
     OUT = home
+
+
+def bolted_bar(width: float = 5.0, mark: str = "") -> None:
+    """Half of the copper bar with titanium bolts of the busbar tutorial, lengths in cm, cut where the pieces are simple."""
+    place = {"west": (-1, 0, 0), "east": (1, 0, 0), "mid": (0, -1, 0), "back": (0, 1, 0), "low": (0, 0, -1), "high": (0, 0, 1)}
+
+    def save(body: cq.Workplane, name: str) -> None:
+        labels = []
+        for f in body.val().Faces():
+            n = f.normalAt().toTuple() if f.geomType() == "PLANE" else None
+            flat = [k for k, v in place.items() if n and all(abs(a - b) < 1e-6 for a, b in zip(n, v))]
+            round_ = "bolt" if name != "bar_bend" else "outer" if f.Area() > 0.6 * np.pi / 2 * width / 2 else "inner"
+            labels.append(flat[0] if flat else round_)
+        export(body, name + mark, tuple(labels))
+
+    box = lambda *a: cq.Workplane("XY").box(*a[3:], centered=False).translate(a[:3])  # noqa: E731
+    lower = lambda z: cq.Workplane("XY", origin=(1.5, width / 4, z)).circle(0.6).extrude(0.5)  # noqa: E731
+    save(box(0, 0, 0, 9, width / 2, 0.5).cut(lower(0)), "bar_flat")
+    save(lower(0), "bolt_low")
+    save(lower(-0.5), "stub_low")
+    half = box(9, 0, 0, 2, width, 10)
+    upper = lambda x: cq.Workplane("YZ", origin=(x, 0, 5.5)).circle(0.6).extrude(0.5).intersect(half)  # noqa: E731
+    save(box(9.5, 0, 1, 0.5, width / 2, 9).cut(upper(9.5)), "bar_upright")
+    save(upper(9.5), "bolt_high")
+    save(upper(10), "stub_high")
+    bend = cq.Workplane("XZ", origin=(9, 0, 1)).moveTo(0, -1).radiusArc((1, 0), -1).lineTo(0.5, 0).radiusArc((0, -0.5), 0.5).close()
+    save(bend.extrude(-width / 2), "bar_bend")
 
 
 def guitar() -> cq.Workplane:

@@ -46,6 +46,7 @@ class ManifoldPatch:
     is_closed: tuple[bool, ...] = ()
     same_sense: bool = True
     apex: sp.Expr | None = None  # second parameter at the tip of a cone
+    outline: list[ManifoldPatch] = field(default_factory=list, repr=False)  # edges of a flat face, in its parameters
     _compiled: dict = field(default_factory=dict, repr=False, compare=False)
 
     def sample_points(
@@ -478,7 +479,8 @@ class StepGeometryBuilder:
 
         self.param_overrides = dict(param_overrides or {})
         # Values (e.g. t = t0) at which a moving geometry is measured numerically.
-        self.reference_values = dict(reference_values or {})
+        # The coordinates of the part are none of them, although an earlier part may have given them a range.
+        self.reference_values = {s: v for s, v in (reference_values or {}).items() if s not in coord_symbols}
         self.step_params: dict[str, sp.Expr] = {}
         self.attr_bindings: dict[tuple[int, str], sp.Expr] = {}
         self.consulted: dict[tuple[int, str], sp.Expr] = {}  # what the shape depends on
@@ -824,6 +826,35 @@ class StepGeometryBuilder:
                 if self._ent(loop.args[1]).entity_type == "VERTEX_POINT":
                     verts.append(loop.args[1])
         return verts
+
+    def _face_outline(self, face_ent: StepEntity, surf_ent: StepEntity) -> list[ManifoldPatch]:
+        """The edges of a flat face as curves in its two parameters; nothing if they are not all known curves."""
+        if surf_ent.entity_type != "PLANE" or self.ambient_dim != 3:
+            return []
+        p0, e1, e2, _ = self._placement_frame(surf_ent.args[1])
+        out: dict[int, list[ManifoldPatch]] = {}
+        for bound in face_ent.args[1]:
+            loop = self._ent(self._ent(bound).args[1])
+            if loop.entity_type != "EDGE_LOOP":
+                return []
+            for oriented in loop.args[1]:
+                edge = self._ent(self._ent(oriented).args[3])
+                if edge.entity_id in out:  # an edge that is passed twice, once in each direction, bounds nothing
+                    del out[edge.entity_id]
+                    continue
+                curve, forward, _ = self._basis_curve(edge.args[3])
+                sense = forward != (len(edge.args) > 4 and _is_false(edge.args[4]))
+                ends = [self._vertex(ref) for ref in edge.args[1:3]]
+                try:
+                    found = _as_list(self._build_curve_patch(curve, "", edge.entity_id, sense, ends))
+                except GeometryError:
+                    return []
+                flat = lambda x: sp.Matrix([sp.simplify((x - p0).dot(e1)), sp.simplify((x - p0).dot(e2))])  # noqa: E731
+                out[edge.entity_id] = [
+                    replace(c, position=flat(c.position), ambient_dim=2, unit_normal=None, implicit_eq=None, _compiled={})
+                    for c in found
+                ]
+        return [c for found in out.values() for c in found]
 
     def _eval_vec_numeric(self, vec: sp.Matrix) -> np.ndarray | None:
         vec = vec.subs(self.reference_values)
@@ -1382,11 +1413,9 @@ class StepGeometryBuilder:
                     label = face_name or surf_name or f"face_{eid}"
                     fverts = self._collect_face_vertices(ent)
                     vertices += fverts
-                    patches += _as_list(
-                        self._build_surface_patch(
-                            surf_ent, label, eid, same_sense, fverts
-                        )
-                    )
+                    found = _as_list(self._build_surface_patch(surf_ent, label, eid, same_sense, fverts))
+                    found[0].outline = self._face_outline(ent, surf_ent)
+                    patches += found
 
             # Without faces, bare surfaces are the boundary; with faces they are construction geometry.
             for eid, ent in self.sf.entities.items():

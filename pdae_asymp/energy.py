@@ -212,6 +212,7 @@ class _JointInLegendre:
     """The same for several parts."""
 
     def __init__(self, a) -> None:
+        self.degree = a.degree
         self.a, self.s, self.n, self.ranges, self.home = a, a.s, a.n, a.ranges, a.home
         self.parts = [_InLegendre(p) for p in a.parts]
 
@@ -294,10 +295,11 @@ def _continues(s, equation, given: list) -> bool:
     """Whether a value is prescribed on a piece of a line, circle or plane of which another piece is left without it.
 
     A polynomial with this value on the piece has it on the whole line. All admissible functions would be wrong on
-    the rest, and the energy would settle on a wrong solution without any sign of it.
+    the rest, and the energy would settle on a wrong solution without any sign of it. Where two parts touch, the value is
+    not given but common to both, which takes nothing away.
     """
     ref = equation.spec.manifold_ref
-    if ref is None or not s.geometry:
+    if ref is None or not s.geometry or any(j.field not in s.fields for j in equation.jets.values()):
         return False
     own, x = s.geometry.resolve_selector(ref.selector), s.geometry.coord_symbols
     same = [e for e in given if e.spec.manifold_ref is not None and sp.expand(e.row.expr - equation.row.expr) == 0]
@@ -420,7 +422,7 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         owner = owners(own, inside)
         if owner is None or any(e.order != 2 for e in inside):
             return None
-        part_block = p.blocks[0] if s.parts else block
+        part_block = block.within(p) if s.parts else block
         raw = b.operators(part_block, c[place])
         if len(raw) != len(own):
             return None
@@ -487,14 +489,17 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         return out
 
     size = space.shape[1]
-    stiff, load = np.zeros((size, size)), np.zeros(size)
+    shares = []
     for (p, b, place, own, raw), owner, whole in zip(raw_of, owner_of, volumes):
+        stiff, load = np.zeros((size, size)), np.zeros(size)
+        shares.append((stiff, load))
         for f in own:
             powers, matrix, value = raw[owner[f]]
             joint = np.column_stack([times(matrix, place if s.parts else slice(None)), value + matrix @ lift[place]])
             product = whole * mean_product(p, b, f, space[place], joint, powers)
             stiff -= product[:, :-1]
             load += product[:, -1]
+    stiff, load = sum(m for m, _ in shares), sum(v for _, v in shares)
     # Work of every flux condition on every unknown that lives on its face.
     works = []
     groups: dict[tuple[int, str], list] = {}
@@ -527,9 +532,20 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         for _ in range(3):  # the later rounds remove what rounding left of the first
             factors[used] += sla.lstsq(table[:, used] / scale[used], left, cond=1e-10)[0] / scale[used]
             left = -skew(stiff) - table @ factors
+        weights = np.ones(len(shares))
+        if len(shares) > 1 and np.linalg.norm(left) > 1e-7 * np.linalg.norm(skew(np.triu(stiff))):
+            # The equations of the parts need factors as well, such as conductivities by which the user divided them.
+            all_ = np.column_stack([*(skew(m) for m, _ in shares), table])
+            size_of = np.append([np.linalg.norm(skew(np.triu(m))) for m, _ in shares], np.where(used, scale, np.inf))
+            _, values, right = sla.svd(all_ / size_of, full_matrices=False)
+            free = right[values < max(1e-7 * values[0], 3 * values[-1])]
+            wanted = np.append(size_of[: len(shares)], np.zeros(len(works)))
+            found = free.T @ (free @ wanted) / size_of
+            weights, factors = found[: len(shares)], found[len(shares) :]
+            stiff, load = sum(c * m for c, (m, _) in zip(weights, shares)), sum(c * v for c, (_, v) in zip(weights, shares))
         for factor, w in zip(factors, works):
-            stiff += factor * w[:, :-1]
-            load -= factor * w[:, -1]
+            stiff = stiff + factor * w[:, :-1]
+            load = load - factor * w[:, -1]
     if np.linalg.norm(stiff - stiff.T) > 1e-5 * np.linalg.norm(stiff):
         return None
     return a.to_powers(space), a.to_powers(lift), 0.5 * (stiff + stiff.T), load

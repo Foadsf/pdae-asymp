@@ -1,0 +1,44 @@
+model Crucible "Induction heating of a graphite crucible at 50e3 rad/s; half section, lengths in cm"
+  // vector potential = mu0*J*length^2 * r * (x1 + i*x2), with the distance r from the axis in cm
+  constant Real k = 5e4*4e-7*3.141592653589793*1e-4 "angular frequency * mu0 * length^2";
+  domain geometry I = transclude("insulation.step", coords=(r, z));
+  domain geometry G = transclude("crucible.step", coords=(r, z));
+  domain geometry P = transclude("powder.step", coords=(r, z));
+  domain geometry H = transclude("gas.step", coords=(r, z));
+  domain geometry C = transclude("coil.step", coords=(r, z));
+  domain geometry A = transclude("around_crucible.step", coords=(r, z));
+  field Real i1(I), i2(I);
+  field Real g1(G), g2(G);
+  field Real p1(P), p2(P);
+  field Real h1(H), h2(H);
+  field Real c1(C), c2(C);
+  field Real a1(A), a2(A);
+equation
+  r^3*pder(i1,r,2) + 3*r^2*pder(i1,r) + r^3*pder(i1,z,2) + 2e3*k*r^3*i2 = 0;
+  r^3*pder(i2,r,2) + 3*r^2*pder(i2,r) + r^3*pder(i2,z,2) - 2e3*k*r^3*i1 = 0;
+  r^3*pder(g1,r,2) + 3*r^2*pder(g1,r) + r^3*pder(g1,z,2) + 2e4*k*r^3*g2 = 0;
+  r^3*pder(g2,r,2) + 3*r^2*pder(g2,r) + r^3*pder(g2,z,2) - 2e4*k*r^3*g1 = 0;
+  r^3*pder(p1,r,2) + 3*r^2*pder(p1,r) + r^3*pder(p1,z,2) + 1e4*k*r^3*p2 = 0;
+  r^3*pder(p2,r,2) + 3*r^2*pder(p2,r) + r^3*pder(p2,z,2) - 1e4*k*r^3*p1 = 0;
+  r^3*pder(h1,r,2) + 3*r^2*pder(h1,r) + r^3*pder(h1,z,2) = 0;
+  r^3*pder(h2,r,2) + 3*r^2*pder(h2,r) + r^3*pder(h2,z,2) = 0;
+  r^3*pder(c1,r,2) + 3*r^2*pder(c1,r) + r^3*pder(c1,z,2) = -r^2;
+  r^3*pder(c2,r,2) + 3*r^2*pder(c2,r) + r^3*pder(c2,z,2) = 0;
+  r^3*pder(a1,r,2) + 3*r^2*pder(a1,r) + r^3*pder(a1,z,2) = 0;
+  r^3*pder(a2,r,2) + 3*r^2*pder(a2,r) + r^3*pder(a2,z,2) = 0;
+boundary equation
+  on(A.far): a1 = 0;
+  on(A.far): a2 = 0;
+  on(I.inside): i1 = g1;  on(I.inside): pder(i1,n) = pder(g1,n);
+  on(I.inside): i2 = g2;  on(I.inside): pder(i2,n) = pder(g2,n);
+  on(G.powder): g1 = p1;  on(G.powder): pder(g1,n) = pder(p1,n);
+  on(G.powder): g2 = p2;  on(G.powder): pder(g2,n) = pder(p2,n);
+  on(G.gas): g1 = h1;  on(G.gas): pder(g1,n) = pder(h1,n);
+  on(G.gas): g2 = h2;  on(G.gas): pder(g2,n) = pder(h2,n);
+  on(P.top): p1 = h1;  on(P.top): pder(p1,n) = pder(h1,n);
+  on(P.top): p2 = h2;  on(P.top): pder(p2,n) = pder(h2,n);
+  on(A.insulation): a1 = i1;  on(A.insulation): pder(a1,n) = pder(i1,n);
+  on(A.insulation): a2 = i2;  on(A.insulation): pder(a2,n) = pder(i2,n);
+  on(A.coil): a1 = c1;  on(A.coil): pder(a1,n) = pder(c1,n);
+  on(A.coil): a2 = c2;  on(A.coil): pder(a2,n) = pder(c2,n);
+end Crucible;

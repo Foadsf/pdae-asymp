@@ -178,8 +178,8 @@ def test_joined_parts_share_one_energy() -> None:
     s = _Regions(parse_modelica_file(STUDIO / "coil.pmo"))
     assert s.pointwise and s.linear_conditions
     with watching(TaylorConfig(max_seconds=600)):
-        fit = _fit(s, 6, TaylorConfig(), None, np.inf)
-        x, w = _graded_area(s.parts[1], 6)
+        fit = _fit(s, 10, TaylorConfig(), None, np.inf)
+        x, w = _graded_area(s.parts[1], 10)
     assert w.sum() == pytest.approx(2.0, rel=1e-7) and fit.principle == "Galerkin"
     assert 4 * np.pi * (w @ (x[:, 0] ** 2 * fit.values("w", x))) == pytest.approx(0.0230, rel=0.02)
 

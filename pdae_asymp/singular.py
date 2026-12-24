@@ -353,16 +353,17 @@ class PlateHole(PlateCorner):
     take part.
     """
 
-    def __init__(self, at: complex, radius: float, more: bool, highest: int = 1) -> None:
+    def __init__(self, at: complex, radius: float, more: bool) -> None:
         super().__init__(at, None, 1 + 0j, 2 * np.pi, 0.0, False, radius, more=more)
-        self.highest = highest  # power of conj(t)
+        self.highest = 3 if more else 1  # power of conj(t)
 
     def terms(self, limit: float) -> list[tuple]:
         n = max(2, int(limit))
         out = [(0, 0j, 1, 0), (1, 0j, 1, 0), (1, 1 + 0j, 1, 0)]
         for m in range(self.highest, -n if self.more else -1, -1):
             # The conjugate of a product is no new function, so the power of t is the lower one.
-            out += [(m, -k + 0j, 0, 0) for k in range(max(1, -m), n + 1)]
+            # Together they fall off with the distance like |t|^(m - k), which is limited, not m and k by themselves.
+            out += [(m, -k + 0j, 0, 0) for k in range(max(1, -m), n + min(m, 0) + 1)]
         return out
 
     def values(self, terms: list[tuple], p: int, q: int, z: np.ndarray) -> np.ndarray:
@@ -443,7 +444,7 @@ class Laurent:
         self.slits = [h for h in places if isinstance(h, Slit)]
         products = setup.plate or setup.mixed  # functions of z and conj(z) instead of those of z alone
         self.holes = [h for h in places if not isinstance(h, Slit)] if not products else []
-        plates = [PlateHole(c, r, setup.pointwise, 3 if setup.mixed else 1) for c, r in places] if products else []
+        plates = [PlateHole(c, r, setup.pointwise) for c, r in places] if products else []
         self.long = 2 * min(degree, 30)  # number of powers for a long hole
         self.s, self.order = setup, min(degree, 40) if len(self.holes) < 5 else min(degree, 40) // 2 + 2
         fields = [f for f in setup.fields if setup.model.fields[f].domain_args]  # the others are unknown numbers

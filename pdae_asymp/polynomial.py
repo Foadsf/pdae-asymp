@@ -23,6 +23,7 @@ from fractions import Fraction
 from functools import lru_cache
 from itertools import combinations, product
 import time as clock
+from types import SimpleNamespace
 
 import numpy as np
 from scipy import sparse
@@ -727,8 +728,40 @@ class _Regions(_Setup):
         self.holes, self.layers = [h for p in self.parts for h in p.holes], {}
         self.corners = {n: c for p in self.parts for n, c in p.corners.items()}
         self.geometry, self.clock, self.eigenvalue = None, None, 0.0
-        self.blocks = [_Block(set(self.fields), self.interior, self.conditions)]
+        self.blocks = self._groups()
 
+    def _groups(self) -> list[_Block]:
+        """Unknowns that can be computed one group after another, such as a potential before the heat that it causes.
+
+        A condition links all unknowns in it. An equation makes the unknown with the highest derivatives depend on the
+        others. Unknowns that depend on each other belong to one group.
+        """
+        everything = [_Block(set(self.fields), self.interior, self.conditions)]
+        if self.holes or any(self.corners.values()) or any(p.whole or p.arcs for p in self.parts):
+            return everything
+        needs = {f: {f} for f in self.fields}
+        for e in self.conditions:
+            names = {j.field for j in e.jets.values()}
+            for f in names:
+                needs[f] |= names
+        for e in self.interior:
+            order = {f: max(sum(j.orders) for j in e.jets.values() if j.field == f) for f in {j.field for j in e.jets.values()}}
+            for f, k in order.items():
+                if k == max(order.values()):
+                    needs[f] |= set(order)
+        for _ in self.fields:
+            needs = {f: set().union(*(needs[g] for g in needs[f])) for f in needs}
+        out: list[_Block] = []
+        for f in sorted(self.fields, key=lambda f: len(needs[f])):
+            if any(f in b.fields for b in out):
+                continue
+            group = {g for g in needs[f] if f in needs[g]}
+            named = lambda e, n=needs[f], g=group: {j.field for j in e.jets.values()} <= n and any(  # noqa: E731
+                j.field in g for j in e.jets.values()
+            )
+            out.append(_Block(group, [e for e in self.interior if named(e)], [e for e in self.conditions if named(e)]))
+        fine = all(len(b.interior) == len(b.fields) and b.conditions for b in out)
+        return out if fine and sum(len(b.conditions) for b in out) == len(self.conditions) else everything
 
     def _junctions(self, fit=None) -> None:
         """Powers with which the unknowns vary near the points where several parts meet.
@@ -926,7 +959,7 @@ def _check_solid(geometry) -> None:
 
 
 def _check_shared_surfaces(geometry, rows: list[Row]) -> None:
-    """Faces are told apart by their surfaces, so two faces of one plane or sphere need the same conditions."""
+    """Curved faces are told apart by their surfaces, so two faces of one sphere need the same conditions."""
     given: dict[int, set[str]] = {id(p): set() for p in geometry.patches}
     for r in rows:
         if r.spec.manifold_ref is not None:
@@ -934,9 +967,17 @@ def _check_shared_surfaces(geometry, rows: list[Row]) -> None:
                 given[id(p)].add(str(r.expr))
     for k, p in enumerate(geometry.patches):
         for q in geometry.patches[k + 1 :]:
-            if p.kind in ("PLANE", "SPHERICAL_SURFACE") and p.kind == q.kind and given[id(p)] != given[id(q)]:
+            known = p.outline and q.outline
+            if p.kind in ("PLANE", "SPHERICAL_SURFACE") and p.kind == q.kind and not known and given[id(p)] != given[id(q)]:
                 if sp.expand(p.implicit_eq - q.implicit_eq) == 0:
                     raise NotApplicable(f"Faces {p.name!r} and {q.name!r} lie on one surface; give them the same conditions.")
+
+
+def _same_plane(p, q) -> bool:
+    """Whether two faces of a body are pieces of one plane."""
+    if p.kind != "PLANE" or q.kind != "PLANE":
+        return False
+    return p.unit_normal == q.unit_normal and sp.expand(p.implicit_eq - q.implicit_eq) == 0
 
 
 def _closed_loops(geometry) -> list[np.ndarray]:
@@ -1039,6 +1080,14 @@ class _Block:
         self.linear = all(self.is_linear(e) for e in (*interior, *conditions))
         self.homogeneous = _is_homogeneous(interior, fields)
 
+    def within(self, part: _Setup) -> _Block:
+        """The equations of one part that belong to this block."""
+        inside, faces = (
+            [e for e in own if any(e is q for q in all_)]
+            for own, all_ in ((self.interior, part.interior), (self.conditions, part.conditions))
+        )
+        return _Block(self.fields & set(part.fields), inside, faces)
+
     def is_linear(self, e: _Equation) -> bool:
         active = {s for s, j in e.jets.items() if j.field in self.fields}
         return not any(e.partials[s].free_symbols & active for s in active)
@@ -1128,7 +1177,7 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray, block: _Block, raw: list |
     if s.parts:
         hard, soft = [], []
         for part, place in zip(a.parts, a.ranges):
-            for found, r in zip((hard, soft), _coefficient_equations(part, c[place], part.s.blocks[0])):
+            for found, r in zip((hard, soft), _coefficient_equations(part, c[place], block.within(part.s))):
                 m = r.matrix.tocoo()
                 found.append((sparse.csr_matrix((m.data, (m.row, m.col + place.start)), shape=(m.shape[0], a.n)), r.rhs))
         return _stack(hard, a.n), _stack(soft, a.n)
@@ -1516,6 +1565,11 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
     """
     if patch.kind == "SPHERICAL_SURFACE":
         return _trimmed_sphere(geometry, patch, n, moment)
+    if "shared" not in patch._compiled:
+        patch._compiled["shared"] = any(_same_plane(patch, other) for other in geometry.patches if other is not patch)
+    if patch.outline and patch._compiled["shared"]:
+        symbols = set().union(*(c.position.free_symbols - set(c.param_symbols) for c in patch.outline))
+        return _area_quadrature(SimpleNamespace(patches=patch.outline), n, moment) if symbols <= set(moment or {}) else None
     a, b = patch.param_symbols
     known = tuple(moment or {})
     if ("edges", known) not in patch._compiled:
@@ -1582,9 +1636,12 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
     g, gw = np.polynomial.legendre.leggauss(n)
     points, weights = [], []
     for p, q in used:
-        angle, w = _gauss(0.0, np.pi, 6 + int(np.ceil(n * (q - p) / total)))
-        at = 0.5 * (p + q) - 0.5 * (q - p) * np.cos(angle)
-        w = w * 0.5 * (q - p) * np.sin(angle)
+        if patch.kind != "PLANE" and q - p > 2 * np.pi - 1e-9:  # once around: exact for polynomials of degree n + 7
+            at, w = p + (q - p) * (np.arange(n + 8) + 0.5) / (n + 8), np.full(n + 8, (q - p) / (n + 8))
+        else:
+            angle, w = _gauss(0.0, np.pi, 6 + int(np.ceil(n * ((q - p) / total if patch.kind == "PLANE" else 0.8 * (q - p)))))
+            at = 0.5 * (p + q) - 0.5 * (q - p) * np.cos(angle)
+            w = w * 0.5 * (q - p) * np.sin(angle)
         cuts, inside, _ = intervals(at)
         for start, end, use in zip(cuts, cuts[1:], inside):
             size = (end - start)[use]
@@ -1758,7 +1815,7 @@ def _area_quadrature(
     if near:
         centre, radius, scale = (np.array(v) for v in zip(*near))
         breaks = _towards(breaks, centre.imag, 0.0 * radius, radius, scale)
-    wide = float(np.ptp(geometry.bbox[geometry.coord_names[0]]))
+        wide = float(np.ptp(geometry.bbox[geometry.coord_names[0]]))
     points, weights = [], []
     for low, high in zip(breaks, breaks[1:]):
         angle, w = _gauss(0.0, np.pi, (9 if near else 6) + int(np.ceil(n * (high - low) / size)))
@@ -1815,7 +1872,8 @@ def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np
     """Points and weights that integrate over a 3D body bounded by planes, cylinders, spheres and cones.
 
     Every slice z = const is divided at those y where a line along x touches a face or meets an edge. These are roots
-    of polynomials of degree two and four, and between them the ends of the lines are smooth functions.
+    of polynomials of degree two and four, and between them the ends of the lines are smooth functions. Products of two
+    polynomials of degree n - 1 are integrated to rounding, exactly if all faces are flat.
     """
     if len(geometry.coord_names) != 3:
         return None
@@ -1853,7 +1911,10 @@ def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np
         return c, np.sort(np.clip(np.nan_to_num(np.hstack(cuts), nan=y1), y0, y1), axis=1)
 
     def lines(c: np.ndarray, at: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Along every line of given y: where it meets the faces, which parts are inside, and between which faces."""
+        """Along every line of given y: where it meets the faces, which parts are inside, and between which faces.
+
+        The last columns tell which faces keep the whole line outside, as negative numbers.
+        """
         c0, c1, c2 = np.moveaxis(np.einsum("lfpk,lk->plf", c, at[:, None] ** np.arange(3)), 0, 0)
         with np.errstate(all="ignore"):
             root, curved = np.sqrt(c1 * c1 - 4 * c2 * c0), np.abs(c2) > 1e-12
@@ -1866,16 +1927,20 @@ def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np
         middle = 0.5 * (ends[:, 1:] + ends[:, :-1])
         inside = np.diff(ends, axis=1) > 1e-9 * extent
         values = c0[:, :, None] + c1[:, :, None] * middle[:, None, :] + c2[:, :, None] * middle[:, None, :] ** 2
-        inside &= (values <= tiny).all(axis=1)
-        return ends, inside, np.where(inside, order[:, :-1] * 1000 + order[:, 1:], -1)
+        clear = values <= tiny
+        apart = ~(clear & inside[:, None, :]).any(axis=2)
+        inside &= clear.all(axis=1)
+        names = np.where(inside, order[:, :-1] * 1000 + order[:, 1:], -1)
+        return ends, inside, np.hstack([names, np.where(apart, -2 - np.arange(apart.shape[1]), -1)])
 
     def pattern(at: np.ndarray) -> list[tuple]:
-        """Which faces bound the lines of a slice, from its first to its last part."""
+        """Which faces bound the lines of a slice, from its first to its last part, and where there are none."""
         c, cuts = slices(at)
         wide = np.diff(cuts, axis=1) > 1e-7 * extent
         names = lines(np.repeat(c, wide.shape[1], axis=0), (0.5 * (cuts[:, 1:] + cuts[:, :-1])).ravel())[2]
         names = names.reshape(len(at), wide.shape[1], -1)
-        return [tuple(tuple(v[v >= 0]) for v in names[k][wide[k]] if (v >= 0).any()) for k in range(len(at))]
+        found = [[tuple(v[v != -1]) for v in names[k][wide[k]]] for k in range(len(at))]
+        return [tuple(v for v, before in zip(row, [None, *row]) if v != before) for row in found]
 
     samples = np.linspace(z0, z1, 121)[1:-1] + 1e-5 * (z1 - z0)
     found = pattern(samples)
@@ -1888,14 +1953,20 @@ def _volume_quadrature(geometry, n: int, moment: dict | None = None) -> tuple[np
     levels = np.concatenate([[z0], 0.5 * (left + right), [z1]])
     g, gw = np.polynomial.legendre.leggauss(n)
     points, weights = [], []
+    flat = all(patch.kind == "PLANE" for patch in geometry.patches)
+
+    def rule(lo: float, hi: float, share: float) -> tuple[np.ndarray, np.ndarray]:
+        """The lengths of the lines are linear functions between flat faces and roots of polynomials between others."""
+        return _gauss(lo, hi, n + 2) if flat else _bent(lo, hi, 9 + int(np.ceil(1.6 * n * share)))
+
     for low, high in zip(levels, levels[1:]):
-        at, w = _bent(low, high, 6 + int(np.ceil(n * (high - low) / (z1 - z0))))
+        at, w = rule(low, high, (high - low) / (z1 - z0))
         c, cuts = slices(at)
         for k in range(len(at)):
             for start, end in zip(cuts[k], cuts[k, 1:]):
                 if end - start < 1e-9 * extent:
                     continue
-                here, wy = _bent(start, end, 6 + int(np.ceil(n * (end - start) / (y1 - y0))))
+                here, wy = rule(start, end, (end - start) / (y1 - y0))
                 ends, inside, _ = lines(np.repeat(c[k : k + 1], len(here), axis=0), here)
                 line, part = np.nonzero(inside)
                 size = ends[line, part + 1] - ends[line, part]
@@ -2192,6 +2263,7 @@ class _Fit:
     nullity: int
     iterations: int
     principle: str = "least squares"
+    mismatch: float = 0.0  # error of the conditions on slopes, relative to the slopes and terms in them
 
     def at_probes(self) -> dict[str, np.ndarray]:
         s = self.ansatz.s
@@ -2293,6 +2365,8 @@ def _lowered(a: _Ansatz, c: np.ndarray, block: _Block) -> np.ndarray:
     temperature has the degree n - 1.
     """
     s, drop = a.s, {}
+    if s.parts:
+        return np.concatenate([_lowered(p, c[place], block.within(p.s)) for p, place in zip(a.parts, a.ranges)])
     for e in block.interior:
         order = max(sum(j.orders) for j in e.jets.values() if j.field in block.fields)
         for j in e.jets.values():
@@ -2619,7 +2693,32 @@ def _finish(s: _Setup, fit: _Fit, degree: int) -> _Fit:
         else:
             worst = max(worst, float(np.max(np.abs(f), initial=0.0)))
     fit.boundary = worst
+    fit.mismatch = _mismatch(s, fit, degree)
     return fit
+
+
+def _mismatch(s: _Setup, fit: _Fit, degree: int) -> float:
+    """Largest error of a condition on slopes, compared with the largest slope that one of them asks for.
+
+    A weak exchange of heat with the air decides about the temperature of a whole body. Compared with that temperature
+    its error looks small although the exchange itself is wrong.
+    """
+    if not s.linear or s.eigen or s.layers or s.onset or fit.principle != "least squares":
+        return 0.0
+    errors, sizes = [0.0], [0.0]
+    for b in _boundary(s, degree, 3):
+        if b.eq.order != 1 or b.eq.spec.whole:
+            continue
+        _, _, f, linear = _linearised(b, fit.ansatz, fit.extra, fit.c, fit.q, normalise=False)
+        jets = list(b.eq.jets.values())
+        values = [fit.ansatz.jet_matrix(j, b.x) @ fit.c + fit.extra.matrix(j, b.x) @ fit.q for j in jets]
+        _, partials = b.eq.at(b.x, b.normals, values)
+        lead = sum(np.max(np.abs(g)) for g, j in zip(partials, jets) if sum(j.orders) == 1)
+        asked = np.abs(f + linear) + sum(np.abs(g * v) for g, v, j in zip(partials, values, jets) if not sum(j.orders))
+        mean = lambda v, w=b.w: float(np.sqrt(w @ v**2 / w.sum()))  # noqa: E731
+        errors.append(mean(f) / lead)
+        sizes.append(mean(asked) / lead)
+    return max(errors) / max(sizes) if max(sizes) else 0.0
 
 
 def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bool = False) -> PolynomialResult:
@@ -2704,7 +2803,18 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             if best is None or worst < best[0]:
                 best = (worst, fit, errors)
             note(error=best[0])
-            if worst <= cfg.tol:
+            if worst <= cfg.tol and not balanced and fit.mismatch > max(10 * cfg.tol, 1e-3):
+                balanced = True
+                found = _by_energy(s, cfg, deadline)
+                rival = found if s.minimum else None
+                if rival:
+                    errors = _contradicted(errors, values, rival)
+                    worst = max(errors.values())
+                    best = found if found[0] < worst else (worst, fit, errors)
+                elif found is None:  # nothing confirms the fit, so its worst condition counts
+                    errors = {k: max(v, fit.mismatch) for k, v in errors.items()}
+                    best = (max(errors.values()), fit, errors)
+            if best[0] <= cfg.tol:
                 break
             if (s.spare or s.waiting) and (not steps or len(history) >= 2 and worst > 0.1 * history[-2] and worst > 10 * cfg.tol):
                 s.add_corners()

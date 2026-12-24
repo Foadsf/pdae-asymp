@@ -86,7 +86,7 @@ Of 112 sections that ask something of a tool, **93 are supported**, 18 partly an
 | 12.6 | Record constructor functions | supported | 1 |  |
 | 12.7 | Derivatives and inverses of functions | partly | 2 | derivatives always come from the algorithm; the annotations `derivative` and `inverse` are ignored |
 | 12.8 | Function inlining and event generation | partly | 1 | functions are written out where possible, large ones with branches and those with loops over changing values are followed along their course; `GenerateEvents` is ignored |
-| 12.9 | External function interface | partly | 2 | the external functions of the standard library are written again in Python, files are written and deleted below the current directory only, and no programs are started; other C code runs only with `--foreign-code`, and where no derivatives are needed; no Fortran, no records as arguments |
+| 12.9 | External function interface | partly | 2 | the external functions of the standard library are written again in Python, files are written and deleted below the current directory only, and no programs are started; other C code runs only with `--foreign-code`, and where no derivatives are needed; each of its functions becomes a library of its own, so static variables, and in Windows open files, are not shared between them; no Fortran, no records as arguments |
 | 13.1 | Package as a specialized class | supported | 1 |  |
 | 13.2 | Importing definitions from a package | supported | 1 |  |
 | 13.3 | The library path MODELICAPATH | supported |  | tested with tests/test_modelica_engine.py::test_libraries_in_directories |

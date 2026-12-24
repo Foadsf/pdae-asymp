@@ -111,3 +111,18 @@ def test_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
 
 def test_no_worker_is_left_in_this_process() -> None:
     assert studies._worker is None
+
+
+def test_a_study_runs_to_the_last_moment_asked_for() -> None:
+    text = "model D parameter Real k = 1; Real x(start = 1, fixed = true); equation der(x) = -k*x; end D;"
+    t = [0.5, 2, 4]
+    s = study(text, vary={"k": [0.25, 1]}, outputs=["x"], times=t)
+    assert np.allclose(s["x"], np.exp(-np.outer([0.25, 1], t)), rtol=1e-9)
+    size = "model N parameter Real p = 2; Real x[integer(p)] = {k*time for k in 1:integer(p)}; end N;"
+    s = study(size, vary={"p": [2, 3]}, outputs=["x[2]"], times=[1, 5])  # translated for each case
+    assert s.translated == [0, 1] and np.allclose(s["x[2]"], [[2, 10], [2, 10]])
+    s = study(text, vary={"k": [1]}, outputs=["x"], times=t, stop=2)  # an end that is given counts
+    assert np.isfinite(s["x"][0, :2]).all() and np.isnan(s["x"][0, 2])
+    end = text.replace("end D;", 'when x < 0.2 then terminate("low"); end when; end D;')
+    s = study(end, vary={"k": [1]}, outputs=["x"], times=t)
+    assert np.isfinite(s["x"][0, 0]) and np.isnan(s["x"][0, 1:]).all()

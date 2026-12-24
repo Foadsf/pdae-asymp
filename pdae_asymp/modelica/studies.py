@@ -62,16 +62,21 @@ class _Worker:
     def _course(self, values: dict[str, float]) -> tuple[Result, bool]:
         """The result, and whether the model was translated for this case alone."""
         o = self.settings
+        last = -math.inf if self.times is None else float(self.times.max(initial=-math.inf))
         if self.sim is not None:
             begin = o["start"] if o["start"] is not None else float(self.sim.flat.experiment.get("StartTime", 0.0))
-            end = o["stop"] if o["stop"] is not None else float(self.sim.flat.experiment.get("StopTime", begin + 1.0))
+            end = o["stop"] if o["stop"] is not None else float(max(last, self.sim.flat.experiment.get("StopTime", begin + 1.0)))
             try:
                 self.sim.connect(values)
                 method = "" if o["method"] == "auto" else o["method"]
                 return self.sim.run(begin, end, o["tolerance"], budget=o["max_time"], method=method), False
             except (ModelError, ArithmeticError):
                 pass  # a division by a parameter that is zero, other start values, ...: the usual way knows more
-        return simulate(self.source, self.model, parameters={**self.fixed, **values}, library=self.library, **o), True
+        given = {"parameters": {**self.fixed, **values}, "library": self.library}
+        r = simulate(self.source, self.model, **given, **o)
+        if o["stop"] is None and last > r.end and not r.stopped:
+            r = simulate(self.source, self.model, **given, **{**o, "stop": last})
+        return r, True
 
     def case(self, values: dict[str, float]) -> tuple[np.ndarray, str, dict[str, int], float, bool, str]:
         begun = clock.perf_counter()
@@ -114,7 +119,9 @@ def study(
 
     `vary` gives lists of equal lengths, `{"r.R": [10, 20], "c.C": [1e-6, 2e-6]}` for two cases, or the cases themselves,
     `[{"r.R": 10}, {"r.R": 20}]`. `outputs` are the names of variables, `times` the moments at which their values are kept
-    (without them the end). The other arguments are those of `simulate`; `max_time` holds for each case.
+    (without them the end). Without `stop` a case runs to the end that the model names, or to the last of `times` if that is
+    later. Values are nan where a case has ended before, because `stop` is earlier or the model terminates itself.
+    The other arguments are those of `simulate`; `max_time` holds for each case.
 
     A Real parameter that only changes numbers keeps its name in the translation, which then serves all cases. If it
     decides something about the structure, such as the size of an array, every case is translated for itself.

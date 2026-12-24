@@ -101,6 +101,8 @@ class Mod:
         source = self.source
         while isinstance(source, Part):
             source = source.whole.source
+        if isinstance(source, Given):
+            raise ModelError(f"A component cannot be replaced by a value{self.at}.")
         return source.scope.world
 
     def element(self, idx: tuple[int, ...]) -> Mod:

@@ -7,20 +7,19 @@ states; equations between states alone are kept as constraints. Sorting into blo
 
 from __future__ import annotations
 
+import heapq
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
-from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import min_weight_full_bipartite_matching
 
 from . import graph as g
 from .flatten import Equation, Flat
 from .graph import ModelError, Node, NotDetermined, Var
 
 _SELECT = {"never": -2, "avoid": -1, "": 0, "default": 0, "prefer": 1, "always": 2}
-_LEAVES = frozenset(("var", "der", "pre", "edge", "sample", "initial", "terminal", "time", "delay"))
+_LEAVES = frozenset(("var", "der", "pre", "edge", "sample", "initial", "terminal", "time", "delay", "belt"))
 
 
 def discrete(v: Var) -> bool:
@@ -55,6 +54,8 @@ def _again(n: Node, args: tuple) -> Any:
         if not isinstance(a, Node):
             return a
         return g.neg(_again(n, (a.args[0], args[1]))) if a.op == "neg" else g.node("delay", args, n.type, n.extra)
+    if op == "belt":
+        return g.node(op, args, n.type, n.extra)
     return g.rebuild(n, args)
 
 
@@ -93,6 +94,8 @@ class Uses:
                     memo[n.id] = self.bit(n)
                     if n.op == "edge" or n.op == "delay":  # needs the present truth value, or the delay itself
                         memo[n.id] |= self(n.args[n.op == "delay"])
+                    elif n.op == "belt":  # the position and its direction now, the other two in the past only
+                        memo[n.id] |= self(n.args[0], n.args[3])
                     stack.pop()
                     continue
                 total, ready = 0, True
@@ -170,6 +173,82 @@ def linear(e: Any, most: int = 2) -> tuple[dict[Node, float], float] | None:
     return {n: c for n, c in terms.items() if c}, rest
 
 
+def hidden_sums(equations: list[Equation]) -> list[Equation]:
+    """Sums of equations that hold between differentiated variables alone, each in place of one of its equations.
+
+    An example are the currents of three inductors that meet in a part of a circuit without a connection to the ground: the
+    equations of its nodes add up to `i1 + i2 + i3 = 0`. No single equation shows it, and the matrix of the others is
+    singular although its pattern is not. Only linear equations with constant coefficients of similar size are added up; what
+    is left of a sum counts only if it is far above the rounding errors.
+    """
+    moving = {n.args[0].id for n in g.walk(x for e in equations for x in (e.left, e.right)) if n.op == "der"}
+    if len(moving) < 2:
+        return equations
+    rows: dict[int, dict[Node, float]] = {}
+    rest: dict[int, float] = {}
+    scale: dict[int, float] = {}  # the largest number met in each row
+    where: dict[Node, set[int]] = {}
+    for i, e in enumerate(equations):
+        found = linear(g.sub(e.left, e.right), 40) if {g.kind(e.left), g.kind(e.right)} <= {"R", "I"} else None
+        if found is None or not found[0] or any(n.type != "R" for n in found[0]):
+            continue
+        largest = max(map(abs, found[0].values()))
+        if min(map(abs, found[0].values())) < 1e-3 * largest:
+            continue
+        rows[i], rest[i], scale[i] = {n: c / largest for n, c in found[0].items()}, found[1] / largest, 1.0
+        for n in rows[i]:
+            if n.id not in moving:
+                where.setdefault(n, set()).add(i)
+    changed: set[int] = set()
+    queue = [(len(s), n.id, n) for n, s in where.items()]
+    heapq.heapify(queue)
+
+    def drop(i: int) -> None:
+        for n in rows.pop(i):
+            if n in where:
+                where[n].discard(i)
+                heapq.heappush(queue, (len(where[n]), n.id, n))
+
+    while queue:
+        size, _, n = heapq.heappop(queue)
+        users = where.get(n)
+        if users is None or len(users) != size:
+            continue
+        del where[n]
+        if not users:
+            continue
+        p = min(users, key=lambda i: (abs(rows[i][n]) < 0.1 * scale[i], len(rows[i]), i))
+        pivot = rows[p]
+        for i in users - {p}:
+            row = rows[i]
+            f = row[n] / pivot[n]
+            scale[i] = max(scale[i], abs(f) * scale[p])
+            changed.add(i)
+            for m, c in pivot.items():
+                new = row.get(m, 0) - f * c
+                if m is not n and abs(new) > 1e-12 * scale[i]:
+                    row[m] = new
+                    if m in where:
+                        where[m].add(i)
+                else:
+                    row.pop(m, None)
+                    if m in where:
+                        where[m].discard(i)
+                        heapq.heappush(queue, (len(where[m]), m.id, m))
+            rest[i] -= f * rest[p]
+            if len(row) > 400:  # too large to be of use
+                drop(i)
+        drop(p)
+    out = list(equations)
+    for i, row in rows.items():
+        if i in changed and row and max(map(abs, row.values())) > 1e-6 * scale[i]:
+            total: Any = rest[i] if abs(rest[i]) > 1e-12 * scale[i] else 0.0
+            for n, c in sorted(row.items(), key=lambda x: x[0].id):
+                total = g.add(total, g.mul(c, n))
+            out[i] = Equation(total, 0.0, equations[i].at)
+    return out
+
+
 @dataclass
 class Block:
     """Equations that are solved together for as many unknowns."""
@@ -191,6 +270,7 @@ class System:
     checks: list = field(default_factory=list)
     reinits: list = field(default_factory=list)
     stops: list = field(default_factory=list)
+    actions: list = field(default_factory=list)
     time: Node | None = None
     warnings: list[str] = field(default_factory=list)
     parameters: list[Var] = field(default_factory=list)  # with `fixed = false`: found while the model is initialised
@@ -222,6 +302,7 @@ class Reducer:
         self.flat = flat
         self.to: dict[int, Any] = {}
         self.warnings: list[str] = []
+        self.empty = 0  # equations that turned out to say 0 = 0
         self.rank: dict[int, tuple] = {}
 
     # ------------------------------------------------------------------------------------------- equal variables
@@ -335,6 +416,7 @@ class Reducer:
             return False
         terms, rest = found
         if not terms:
+            self.empty += 1
             return self._constant(rest, 0.0, e.at)
         if len(terms) == 1:
             ((n, c),) = terms.items()
@@ -364,7 +446,7 @@ class Reducer:
         out = System(flat, time=flat.time)
         equations = self.aliases([Equation(e.left, e.right, e.at) for e in flat.equations])
         alive = [v for v in flat.variables if v.variability not in ("parameter", "constant") and v.id not in self.to]
-        out.parameters = [v for v in flat.variables if v.variability == "parameter"]
+        out.parameters = [v for v in flat.variables if v.variability == "parameter" and v.name not in flat.open]
         done: dict[int, Any] = {}
         rest = self._discrete_part(equations, [v for v in alive if discrete(v)], out)
         steady = {v.id for v, _, _ in out.discrete}
@@ -376,6 +458,7 @@ class Reducer:
 
         done = {}
         rest = [Equation(*replace([e.left, e.right], without, done), e.at) for e in rest]
+        rest = hidden_sums(rest)
         self._derived(rest, continuous, out, steady)
         self._structure(rest, continuous, out, chain_of)
 
@@ -411,6 +494,7 @@ class Reducer:
             if active is not False:
                 out.reinits.append(type(r)(active, var, value))
         out.stops = [tuple(replace(list(x), names, done)) for x in flat.stops]
+        out.actions = [(*replace(list(x[:-1]), names, done), x[-1]) for x in flat.actions]
         self._names, self._done = names, done
         for v in flat.variables:
             if isinstance(v.start, Node):
@@ -577,7 +661,7 @@ class Reducer:
         roots += [x for e in flat.initial for x in (e.left, e.right)]
         roots += [x for c in flat.checks for x in (c.guard, c.test)]
         roots += [x for r in flat.reinits for x in (r.active, r.var, r.value)]
-        roots += [x for pair in flat.stops for x in pair]
+        roots += [x for pair in flat.stops for x in pair] + [x for a in flat.actions for x in a[:-1]]
         order: dict[int, int] = {}
         for n in g.walk(x for e in equations for x in (e.left, e.right)):
             if n.op == "der":
@@ -664,6 +748,8 @@ class Reducer:
 
     def _structure(self, equations: list[Equation], variables: list[Var], out: System, chain_of: dict[int, list[Var]]) -> None:
         n = len(variables)
+        if 0 < n - len(equations) <= self.empty:
+            equations = self._left_open(equations, variables)
         if len(equations) != n:
             raise NotDetermined(
                 f"The model has {len(equations)} equation(s) for {n} unknown(s) after equal variables are removed."
@@ -700,12 +786,10 @@ class Reducer:
         rows = np.fromiter((i for i, _ in sigma), dtype=np.int64, count=len(sigma))
         cols = np.fromiter((j for _, j in sigma), dtype=np.int64, count=len(sigma))
         sig = np.fromiter(sigma.values(), dtype=np.int64, count=len(sigma))
-        try:
-            a, b = min_weight_full_bipartite_matching(csr_matrix((sig + 1.0, (rows, cols)), shape=(n, n)), maximize=True)
-        except ValueError:
-            raise NotDetermined("The equations do not determine all variables." + self._lonely(equations, variables)) from None
-        partner = np.empty(n, dtype=np.int64)  # the variable of each equation
-        partner[a] = b
+        found = assignment(n, sigma)
+        if found is None:
+            raise NotDetermined("The equations do not determine all variables." + self._lonely(equations, variables))
+        partner = np.array(found, dtype=np.int64)  # the variable of each equation
         own = np.array([sigma[i, int(partner[i])] for i in range(n)])
         c = np.zeros(n, dtype=np.int64)
         for _ in range(4 * n + 10):
@@ -750,6 +834,8 @@ class Reducer:
                     if isinstance(inner, Node)
                     else inner
                 )
+            if x.op == "belt":
+                raise ModelError("The derivative of spatialDistribution(...) is needed, which is not known.")
             return 0.0 if x.op in _LEAVES else None
 
         done: dict[int, Any] = {}
@@ -771,9 +857,19 @@ class Reducer:
 
     def _higher(self, index: dict[int, int], partner: Any, rows: Any, cols: Any, sig: Any, c: Any, d: Any) -> None:
         """A derivative that shall be a state (`v_rel = der(s_rel)`, stateSelect = prefer) needs one more derivative of
-        its equation, if the other variables there have it anyway."""
+        its equation, if the other variables there have it anyway. So does a variable that must be a state (always) and
+        belongs to an equation between others."""
         wanted: dict[int, int] = {}
+        must: set[int] = set()
         for v in self.flat.variables:
+            if (v.select or "").endswith("always"):
+                x = self.resolve(v)
+                x = x.args[0] if isinstance(x, Node) and x.op == "neg" else x
+                order, x = (x.extra, x.args[0]) if isinstance(x, Node) and x.op == "der" else (0, x)
+                if isinstance(x, Var) and x.id in index:
+                    j = index[x.id]
+                    wanted[j] = max(wanted.get(j, 0), order)
+                    must.add(j)
             if v.id in self.to and _SELECT.get((v.select or "").rpartition(".")[2], 0) > 0:
                 x = self.resolve(v)
                 x = x.args[0] if isinstance(x, Node) and x.op == "neg" else x
@@ -786,14 +882,19 @@ class Reducer:
         row_of[partner] = np.arange(len(partner))
         row_start = np.argsort(rows, kind="stable")
         bounds = np.searchsorted(rows[row_start], np.arange(len(partner) + 1))
-        for j, order in wanted.items():
-            if d[j] != order:
+        again = [j for j, order in wanted.items() if j in must for _ in range(order - int(d[j]))]
+        for j in [*again, *wanted]:
+            if not (d[j] <= wanted[j] if j in must else d[j] == wanted[j]):
                 continue
-            up, stack = {j}, [j]
+            always, up, stack = j in must, {j}, [j]
+            i = row_of[j]
+            here = row_start[bounds[i] : bounds[i + 1]]
+            if always and not any(sig[here] + d[cols[here]] > 0):
+                continue  # nothing there has a derivative
             while stack:  # further constraints between positions may have to follow, but no other equations
                 j = stack.pop()
                 i = row_of[j]
-                if c[i] == 0:
+                if c[i] == 0 and not always:
                     break
                 here = row_start[bounds[i] : bounds[i + 1]]
                 more = {int(k) for k in cols[here[sig[here] + c[i] + 1 > d[cols[here]]]]} - up
@@ -803,6 +904,18 @@ class Reducer:
                 chosen = list(up)
                 c[row_of[chosen]] += 1
                 d[chosen] += 1
+
+    def _left_open(self, equations: list[Equation], variables: list[Var]) -> list[Equation]:
+        """Something like the temperature of a flow that is always zero stands in no equation that is left."""
+        used = {n.args[0].id if n.op == "der" else n.id for n in g.walk(x for e in equations for x in (e.left, e.right))}
+        alone = [v for v in variables if v.id not in used]
+        if len(alone) != len(variables) - len(equations):
+            return equations
+        names = ", ".join(v.name for v in alone[:5]) + (", ..." if len(alone) > 5 else "")
+        self.warnings.append(f"No equation determines {names}, and nothing depends on it; the start value is kept.")
+        from .initial import default
+
+        return [*equations, *(Equation(v, default(v) if v.start is None else v.start, "the start value") for v in alone)]
 
     def _lonely(self, equations: list[Equation], variables: list[Var]) -> str:
         """Names of the variables and equations that find no partner."""
@@ -818,6 +931,8 @@ class Reducer:
                 if j < len(variables):
                     rows.append(i)
                     cols.append(j)
+        from scipy.sparse import csr_matrix
+
         a = csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(len(equations), len(variables)))
         text = ""
         free = np.flatnonzero(maximum_bipartite_matching(a, perm_type="row") < 0)
@@ -831,6 +946,53 @@ class Reducer:
 
 def _typed(value: Any, v: Var) -> Any:
     return g.to_real(value) if v.type == "R" else value
+
+
+def assignment(n: int, weight: dict[tuple[int, int], int]) -> list[int] | None:
+    """A column for each of n rows, all different, with the largest sum of the weights; None if there is none.
+
+    This is the method of shortest paths with potentials: weight[i, j] <= down[j] - up[i], equal for the pairs chosen.
+    SciPy has it as well (`min_weight_full_bipartite_matching`), but loading that takes longer than most models."""
+    near: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+    down = [-1] * n
+    for (i, j), w in weight.items():
+        near[i].append((j, w))
+        down[j] = max(down[j], w)
+    up, row_of, column_of = [0] * n, [-1] * n, [-1] * n
+    for i in sorted(range(n), key=lambda i: len(near[i])):  # what fits at once
+        for j, w in near[i]:
+            if row_of[j] < 0 and w == down[j]:
+                row_of[j], column_of[i] = i, j
+                break
+    for first in range(n):
+        if column_of[first] >= 0:
+            continue
+        total, heap, i = 0, [], first
+        joined, parent, entered = {first: 0}, {}, {}
+        while True:
+            for j, w in near[i]:
+                if j not in entered:
+                    heapq.heappush(heap, (down[j] - up[i] - w + total, j, i))
+            while heap and heap[0][1] in entered:
+                heapq.heappop(heap)
+            if not heap:
+                return None
+            total, j, i = heapq.heappop(heap)
+            parent[j], entered[j] = i, total
+            if row_of[j] < 0:
+                break
+            i = row_of[j]
+            joined[i] = total
+        for i, t in joined.items():
+            up[i] += total - t
+        for k, t in entered.items():
+            down[k] += total - t
+        while True:  # each row on the way back takes the next column
+            i = parent[j]
+            row_of[j], column_of[i], j = i, j, column_of[i]
+            if i == first:
+                break
+    return column_of
 
 
 def strong(needs: list[list[int]]) -> list[list[int]]:
@@ -879,4 +1041,31 @@ def strong(needs: list[list[int]]) -> list[list[int]]:
 
 
 def reduce_model(flat: Flat) -> System:
-    return Reducer(flat).reduce()
+    out = Reducer(flat).reduce()
+    _selection(out)
+    return out
+
+
+def _selection(system: System) -> None:
+    """`stateSelect` = always and never are demands, the values between them only wishes. A model in which more variables
+    must be states than it has is solved all the same, with a warning; a demand that nothing could meet is an error."""
+    states, candidates = {v.id for v in system.states}, {v.id for v in system.all_states}
+    for v in system.flat.variables:
+        want = (v.select or "").rpartition(".")[2]
+        if want not in ("always", "never"):
+            continue
+        x = system.value_of(v)
+        while isinstance(x, Node) and x.op == "neg":
+            x = x.args[0]
+        is_state = isinstance(x, Node) and x.id in states
+        if want == "always" and not is_state:
+            if isinstance(x, Node) and x.id not in candidates:
+                raise ModelError(
+                    f"{v.name} has stateSelect = StateSelect.always, but it cannot be a state: it follows from other variables."
+                )
+            system.warnings.append(f"{v.name} is no state although it has stateSelect = StateSelect.always.")
+        elif want == "never" and is_state and x is v:
+            uses = Uses(lambda n, v=v: n is v)
+            if not any(uses(e.left, e.right) for e in (*system.equations, *system.constraints)):  # nothing else can replace it
+                raise ModelError(f"{v.name} has stateSelect = StateSelect.never, but it is needed as a state.")
+            system.warnings.append(f"{v.name} is used as a state although it has stateSelect = StateSelect.never.")

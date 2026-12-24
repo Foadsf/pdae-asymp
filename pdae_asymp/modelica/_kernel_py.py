@@ -1,15 +1,16 @@
 """The kernel for computers without a compiler: written by tools/kernel_to_python.py from _kernel.c, never by hand.
 
-Source: d3a3ec985133717a6afd518c8dcfd1f4d673457211e99e4ce5cc9971d23f7514
+Source: 2ca63fc2be760f1dd8c29d13e295cbf6bd07bc6925bac8e59be114e61e6dbc1c
 """
 # fmt: off
 # ruff: noqa
 
 import math
 
-from ._fallback import (  # eval0 and evalk stand there as well
+from ._fallback import (  # eval0, evalk and series stand there as well
     _acos, _acosh, _asin, _at, _atanh, _ceil, _clear, _copy, _cos, _cosh, _div, _exp, _floor, _fmax, _fmin, _grow, _int, _log,
     _log10, _more, _moved, _number, _pow, _room, _sin, _sinh, _sqrt, _step, _tan, eval0, evalk,
+    series,
 )
 
 
@@ -49,7 +50,7 @@ class Factor:
 
 
 class Block:
-    __slots__ = ('n', 'nnz', 'is_linear', 'unknown', 'residual', 'row', 'col', 'entry', 'n0', 'nj', 'nk', 'nd', 'ops0', 'opsj', 'opsk', 'opsd', 'nominal', 'f', 'du', 'keep', 'sweep', 'lu',)
+    __slots__ = ('n', 'nnz', 'is_linear', 'unknown', 'residual', 'row', 'col', 'entry', 'n0', 'nj', 'nk', 'nd', 'ops0', 'opsj', 'opsk', 'opsd', 'nominal', 'f', 'du', 'keep', 'good', 'last', 'wide', 'sweep', 'lu',)
 
     def __init__(self):
         self.n = 0
@@ -72,12 +73,15 @@ class Block:
         self.f = None
         self.du = None
         self.keep = None
+        self.good = None
+        self.last = None
+        self.wide = None
         self.sweep = 0
         self.lu = Factor()
 
 
 class Constraint:
-    __slots__ = ('n', 'm', 'nnz', 'state', 'residual', 'row', 'col', 'entry', 'n0', 'nj', 'ops0', 'opsj', 'weight', 'a', 'f',)
+    __slots__ = ('n', 'm', 'nnz', 'state', 'residual', 'row', 'col', 'entry', 'n0', 'nj', 'ops0', 'opsj', 'weight', 'a', 'f', 'chosen', 'swap', 'limit',)
 
     def __init__(self):
         self.n = 0
@@ -95,10 +99,13 @@ class Constraint:
         self.weight = None
         self.a = None
         self.f = None
+        self.chosen = None
+        self.swap = None
+        self.limit = 0.0
 
 
 class Plan:
-    __slots__ = ('steps', 'kind', 'arg', 'list0', 'len0', 'listk', 'lenk',)
+    __slots__ = ('steps', 'kind', 'arg', 'list0', 'len0', 'listk', 'lenk', 'core', 'tail',)
 
     def __init__(self):
         self.steps = 0
@@ -108,6 +115,8 @@ class Plan:
         self.len0 = None
         self.listk = None
         self.lenk = None
+        self.core = 0
+        self.tail = 0
 
 
 class Loop:
@@ -126,7 +135,7 @@ class Loop:
 
 
 class History:
-    __slots__ = ('source', 'n', 'room', 'first', 'begin', 'origin', 'coef', 'steady',)
+    __slots__ = ('source', 'n', 'room', 'first', 'begin', 'origin', 'coef', 'steady', 'before', 'until', 'once', 'apart',)
 
     def __init__(self):
         self.source = 0
@@ -137,10 +146,33 @@ class History:
         self.origin = None
         self.coef = None
         self.steady = 0
+        self.before = 0
+        self.until = 0.0
+        self.once = 0.0
+        self.apart = 0
+
+
+class Belt:
+    __slots__ = ('track', 'inlet', 'outlet', 'far', 'n_place', 'place', 'content', 'out', 'from_where', 'leg', 'load', 'ticket', 'edge',)
+
+    def __init__(self):
+        self.track = 0
+        self.inlet = 0
+        self.outlet = 0
+        self.far = 0
+        self.n_place = 0
+        self.place = None
+        self.content = None
+        self.out = 0
+        self.from_where = 0
+        self.leg = 0
+        self.load = 0
+        self.ticket = 0.0
+        self.edge = 0.0
 
 
 class Link:
-    __slots__ = ('sub', 'plan', 'n', 'here', 'there', 'n_fixed', 'fixed', 'n_tests', 'tests', 'n_results', 'results', 'value', 'expected', 'when', 'next', 'beyond', 'order',)
+    __slots__ = ('sub', 'plan', 'n', 'here', 'there', 'n_fixed', 'fixed', 'n_tests', 'tests', 'n_results', 'results', 'value', 'expected', 'when', 'next', 'beyond', 'order', 'loud',)
 
     def __init__(self):
         self.sub = None
@@ -160,10 +192,11 @@ class Link:
         self.next = None
         self.beyond = 0.0
         self.order = 0
+        self.loud = 0
 
 
 class Model:
-    __slots__ = ('slots', 'orders', 'c', 'n_ops', 'op', 'out', 'a', 'b', 'x', 'y', 'n_rel', 'hint', 'mode', 'scale', 'noise', 'quiet', 'rel_op', 'live', 'clock', 'full', 'base', 'attempt', 'unsettled', 'loose', 'n_curves', 'curves', 'n_blocks', 'blocks', 'n_constraints', 'constraints', 'n_plans', 'plans', 'n_loops', 'loops', 'n_history', 'history', 'n_chain', 'chain_x', 'chain_d', 'abs_tol', 'n_watch', 'watch', 'size', 'floor_', 'watch_tol', 'coarse', 'last_cut', 'call', 'n_links', 'frozen', 'link_of', 'part_of', 'links', 'failed', 'singular', 'poly', 'cache',)
+    __slots__ = ('slots', 'orders', 'c', 'n_ops', 'op', 'out', 'a', 'b', 'x', 'y', 'n_rel', 'hint', 'mode', 'scale', 'noise', 'quiet', 'rel_op', 'live', 'clock', 'full', 'base', 'unit', 'attempt', 'unsettled', 'loose', 'n_curves', 'curves', 'n_blocks', 'blocks', 'n_constraints', 'lenient', 'tries', 'constraints', 'n_plans', 'plans', 'n_loops', 'loops', 'n_history', 'history', 'n_belts', 'brief', 'belts', 'n_chain', 'chain_x', 'chain_d', 'abs_tol', 'n_watch', 'watch', 'size', 'floor_', 'rest', 'guess', 'left', 'off', 'shown', 'terms', 'term', 'slope_of', 'haze', 'slaved', 'jumps', 'watch_tol', 'coarse', 'last_cut', 'usual', 'loud', 'hazy', 'doubts', 'last_h', 'shrunk', 'first_slope', 'call', 'n_links', 'frozen', 'link_of', 'part_of', 'links', 'failed', 'singular', 'poly', 'cache',)
 
     def __init__(self):
         self.slots = 0
@@ -187,6 +220,7 @@ class Model:
         self.clock = 0
         self.full = 0
         self.base = 0.0
+        self.unit = 0.0
         self.attempt = 0
         self.unsettled = 0
         self.loose = 0.0
@@ -195,6 +229,8 @@ class Model:
         self.n_blocks = 0
         self.blocks = []
         self.n_constraints = 0
+        self.lenient = 0
+        self.tries = 0
         self.constraints = []
         self.n_plans = 0
         self.plans = []
@@ -202,6 +238,9 @@ class Model:
         self.loops = []
         self.n_history = 0
         self.history = []
+        self.n_belts = 0
+        self.brief = 0.0
+        self.belts = []
         self.n_chain = 0
         self.chain_x = None
         self.chain_d = None
@@ -210,9 +249,27 @@ class Model:
         self.watch = None
         self.size = None
         self.floor_ = None
+        self.rest = None
+        self.guess = None
+        self.left = None
+        self.off = None
+        self.shown = None
+        self.terms = None
+        self.term = None
+        self.slope_of = None
+        self.haze = None
+        self.slaved = None
+        self.jumps = None
         self.watch_tol = 0.0
         self.coarse = 0.0
         self.last_cut = 0.0
+        self.usual = 0.0
+        self.loud = 0
+        self.hazy = 0
+        self.doubts = 0
+        self.last_h = 0.0
+        self.shrunk = 0
+        self.first_slope = None
         self.call = None
         self.n_links = 0
         self.frozen = 0
@@ -236,7 +293,7 @@ class Row:
 
 
 class Stiff:
-    __slots__ = ('s', 'top', 'n', 'all', 'free', 'slope', 'state', 'project', 'full', 'last', 'abs', 'kind', 'value', 'vectors', 'back', 'jac', 'lu', 'pivot', 'have_jac', 'lu_h', 'a', 'coef', 'f', 'r', 'w', 'start', 'before', 'last_coef', 'unit', 'tmp', 'shortened', 'last_middle', 'last_half', 'tried', 'taken', 'rounds', 'jacobians',)
+    __slots__ = ('s', 'top', 'n', 'all', 'free', 'slope', 'state', 'usual', 'seen', 'project', 'full', 'last', 'abs', 'kind', 'value', 'vectors', 'back', 'jac', 'lu', 'pivot', 'have_jac', 'lu_h', 'a', 'coef', 'f', 'r', 'w', 'start', 'before', 'last_coef', 'unit', 'tmp', 'noise', 'shift', 'stuck', 'same', 'wait', 'probe', 'first', 'shortened', 'short_which', 'short_half', 'short_worst', 'last_middle', 'last_half', 'tried', 'taken', 'rounds', 'jacobians',)
 
     def __init__(self):
         self.s = 0
@@ -246,6 +303,8 @@ class Stiff:
         self.free = None
         self.slope = None
         self.state = None
+        self.usual = None
+        self.seen = None
         self.project = None
         self.full = None
         self.last = None
@@ -269,7 +328,17 @@ class Stiff:
         self.last_coef = None
         self.unit = None
         self.tmp = None
+        self.noise = None
+        self.shift = None
+        self.stuck = 0
+        self.same = 0
+        self.wait = 0
+        self.probe = 0.0
+        self.first = 0.0
         self.shortened = 0
+        self.short_which = 0
+        self.short_half = 0.0
+        self.short_worst = 0.0
         self.last_middle = 0.0
         self.last_half = 0.0
         self.tried = 0
@@ -314,7 +383,7 @@ def pm_new(slots, orders, n_ops, op, out, a, b, x, y, n_rel, quiet, call):
     for i in range(n_rel):
         m.rel_op[0][m.rel_op[1] + i] = (-1)
     for i in range(n_ops):
-        if (((op[0][op[1] + i] >= 30) and ((((op[0][op[1] + i] <= 35) or (op[0][op[1] + i] == 39)) or (op[0][op[1] + i] == 40)) or (op[0][op[1] + i] == 43))) and (y[0][y[1] + i] >= 0)):
+        if (((op[0][op[1] + i] >= 30) and (((((op[0][op[1] + i] <= 35) or (op[0][op[1] + i] == 39)) or (op[0][op[1] + i] == 40)) or (op[0][op[1] + i] == 43)) or (op[0][op[1] + i] == 44))) and (y[0][y[1] + i] >= 0)):
             m.rel_op[0][m.rel_op[1] + y[0][y[1] + i]] = i
     m.call = call
     m.link_of = _room((n_ops + 1), 'i')
@@ -323,7 +392,8 @@ def pm_new(slots, orders, n_ops, op, out, a, b, x, y, n_rel, quiet, call):
         m.link_of[0][m.link_of[1] + i] = (-1)
     m.poly = _room(((4 * orders) + 8), 'd')
     m.failed = (-1)
-    m.base = 1.0
+    m.unit = 1.0
+    m.base = m.unit
     m.loose = m.base
     return m
 
@@ -367,6 +437,10 @@ def pm_link(m, number, sub, plan, n, from_, to, n_fixed, fixed, value, n_tests, 
         freeze(sub, 1)
 
 
+def pm_loud(m, number):
+    m.links[number].loud = 1
+
+
 def pm_link_call(m, call, number, part):
     m.link_of[0][m.link_of[1] + call] = number
     m.part_of[0][m.part_of[1] + call] = part
@@ -403,7 +477,10 @@ def started(m, l):
     return 1
 
 
-def call0(m, x, out):
+def call0(m, x, out, guard):
+    if ((guard >= 0) and (m.c[0][m.c[1] + ((guard * m.orders))] == 0.0)):
+        m.c[0][m.c[1] + ((out * m.orders))] = math.nan
+        return
     i = m.link_of[0][m.link_of[1] + x]
     if (i >= 0):
         l = m.links[i]
@@ -460,9 +537,17 @@ def pm_noise(m):
     return m.noise
 
 
+def pm_unit(m, unit):
+    m.unit = unit
+
+
 def pm_loosen(m, factor):
     m.base = factor
     m.loose = m.base
+
+
+def pm_lenient(m, on):
+    m.lenient = on
 
 
 def pm_live(m, live):
@@ -515,6 +600,9 @@ def pm_block(m, n, unknown, residual_, nnz, row, col, entry, n0, ops0, nj, opsj,
     b.f = _room(n, 'd')
     b.du = _room(n, 'd')
     b.keep = _room(n, 'd')
+    b.good = _room(n, 'd')
+    b.last = _room((nnz + 1), 'd')
+    b.wide = _room((n * m.orders), 'd')
     b.lu.n = n
     b.sweep = sweep
     return _step(m, 'n_blocks', +1)
@@ -539,7 +627,60 @@ def pm_constraint(m, count, n, state, residual_, nnz, row, col, entry, n0, ops0,
     q.weight = reals(weight, n)
     q.a = _room((count * (count + n)), 'd')
     q.f = _room(count, 'd')
+    q.swap = _room(((count * n) + 1), 'd')
+    q.chosen = None
+    q.limit = 0.0
     return _step(m, 'n_constraints', +1)
+
+
+def pm_choice(m, number, n, chosen):
+    q = m.constraints[number]
+    q.chosen = (ints(chosen, n) if n else None)
+    q.limit = 0.0
+
+
+def leverage(q):
+    n = q.n
+    r = q.m
+    a = q.swap
+    most = 0.0
+    _copy(a, (q.a[0], q.a[1] + (r * r)), (r * n))
+    for i in range(r):
+        c = q.chosen[0][q.chosen[1] + i]
+        p = i
+        for l in range((i + 1), r):
+            if (abs(a[0][a[1] + (((l * n) + c))]) > abs(a[0][a[1] + (((p * n) + c))])):
+                p = l
+        v = a[0][a[1] + (((p * n) + c))]
+        if (not (abs(v) > 1e-14)):
+            return math.inf
+        for k in range(n):
+            t = a[0][a[1] + (((p * n) + k))]
+            a[0][a[1] + (((p * n) + k))] = a[0][a[1] + (((i * n) + k))]
+            a[0][a[1] + (((i * n) + k))] = _div(t, v)
+        for l in range(r):
+            f = a[0][a[1] + (((l * n) + c))]
+            if ((l == i) or (f == 0.0)):
+                continue
+            for k in range(n):
+                a[0][a[1] + (((l * n) + k))] -= (f * a[0][a[1] + (((i * n) + k))])
+    for i in range((r * n)):
+        if (abs(a[0][a[1] + i]) > most):
+            most = abs(a[0][a[1] + i])
+    return most
+
+
+def worn(m):
+    for g in range(m.n_constraints):
+        q = m.constraints[g]
+        if ((not q.chosen is not None) or (not q.nj)):
+            continue
+        now = leverage(q)
+        if (q.limit == 0.0):
+            q.limit = (8.0 * (now if (now > 1.0) else 1.0))
+        elif (now > q.limit):
+            return 1
+    return 0
 
 
 def pm_history(m, source, steady):
@@ -555,14 +696,50 @@ def pm_history_clear(m):
     for i in range(m.n_history):
         m.history[i].n = 0
         m.history[i].first = m.c[0][m.c[1] + ((m.history[i].source * m.orders))]
+        m.history[i].once = m.c[0][m.c[1] + ((m.clock * m.orders))]
+        m.history[i].until = m.history[i].once
+    for i in range(m.n_belts):
+        m.belts[i].ticket = math.nan
+
+
+def pm_belt(m, track, inlet, outlet, far, n, place, content):
+    _grow(m.belts, Belt)
+    w = m.belts[m.n_belts]
+    w.__init__()
+    w.track = track
+    w.inlet = inlet
+    w.outlet = outlet
+    w.far = far
+    w.n_place = n
+    w.place = reals(place, n)
+    w.content = reals(content, n)
+    w.ticket = math.nan
+    m.history[track].apart = 1
+    return _step(m, 'n_belts', +1)
+
+
+def incline(p, n, s):
+    r = 0.0
+    k = (n - 1)
+    while (k >= 1):
+        r = ((r * s) + (k * p[0][p[1] + k]))
+        k -= 1
+    return r
 
 
 def remember(m, begin, origin, end):
     K = m.orders
     for i in range(m.n_history):
         h = m.history[i]
+        h.before = h.n
+        h.once = h.until
+        h.until = end
         c = (m.c[0], m.c[1] + (h.source * m.orders))
-        if h.n:
+        alone = (h.n == 0)
+        if ((not alone) and h.apart):
+            l = (h.n - 1)
+            alone = (not ((incline((h.coef[0], h.coef[1] + (l * K)), K, (h.begin[0][h.begin[1] + l] - h.origin[0][h.origin[1] + l])) * incline(c, K, (end - origin))) > 0.0))
+        if (not alone):
             p = m.poly
             reach = _fmax(abs((end - origin)), abs((begin - origin)))
             diff = 0.0
@@ -616,6 +793,8 @@ def pm_plan(m, steps, kind, arg, from0, len0, fromk, lenk, pool):
     _grow(m.plans, Plan)
     p = m.plans[m.n_plans]
     p.steps = steps
+    p.tail = (-1)
+    p.core = p.tail
     p.kind = ints(kind, steps)
     p.arg = ints(arg, steps)
     p.len0 = ints(len0, steps)
@@ -630,6 +809,11 @@ def pm_plan(m, steps, kind, arg, from0, len0, fromk, lenk, pool):
     return _step(m, 'n_plans', +1)
 
 
+def pm_split(m, plan, core, tail):
+    m.plans[plan].core = core
+    m.plans[plan].tail = tail
+
+
 def pm_chain(m, n, x, d, abs_tol):
     m.n_chain = n
     m.chain_x = ints(x, n)
@@ -637,12 +821,26 @@ def pm_chain(m, n, x, d, abs_tol):
     m.abs_tol = reals(abs_tol, n)
 
 
-def pm_watch(m, n, slots, floors, tol):
+def pm_watch(m, n, slots, floors, shown, slope_of, terms, term, tol):
+    m.shown = ints(shown, n)
+    m.slope_of = ints(slope_of, n)
+    m.terms = ints(terms, (n + 1))
+    m.term = ints(term, terms[0][terms[1] + n])
     m.n_watch = n
     m.watch = ints(slots, n)
     m.floor_ = reals(floors, n)
-    m.size = _room((n + 1), 'd')
+    m.rest = reals(floors, n)
     m.watch_tol = tol
+    m.size = _room((n + 1), 'd')
+    m.jumps = _room((n + 1), 'i')
+    m.off = _room((n + 1), 'd')
+    m.haze = _room((n + 1), 'd')
+    m.slaved = _room((n + 1), 'i')
+    for i in range(n):
+        m.floor_[0][m.floor_[1] + i] = abs(floors[0][floors[1] + i])
+    m.guess = _room((n + 1), 'd')
+    m.left = _room((m.n_chain + 1), 'd')
+    m.first_slope = _room((m.n_chain + 1), 'd')
 
 
 def lu_free(f):
@@ -675,6 +873,8 @@ def pm_free(m):
     for i in range(m.n_loops):
         pass
     for i in range(m.n_history):
+        pass
+    for i in range(m.n_belts):
         pass
     for i in range(m.n_curves):
         pass
@@ -768,6 +968,13 @@ def history_borders(h, k, lo, hi):
     hi[0][hi[1]] = (h.begin[0][h.begin[1] + ((k + 1))] if ((k + 1) < h.n) else math.inf)
 
 
+def compares(op, a, b):
+    v = ((a < b) if (op == 30) else ((a <= b) if (op == 31) else ((a > b) if (op == 32) else ((a >= b) if (op == 33) else ((a == b) if (op == 34) else (a != b))))))
+    if (abs((a - b)) <= (4.5e-16 * abs(a))):
+        v = (((op == 31) or (op == 33)) or (op == 34))
+    return v
+
+
 def relation(m, op, a, b, r):
     if (r >= 0):
         if (not m.live):
@@ -775,15 +982,13 @@ def relation(m, op, a, b, r):
             return m.mode[0][m.mode[1] + r]
         d = abs((a - b))
         s = m.scale[0][m.scale[1] + r]
-        if (((d <= ((1e-12 * s) * m.loose)) or (d <= (m.noise[0][m.noise[1] + r] * m.loose))) and (m.hint[0][m.hint[1] + r] >= 0)):
+        if (((m.noise[0][m.noise[1] + r] >= 0.0) and ((d <= ((1e-12 * s) * m.loose)) or (d <= (m.noise[0][m.noise[1] + r] * m.loose)))) and (m.hint[0][m.hint[1] + r] >= 0)):
             m.mode[0][m.mode[1] + r] = m.hint[0][m.hint[1] + r]
             return m.mode[0][m.mode[1] + r]
-    v = ((a < b) if (op == 30) else ((a <= b) if (op == 31) else ((a > b) if (op == 32) else ((a >= b) if (op == 33) else ((a == b) if (op == 34) else (a != b))))))
-    if ((r >= 0) and (abs((a - b)) <= (4.5e-16 * abs(a)))):
-        v = (((op == 31) or (op == 33)) or (op == 34))
-    if (r >= 0):
-        m.mode[0][m.mode[1] + r] = v
-    return v
+    if (r < 0):
+        return ((a < b) if (op == 30) else ((a <= b) if (op == 31) else ((a > b) if (op == 32) else ((a >= b) if (op == 33) else ((a == b) if (op == 34) else (a != b))))))
+    m.mode[0][m.mode[1] + r] = compares(op, a, b)
+    return m.mode[0][m.mode[1] + r]
 
 
 def integral0(code, a):
@@ -808,11 +1013,16 @@ def integral0(code, a):
     return math.nan
 
 
+def tie_of(m, u, y):
+    tie = (1e-12 * m.scale[0][m.scale[1] + y])
+    return _fmax(tie, _fmin((tie * m.loose), (1e-9 * (1.0 + abs(u)))))
+
+
 def floor0(m, u, y):
     r = _floor(u)
     if (y >= 0):
         h = m.hint[0][m.hint[1] + y]
-        tol = (1e-12 * m.scale[0][m.scale[1] + y])
+        tol = tie_of(m, u, y)
         if (((not m.live) or (abs((u - h)) <= tol)) or (abs(((u - h) - 1.0)) <= tol)):
             r = h
         m.mode[0][m.mode[1] + y] = r
@@ -828,7 +1038,7 @@ def curve0(m, u, x, y, to):
     if m.live:
         k = curve_piece(w, u)
         h = m.hint[0][m.hint[1] + y]
-        tol = (1e-12 * m.scale[0][m.scale[1] + y])
+        tol = tie_of(m, u, y)
         if ((k != h) and (h == h)):
             curve_data(w, h, lo, hi, origin, p)
             if ((abs((u - lo[0][0])) <= tol) or (abs((u - hi[0][0])) <= tol)):
@@ -852,7 +1062,7 @@ def history0(m, u, x, y, to):
         k = (upper(w.begin, w.n, u) - 1)
         if (((not math.isnan(m.hint[0][m.hint[1] + y])) and (m.hint[0][m.hint[1] + y] != k)) and (m.hint[0][m.hint[1] + y] < w.n)):
             history_borders(w, _int(m.hint[0][m.hint[1] + y]), lo, hi)
-            tol = (1e-12 * m.scale[0][m.scale[1] + y])
+            tol = tie_of(m, u, y)
             if ((abs((u - lo[0][0])) <= tol) or (abs((u - hi[0][0])) <= tol)):
                 k = _int(m.hint[0][m.hint[1] + y])
     if (k >= w.n):
@@ -861,6 +1071,263 @@ def history0(m, u, x, y, to):
     for j in range(K):
         to[0][to[1] + ((j * K))] = ((w.first if (j == 0) else 0.0) if (k < 0) else w.coef[0][w.coef[1] + (((k * K) + j))])
     return (0.0 if (k < 0) else w.origin[0][w.origin[1] + k])
+
+
+def belt_borders(m, w, lo, hi):
+    lo[0][lo[1]] = (-math.inf)
+    hi[0][hi[1]] = math.inf
+    if (w.from_where == 0):
+        lo[0][lo[1]] = w.place[0][w.place[1] + w.load]
+        hi[0][hi[1]] = w.place[0][w.place[1] + ((w.load + 1))]
+    if ((w.from_where == 1) or (w.from_where == 2)):
+        l = _room(1, 'd')
+        h = _room(1, 'd')
+        history_borders(m.history[w.track], w.leg, lo, hi)
+        history_borders(m.history[(w.inlet if (w.from_where == 1) else w.outlet)], w.load, l, h)
+        lo[0][lo[1]] = _fmax(lo[0][lo[1]], l[0][0])
+        hi[0][hi[1]] = _fmin(hi[0][hi[1]], h[0][0])
+
+
+def belt_place(m, w, last):
+    K = m.orders
+    lo = _room(1, 'd')
+    hi = _room(1, 'd')
+    value = 0.0
+    belt_borders(m, w, lo, hi)
+    q = (m.c[0], m.c[1] + (((w.out + 3) + K) * m.orders))
+    if w.from_where:
+        hi[0][0] = _fmin(hi[0][0], m.history[w.track].until)
+    u = ((hi[0][0] if last else lo[0][0]) - m.c[0][m.c[1] + ((((w.out + 2) + K) * m.orders))])
+    k = (K - 1)
+    while (k >= 0):
+        value = ((value * u) + q[0][q[1] + ((k * K))])
+        k -= 1
+    return value
+
+
+def belt_search(m, w, x, now, tol, tie):
+    K = m.orders
+    h = m.history[w.track]
+    sign = (1.0 if w.far else (-1.0))
+    p = m.poly
+    room = (p[0], p[1] + K)
+    end = now
+    most = 0.0
+    k = (h.n - 1)
+    while (k >= 0):
+        w.edge = (x + (sign * (1.0 - most)))
+        b = h.begin[0][h.begin[1] + k]
+        long_ = (end - b)
+        slack = (tie * (m.unit + abs(end)))
+        if (long_ > 0.0):
+            _copy(p, (h.coef[0], h.coef[1] + (k * K)), K)
+            displace(p, K, (end - h.origin[0][h.origin[1] + k]))
+            f = (-sign)
+            j = 0
+            while (j < K):
+                p[0][p[1] + j] *= f
+                j += 1
+                f *= (-long_)
+            p[0][p[1]] += (sign * x)
+            back = leaves(p, K, tol, room)
+            last = horner(p, K, 1.0)
+            for j in range(K):
+                p[0][p[1] + j] = (-p[0][p[1] + j])
+            p[0][p[1]] += 1.0
+            over = leaves(p, K, tol, room)
+            if (((over > 1.0) and (back > 1.0)) and (last >= (1.0 - _fmax(tie, 1e-11)))):
+                over = 1.0
+            if ((over <= 1.0) and (over <= back)):
+                s = (end - (over * long_))
+                w.from_where = (1 if w.far else 2)
+                w.leg = k
+                if (((end - s) <= slack) and ((k + 1) < h.n)):
+                    w.leg = (k + 1)
+                    s = end
+                v = m.history[(w.inlet if (w.from_where == 1) else w.outlet)]
+                w.load = (upper(v.begin, v.n, (s + slack)) - 1)
+                if (w.load >= 0):
+                    s = _fmax(s, v.begin[0][v.begin[1] + w.load])
+                return s
+            if ((back <= 1.0) and (((end - (back * long_)) - b) > slack)):
+                s = (end - (back * long_))
+                w.from_where = (2 if w.far else 1)
+                w.leg = k
+                v = m.history[(w.inlet if (w.from_where == 1) else w.outlet)]
+                w.load = (upper(v.begin, v.n, (s - slack)) - 1)
+                if ((w.load + 1) < v.n):
+                    s = _fmin(s, v.begin[0][v.begin[1] + ((w.load + 1))])
+                return s
+            most = _fmax(most, last)
+        end = b
+        k -= 1
+    w.edge = (x + (sign * (1.0 - most)))
+    at = ((h.first - x) + (1.0 if w.far else 0.0))
+    if ((h.n > 0) and ((at <= _fmax(tie, 1e-11)) if w.far else (at >= (1.0 - _fmax(tie, 1e-11))))):
+        w.from_where = (1 if w.far else 2)
+        w.load = 0
+        w.leg = w.load
+        return h.begin[0][h.begin[1]]
+    at = _fmin(_fmax(at, w.place[0][w.place[1]]), w.place[0][w.place[1] + ((w.n_place - 1))])
+    w.from_where = 0
+    w.leg = 0
+    if w.far:
+        w.load = (w.n_place - 2)
+        while ((w.load > 0) and (not ((w.place[0][w.place[1] + w.load] < (at - tol)) and (w.place[0][w.place[1] + w.load] < w.place[0][w.place[1] + ((w.load + 1))])))):
+            w.load -= 1
+    else:
+        w.load = 0
+        while ((w.load < (w.n_place - 2)) and (not ((w.place[0][w.place[1] + ((w.load + 1))] > (at + tol)) and (w.place[0][w.place[1] + w.load] < w.place[0][w.place[1] + ((w.load + 1))])))):
+            w.load += 1
+    return at
+
+
+def belt0(m, number, y, a, b, out):
+    K = m.orders
+    w = m.belts[number]
+    w.out = out
+    x = m.c[0][m.c[1] + ((a * m.orders))]
+    now = m.c[0][m.c[1] + ((m.clock * m.orders))]
+    tol = (1e-13 * (1.0 + abs(x)))
+    r = m.c[0][m.c[1] + ((out * m.orders))]
+    again = ((m.live or (w.ticket != w.ticket)) or (w.ticket != m.hint[0][m.hint[1] + y]))
+    if (((m.c[0][m.c[1] + ((b * m.orders))] != 0.0) and w.from_where) and (not again)):
+        again = ((w.leg >= m.history[w.track].n) or (w.load >= m.history[(w.inlet if (w.from_where == 1) else w.outlet)].n))
+    if again:
+        from_where = w.from_where
+        leg = w.leg
+        load = w.load
+        known = (w.ticket == w.ticket)
+        if (m.c[0][m.c[1] + ((b * m.orders))] == 0.0):
+            w.from_where = 3
+            w.load = 0
+            w.leg = w.load
+            r = 0.0
+        else:
+            r = belt_search(m, w, x, now, tol, (1e-9 if (known and (m.hint[0][m.hint[1] + y] != w.ticket)) else 1e-13))
+        if ((not known) or ((m.hint[0][m.hint[1] + y] == m.hint[0][m.hint[1] + y]) and (m.hint[0][m.hint[1] + y] != w.ticket))):
+            w.ticket = (m.hint[0][m.hint[1] + y] if (m.hint[0][m.hint[1] + y] == m.hint[0][m.hint[1] + y]) else 0.0)
+        elif (((from_where != w.from_where) or (leg != w.leg)) or (load != w.load)):
+            w.ticket += 1.0
+    m.mode[0][m.mode[1] + y] = w.ticket
+    s = (m.c[0], m.c[1] + ((out + 2) * m.orders))
+    q = (m.c[0], m.c[1] + (((out + 3) + K) * m.orders))
+    for j in range(K):
+        s[0][s[1] + ((j * K))] = 0.0
+        q[0][q[1] + ((j * K))] = 0.0
+    m.c[0][m.c[1] + (((out + 1) * m.orders))] = 0.0
+    m.c[0][m.c[1] + ((((out + 2) + K) * m.orders))] = 0.0
+    if (w.from_where == 3):
+        return r
+    if (w.from_where == 0):
+        lo = _room(1, 'd')
+        lo[0][0] = w.place[0][w.place[1] + w.load]
+        hi = _room(1, 'd')
+        hi[0][0] = w.place[0][w.place[1] + ((w.load + 1))]
+        v = w.content[0][w.content[1] + w.load]
+        m.c[0][m.c[1] + (((out + 1) * m.orders))] = lo[0][0]
+        s[0][s[1]] = v
+        s[0][s[1] + K] = (_div((w.content[0][w.content[1] + ((w.load + 1))] - v), (hi[0][0] - lo[0][0])) if (hi[0][0] > lo[0][0]) else 0.0)
+        q[0][q[1]] = (m.history[w.track].first + (1.0 if w.far else 0.0))
+        q[0][q[1] + K] = (-1.0)
+        return (q[0][q[1]] - x)
+    h = m.history[w.track]
+    v = m.history[(w.inlet if (w.from_where == 1) else w.outlet)]
+    t = (h.coef[0], h.coef[1] + (w.leg * K))
+    u = (v.coef[0], v.coef[1] + ((0 if (w.load < 0) else w.load) * K))
+    for j in range(K):
+        q[0][q[1] + ((j * K))] = t[0][t[1] + j]
+        s[0][s[1] + ((j * K))] = ((v.first if (j == 0) else 0.0) if (w.load < 0) else u[0][u[1] + j])
+    if (w.far and (w.from_where == 1)):
+        q[0][q[1]] += 1.0
+    if ((not w.far) and (w.from_where == 2)):
+        q[0][q[1]] -= 1.0
+    middle = h.origin[0][h.origin[1] + w.leg]
+    m.c[0][m.c[1] + (((out + 1) * m.orders))] = (0.0 if (w.load < 0) else v.origin[0][v.origin[1] + w.load])
+    m.c[0][m.c[1] + ((((out + 2) + K) * m.orders))] = middle
+    if (not again):
+        lo = _room(1, 'd')
+        hi = _room(1, 'd')
+        low = 0.0
+        high = 0.0
+        belt_borders(m, w, lo, hi)
+        hi[0][0] = _fmin(hi[0][0], h.until)
+        k = (K - 1)
+        while (k >= 0):
+            low = ((low * (lo[0][0] - middle)) + q[0][q[1] + ((k * K))])
+            high = ((high * (hi[0][0] - middle)) + q[0][q[1] + ((k * K))])
+            k -= 1
+        within = ((low <= x) != (high <= x))
+        least = lo[0][0]
+        most = hi[0][0]
+        if (not within):
+            r = (lo[0][0] if (abs((low - x)) < abs((high - x))) else hi[0][0])
+        near = _fmin(abs((low - x)), abs((high - x)))
+        j = 0
+        while ((j < 100) and (within or (near > (1e3 * tol)))):
+            value = 0.0
+            slope_ = 0.0
+            k = (K - 1)
+            while (k >= 0):
+                slope_ = ((slope_ * (r - middle)) + value)
+                value = ((value * (r - middle)) + q[0][q[1] + ((k * K))])
+                k -= 1
+            if within:
+                if ((value <= x) == (low <= x)):
+                    least = r
+                else:
+                    most = r
+            next = ((r + _div((x - value), slope_)) if (slope_ != 0.0) else (math.nan if (within and (value != x)) else r))
+            if (within and (not ((next >= least) and (next <= most)))):
+                next = (0.5 * (least + most))
+            if (not within):
+                far = (hi[0][0] - lo[0][0])
+                next = (_fmin(_fmax(next, (lo[0][0] - far)), (hi[0][0] + far)) if math.isfinite(next) else r)
+            d = abs((next - r))
+            r = next
+            if (not (d > (1e-15 * (m.unit + abs(r))))):
+                break
+            j += 1
+    return r
+
+
+def beltk(m, a, out, k):
+    K = m.orders
+    r = (m.c[0], m.c[1] + (out * m.orders))
+    x = (m.c[0], m.c[1] + (a * m.orders))
+    q = (m.c[0], m.c[1] + (((out + 3) + K) * m.orders))
+    u = (r[0][r[1]] - m.c[0][m.c[1] + ((((out + 2) + K) * m.orders))])
+    sum = m.poly
+    slope_ = 0.0
+    first = 0.0
+    for i in range(k + 1):
+        sum[0][sum[1] + i] = 0.0
+    j = (K - 1)
+    while (j >= 0):
+        slope_ = ((slope_ * u) + first)
+        first = ((first * u) + q[0][q[1] + ((j * K))])
+        i = k
+        while (i >= 0):
+            v = (sum[0][sum[1] + i] * u)
+            l = 1
+            while ((l < k) and (l <= i)):
+                v += (sum[0][sum[1] + ((i - l))] * r[0][r[1] + l])
+                l += 1
+            sum[0][sum[1] + i] = v
+            i -= 1
+        sum[0][sum[1]] += q[0][q[1] + ((j * K))]
+        j -= 1
+    bend = 0.0
+    j = (K - 1)
+    while (j >= 2):
+        bend = ((1e-8 * m.unit) * (bend + (j * abs(q[0][q[1] + ((j * K))]))))
+        j -= 1
+    if ((bend > 0.0) and (abs(slope_) <= bend)):
+        now = (abs(x[0][x[1] + 1]) <= bend)
+        m.brief = _fmin(m.brief, ((1e-6 if now else 1e-10) * m.unit))
+        return ((-1.0) if (now and (k == 1)) else 0.0)
+    rest = (x[0][x[1] + k] - sum[0][sum[1] + k])
+    return (0.0 if (rest == 0.0) else _div(rest, slope_))
 
 
 def conv(a, b, from_, to, k):
@@ -874,6 +1341,12 @@ def slope(a, g, k):
     s = 0.0
     for j in range(1, k + 1):
         s += ((j * a[0][a[1] + j]) * g[0][g[1] + ((k - j))])
+    if (s != s):
+        j = 1
+        while ((j <= k) and (a[0][a[1] + j] == 0.0)):
+            j += 1
+        if (j > k):
+            return 0.0
     return s
 
 
@@ -1231,10 +1704,19 @@ def solve0(m, b):
             for e in range(b.nnz):
                 value[0][value[1] + e] = m.c[0][m.c[1] + ((b.entry[0][b.entry[1] + e] * m.orders))]
                 i = b.row[0][b.row[1] + e]
-                if (abs(value[0][value[1] + e]) > row_max[0][row_max[1] + i]):
-                    row_max[0][row_max[1] + i] = abs(value[0][value[1] + e])
-            if lu_factor(b.lu, b.nnz, b.row, b.col, value):
-                break
+                effect = (abs(value[0][value[1] + e]) * b.nominal[0][b.nominal[1] + b.col[0][b.col[1] + e]])
+                if (effect > row_max[0][row_max[1] + i]):
+                    row_max[0][row_max[1] + i] = effect
+            same = (b.is_linear and b.lu.ready)
+            e = 0
+            while ((e < b.nnz) and same):
+                same = (value[0][value[1] + e] == b.last[0][b.last[1] + e])
+                e += 1
+            if (not same):
+                if lu_factor(b.lu, b.nnz, b.row, b.col, value):
+                    b.lu.ready = 0
+                    break
+                _copy(b.last, value, b.nnz)
         norm = 0.0
         for i in range(n):
             r = _div(abs(b.f[0][b.f[1] + i]), (row_max[0][row_max[1] + i] if (row_max[0][row_max[1] + i] > 0) else 1.0))
@@ -1254,15 +1736,21 @@ def solve0(m, b):
             break
         part = 1.0
         now = 0.0
+        better = 0
         half = 0
         while (half < 12):
             for i in range(n):
                 m.c[0][m.c[1] + ((b.unknown[0][b.unknown[1] + i] * m.orders))] = (b.keep[0][b.keep[1] + i] - (part * b.du[0][b.du[1] + i]))
             now = residual(m, b, row_max)
-            if (math.isfinite(now) and (((now <= (norm * (1.0 - (0.1 * part)))) or (size < 1e-7)) or b.is_linear)):
+            better = (math.isfinite(now) and (now <= (norm * (1.0 - (0.1 * part)))))
+            if (better or (math.isfinite(now) and ((size < 1e-9) or b.is_linear))):
                 break
             half += 1
             part *= 0.5
+        if ((((not better) and (size < 1e-7)) and (size >= 1e-9)) and (not b.is_linear)):
+            for i in range(n):
+                m.c[0][m.c[1] + ((b.unknown[0][b.unknown[1] + i] * m.orders))] = (b.keep[0][b.keep[1] + i] - b.du[0][b.du[1] + i])
+            now = residual(m, b, row_max)
         if (not math.isfinite(now)):
             break
         if ((b.lu.ready == 2) and (size < 1e-9)):
@@ -1270,7 +1758,7 @@ def solve0(m, b):
             if (not bad):
                 m.singular += 1
             break
-        if (((size <= 4e-16) or ((size < 1e-7) and (size >= (0.2 * before)))) or ((size < 1e-9) and (not b.is_linear))):
+        if (((size <= 4e-16) or (((size < 1e-7) and (size >= (0.2 * before))) and ((not better) or (part == 1.0)))) or ((size < 1e-9) and (not b.is_linear))):
             bad = 0
             break
         before = size
@@ -1459,9 +1947,11 @@ def pm_event(m, plan, n_pre, pre, now, n_reinit, active, state, value, n_flags, 
         for i in range(n_reinit):
             fresh[0][fresh[1] + i] = m.c[0][m.c[1] + ((value[0][value[1] + i] * m.orders))]
         for i in range(n_reinit):
-            if (m.c[0][m.c[1] + ((active[0][active[1] + i] * m.orders))] != 0.0):
-                m.c[0][m.c[1] + ((state[0][state[1] + i] * m.orders))] = fresh[0][fresh[1] + i]
-                changed = 1
+            x = (m.c[0], m.c[1] + (state[0][state[1] + i] * m.orders))
+            if (((m.c[0][m.c[1] + ((active[0][active[1] + i] * m.orders))] == 0.0) or (x[0][x[1]] == fresh[0][fresh[1] + i])) or (math.isnan(x[0][x[1]]) and math.isnan(fresh[0][fresh[1] + i]))):
+                continue
+            x[0][x[1]] = fresh[0][fresh[1] + i]
+            changed = 1
         for i in range(n_pre):
             p = (m.c[0], m.c[1] + (pre[0][pre[1] + i] * m.orders))
             v = m.c[0][m.c[1] + ((now[0][now[1] + i] * m.orders))]
@@ -1489,8 +1979,65 @@ def integrate(m, k):
         m.c[0][m.c[1] + ((m.chain_x[0][m.chain_x[1] + i] * m.orders)) + ((k + 1))] = (m.c[0][m.c[1] + ((m.chain_d[0][m.chain_d[1] + i] * m.orders)) + k] * r)
 
 
+def solve_orders(m, b, top):
+    f = b.lu
+    n = b.n
+    K = m.orders
+    w = b.wide
+    for i in range(n):
+        u = (m.c[0], m.c[1] + (b.unknown[0][b.unknown[1] + i] * m.orders))
+        for k in range(1, top + 1):
+            u[0][u[1] + k] = 0.0
+    series(m, b.opsk, b.nk, top)
+    for i in range(n):
+        x = (w[0], w[1] + (i * K))
+        r = (m.c[0], m.c[1] + (b.residual[0][b.residual[1] + f.row_of[0][f.row_of[1] + i]] * m.orders))
+        for k in range(1, top + 1):
+            x[0][x[1] + k] = r[0][r[1] + k]
+        for e in range(f.start[0][f.start[1] + i], f.diag[0][f.diag[1] + i]):
+            v = f.val[0][f.val[1] + e]
+            y = (w[0], w[1] + (f.col[0][f.col[1] + e] * K))
+            for k in range(1, top + 1):
+                x[0][x[1] + k] -= (v * y[0][y[1] + k])
+    i = (n - 1)
+    while (i >= 0):
+        x = (w[0], w[1] + (i * K))
+        u = (m.c[0], m.c[1] + (b.unknown[0][b.unknown[1] + f.col_of[0][f.col_of[1] + i]] * m.orders))
+        for e in range((f.diag[0][f.diag[1] + i] + 1), f.start[0][f.start[1] + ((i + 1))]):
+            v = f.val[0][f.val[1] + e]
+            y = (w[0], w[1] + (f.col[0][f.col[1] + e] * K))
+            for k in range(1, top + 1):
+                x[0][x[1] + k] -= (v * y[0][y[1] + k])
+        d = f.val[0][f.val[1] + f.diag[0][f.diag[1] + i]]
+        for k in range(1, top + 1):
+            x[0][x[1] + k] = _div(x[0][x[1] + k], d)
+        for k in range(1, top + 1):
+            u[0][u[1] + k] = (-x[0][x[1] + k])
+        i -= 1
+    series(m, b.opsd, b.nd, top)
+
+
+def higher(m, p, top):
+    for i in range(p.steps):
+        if (p.kind[0][p.kind[1] + i] == 0):
+            series(m, p.listk[0][p.listk[1] + i], p.lenk[0][p.lenk[1] + i], top)
+        elif (p.kind[0][p.kind[1] + i] == 1):
+            y = (m.c[0], m.c[1] + (p.arg[0][p.arg[1] + i] * m.orders))
+            x = (m.c[0], m.c[1] + (p.list0[0][p.list0[1] + i][0][p.list0[0][p.list0[1] + i][1]] * m.orders))
+            for k in range(1, top + 1):
+                y[0][y[1] + k] = x[0][x[1] + k]
+        else:
+            b = m.blocks[p.arg[0][p.arg[1] + i]]
+            if ((b.is_linear == 2) and (b.lu.ready == 1)):
+                solve_orders(m, b, top)
+            else:
+                for k in range(1, top + 1):
+                    solvek(m, b, k)
+
+
 def pm_expand(m, plan, top):
-    p = m.plans[plan]
+    all = m.plans[plan]
+    p = (all if (all.core < 0) else m.plans[all.core])
     if (top > 0):
         integrate(m, 0)
     for k in range(1, top + 1):
@@ -1503,6 +2050,8 @@ def pm_expand(m, plan, top):
                 solvek(m, m.blocks[p.arg[0][p.arg[1] + i]], k)
         if (k < top):
             integrate(m, k)
+    if (all.core >= 0):
+        higher(m, m.plans[all.tail], top)
     return 0
 
 
@@ -1510,15 +2059,7 @@ def pm_given(m, plan, top):
     bad = pm_values_from(m, plan, 0)
     if bad:
         return bad
-    p = m.plans[plan]
-    for k in range(1, top + 1):
-        for i in range(p.steps):
-            if (p.kind[0][p.kind[1] + i] == 0):
-                evalk(m, p.listk[0][p.listk[1] + i], p.lenk[0][p.lenk[1] + i], k)
-            elif (p.kind[0][p.kind[1] + i] == 1):
-                m.c[0][m.c[1] + ((p.arg[0][p.arg[1] + i] * m.orders)) + k] = m.c[0][m.c[1] + ((p.list0[0][p.list0[1] + i][0][p.list0[0][p.list0[1] + i][1]] * m.orders)) + k]
-            else:
-                solvek(m, m.blocks[p.arg[0][p.arg[1] + i]], k)
+    higher(m, m.plans[plan], top)
     return 0
 
 
@@ -1537,7 +2078,7 @@ def pm_order(m, plan, k):
 
 
 def pm_jacobian(m, plan, n, x, d, out):
-    p = m.plans[plan]
+    p = m.plans[(plan if (m.plans[plan].core < 0) else m.plans[plan].core)]
     base = _room((n + 1), 'd')
     for i in range(n):
         m.c[0][m.c[1] + ((x[0][x[1] + i] * m.orders)) + 1] = 0.0
@@ -1729,15 +2270,15 @@ def pm_crossing(m, top, h, back, when, next):
         i = m.rel_op[0][m.rel_op[1] + r]
         if ((i < 0) or (m.quiet[0][m.quiet[1] + r] == 2)):
             continue
+        op = m.op[0][m.op[1] + i]
         a = (m.c[0], m.c[1] + (m.a[0][m.a[1] + i] * m.orders))
         b = (m.c[0], m.c[1] + (m.b[0][m.b[1] + i] * m.orders))
-        op = m.op[0][m.op[1] + i]
         if (not math.isnan(m.hint[0][m.hint[1] + r])):
             m.mode[0][m.mode[1] + r] = m.hint[0][m.hint[1] + r]
         f = 1.0
         big = 0.0
         moving = 0.0
-        if (((op == 39) or (op == 40)) or (op == 43)):
+        if ((((op == 39) or (op == 40)) or (op == 43)) or (op == 44)):
             lo = _room(1, 'd')
             hi = _room(1, 'd')
             origin = _room(1, 'd')
@@ -1763,24 +2304,38 @@ def pm_crossing(m, top, h, back, when, next):
                 history_borders(w, _int(mode), lo, hi)
                 if ((mode >= (w.n - 1)) and (not ((w.steady and w.n) and (w.coef[0][w.coef[1] + (((w.n - 1) * m.orders))] == m.c[0][m.c[1] + ((w.source * m.orders))])))):
                     hi[0][0] = (m.c[0][m.c[1] + ((m.b[0][m.b[1] + i] * m.orders))] - back)
+            elif (op == 44):
+                w = m.belts[m.x[0][m.x[1] + i]]
+                lo[0][0] = (-math.inf)
+                hi[0][0] = math.inf
+                if (w.from_where < 3):
+                    one = belt_place(m, w, 0)
+                    two = belt_place(m, w, 1)
+                    if w.far:
+                        hi[0][0] = _fmin(_fmax(one, two), w.edge)
+                    else:
+                        lo[0][0] = _fmax(_fmin(one, two), w.edge)
             else:
                 curve_data(m.curves[m.x[0][m.x[1] + i]], mode, lo, hi, origin, q)
             keep = p[0][p[1]]
             up = 2.0
             down = 2.0
+            tol = _fmax((1e-13 * big), (m.noise[0][m.noise[1] + r] * m.loose))
             if math.isfinite(lo[0][0]):
                 p[0][p[1]] = (keep - lo[0][0])
-                down = leaves(p, n, (1e-13 * big), room)
+                down = leaves(p, n, tol, room)
             if math.isfinite(hi[0][0]):
                 for k in range(1, n):
                     p[0][p[1] + k] = (-p[0][p[1] + k])
                 p[0][p[1]] = (hi[0][0] - keep)
-                up = leaves(p, n, (1e-13 * big), room)
+                up = leaves(p, n, tol, room)
                 if (((((up > 1.0) and (abs(p[0][p[1]]) <= (1e-13 * big))) and (n > 1)) and (p[0][p[1] + 1] == 0.0)) and (op == 40)):
                     up = 2.0
             when[0][when[1] + r] = (up if (up < down) else down)
             if (when[0][when[1] + r] <= 1.0):
-                if ((op == 39) or (op == 43)):
+                if (op == 44):
+                    next[0][next[1] + r] = (mode + 1.0)
+                elif ((op == 39) or (op == 43)):
                     next[0][next[1] + r] = ((mode + 1.0) if (up < down) else (mode - 1.0))
                 elif (up < down):
                     next[0][next[1] + r] = curve_piece(m.curves[m.x[0][m.x[1] + i]], hi[0][0])
@@ -1800,6 +2355,14 @@ def pm_crossing(m, top, h, back, when, next):
                             k -= 1.0
                     next[0][next[1] + r] = k
         else:
+            if (m.noise[0][m.noise[1] + r] < 0.0):
+                v = compares(op, a[0][a[1]], b[0][b[1]])
+                m.scale[0][m.scale[1] + r] = (abs(a[0][a[1]]) + abs(b[0][b[1]]))
+                if (v != m.mode[0][m.mode[1] + r]):
+                    first = 0.0
+                    when[0][when[1] + r] = first
+                    next[0][next[1] + r] = v
+                continue
             sign = (1.0 if ((op == 30) or (op == 31)) else (-1.0))
             if (m.mode[0][m.mode[1] + r] == 0.0):
                 sign = (-sign)
@@ -1818,28 +2381,53 @@ def pm_crossing(m, top, h, back, when, next):
             if (big < (4e12 * moving)):
                 big = (4e12 * moving)
             m.scale[0][m.scale[1] + r] = big
-            tol = ((1e-13 * sum) + (1e-15 * big))
+            least = ((1e-13 * sum) + (1e-15 * big))
             if ((op == 34) or (op == 35)):
                 change = 0.0
                 for k in range(1, n):
                     change += abs(p[0][p[1] + k])
-                if ((((m.mode[0][m.mode[1] + r] != 0.0) == (op == 34)) and (change > tol)) and (change > m.noise[0][m.noise[1] + r])):
+                if ((((m.mode[0][m.mode[1] + r] != 0.0) == (op == 34)) and (change > least)) and (change > m.noise[0][m.noise[1] + r])):
                     first = 0.0
                     when[0][when[1] + r] = first
                     next[0][next[1] + r] = (op == 35)
                 continue
-            if (tol < m.noise[0][m.noise[1] + r]):
-                tol = m.noise[0][m.noise[1] + r]
-            if (tol < (2.0 * moving)):
-                tol = (2.0 * moving)
-            when[0][when[1] + r] = leaves(p, n, tol, room)
+            if (least < m.noise[0][m.noise[1] + r]):
+                least = m.noise[0][m.noise[1] + r]
+            if (least < (2.0 * moving)):
+                least = (2.0 * moving)
+            when[0][when[1] + r] = leaves(p, n, least, room)
             next[0][next[1] + r] = (m.mode[0][m.mode[1] + r] == 0.0)
         if (when[0][when[1] + r] < first):
             first = when[0][when[1] + r]
     return first
 
 
-def step_size(m, top, tol, cap):
+def is_noise(x, top, s, most):
+    f = 1.0
+    low = 0.0
+    high = 0.0
+    for k in range(1, top + 1):
+        f *= s
+        if ((k >= (top - 5)) and (k < (top - 1))):
+            low = _fmax(low, (abs(x[0][x[1] + k]) * f))
+        if (k >= (top - 1)):
+            high = _fmax(high, (abs(x[0][x[1] + k]) * f))
+    return (((top > 6) and (low <= (10.0 * high))) and (high <= most))
+
+
+def is_nothing(m, i, top, s):
+    x = (m.c[0], m.c[1] + (m.watch[0][m.watch[1] + i] * m.orders))
+    most = (1e-9 * abs(m.rest[0][m.rest[1] + i]))
+    if (((not (abs(x[0][x[1]]) <= most)) or (not ((abs(x[0][x[1] + 1]) * s) <= most))) or (not (((abs(x[0][x[1] + 2]) * s) * s) <= most))):
+        return 0
+    if ((not is_noise(x, top, s, math.inf)) or (not is_noise(x, top, (s / 64.0), math.inf))):
+        return 0
+    for k in range(1, top + 1):
+        x[0][x[1] + k] = 0.0
+    return 1
+
+
+def step_size(m, top, tol, cap, whole):
     h = cap
     for i in range(m.n_chain):
         x = (m.c[0], m.c[1] + (m.chain_x[0][m.chain_x[1] + i] * m.orders))
@@ -1853,54 +2441,91 @@ def step_size(m, top, tol, cap):
                 if (s < h):
                     h = s
     most = h
+    brief = h
     for i in range(m.n_watch):
         x = (m.c[0], m.c[1] + (m.watch[0][m.watch[1] + i] * m.orders))
         v = abs(x[0][x[1]])
         if ((v > m.size[0][m.size[1] + i]) and math.isfinite(v)):
             m.size[0][m.size[1] + i] = v
-        allow = (m.watch_tol * (m.size[0][m.size[1] + i] + m.floor_[0][m.floor_[1] + i]))
+        allow = ((m.watch_tol * (m.size[0][m.size[1] + i] + m.floor_[0][m.floor_[1] + i])) + m.haze[0][m.haze[1] + i])
         k = (top - 1)
         while ((k <= top) and (k > 0)):
             v = abs(x[0][x[1] + k])
+            if ((math.isnan(v) and math.isfinite(x[0][x[1]])) and (not m.lenient)):
+                return math.nan
             if ((v > 0.0) and math.isfinite(v)):
+                now = (brief if m.shown[0][m.shown[1] + i] else h)
                 p = v
                 limit = allow
                 for j in range(k):
-                    p *= h
+                    p *= now
                 if (p > limit):
+                    if is_nothing(m, i, top, now):
+                        break
                     s = _pow(_div(allow, v), _div(1.0, k))
-                    if (s < h):
-                        h = s
+                    if (s < now):
+                        if m.shown[0][m.shown[1] + i]:
+                            brief = s
+                        else:
+                            h = s
             k += 1
+    m.usual = h
+    if (brief < (0.01 * h)):
+        brief = (0.01 * h)
+    if (brief < h):
+        h = brief
+        for i in range(m.n_watch):
+            if m.shown[0][m.shown[1] + i]:
+                x = (m.c[0], m.c[1] + (m.watch[0][m.watch[1] + i] * m.orders))
+                v = 0.0
+                f = 1.0
+                for k in range(1, top + 1):
+                    f *= h
+                    v = _fmax(v, (0.0 if (k < (top - 1)) else (abs(x[0][x[1] + k]) * f)))
+                if (not (v <= (((1e2 * m.watch_tol) * (m.size[0][m.size[1] + i] + m.floor_[0][m.floor_[1] + i])) + m.haze[0][m.haze[1] + i]))):
+                    for k in range(1, top + 1):
+                        x[0][x[1] + k] = 0.0
     if (h > (1e-3 * most)):
         m.last_cut = 0.0
         m.coarse = m.last_cut
         return h
     if (h < (2.0 * m.last_cut)):
         m.coarse = (1e-9 if (m.coarse == 0.0) else ((30.0 * m.coarse) if (m.coarse < 1e-4) else 1e-3))
-    if (h < (m.coarse * most)):
-        h = (m.coarse * most)
-    least = (4e-15 * (1.0 + abs(m.c[0][m.c[1] + ((m.clock * m.orders))])))
+    if (h < (m.coarse * whole)):
+        h = _fmin((m.coarse * whole), cap)
+    least = (4e-15 * (m.unit + abs(m.c[0][m.c[1] + ((m.clock * m.orders))])))
     if (h < least):
         h = (least if (least < (1e-3 * most)) else (1e-3 * most))
     m.last_cut = h
     return h
 
 
-def watched(m, top, half):
+def watched(m, top, half, which):
     worst = 0.0
+    which[0][which[1]] = (-1)
     for i in range(m.n_watch):
         x = (m.c[0], m.c[1] + (m.watch[0][m.watch[1] + i] * m.orders))
         v = abs(x[0][x[1]])
         f = 1.0
         if ((v > m.size[0][m.size[1] + i]) and math.isfinite(v)):
             m.size[0][m.size[1] + i] = v
+        large = m.size[0][m.size[1] + i]
+        for k in range(m.terms[0][m.terms[1] + i], m.terms[0][m.terms[1] + ((i + 1))]):
+            large = _fmax(large, abs(m.c[0][m.c[1] + ((m.term[0][m.term[1] + k] * m.orders))]))
         for k in range(1, top):
             f *= half
         v = ((abs(x[0][x[1] + ((top - 1))]) * f) + ((abs(x[0][x[1] + top]) * f) * half))
-        v = _div(v, (m.watch_tol * (m.size[0][m.size[1] + i] + m.floor_[0][m.floor_[1] + i])))
+        allow = ((m.watch_tol * (large + m.floor_[0][m.floor_[1] + i])) + m.haze[0][m.haze[1] + i])
+        if (m.slope_of[0][m.slope_of[1] + i] >= 0):
+            allow += _div((1e-12 * abs(m.c[0][m.c[1] + ((m.slope_of[0][m.slope_of[1] + i] * m.orders))])), half)
+        v = _div(v, allow)
+        if ((v > 1.0) and is_nothing(m, i, top, half)):
+            continue
+        if (m.slaved[0][m.slaved[1] + i] and (m.rest[0][m.rest[1] + i] > 0.0)):
+            continue
         if (math.isfinite(v) and (v > worst)):
             worst = v
+            which[0][which[1]] = i
     return ((0.9 * _pow(worst, _div((-1.0), top))) if (worst > 0.0) else 10.0)
 
 
@@ -1915,11 +2540,88 @@ def pm_move(m, top, h):
 
 
 def pm_step_size(m, top, tol, cap):
-    return step_size(m, top, tol, cap)
+    return step_size(m, top, tol, cap, cap)
 
 
-def course(m, h, back, least):
+def foresee(m, top, s):
+    for i in range(m.n_watch):
+        m.guess[0][m.guess[1] + i] = horner((m.c[0], m.c[1] + (m.watch[0][m.watch[1] + i] * m.orders)), (top + 1), s)
+
+
+def surprised(m, plan, length):
+    last = (m.tries >= 8)
+    found = 0
+    m.hazy = 0
+    for i in range(m.n_watch):
+        if (not math.isfinite(m.guess[0][m.guess[1] + i])):
+            return 0
+    if pm_values_from(m, plan, 0):
+        m.tries = 0
+        return m.tries
+    for i in range(m.n_watch):
+        v = m.c[0][m.c[1] + ((m.watch[0][m.watch[1] + i] * m.orders))]
+        d = abs((v - m.guess[0][m.guess[1] + i]))
+        most = (1e3 * m.watch_tol)
+        if (not (d <= (most * (_fmax(m.size[0][m.size[1] + i], abs(v)) + m.floor_[0][m.floor_[1] + i])))):
+            m.hazy = 1
+        if (math.isfinite(v) and (d <= ((most * (_fmax(m.size[0][m.size[1] + i], abs(v)) + m.floor_[0][m.floor_[1] + i])) + m.haze[0][m.haze[1] + i]))):
+            if (m.haze[0][m.haze[1] + i] > 0.0):
+                m.jumps[0][m.jumps[1] + i] = (0 if (d > (1e-3 * m.haze[0][m.haze[1] + i])) else (m.jumps[0][m.jumps[1] + i] + 1))
+                m.haze[0][m.haze[1] + i] *= (0.98 if (m.jumps[0][m.jumps[1] + i] < 10) else (0.1 if (m.haze[0][m.haze[1] + i] > (1e-3 * m.watch_tol)) else 0.0))
+            continue
+        if m.shown[0][m.shown[1] + i]:
+            if ((m.tries >= 4) and math.isfinite(d)):
+                m.haze[0][m.haze[1] + i] = _fmax(m.haze[0][m.haze[1] + i], (8.0 * d))
+            if ((m.tries >= 4) or (length <= (0.04 * m.usual))):
+                continue
+        found = 1
+        if (math.isfinite(d) and (d > m.off[0][m.off[1] + i])):
+            m.off[0][m.off[1] + i] = d
+        if (not last):
+            break
+        m.jumps[0][m.jumps[1] + i] = (m.jumps[0][m.jumps[1] + i] + 1)
+        if (math.isfinite(d) and (((m.rest[0][m.rest[1] + i] > 0.0) or (d <= (1e-3 * m.size[0][m.size[1] + i]))) or (m.jumps[0][m.jumps[1] + i] > 3))):
+            m.floor_[0][m.floor_[1] + i] += _div((4.0 * m.off[0][m.off[1] + i]), most)
+    if ((not found) or last):
+        if m.tries:
+            _clear(m.off, m.n_watch)
+        m.tries = 0
+        return m.tries
+    m.tries += 1
+    return 1
+
+
+def untimely(m, when, next, first):
+    for r in range(m.n_rel):
+        i = m.rel_op[0][m.rel_op[1] + r]
+        if ((i < 0) or (not (when[0][when[1] + r] <= (first + 1e-12)))):
+            continue
+        op = m.op[0][m.op[1] + i]
+        a = m.c[0][m.c[1] + ((m.a[0][m.a[1] + i] * m.orders))]
+        mode = m.mode[0][m.mode[1] + r]
+        size = abs(a)
+        if (op == 39):
+            left = (((mode + 1.0) - a) if (next[0][next[1] + r] > mode) else (a - mode))
+        elif ((((op == 30) or (op == 31)) or (op == 32)) or (op == 33)):
+            b = m.c[0][m.c[1] + ((m.b[0][m.b[1] + i] * m.orders))]
+            left = ((b - a) if (((op == 30) or (op == 31)) == (mode != 0.0)) else (a - b))
+            size += abs(b)
+        else:
+            continue
+        if (left > ((1e-12 * size) + m.noise[0][m.noise[1] + r])):
+            return 1
+    return 0
+
+
+def forget_last(m):
+    for i in range(m.n_history):
+        m.history[i].n = m.history[i].before
+        m.history[i].until = m.history[i].once
+
+
+def course(m, top, h, back, least):
     s = h
+    m.loud = 0
     for i in range(m.n_links):
         l = m.links[i]
         if (((not l.sub is not None) or (l.order < 1)) or (not l.sub.n_rel)):
@@ -1930,14 +2632,45 @@ def course(m, h, back, least):
             t = ((first + (l.beyond if (l.beyond > 0.0) else 1e-13)) * h)
             if (t < s):
                 s = t
+                m.loud = l.loud
         else:
             l.beyond = 0.0
+    for i in range(m.n_belts):
+        w = m.belts[i]
+        if ((w.from_where != 1) and (w.from_where != 2)):
+            continue
+        r = (m.c[0], m.c[1] + (w.out * m.orders))
+        for k in range((top - 1), top + 1):
+            t = (_pow(_div((1e-11 * (m.unit + abs(r[0][r[1]]))), abs(r[0][r[1] + k])), _div(1.0, k)) + back)
+            if (t < s):
+                s = t
+                m.loud = 0
     return (least if (s < least) else s)
+
+
+def across(m, top, h):
+    for i in range(m.n_chain):
+        x = (m.c[0], m.c[1] + (m.chain_x[0][m.chain_x[1] + i] * m.orders))
+        if (not (((abs(x[0][x[1] + 1]) * h) <= (1e-7 * (abs(x[0][x[1]]) + m.abs_tol[0][m.abs_tol[1] + i]))) or (abs(x[0][x[1] + 1]) <= (1.5 * abs(m.first_slope[0][m.first_slope[1] + i]))))):
+            return 0
+    for i in range(m.n_chain):
+        m.left[0][m.left[1] + i] = m.c[0][m.c[1] + ((m.chain_x[0][m.chain_x[1] + i] * m.orders)) + 1]
+    for i in range(m.n_watch):
+        x = (m.c[0], m.c[1] + (m.watch[0][m.watch[1] + i] * m.orders))
+        for k in range(1, top + 1):
+            x[0][x[1] + k] = 0.0
+    for i in range(m.n_chain):
+        x = (m.c[0], m.c[1] + (m.chain_x[0][m.chain_x[1] + i] * m.orders))
+        x[0][x[1] + 1] = m.left[0][m.left[1] + i]
+        for k in range(2, top + 1):
+            x[0][x[1] + k] = 0.0
+    return 1
 
 
 def pm_run(m, plan, clock, stop, top, tol, cap, least, most, n_keep, keep, begin, length, store, when, next, why):
     done = 0
     t = (m.c[0], m.c[1] + (clock * m.orders))
+    limit = math.inf
     m.clock = clock
     for k in range(1, m.orders):
         t[0][t[1] + k] = (k == 1)
@@ -1953,18 +2686,38 @@ def pm_run(m, plan, clock, stop, top, tol, cap, least, most, n_keep, keep, begin
         if pm_values(m, plan):
             why[0][why[1]] = 3
             break
+        m.brief = math.inf
         pm_expand(m, plan, top)
-        h = step_size(m, top, tol, (cap if (cap < left) else left))
-        if ((not (h > (least * (1.0 + abs(t[0][t[1]]))))) and (h < left)):
+        h = step_size(m, top, tol, _fmin(_fmin(cap, limit), left), _fmin(cap, left))
+        if math.isnan(h):
+            why[0][why[1]] = 6
+            break
+        m.shrunk = ((m.shrunk + 1) if ((h < (0.8 * m.last_h)) and (h < (1e-10 * (m.unit + abs(t[0][t[1]]))))) else 0)
+        m.last_h = h
+        if (m.shrunk == 1):
+            for i in range(m.n_chain):
+                m.first_slope[0][m.first_slope[1] + i] = m.c[0][m.c[1] + ((m.chain_x[0][m.chain_x[1] + i] * m.orders)) + 1]
+        jump = (1e-10 * (m.unit + abs(t[0][t[1]])))
+        over = (((m.shrunk >= 5) and (jump < left)) and across(m, top, jump))
+        if over:
+            h = jump
+            m.shrunk = 0
+        if ((not (h > (least * (m.unit + abs(t[0][t[1]]))))) and (h < left)):
             why[0][why[1]] = 4
             break
         if ((left - h) < (0.02 * h)):
             h = left
-        if m.n_links:
-            s = course(m, h, 0.0, (4e-16 * (1.0 + abs(t[0][t[1]]))))
+        cut = over
+        m.loud = 0
+        if (m.brief < h):
+            h = m.brief
+            cut = 1
+        if ((m.n_links + m.n_belts) and (not over)):
+            s = course(m, top, h, 0.0, (4e-16 * (m.unit + abs(t[0][t[1]]))))
             if (s < h):
                 h = s
-        first = pm_crossing(m, top, h, 0.0, when, next)
+                cut = 1
+        first = (2.0 if over else pm_crossing(m, top, h, 0.0, when, next))
         hit = (first <= 1.0)
         taken = ((first * h) if hit else h)
         begin[0][begin[1] + done] = t[0][t[1]]
@@ -1977,18 +2730,37 @@ def pm_run(m, plan, clock, stop, top, tol, cap, least, most, n_keep, keep, begin
         done += 1
         if (taken > 0.0):
             remember(m, t[0][t[1]], t[0][t[1]], (t[0][t[1]] + taken))
+        tiny = ((100.0 * least) * (m.unit + abs(t[0][t[1]])))
+        check = (((not cut) and (taken > tiny)) and ((taken > (1e-9 * cap)) or (hit and (m.coarse > 0.0))))
+        if check:
+            foresee(m, top, taken)
+        for i in range(m.n_chain):
+            m.left[0][m.left[1] + i] = m.c[0][m.c[1] + ((m.chain_x[0][m.chain_x[1] + i] * m.orders))]
         move(m, top, taken)
         t[0][t[1]] = (stop if ((not hit) and (h == left)) else (t[0][t[1]] + taken))
-        if hit:
+        if (((not hit) and m.n_constraints) and pm_project(m, 4)):
+            why[0][why[1]] = 3
+            break
+        wrong = (check and surprised(m, plan, taken))
+        if (hit and (not wrong)):
             why[0][why[1]] = 1
             break
-        if (m.n_constraints and pm_project(m, 4)):
-            why[0][why[1]] = 3
+        if wrong:
+            done -= 1
+            for i in range(m.n_chain):
+                m.c[0][m.c[1] + ((m.chain_x[0][m.chain_x[1] + i] * m.orders))] = m.left[0][m.left[1] + i]
+            t[0][t[1]] = begin[0][begin[1] + done]
+            limit = _fmax((0.25 * taken), tiny)
+            forget_last(m)
+        else:
+            limit *= 4.0
+        if ((cut and (not wrong)) and m.loud):
+            why[0][why[1]] = 8
             break
     return done
 
 
-def pm_stiff_new(s, top, n, free_, slope_, all, state, abs_, project, full, last, kind, value, vectors, back):
+def pm_stiff_new(s, top, n, free_, slope_, all, state, usual, abs_, project, full, last, kind, value, vectors, back):
     q = Stiff()
     q.s = s
     q.top = top
@@ -1997,6 +2769,7 @@ def pm_stiff_new(s, top, n, free_, slope_, all, state, abs_, project, full, last
     q.free = ints(free_, n)
     q.slope = ints(slope_, n)
     q.state = ints(state, all)
+    q.usual = reals(usual, all)
     q.abs = reals(abs_, n)
     q.project = reals(project, (s * (top + 1)))
     q.full = reals(full, (s * (top + 1)))
@@ -2019,7 +2792,11 @@ def pm_stiff_new(s, top, n, free_, slope_, all, state, abs_, project, full, last
     q.last_coef = _room(((m * n) + 1), 'd')
     q.unit = _room((m + 1), 'd')
     q.tmp = _room((((4 * n) + m) + 1), 'd')
+    q.noise = _room((n + 1), 'd')
+    q.shift = _room((n + 1), 'd')
     q.lu_h = (-1.0)
+    q.wait = 3
+    q.seen = None
     return q
 
 
@@ -2145,7 +2922,7 @@ def stiff_series(m, q, plan):
                 v += (q.full[0][q.full[1] + (((k * s) + j))] * q.a[0][q.a[1] + (((j * n) + i))])
             q.coef[0][q.coef[1] + (((k * n) + i))] = v
             x[0][x[1] + k] = _div(v, q.unit[0][q.unit[1] + k])
-    if pm_given(m, plan, q.top):
+    if pm_given(m, (plan if (m.plans[plan].core < 0) else m.plans[plan].core), q.top):
         return 1
     for i in range(n):
         d = (m.c[0], m.c[1] + (q.slope[0][q.slope[1] + i] * m.orders))
@@ -2162,7 +2939,26 @@ def stiff_restore(m, q, clock, t):
         x = (m.c[0], m.c[1] + (q.state[0][q.state[1] + i] * m.orders))
         _clear(x, m.orders)
         x[0][x[1]] = q.before[0][q.before[1] + i]
+    for i in range(m.n_blocks):
+        b = m.blocks[i]
+        for k in range(b.n):
+            m.c[0][m.c[1] + ((b.unknown[0][b.unknown[1] + k] * m.orders))] = b.good[0][b.good[1] + k]
     m.c[0][m.c[1] + ((clock * m.orders))] = t
+
+
+def keep_unknowns(m):
+    for i in range(m.n_blocks):
+        b = m.blocks[i]
+        for k in range(b.n):
+            b.good[0][b.good[1] + k] = m.c[0][m.c[1] + ((b.unknown[0][b.unknown[1] + k] * m.orders))]
+
+
+def joined(m, q, half, tol):
+    for i in range(q.all):
+        d = abs((horner((m.c[0], m.c[1] + (q.state[0][q.state[1] + i] * m.orders)), (q.top + 1), (-half)) - q.before[0][q.before[1] + i]))
+        if (not (d <= ((1e5 * tol) * (abs(q.before[0][q.before[1] + i]) + q.usual[0][q.usual[1] + i])))):
+            return 0
+    return 1
 
 
 def stiff_step(m, q, plan, clock, t, h, tol, proposal):
@@ -2175,6 +2971,8 @@ def stiff_step(m, q, plan, clock, t, h, tol, proposal):
     for i in range(n):
         q.start[0][q.start[1] + i] = m.c[0][m.c[1] + ((q.free[0][q.free[1] + i] * m.orders))]
         scale[0][scale[1] + i] = (tol * (abs(q.start[0][q.start[1] + i]) + q.abs[0][q.abs[1] + i]))
+        if (q.noise[0][q.noise[1] + i] > 0.0):
+            scale[0][scale[1] + i] += (q.noise[0][q.noise[1] + i] if (q.noise[0][q.noise[1] + i] < (1e3 * scale[0][scale[1] + i])) else (1e3 * scale[0][scale[1] + i]))
     for i in range(q.all):
         q.before[0][q.before[1] + i] = m.c[0][m.c[1] + ((q.state[0][q.state[1] + i] * m.orders))]
     q.unit[0][q.unit[1]] = 1.0
@@ -2200,6 +2998,8 @@ def stiff_step(m, q, plan, clock, t, h, tol, proposal):
     fresh = 0
     slow = 0
     why = 2
+    still = 0
+    stray = 0
     for round in range(12):
         q.rounds += 1
         if (bad := stiff_series(m, q, plan)):
@@ -2212,6 +3012,7 @@ def stiff_step(m, q, plan, clock, t, h, tol, proposal):
             slow = 0
             q.lu_h = (-1.0)
             q.have_jac = 1
+            stray = ((2 * ((before * tol) > 1e-2)) if round else (q.last_half > 0.0))
             for i in range((n * n)):
                 if (not math.isfinite(q.jac[0][q.jac[1] + i])):
                     q.have_jac = 0
@@ -2253,30 +3054,46 @@ def stiff_step(m, q, plan, clock, t, h, tol, proposal):
                     v += ((q.vectors[0][q.vectors[1] + ((2 * ((e * s) + j)))] * q.w[0][q.w[1] + ((2 * ((j * n) + i)))]) - (q.vectors[0][q.vectors[1] + (((2 * ((e * s) + j)) + 1))] * q.w[0][q.w[1] + (((2 * ((j * n) + i)) + 1))]))
                 q.a[0][q.a[1] + (((e * n) + i))] += v
                 sum += abs(v)
+            q.shift[0][q.shift[1] + i] = sum
             sum = _div(sum, scale[0][scale[1] + i])
             if (not (sum <= size)):
                 size = sum
-        if (not math.isfinite(size)):
+        if ((not math.isfinite(size)) or ((size > (100.0 * before)) and ((size * tol) > 1.0))):
             break
-        if (size < 1e-2):
+        if (size < 1e-4):
             why = (-1)
             break
-        if ((size < 0.3) and (size < (0.3 * before))):
+        if ((size < 0.3) and ((((size * _div(size, before)) < 1e-3) and (before < math.inf)) or (size > (0.3 * before)))):
             why = 0
             break
         if (size > (0.3 * before)):
             slow += 1
+            if (((slow > 3) and (size < 30.0)) and (before < 30.0)):
+                still = 1
             if (((size > (2.0 * before)) and fresh) or (slow > 3)):
                 break
         before = size
     if (why > 0):
         stiff_restore(m, q, clock, t)
+        if still:
+            q.stuck += 2
+        if (still and (q.stuck >= 4)):
+            for i in range(n):
+                if ((q.shift[0][q.shift[1] + i] > (0.1 * scale[0][scale[1] + i])) and ((5.0 * q.shift[0][q.shift[1] + i]) > q.noise[0][q.noise[1] + i])):
+                    q.noise[0][q.noise[1] + i] = (5.0 * q.shift[0][q.shift[1] + i])
+            q.stuck = 0
+            proposal[0][proposal[1]] = h
+            return why
         if ((not fresh) and q.have_jac):
             q.have_jac = 0
             proposal[0][proposal[1]] = h
         else:
+            if stray:
+                q.have_jac = 0
             proposal[0][proposal[1]] = (0.25 * h)
         return why
+    if (stray == 2):
+        q.have_jac = 0
     if ((why == 0) and (bad := stiff_series(m, q, plan))):
         stiff_restore(m, q, clock, t)
         proposal[0][proposal[1]] = (0.25 * h)
@@ -2304,6 +3121,8 @@ def stiff_step(m, q, plan, clock, t, h, tol, proposal):
             v = _div(math.hypot(w[0][w[1] + ((2 * i))], w[0][w[1] + (((2 * i) + 1))]), scale[0][scale[1] + i])
             if (not (v <= size)):
                 size = v
+            if (part and (q.seen[0][q.seen[1] + i] >= 0)):
+                m.slaved[0][m.slaved[1] + q.seen[0][q.seen[1] + i]] = ((real >= 0) and (((1e3 * v) * scale[0][scale[1] + i]) < (half * abs(q.f[0][q.f[1] + (((q.top * n) + i))]))))
     factor = (0.85 * _pow(_div(1.0, (size if (size > 1e-12) else 1e-12)), _div(1.0, (s + 1))))
     if ((not math.isfinite(size)) or (size > 1.0)):
         stiff_restore(m, q, clock, t)
@@ -2311,23 +3130,80 @@ def stiff_step(m, q, plan, clock, t, h, tol, proposal):
             factor = 0.1
         proposal[0][proposal[1]] = (h * (factor if (factor < 0.8) else 0.8))
         return 1
-    shorter = watched(m, q.top, half)
-    if ((shorter < 0.9) and (q.shortened < 8)):
+    if ((m.plans[plan].core >= 0) and pm_given(m, m.plans[plan].tail, q.top)):
+        stiff_restore(m, q, clock, t)
+        proposal[0][proposal[1]] = (0.25 * h)
+        return 3
+    if ((q.n < q.all) and (not joined(m, q, half, tol))):
+        stiff_restore(m, q, clock, t)
+        q.have_jac = 0
+        q.last_half = 0.0
+        proposal[0][proposal[1]] = (0.25 * h)
+        return 2
+    which = _room(1, 'i')
+    shorter = watched(m, q.top, half, which)
+    round = 0
+    while ((round < 100) and (shorter < 1.3)):
+        part = (1e-7 if (m.rest[0][m.rest[1] + (which[0][0])] < 0.0) else (1e-6 if (q.shortened < 8) else math.inf))
+        if (not is_noise((m.c[0], m.c[1] + (m.watch[0][m.watch[1] + (which[0][0])] * m.orders)), q.top, half, (part * (m.size[0][m.size[1] + (which[0][0])] + abs(m.rest[0][m.rest[1] + (which[0][0])]))))):
+            break
+        x = (m.c[0], m.c[1] + (m.watch[0][m.watch[1] + (which[0][0])] * m.orders))
+        f = 1.0
+        for k in range(1, q.top):
+            f *= half
+        m.floor_[0][m.floor_[1] + (which[0][0])] += _div(((10.0 * f) * (abs(x[0][x[1] + ((q.top - 1))]) + (half * abs(x[0][x[1] + q.top])))), m.watch_tol)
+        shorter = watched(m, q.top, half, which)
+        round += 1
+    round = 0
+    while (((round < 20) and (shorter < 0.9)) and q.shortened):
+        worst = _pow(_div(0.9, shorter), q.top)
+        ratio = _div(half, q.short_half)
+        if ((which[0][0] != q.short_which) or (not (worst > (((q.short_worst * ratio) * ratio) * ratio)))):
+            break
+        m.floor_[0][m.floor_[1] + (which[0][0])] += ((3.0 * worst) * (m.size[0][m.size[1] + (which[0][0])] + m.floor_[0][m.floor_[1] + (which[0][0])]))
+        shorter = watched(m, q.top, half, which)
+        round += 1
+    if ((shorter < 0.9) and (q.shortened < (3 if m.shown[0][m.shown[1] + (which[0][0])] else 8))):
         q.shortened += 1
+        q.short_half = half
+        q.short_which = which[0][0]
+        q.short_worst = _pow(_div(0.9, shorter), q.top)
         stiff_restore(m, q, clock, t)
         proposal[0][proposal[1]] = (h * (shorter if (shorter > 0.1) else 0.1))
         return 1
     q.shortened = 0
+    if (q.stuck > 0):
+        q.stuck -= 1
     if (shorter < factor):
         factor = (shorter if (shorter > 0.9) else 0.9)
     _copy(q.last_coef, q.coef, ((s + 1) * n))
     q.last_middle = (t + half)
     q.last_half = half
     q.taken += 1
-    proposal[0][proposal[1]] = (h * (factor if (factor < 4.0) else 4.0))
+    proposal[0][proposal[1]] = (h * (factor if (factor < 10.0) else 10.0))
     if ((proposal[0][proposal[1]] > h) and (proposal[0][proposal[1]] < (1.3 * h))):
         proposal[0][proposal[1]] = h
+    if (q.probe > 0.0):
+        q.wait = (3 if (h > (3.0 * q.probe)) else ((4 * q.wait) if (q.wait < 300) else 1000))
+        q.probe = 0.0
+    if ((proposal[0][proposal[1]] < (1.3 * h)) and (shorter > 1.3)):
+        q.same += 1
+        if (q.same > q.wait):
+            proposal[0][proposal[1]] = (100.0 * h)
+            q.same = 0
+            q.probe = h
+    else:
+        q.same = 0
     return 0
+
+
+def find_slopes(m, q):
+    q.seen = _room((q.n + 1), 'i')
+    for i in range(q.n):
+        q.seen[0][q.seen[1] + i] = (-1)
+        for j in range(m.n_watch):
+            if (m.watch[0][m.watch[1] + j] == q.slope[0][q.slope[1] + i]):
+                q.seen[0][q.seen[1] + i] = j
 
 
 def pm_stiff_run(m, q, plan, clock, stop, tol, next_h, most, n_keep, keep, begin, length, whole, store, when, next, why):
@@ -2336,6 +3212,8 @@ def pm_stiff_run(m, q, plan, clock, stop, tol, next_h, most, n_keep, keep, begin
     failures = 0
     t = (m.c[0], m.c[1] + (clock * m.orders))
     m.clock = clock
+    if (not q.seen is not None):
+        find_slopes(m, q)
     why[0][why[1]] = 2
     while (done < most):
         if m.full:
@@ -2347,6 +3225,9 @@ def pm_stiff_run(m, q, plan, clock, stop, tol, next_h, most, n_keep, keep, begin
         if (left <= 0.0):
             why[0][why[1]] = 0
             break
+        again = (q.last_half == 0.0)
+        if (((again and (not failures)) and (q.first > 0.0)) and (next_h[0][next_h[1]] > (100.0 * q.first))):
+            next_h[0][next_h[1]] = (100.0 * q.first)
         h = (next_h[0][next_h[1]] if (next_h[0][next_h[1]] < left) else left)
         if ((left - h) < (0.1 * h)):
             h = left
@@ -2356,20 +3237,24 @@ def pm_stiff_run(m, q, plan, clock, stop, tol, next_h, most, n_keep, keep, begin
                 why[0][why[1]] = 3
                 break
             freeze_links(m, 1)
+        if (not failures):
+            keep_unknowns(m)
         bad = stiff_step(m, q, plan, clock, now, h, tol, proposal)
         if bad:
             next_h[0][next_h[1]] = proposal[0][0]
-            if ((((failures := failures + 1)) > 60) or (proposal[0][0] < (1e-15 * (1.0 + abs(now))))):
+            if ((((failures := failures + 1)) > 60) or (proposal[0][0] < (1e-15 * ((1e-9 * m.unit) + abs(now))))):
                 why[0][why[1]] = (3 if (bad == 3) else 4)
                 break
             continue
         failures = 0
+        if again:
+            q.first = h
         first = pm_crossing(m, q.top, h, (0.5 * h), when, next)
         hit = (first <= 1.0)
         cut = 0
         taken = ((first * h) if hit else h)
-        if m.n_links:
-            s = course(m, h, (0.5 * h), (4e-16 * (1.0 + abs(now))))
+        if (m.n_links + m.n_belts):
+            s = course(m, q.top, h, (0.5 * h), (4e-16 * (m.unit + abs(now))))
             if (s < taken):
                 taken = s
                 hit = 0
@@ -2385,6 +3270,7 @@ def pm_stiff_run(m, q, plan, clock, stop, tol, next_h, most, n_keep, keep, begin
         done += 1
         if (taken > 0.0):
             remember(m, now, (now + (0.5 * h)), (now + taken))
+        foresee(m, q.top, (taken - (0.5 * h)))
         for i in range(q.all):
             x = (m.c[0], m.c[1] + (q.state[0][q.state[1] + i] * m.orders))
             v = horner(x, K, (taken - (0.5 * h)))
@@ -2393,6 +3279,19 @@ def pm_stiff_run(m, q, plan, clock, stop, tol, next_h, most, n_keep, keep, begin
         t[0][t[1]] = (stop if (((not hit) and (not cut)) and (h == left)) else (now + taken))
         if ((not ((h == left) and (proposal[0][0] > h))) or (proposal[0][0] > next_h[0][next_h[1]])):
             next_h[0][next_h[1]] = proposal[0][0]
+        wrong = ((hit and (h > (1e-13 * (m.unit + abs(now))))) and surprised(m, plan, math.inf))
+        if (((hit and (not wrong)) and (m.doubts < 24)) and (m.hazy or ((taken <= (1e-6 * h)) and untimely(m, when, next, first)))):
+            wrong = 1
+            m.doubts += 1
+        if (not wrong):
+            m.doubts = 0
+        if wrong:
+            done -= 1
+            stiff_restore(m, q, clock, now)
+            q.last_half = 0.0
+            next_h[0][next_h[1]] = (0.25 * h)
+            forget_last(m)
+            continue
         if hit:
             for r in range(m.n_rel):
                 when[0][when[1] + r] = (1.0 if (when[0][when[1] + r] <= (first + 1e-12)) else 0.0)
@@ -2402,17 +3301,33 @@ def pm_stiff_run(m, q, plan, clock, stop, tol, next_h, most, n_keep, keep, begin
         if (m.n_constraints and pm_project(m, 4)):
             why[0][why[1]] = 3
             break
+        if (((not cut) and (taken > (1e-9 * left))) and surprised(m, plan, math.inf)):
+            done -= 1
+            stiff_restore(m, q, clock, now)
+            q.last_half = 0.0
+            next_h[0][next_h[1]] = (0.25 * taken)
+            forget_last(m)
+            continue
+        if (m.n_constraints and worn(m)):
+            why[0][why[1]] = 7
+            break
+        if (cut and m.loud):
+            why[0][why[1]] = 8
+            break
     if m.n_links:
         freeze_links(m, 0)
     return done
 
 
 def pm_plan_after(m, plan, n, blocks):
+    core = ((-1) if (m.plans[plan].core < 0) else pm_plan_after(m, m.plans[plan].core, n, blocks))
     _grow(m.plans, Plan)
     p = m.plans[m.n_plans]
     q = m.plans[plan]
     p.steps = (q.steps + n)
     steps = p.steps
+    p.core = core
+    p.tail = q.tail
     p.kind = _room((steps + 1), 'i')
     p.arg = _room((steps + 1), 'i')
     p.len0 = _room((steps + 1), 'i')
@@ -2436,4 +3351,4 @@ def pm_plan_after(m, plan, n, blocks):
 
 
 def pm_version():
-    return 2
+    return 11

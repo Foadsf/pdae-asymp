@@ -13,14 +13,15 @@ from .reduce import _SELECT, Uses, bits, discrete, replace
 
 def default(v: Var) -> Any:
     """The start value of a variable if none is given."""
-    return {"R": 0.0, "I": 0, "B": False, "S": ""}[v.type] if v.type != "E" else g.Literal(v.enum, 1)
+    return g.fallback(v.type, v.min, v.max, v.enum)
 
 
 class Initial:
     """Chooses as many start values as conditions are missing."""
 
-    def __init__(self, program: Program) -> None:
+    def __init__(self, program: Program, given: bool = False) -> None:
         self.program = program
+        self.given = given  # start values that the model states come before those that it leaves open, also for states
         self.system = s = program.system
         self.warnings: list[str] = []
         self.previous: dict[int, Var] = {}  # for each pre(...) node a variable
@@ -43,7 +44,8 @@ class Initial:
             self._add(expression, value, f"the start value of {name}")
         for i in range(first, len(self.equations)):
             e = self.equations[i]
-            if g.kind(e.left) not in "RI" or g.kind(e.right) not in "RI" or "I" in (g.kind(e.left), g.kind(e.right)):
+            kinds = {g.kind(x) for x in (e.left, e.right) if isinstance(x, Node)}  # the 0 of "0 = x - 2 y" is a number
+            if kinds != {"R"}:
                 self.choices[i] = [x for x in (e.left, e.right) if isinstance(x, Var)]
         self.unknown += self.previous.values()
         self.extra: list[Equation] = []
@@ -55,6 +57,8 @@ class Initial:
         """Start values of the variables of the model, for the variables that are left."""
         s = self.system
         for v in s.flat.variables:
+            if v.name in s.flat.open:
+                continue
             x = s.value_of(v)
             sign = 1
             if isinstance(x, Node) and x.op == "neg":
@@ -99,6 +103,8 @@ class Initial:
             return False
         if n.op == "delay":
             return n.args[0]
+        if n.op == "belt":
+            return n.extra[2][-1 if n.extra[0] else 0]
         if n.op == "pre":
             v = self.previous.get(n.id)
             if v is None:
@@ -168,6 +174,7 @@ class Initial:
                 self.warnings.append(f"The initial conditions are more than needed; not used: {text}{str(e)[:150]}")
                 self.extra.append(e)
         self.chosen: list[str] = []
+        self.assumed: list[str] = []  # states whose start values the model leaves open
         for v in self._candidates():
             k = number[v.id]
             needs.append([k])
@@ -189,9 +196,10 @@ class Initial:
                 alone.add(k)
         return groups_of(unknown, equations, owner, alone)
 
-    def joint(self) -> tuple[list[Group], list[Var], list[Equation]]:
+    def joint(self) -> tuple[list[Group], list[Var], list[Equation], list[Group]]:
         """The same without a choice: discrete assignments, real unknowns, and all equations for these at once, with those
-        that seemed to be too many and without the start values that were only guesses."""
+        that seemed to be too many and without the start values that were only guesses. What merely follows from the others,
+        like the angle of a vector for the report, comes last."""
         chosen = set(self.chosen)
         steps, unknown, equations = [], [], []
         for group in self.groups:
@@ -204,7 +212,36 @@ class Initial:
                 else:
                     steps.append(Group(x.unknown, x.equations, discrete=True))
         equations += [e for e in self.extra if g.kind(e.left) in "RI" and g.kind(e.right) in "RI"]
-        return steps, unknown, equations
+        number = {v.id: k for k, v in enumerate(unknown)}
+        uses = Uses(lambda n: 1 << number[n.id] if n.op == "var" and n.id in number else 0)
+        needs = [bits(uses(e.left, e.right)) for e in equations]
+        users: list[set[int]] = [set() for _ in unknown]
+        for i, ks in enumerate(needs):
+            for k in ks:
+                users[k].add(i)
+        last: list[Group] = []
+        todo = [k for k, u in enumerate(users) if len(u) == 1]
+        gone, over = set(), set()
+        while todo:
+            k = todo.pop()
+            v = unknown[k]
+            if len(users[k]) != 1:
+                continue
+            (i,) = users[k]
+            e = equations[i]
+            value = e.right if e.left is v else e.left if e.right is v else None
+            if value is None or uses(value) >> k & 1:
+                continue
+            last.append(Group([v], [Equation(v, value, e.at)], discrete=True))
+            gone.add(k)
+            over.add(i)
+            for j in needs[i]:
+                users[j].discard(i)
+                if len(users[j]) == 1:
+                    todo.append(j)
+        unknown = [v for k, v in enumerate(unknown) if k not in gone]
+        equations = [e for i, e in enumerate(equations) if i not in over]
+        return steps, unknown, equations, last[::-1]
 
     def pre_ids(self) -> set[int]:
         return {v.id for v in self.previous.values()}
@@ -214,6 +251,14 @@ class Initial:
         s = self.system
         level = {v.id: k for chain in s.chains for k, v in enumerate(chain)}
         given = {i for i in self.starts}
+        if self.given:
+            every = [*s.all_states, *s.unknowns]
+            first = [v for v in every if v.type == "R" and (v.id in given or v.start is not None)]
+            known = {v.id for v in first}
+            first.sort(key=lambda v: (-_SELECT.get(v.select, 0), level.get(v.id, 0)))
+            rest = [*s.parameters, *(v for v, _, _ in s.discrete), *(v for v in every if v.id not in known)]
+            return [*self.previous.values(), *first, *rest]
+        self.assumed = [v.name for v in s.states if v.id not in given and v.start is None]
         states = sorted(
             s.all_states, key=lambda v: (-_SELECT.get(v.select, 0), v.id not in given and v.start is None, level[v.id])
         )  # fmt: skip

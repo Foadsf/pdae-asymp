@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .analytic import SymbolicResult, exact, frobenius, perturbation_model, taylor_in_time, wkb
     from .api import AsymptoticPdeSolve, Solution, integrate, model_from_sympy, solve, solve_perturbation
-    from .expressions import ParseError, parse_expression
+    from .errors import ParseError
+    from .expressions import parse_expression
     from .geometry import GeometryError
     from .jets import NotApplicable
     from .parser import parse_modelica_file, parse_modelica_source
@@ -23,7 +24,8 @@ if TYPE_CHECKING:
 _HOME = {
     "analytic": "SymbolicResult exact frobenius perturbation_model taylor_in_time wkb",
     "api": "AsymptoticPdeSolve Solution integrate model_from_sympy solve solve_perturbation",
-    "expressions": "ParseError parse_expression",
+    "errors": "ParseError",
+    "expressions": "parse_expression",
     "geometry": "GeometryError",
     "jets": "NotApplicable",
     "modelica.api": "simulate",

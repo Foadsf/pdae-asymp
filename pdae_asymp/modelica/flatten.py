@@ -16,6 +16,7 @@ from .graph import ModelError, Node, Unsupported, Var
 from .instance import BREAK, DISABLED, Comp, Elem, Given, Mod, Scope, Source, component
 from .library import Library, experiment, split_name
 from .rules import check_block, check_connector
+from .units import Checker
 from .values import Rec, array, choose, elements, mapped, plain
 
 
@@ -63,12 +64,17 @@ class Flat:
     checks: list[Check] = field(default_factory=list)
     reinits: list[Reinit] = field(default_factory=list)
     stops: list[tuple[Any, Any]] = field(default_factory=list)  # terminate(...): condition and message
+    actions: list[tuple] = field(default_factory=list)  # calls for their effect: condition, arguments, the call
     parameters: dict[str, Any] = field(default_factory=dict)
     experiment: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     description: str = ""
     time: Node | None = None
     comments: dict[str, str] = field(default_factory=dict)
+    units: list[str] | None = None  # contradictions between units, if they were looked for
+    homotopy: bool = False  # whether homotopy(actual, simplified) occurs, of which the actual expression was taken
+    path: Var | None = None  # the parameter that leads from the simplified expressions to the actual ones
+    open: dict[str, Var] = field(default_factory=dict)  # parameters whose values are set for each simulation
 
     def counts(self) -> tuple[int, int]:
         """Numbers of unknowns and of equations."""
@@ -105,8 +111,12 @@ class Flattener(Evaluator):
 
     # ----------------------------------------------------------------------------------------- the whole model
 
-    def flatten(self, name: str, changes: Mapping[str, Any] | None = None) -> Flat:
-        """The flat model of a class, with changed parameters such as `{"r1.R": 5}`."""
+    def flatten(
+        self, name: str, changes: Mapping[str, Any] | None = None, units: bool = False, open_: Iterable[str] = (),
+        path: bool = False,
+    ) -> Flat:  # fmt: skip
+        """The flat model of a class, with changed parameters such as `{"r1.R": 5}`; `units` compares the units as well.
+        The parameters `open_` keep their names instead of getting values. `path` keeps both expressions of homotopy(...)."""
         g.fresh()
         self.clock = g.node("time", (), "R")
         found = self.absolute(tuple(split_name(name)))
@@ -118,6 +128,8 @@ class Flattener(Evaluator):
             raise ModelError(f"{name!r} is a {found.tree.kind}, not a model.")
         self.flat = flat = Flat(name, time=self.clock, description=found.tree.comment)
         self.changes = dict(changes or {})
+        self.open = dict.fromkeys(open_)  # type: ignore[assignment]
+        self.path = Var("$path", "R", "parameter") if path else None
         top = self.top = Comp("", found, None)
         top.type = found
         top.scope = found.scope(_as_mods(self.changes, self.root), top)
@@ -147,12 +159,26 @@ class Flattener(Evaluator):
         for check in self.later:
             check()
         self._collect_variables(parts)
+        if self.open:
+            missing = next((k for k, v in self.open.items() if v is None), None)  # type: ignore[union-attr]
+            if missing is not None:
+                raise ModelError(f"{name!r} has no parameter {missing!r}.")
+            flat.open = self.open  # type: ignore[assignment]
+        flat.homotopy = self.homotopies > 0
+        if self.path is not None:
+            flat.path = flat.open[self.path.name] = self.path
         if self.transitions or self.initial_states:
             self._machines(parts)
         self._check_discrete()
         self._finish()
+        if units or self.unit_numbers:
+            checker = Checker(self)
+            found_conflicts = checker.check(parts)
+            if checker.literals:
+                raise ModelError(f"{checker.literals[0]} Numbers with units are converted in declarations only.")
+            flat.units = found_conflicts if units else None
         flat.experiment = self._experiment(found)
-        flat.warnings = list(dict.fromkeys(self.warnings))
+        flat.warnings = list(dict.fromkeys([*self.library.other_versions(), *self.warnings]))
         return flat
 
     def _experiment(self, found: Elem) -> dict[str, Any]:
@@ -257,7 +283,7 @@ class Flattener(Evaluator):
             if mod is not None and mod.source is not None and mod.source is not BREAK:
                 try:
                     self.flowing = True
-                    given = self.convert(mod.get(), m.kind, m.name, m.enum)
+                    given = self.convert(self.given(m), m.kind, m.name, m.enum)
                 except Opaque:
                     raise ModelError(f"The value of {m.name!r} cannot be found.") from None
                 finally:
@@ -276,9 +302,7 @@ class Flattener(Evaluator):
                     known = (
                         given
                         if given is not None
-                        else {"R": 0.0, "I": 0, "B": False, "S": ""}.get(m.kind)
-                        if m.kind != "E"
-                        else g.Literal(m.enum, 1)
+                        else g.fallback(m.kind, *(self.attribute(m, x, m.dims or ()) for x in ("min", "max")), m.enum)
                     )
                     self.flat.equations.append(Equation(v, g.to_real(known) if m.kind == "R" else known, m.name))
                 self.warnings.append(f"The input {m.name!r} of the model has no value from outside; its start value is used.")
@@ -573,12 +597,22 @@ class Flattener(Evaluator):
         else:
             if self.guard is False:
                 return
-            if self.in_when:  # printing and the like: nothing depends on it
-                self.warnings.append(f"The call {name}(...) in a when clause is not carried out.")
-                return
             before, self.flowing = self.flowing, False  # print(...) and the like
-            self.call_all(call, env)
-            self.flowing = before
+            made, self.procedure = self.procedure, []
+            f = self._function_elem(call.name, env)
+            self.called = f.path if isinstance(f, Elem) else ""
+            try:
+                self.call_all(call, env)
+                calls = self.procedure
+            finally:
+                self.flowing, self.procedure, self.called = before, made, ""
+            for op in calls:
+                guard = self.guard
+                if not self.in_when:
+                    guard = g.and_(guard, g.node("initial", (), "B"))
+                    if not self.initial_section:
+                        self.warnings.append(f"The call {name}(...) outside of when clauses is carried out at the start only.")
+                self.flat.actions.append((guard, *op.args, op))
 
     def _state_of_machine(self, name: str, call: s.Call, env: Env) -> None:
         """transition(...) and initialState(...)"""
@@ -647,12 +681,15 @@ class Flattener(Evaluator):
             frame.values[name] = old(start[name])
         self.frame_start, self.clock_of_algorithm = start, None
         flat = self.flat
-        old_checks, old_reinits, old_stops = len(flat.checks), len(flat.reinits), len(flat.stops)
+        old_checks, old_reinits, old_stops, old_actions = map(len, (flat.checks, flat.reinits, flat.stops, flat.actions))
         old_equations = len(flat.equations)
+        before = dict(frame.values)
+        marks = old_checks, old_reinits, old_stops, old_actions, old_equations
         try:
             self.execute(body, run)
         except Opaque:
-            raise ModelError("The course of an algorithm depends on variables") from None
+            out.extend(self._whole_algorithm(body, env, start, before, marks))
+            return
         pairs: list[tuple[Var, Any]] = []
 
         def compare(before: Any, after: Any) -> None:
@@ -689,10 +726,37 @@ class Flattener(Evaluator):
             (value,) = g.substitute([value], new, done)
             out.append(Equation(v, value, v.name, clock=self.clock_of_algorithm))
         for check in flat.checks[old_checks:]:
-            check.guard, check.test = g.substitute([check.guard, check.test], new, done)
+            check.guard, check.test, check.message = g.substitute([check.guard, check.test, check.message], new, done)
         for r in flat.reinits[old_reinits:]:
             r.active, r.value = g.substitute([r.active, r.value], new, done)
         flat.stops[old_stops:] = [tuple(g.substitute(list(x), new, done)) for x in flat.stops[old_stops:]]
+        flat.actions[old_actions:] = [(*g.substitute(list(x[:-1]), new, done), x[-1]) for x in flat.actions[old_actions:]]
+
+    def _whole_algorithm(
+        self, body: list, env: Env, start: dict[str, Any], before: dict[str, Any], marks: tuple[int, ...]
+    ) -> list[Equation]:
+        """The equations of an algorithm whose course depends on variables."""
+        from .whole import Whole
+
+        if self.guard is not True or self.initial_section:
+            raise ModelError("The course of an algorithm depends on variables")
+        flat = self.flat
+        for part, k in zip((flat.checks, flat.reinits, flat.stops, flat.actions, flat.equations), marks):
+            del part[k:]
+        new = {
+            k: mapped(lambda n: self._before(n), v) if isinstance(v, np.ndarray) else self._before(v) for k, v in before.items()
+        }
+        op = Whole(self, body, env, start, new, f"algorithm{self.place(body[0], env.scope)}")
+        return [Equation(v, value, v.name) for v, value in zip(op.targets, op.results())]
+
+    def _before(self, n: Any) -> Any:
+        """What an assigned variable is when its algorithm begins."""
+        if isinstance(n, Rec):
+            return Rec(n.type, {k: self._before(x) for k, x in n.fields.items()})
+        if not isinstance(n, Node) or n.op != "old":
+            return n
+        v = n.args[0]
+        return g.node("pre" if v.variability == "discrete" or v.type != "R" else "start", (v,), v.type, v.extra)
 
     def when(self, st: s.When, env: Env) -> None:
         """A when clause among statements."""
@@ -817,7 +881,7 @@ class Flattener(Evaluator):
                 return 1.0
             if n.op in ("pre", "start", "old", "initial", "sample", "edge", "terminal"):
                 return 0.0
-            if n.op in ("der", "call", "instream", "delay", "transport", "table"):
+            if n.op in ("der", "call", "instream", "delay", "belt", "transport", "table"):
                 h = self._derived.get(n.id)
                 if h is None:
                     h = self._derived[n.id] = self.helper("expression", "R", "continuous")
@@ -923,7 +987,36 @@ class Flattener(Evaluator):
         return g.node("delay", (h, g.to_real(lag)), x.type, float(most))
 
     def _op_spatialDistribution(self, e: s.Call, env: Env) -> Any:
-        raise Unsupported("spatialDistribution(...) is not supported")
+        """What leaves a pipe or a conveyor belt of length 1 at both ends; x is how far it has moved."""
+        names = ("in0", "in1", "x", "positiveVelocity", "initialPoints", "initialValues")
+        given = dict(zip(names, (self.ev(a, env) for a in e.args[:6])))
+        for k, v in e.named:
+            if k not in names or k in given:
+                raise ModelError(f"spatialDistribution(...) does not take the argument {k!r}, or it is given twice")
+            given[k] = self.ev(v, env)
+        if len(e.args) > 6 or not given.keys() >= set(names[:4]):
+            raise ModelError("spatialDistribution(...) needs in0, in1, x and positiveVelocity")
+        ends, there = [g.to_real(given[k]) for k in names[:3]], given["positiveVelocity"]
+        if any(isinstance(v, (np.ndarray, Rec)) for v in (*ends, there)):
+            raise Unsupported("spatialDistribution(...) is supported for scalars only")
+        self.need_boolean(there, None)
+        pair = [given.get(k, d) for k, d in zip(names[4:], ([0.0, 1.0], [0.0, 0.0]))]
+        places, contents = (np.array(elements(np.asarray(v, dtype=object)), dtype=object) for v in pair)
+        if any(isinstance(v, Node) for v in (*places, *contents)):
+            raise ModelError("initialPoints and initialValues in spatialDistribution(...) must be parameters")
+        places, contents = tuple(map(float, places)), tuple(map(float, contents))
+        if len(places) != len(contents) or len(places) < 2 or places[0] != 0 or places[-1] != 1 or list(places) != sorted(places):
+            raise ModelError("initialPoints in spatialDistribution(...) must rise from 0 to 1, with as many initialValues")
+        held = []
+        for v in ends:
+            if not (isinstance(v, Node) and v.op == "var"):
+                h = self.helper("carried", "R", "continuous")
+                self.flat.equations.append(Equation(h, v, "spatialDistribution(...)"))
+                v = h
+            held.append(v)
+        first = g.node("belt", (*(held[i] for i in (2, 0, 1)), g.not_(there)), "R", (0, places, contents))
+        second = g.node("belt", (*(held[i] for i in (2, 0, 1)), there), "R", (1, places, contents))
+        return g.choose(there, held[0], first), g.choose(there, second, held[1])
 
     def _op_Clock(self, e: s.Call, env: Env) -> Any:  # noqa: N802 - the name in Modelica
         """The constructors of 16.3; each call makes a clock of its own."""
@@ -1079,6 +1172,8 @@ class Flattener(Evaluator):
                     names = [m.name] if not isinstance(value, np.ndarray) else None
                     if m.vars is None:
                         flat.parameters[m.name] = value
+                        if m.kind in ("R", "I") and ("min" in m.attributes or "max" in m.attributes):
+                            self._limits(m, value)
                         continue
                     comment = m.elem.tree.comment or m.elem.first.comment
                     if comment:
@@ -1086,6 +1181,16 @@ class Flattener(Evaluator):
                     self._attributes(m, elements(m.vars))
                     flat.variables += elements(m.vars)
                     del names
+
+    def _limits(self, c: Comp, value: Any) -> None:
+        """A message if a parameter lies outside its limits `min` and `max`."""
+        for name, wrong in (("min", np.less), ("max", np.greater)):
+            limit = self.attribute(c, name, c.dims or ())
+            x, y = (np.asarray(v) for v in (value, limit))
+            if limit is not None and x.dtype.kind in "if" and y.dtype.kind in "if" and np.any(wrong(x, y)):
+                shown = f" = {value:.6g}" if not isinstance(value, np.ndarray) else ""
+                end = f": {name} = {limit:.6g}" if not isinstance(limit, np.ndarray) else ""
+                self.warnings.append(f"{c.name!r}{shown} is outside its limits{end}.")
 
     def _check_discrete(self) -> None:
         """A Real variable with the prefix `discrete` must get its value in a when clause (4.5.3)."""
@@ -1123,9 +1228,7 @@ class Flattener(Evaluator):
         for n in g.walk(roots):
             if n.op == "start":
                 v = n.args[0]
-                starts[n.id] = v.start if v.start is not None else {"R": 0.0, "I": 0, "B": False, "S": ""}.get(v.type, None)
-                if starts[n.id] is None:
-                    starts[n.id] = g.Literal(v.enum, 1)
+                starts[n.id] = v.start if v.start is not None else g.fallback(v.type, v.min, v.max, v.enum)
         done: dict[int, Any] = {}
         if new or starts:
             both = new | starts
@@ -1138,8 +1241,33 @@ class Flattener(Evaluator):
         for v, text in self._continuous_pre:
             if v.variability == "continuous":
                 raise ModelError(f"{text}: {v.name!r} is not a discrete variable, so pre(...) is possible in a when clause only.")
-        used = {n.id for n in g.walk(x for e in flat.equations for x in (e.left, e.right))}
-        flat.variables = [v for v in flat.variables if v.id in used or not self.connections.may_vanish(v)]
+        self._drop_unused()
+
+    def _drop_unused(self) -> None:
+        """Members of expandable connectors exist only if something else than connections between such members uses them."""
+        flat = self.flat
+        loose = {v.id for v in flat.variables if self.connections.may_vanish(v)}
+        links, rest = [], []
+        for e in flat.equations:
+            ends = [x for x in (e.left, e.right) if isinstance(x, Var) and x.id in loose]
+            (links if e.at == "connect" and len(ends) == 2 else rest).append(e)
+        others = [x for e in (*rest, *flat.initial) for x in (e.left, e.right)]
+        others += [x for c in flat.checks for x in (c.guard, c.test, c.message)]
+        others += [x for r in flat.reinits for x in (r.active, r.var, r.value)]
+        used = {n.id for n in g.walk(x for x in others if isinstance(x, Node))}
+        near: dict[int, list[int]] = {}
+        for e in links:
+            near.setdefault(e.left.id, []).append(e.right.id)
+            near.setdefault(e.right.id, []).append(e.left.id)
+        todo = [i for i in near if i in used]
+        while todo:
+            for i in near[todo.pop()]:
+                if i not in used:
+                    used.add(i)
+                    todo.append(i)
+        unused = {id(e) for e in links if e.left.id not in used}
+        flat.equations = [e for e in flat.equations if id(e) not in unused]
+        flat.variables = [v for v in flat.variables if v.id in used or v.id not in loose]
 
 
 def _size(v: Any) -> str:

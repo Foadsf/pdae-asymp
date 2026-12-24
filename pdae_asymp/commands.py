@@ -501,6 +501,8 @@ def _run(args: argparse.Namespace) -> int:
     perturb = _parse_perturb(args.perturb)
     if args.grid_points < 2:
         raise ValueError("--grid-points must be at least 2")
+    if args.vary or args.processes != 1 or args.foreign_code:
+        raise ValueError("--vary, --processes and --foreign-code are available with --engine time only")
     try:
         model = _parsed(args, perturb)
     except ParseError:

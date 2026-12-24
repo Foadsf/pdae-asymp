@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..expressions import ParseError
+from ..errors import ParseError
 from . import syntax as s
 from .lexer import Tokens, unquote
 

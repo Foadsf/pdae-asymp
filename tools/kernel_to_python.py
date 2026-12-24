@@ -37,7 +37,7 @@ MATH = {
     "ceil": ("_ceil", "double"), "fmax": ("_fmax", "double"), "fmin": ("_fmin", "double"),
     "isnan": ("math.isnan", "int"), "isfinite": ("math.isfinite", "int"), "abs": ("abs", "int"),
 }  # fmt: skip
-BY_HAND = ("eval0", "evalk")  # lists of operations, which _fallback.py turns into Python code once
+BY_HAND = ("eval0", "evalk", "series")  # lists of operations, which _fallback.py turns into Python code once
 RESERVED = {
     "from", "in", "is", "del", "lambda", "pass", "not", "and", "or", "if", "None", "def", "global", "with", "as", "yield",
     "abs", "int", "float", "bool", "range", "math", "len", "list", "np",
@@ -662,9 +662,10 @@ Source: {digest}
 
 import math
 
-from ._fallback import (  # eval0 and evalk stand there as well
+from ._fallback import (  # eval0, evalk and series stand there as well
     _acos, _acosh, _asin, _at, _atanh, _ceil, _clear, _copy, _cos, _cosh, _div, _exp, _floor, _fmax, _fmin, _grow, _int, _log,
     _log10, _more, _moved, _number, _pow, _room, _sin, _sinh, _sqrt, _step, _tan, eval0, evalk,
+    series,
 )
 
 

@@ -12,14 +12,16 @@ import numpy as np
 from . import graph as g
 from .flatten import Equation, Unsupported
 from .graph import ModelError, Node, Var
-from .reduce import System, Uses, bits, strong
+from .reduce import System, Uses, bits, strong, summands
 from .tables import CONSTANT, HOLD, Curve, Table2D
 
 (ADD, SUB, NEG, MUL, SCALE, DIV, SQR, SQRT, POWC, EXP, LOG, SINCOS, SINHCOSH, TAN, TANH, INTEG, IF, COPY, ATAN2, DIVS, ATAN2N) = (
     range(1, 22)
 )
-(LT, LE, GT, GE, EQ, NE, NOT, AND, OR, FLOOR, CURVE, CALL, POW, HISTORY) = range(30, 44)
-CONDITIONS = frozenset((LT, LE, GT, GE, EQ, NE, FLOOR, CURVE, HISTORY))
+(LT, LE, GT, GE, EQ, NE, NOT, AND, OR, FLOOR, CURVE, CALL, POW, HISTORY, BELT) = range(30, 45)
+# Each order of the result needs the same order of the arguments only.
+SEPARATE = frozenset((ADD, SUB, NEG, SCALE, COPY, DIVS, IF))
+CONDITIONS = frozenset((LT, LE, GT, GE, EQ, NE, FLOOR, CURVE, HISTORY, BELT))
 _COMPARE = {"<": LT, "<=": LE, ">": GT, ">=": GE, "==": EQ, "<>": NE}
 _INTEGRALS = {"atan": 1, "asin": 2, "acos": 3, "asinh": 4, "acosh": 5, "atanh": 6, "erf": 7, "erfc": 8, "log10": 9}
 
@@ -41,6 +43,7 @@ class BlockData:
     names: list[str] = field(default_factory=list)
     places: list[str] = field(default_factory=list)
     sweep: int = -1  # a plan that computes those unknowns which others determine explicitly
+    opsd: list[int] | None = None  # of `opsk` those whose results are used again; None: all
 
 
 @dataclass
@@ -114,24 +117,29 @@ class Program:
         self.curves: list[Curve] = []
         self.curve_number: dict[int, int] = {}
         self.calls: list[tuple] = []
+        self.loud: set[int] = set()  # calls (by their id) whose change of course is an event
         self.blocks: list[BlockData] = []
         self.constraints: list[ConstraintData] = []
         self.plans: list[PlanData] = []
         self.loops: list[LoopData] = []
         self.pairs: dict[tuple, int] = {}
         self.pre: dict[int, tuple[int, int]] = {}
+        self.pre_steps: list[int] = []  # those of them that belong to conditions and the like
         self.samples: list[tuple[int, Node]] = []
+        self.belts: list[tuple] = []  # histories of the position and of both ends, the end, the contents at the beginning
         self.histories: list[int] = []  # variables whose past is needed
         self.strings = Strings()
         self.more: dict[int, list[int]] = {}  # arguments of the calls
         self.initial = self.input(True)
         self.terminal = self.input(True)
+        self._turned: set[int] = set()  # denominators that `_mirrored` has made
+        self.ends = False  # whether something depends on terminal()
         self.clock = self.input(False)
         for v in chain(system.all_states, system.unknowns):
             self.variable(v, False)
         for v, _, _ in system.discrete:
             self.variable(v, True)
-        for v in system.parameters:
+        for v in (*system.parameters, *system.flat.open.values()):
             self.variable(v, True)
 
     # ------------------------------------------------------------------------------------------------ slots
@@ -208,6 +216,8 @@ class Program:
         op, args = n.op, n.args
         if op == "var":
             raise ModelError(f"{n.name!r} is used, but nothing determines it.")
+        if op == "belt":
+            return self.belt(n)
         if op in ("pre", "sample", "delay", "initial", "terminal", "time", "edge"):
             return self.leaf(n)
         if op in ("abs", "min", "max", "sign", "div", "mod", "ceil", "atan2"):
@@ -219,6 +229,8 @@ class Program:
         if op == "table2":
             return self.table2(n)
         s = [self.slot(a) for a in args]
+        if op == "all":
+            return self.call(n, s)
         fixed = all(self.static[i] for i in s)
         if op == "+":
             return self.emit(ADD, *s, static=fixed)
@@ -229,7 +241,13 @@ class Program:
         if op == "*":
             return self.product(*s)
         if op == "/":
-            return self.emit(DIVS if self.static[s[1]] else DIV, *s, static=fixed)
+            out = self.emit(DIVS if self.static[s[1]] else DIV, *s, static=fixed)
+            other = None if self.static[s[1]] else self._mirrored(*args)
+            if other is not None:
+                u, value = other
+                above = self.emit(GT, self.slot(u), self.constant(0.0))
+                out = self.emit(IF, above, self.slot(value), out)
+            return out
         if op in ("real", "ordinal"):
             return s[0]
         if op == "^":
@@ -241,7 +259,9 @@ class Program:
         if op == "if":
             return self.emit(IF, *s, static=fixed)
         if op in _COMPARE:
-            y = -1 if fixed else self.condition(not n.extra, 1e-15 * max(_size(args[0]), _size(args[1])))
+            # Next to a tie the answer from before holds, unless the two sides only jump: 4 == 4 is true at once.
+            noise = -1.0 if _jumps(args[0]) and _jumps(args[1]) else 1e-15 * max(_size(args[0]), _size(args[1]))
+            y = -1 if fixed else self.condition(not n.extra, noise)
             return self.emit(_COMPARE[op], *s, y=y, static=True)
         if op == "not":
             return self.emit(NOT, *s, static=True)
@@ -276,6 +296,25 @@ class Program:
         if op == "log10":
             return g.div(1.0 / float(np.log(10.0)), a)
         return g._SLOPE[op](a, None)
+
+    def _mirrored(self, top: Any, below: Any) -> tuple[Any, Any] | None:
+        """u and another form of a/(b + c exp(u)), as in smooth steps: the higher orders of exp(u) are too large for numbers
+        long before the quotient has any meaning but zero. a exp(-u)/(b exp(-u) + c) has no such trouble."""
+        if not isinstance(below, Node) or below.op not in ("+", "-") or below.id in self._turned:
+            return None
+        terms, others, rest = summands(below)
+        found = [n for n in others if n.op == "exp"]
+        if len(found) != 1:
+            return None
+        u = found[0].args[0]
+        for n, c in (*terms.items(), *others.items()):
+            if n is not found[0]:
+                rest = g.add(rest, g.mul(c, n))
+        small = g.function("exp", g.neg(u))
+        turned = g.add(g.mul(rest, small), others[found[0]])
+        if isinstance(turned, Node):
+            self._turned.add(turned.id)
+        return u, g.div(g.mul(top, small), turned)
 
     def product(self, a: int, b: int) -> int:
         fa, fb = self.static[a], self.static[b]
@@ -335,10 +374,13 @@ class Program:
         if op == "initial":
             return self.initial
         if op == "terminal":
+            self.ends = True
             return self.terminal
         if op == "pre":
             slot = self.input(True)
             self.pre[n.id] = (slot, self.slot(n.args[0]))
+            if n.type != "R":
+                self.pre_steps.append(slot)
             return slot
         if op == "edge":  # nothing rises while the model is initialised
             b = n.args[0]
@@ -357,22 +399,44 @@ class Program:
         source = self.slot(x)
         if not isinstance(lag, Node) and lag <= 0:
             return source
+        u = self.slot(g.sub(self.system.time, lag))
+        # What changes at events only arrives in steps, and each of them is an event again.
+        quiet = not self.static[source]
+        p = self.emit(HISTORY, u, self.clock, self.past(source), self.condition(quiet), static=True, extra=self.top + 1)
+        if not quiet:
+            return p + 1
+        return self.horner(self.emit(SUB, u, p), p + 1)
+
+    def horner(self, w: int, first: int) -> int:
+        """A polynomial of w; its coefficients are in the slots from `first` on."""
+        value = first + self.top
+        for k in range(self.top - 1, -1, -1):
+            value = self.product(value, w)
+            value = self.emit(ADD, value, first + k)
+        return value
+
+    def past(self, source: int) -> int:
+        """The number of the history of a slot."""
         if source not in self.histories:
             self.histories.append(source)
-        u = self.slot(g.sub(self.system.time, lag))
-        p = self.emit(HISTORY, u, self.clock, self.histories.index(source), self.condition(True), static=True, extra=self.top + 1)
-        w = self.emit(SUB, u, p)
-        value = p + 1 + self.top
-        for k in range(self.top, 0, -1):
-            value = self.product(value, w)
-            value = self.emit(ADD, value, p + k)
-        return value
+        return self.histories.index(source)
+
+    def belt(self, n: Node) -> int:
+        """What leaves a belt, see spatialDistribution(...): the series of what came in, at the moment when it came in."""
+        x, first, second, there = map(self.slot, n.args)
+        far, places, contents = n.extra
+        self.belts.append((*map(self.past, (x, first, second)), far, places, contents))
+        r = self.emit(BELT, x, there, len(self.belts) - 1, self.condition(True), static=True, extra=2 * self.top + 4)
+        self.static[r] = False
+        return self.horner(self.emit(SUB, r, r + 1), r + 2)
 
     def call(self, n: Node, s: list[int], static: bool = True) -> int:
         """Something that only Python can compute: constant between two events, or with a series (see `trace.py`)."""
         self.calls.append(())
-        out = self.emit(CALL, x=len(self.calls) - 1, static=static)
-        self.calls[-1] = (n, s, out)
+        guarded = n.op == "call" and n.extra[0].guard is not None  # its last argument
+        out = self.emit(CALL, x=len(self.calls) - 1, y=s[-1] if guarded else -1, static=static)
+        shared = isinstance(n.args[0], Node) and n.args[0].op == "all" if n.args else False
+        self.calls[-1] = (n, [*self.more[self.maker[s[0]]], *s[1:]] if shared else s, out)
         # the kernel's scheduler follows `a` and `b` only
         self.a[-1] = s[0] if s else 0
         self.b[-1] = s[1] if len(s) > 1 else self.a[-1]
@@ -387,7 +451,9 @@ class Program:
             if id(c) not in self.curve_number:
                 self.curve_number[id(c)] = len(self.curves)
                 self.curves.append(c)
-            self.pairs[key] = self.emit(CURVE, u, x=self.curve_number[id(c)], y=self.condition(False), static=True, extra=4)
+            ends = max((abs(float(x)) for x in c.breaks if np.isfinite(x)), default=0.0)
+            y = self.condition(False, 1e-15 * ends)
+            self.pairs[key] = self.emit(CURVE, u, x=self.curve_number[id(c)], y=y, static=True, extra=4)
         return self.pairs[key]
 
     def table(self, n: Node) -> int:
@@ -491,13 +557,7 @@ class Program:
         for i in ops:
             if any(s in moving for s in self.arguments(i)):
                 free.append(i)
-                moving.add(self.out[i])
-                if self.op[i] in (SINCOS, SINHCOSH, TAN, TANH):
-                    moving.add(self.out[i] + 1)
-                elif self.op[i] == CURVE:
-                    moving.update(range(self.out[i] + 1, self.out[i] + 5))
-                elif self.op[i] == HISTORY:
-                    moving.update(range(self.out[i] + 1, self.out[i] + 2 + self.top))
+                moving |= self._outs([i])
             else:
                 fixed.append(i)
         return fixed, free
@@ -602,7 +662,7 @@ class Program:
         now = self.schedule(residuals, seen0)
         fixed, free = self.split(now, set(targets))
         # The derivatives are needed for order 0 only, so nothing else may rely on them having been computed.
-        jacobian, moving = self.split(self.schedule(slopes, set(seen0)), {*targets, *(self.out[i] for i in free)})
+        jacobian, moving = self.split(self.schedule(slopes, set(seen0)), {*targets, *self._outs(free)})
         higher = self.schedule(residuals, seenk, True) if orders else []
         before, after = self.split(higher, set(targets))
         if fixed or jacobian or before:
@@ -700,6 +760,92 @@ class Program:
         momentary = sorted({self.y[i] for i in there} - watched)
         self.quiet = [q if k in watched else 2 for k, q in enumerate(self.quiet)]
         return momentary
+
+    def halves(self, run: int, slopes: list[int]) -> tuple[int, int] | None:
+        """The plan in two parts: what the slopes of the states need, and the rest, which nothing in the first part uses."""
+        steps = self.plans[run].steps
+        if any(step[0] == 3 for step in steps):
+            return None
+        needed = set(slopes)
+
+        def pick(ops: list[int]) -> tuple[list[int], list[int]]:
+            first, second = [], []
+            for i in reversed(ops):
+                if needed.isdisjoint(self._outs([i])):
+                    second.append(i)
+                else:
+                    first.append(i)
+                    needed.update(self.arguments(i))
+            return first[::-1], second[::-1]
+
+        core, tail = PlanData(), PlanData()
+        for step in reversed(steps):
+            if step[0] == 0:
+                # Operations of both lists use one another's lower orders, so that a second pass may find more.
+                while True:
+                    size = len(needed)
+                    now, higher = pick(step[1]), pick(step[2])
+                    if len(needed) == size:
+                        break
+                for data, k in ((core, 0), (tail, 1)):
+                    if now[k] or higher[k]:
+                        data.steps.append((0, now[k], higher[k]))
+            elif step[0] == 1:
+                (core if step[1] in needed else tail).steps.append(step)
+                if step[1] in needed:
+                    needed.add(step[2])
+            else:
+                b = self.blocks[step[1]]
+                ops = {*b.ops0, *b.opsj, *b.opsk}
+                there = not needed.isdisjoint(b.unknown) or not needed.isdisjoint(self._outs(ops))
+                (core if there else tail).steps.append(step)
+                if there:
+                    needed.update(b.residual, b.entry)
+                    for i in ops:
+                        needed.update(self.arguments(i))
+        if not tail.steps:
+            return None
+        core.steps.reverse()
+        tail.steps.reverse()
+        self.plans += [core, tail]
+        return len(self.plans) - 2, len(self.plans) - 1
+
+    def trim(self, run: int) -> None:
+        """Find what need not be computed again for the higher orders once the unknowns of a block are there."""
+        used: set[int] = {*self.histories, *self.compared}
+        for i, op in enumerate(self.op):
+            if op in CONDITIONS or op == CALL:
+                used.update(self.arguments(i))
+        blocks = []
+        for step in self.plans[run].steps:
+            if step[0] == 0:
+                for i in step[2]:
+                    used.update(self.arguments(i))
+            elif step[0] == 1:
+                used.add(step[2])
+            elif step[0] == 2:
+                blocks.append(self.blocks[step[1]])
+        inside = [{s for i in b.opsk for s in self.arguments(i)} for b in blocks]
+        count: dict[int, int] = {}
+        for s in chain.from_iterable(inside):
+            count[s] = count.get(s, 0) + 1
+        for b, own in zip(blocks, inside):
+            needed = {s for s in self._outs(b.opsk) if s in used or count.get(s, 0) > (s in own)}
+            for i in b.opsk:
+                if self.op[i] not in SEPARATE:  # it takes lower orders of what it uses, or of itself
+                    needed.update(self.arguments(i))
+                    if self.op[i] not in (MUL, SQR):
+                        needed.add(self.out[i])
+            keep = []
+            for i in reversed(b.opsk):
+                if not needed.isdisjoint(self._outs([i])):
+                    keep.append(i)
+                    needed.update(self.arguments(i))
+            b.opsd = keep[::-1]
+
+    def _outs(self, ops: Iterable[int]) -> set[int]:
+        more = {SINCOS: 2, SINHCOSH: 2, TAN: 2, TANH: 2, CURVE: 5, HISTORY: 3 + self.top, BELT: 5 + 2 * self.top}
+        return {s for i in ops for s in range(self.out[i], self.out[i] + more.get(self.op[i], 1))}
 
     def _refuse_closed(self, ops: Iterable[int]) -> None:
         """At events, the value of any function will do; in between, its series is needed."""
@@ -804,6 +950,23 @@ def _Before(c: Curve) -> Curve:
     return c
 
 
+def _jumps(x: Any) -> bool:
+    """Whether a quantity is constant but for jumps."""
+    todo, seen = [x], set()
+    while todo:
+        x = todo.pop()
+        if not isinstance(x, Node) or g.kind(x) != "R" or x.id in seen or x.op == "pre":
+            continue
+        seen.add(x.id)
+        if len(seen) > 50 or isinstance(x, Var) and x.variability not in ("parameter", "constant", "discrete"):
+            return False
+        if x.op in ("if", "+", "-", "*", "/", "neg"):
+            todo += x.args[1:] if x.op == "if" else x.args
+        elif not isinstance(x, Var):
+            return False
+    return True
+
+
 def _size(x: Any) -> float:
     """The usual size of what is compared."""
     if not isinstance(x, Node):
@@ -816,7 +979,9 @@ def _size(x: Any) -> float:
 def nominal(v: Var) -> float:
     """The usual size of a variable, for deciding when a correction is small."""
     x = v.nominal
-    return abs(float(x)) if isinstance(x, (int, float)) and x else 1.0
+    if x is None and v.variability == "parameter":  # found while the model is initialised, from a value that is given
+        x = v.start
+    return abs(float(x)) if isinstance(x, (int, float)) and x and abs(x) < 1e100 else 1.0
 
 
 def _difference(e: Equation) -> Any:

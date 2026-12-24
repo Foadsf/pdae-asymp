@@ -199,6 +199,10 @@ class Clocks:
             k = self.group("terminate")
             self.scan(condition, k)
             self.scan(message, k)
+        for condition, *args, _ in flat.actions:
+            k = self.group("action")
+            for x in (condition, *args):
+                self.scan(x, k)
         self._infer()
         why = {self.find(k)[0]: at for k, at in self.clocked.items()}
         for k, at in self.continuous.items():
@@ -239,6 +243,7 @@ class Clocks:
         for x in flat.reinits:
             x.active, x.value = self.fix([x.active, x.value])
         flat.stops = [tuple(self.fix(x)) for x in flat.stops]
+        flat.actions = [(*self.fix(x[:-1]), x[-1]) for x in flat.actions]
         for key in dict.fromkeys((*parts, *inside)):
             self._partition(key, parts.get(key, []), inside.get(key, []))
         flat.variables = [v for v in flat.variables if v.type != "C"]
@@ -329,6 +334,8 @@ class Clocks:
         equations += self._discretized(key, equations, variables)
         for e in equations:
             e.left, e.right, e.active = self.fix([e.left, e.right, e.active])
+        for v in variables:
+            v.select = ""  # nothing here is a state of the continuous model
         index = {v.id: k for k, v in enumerate(variables)}
 
         def used(x: Any) -> set[int]:
@@ -421,6 +428,12 @@ class Clocks:
         base = self.bases[key[0]]
         first, h = base.firstTick(*key[1:]), base.interval(*key[1:])
         out = []
+        if method == "ExplicitEuler" and (reduced := self._reduced(equations, variables)) is not None:
+            for x, slope in reduced:
+                old = g.node("pre", (x,), "R")
+                step = g.add(old, g.mul(h, g.node("pre", (slope,), "R")))
+                out.append(Equation(x, g.choose(first, old, step), f"der({x.name})"))
+            return out
         for n in ders:
             x = n.args[0]
             d = self.helper(f"der({x.name})", "R", "discrete")
@@ -430,6 +443,69 @@ class Clocks:
             slope = last if method == "ExplicitEuler" else d if method == "ImplicitEuler" else g.mul(0.5, g.add(last, d))
             out.append(Equation(x, g.choose(first, old, g.add(old, g.mul(h, slope))), f"der({x.name})"))
         return out
+
+    def _reduced(self, equations: list[Equation], variables: list[Var]) -> list[tuple[Var, Var]] | None:
+        """If the equations restrict the quantities whose derivatives stand there, as in the inverse model of a plant, they are
+        differentiated first, as they would be without a clock. Then `equations` and `variables` are the new ones, and the
+        result are the states with their derivatives; otherwise it is None."""
+        from .flatten import Equation, Flat
+        from .reduce import Reducer
+
+        plain = [e for e in equations if g.kind(e.left) == "R" and e.active is True and not e.scope]
+        unknown = [v for v in variables if v.type == "R"]
+        own, outside = {v.id for v in unknown}, {}
+
+        def foreign(n: Node) -> bool:
+            return n.op in OPERATORS or n.op == "var" and n.id not in own and n.variability not in ("parameter", "constant")
+
+        def inner(root: Any) -> Any:
+            """The expression with a name for each value that comes from elsewhere."""
+            stack, seen = [root], set()
+            while stack:
+                n = stack.pop()
+                if isinstance(n, Node) and n.id not in seen:
+                    seen.add(n.id)
+                    if not foreign(n):
+                        stack += n.args
+                    elif n.id not in outside:
+                        outside[n.id] = Var(g.text(n), n.type, "parameter"), n
+                        outside[n.id][0].enum = getattr(n, "enum", None)
+            return g.substitute([root], {i: v for i, (v, _) in outside.items()})[0]
+
+        flat = Flat("", variables=list(unknown), equations=[Equation(inner(e.left), inner(e.right), e.at) for e in plain])
+        flat.time = self.flat.time
+        for v in unknown:
+            v.variability = "continuous"
+        try:
+            system = Reducer(flat).reduce()
+        except ModelError:
+            return None
+        finally:
+            for v in unknown:
+                v.variability = "discrete"
+        slopes = {n.args[0].id for n in g.walk(x for e in plain for x in (e.left, e.right)) if n.op == "der"}
+        if len(system.states) == len(slopes):  # each has an equation of its own
+            return None
+        if system.remaining:
+            raise ModelError("The constraints between the states of a clocked controller cannot be solved for some of them.")
+        back = {v.id: n for v, n in outside.values()}
+        done: dict[int, Any] = {}
+
+        def outer(left: Any, right: Any, at: str) -> Equation:
+            return Equation(*g.substitute([left, right], back, done), at)
+
+        left = {id(e) for e in plain}
+        equations[:] = [e for e in equations if id(e) not in left]
+        equations += [outer(e.left, e.right, e.at) for e in system.equations]
+        equations += [outer(v, value, at) for v, value, at in system.dependent]
+        equations += [outer(v, x, v.name) for v in unknown if (x := system.value_of(v)) is not v]
+        for v in {v.id: v for c in system.chains for v in c}.values():
+            if v.id not in own:
+                v.variability = "discrete"
+                variables.append(v)
+                self.flat.variables.append(v)
+        follows = {c[k].id: c[k + 1] for c in system.chains for k in range(len(c) - 1)}
+        return [(v, follows[v.id]) for v in system.states]
 
 
 class Base:
@@ -536,7 +612,7 @@ class Base:
 
 
 def _start(v: Var) -> Any:
-    return v.start if v.start is not None else {"R": 0.0, "I": 0, "B": False, "S": ""}.get(v.type)
+    return v.start if v.start is not None else g.fallback(v.type, v.min, v.max, v.enum)
 
 
 def _text(f: Fraction, s: Fraction) -> str:

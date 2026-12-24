@@ -9,7 +9,7 @@ from __future__ import annotations
 from bisect import bisect_right
 import re
 
-from ..expressions import ParseError
+from ..errors import ParseError
 
 KEYWORDS = frozenset(
     """algorithm and annotation block break class connect connector constant constrainedby der discrete each else elseif

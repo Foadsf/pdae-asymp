@@ -62,6 +62,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     m.add_argument("--start", type=float, metavar="T", help="first moment (default: the experiment annotation, else 0)")
     m.add_argument("--stop", type=float, metavar="T", help="last moment (default: the experiment annotation, else 1)")
+    m.add_argument(
+        "--vary",
+        action="append",
+        metavar="NAME=VALUES",
+        help="simulate once for each value of a parameter, 10,20,50 or FIRST:LAST:NUMBER; several of them change together "
+        "(repeatable; the variables are named with --show)",
+    )
+    m.add_argument("--processes", type=int, default=1, metavar="N", help="processes that share the cases of --vary (default 1)")
+    m.add_argument(
+        "--foreign-code", action="store_true", help="translate and run external functions in C (only for models that you trust)"
+    )
     m.add_argument("--show", action="append", metavar="PATTERN", help='variables for the output, e.g. "motor.*" (repeatable)')
 
     n = p.add_argument_group("Taylor polynomial over the whole domain")
@@ -120,7 +131,8 @@ def main(argv: list[str] | None = None) -> int:
 def _is_class(args: argparse.Namespace) -> bool:
     """Whether the engine for models of time only is asked for without its name."""
     path = Path(args.file)
-    if args.library or args.show or args.start is not None or args.stop is not None or args.method in TIME_METHODS:
+    times = args.start is not None or args.stop is not None
+    if args.library or args.show or args.vary or args.foreign_code or times or args.method in TIME_METHODS:
         return True
     if path.is_dir() or (path.parent / "package.mo").is_file():
         return True

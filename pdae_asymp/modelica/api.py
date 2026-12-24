@@ -13,7 +13,7 @@ from .flatten import Flat, Flattener
 from .grammar import parse_expression_text
 from .graph import ModelError
 from .library import Library, experiment, split_name
-from .simulate import Result
+from .simulate import NoStart, Result
 from .simulate import simulate as _simulate
 
 
@@ -21,7 +21,7 @@ def simulate(
     source: str | Path, model: str | None = None, *, parameters: Mapping[str, Any] | None = None,
     library: Iterable[str | Path] = (),
     start: float | None = None, stop: float | None = None, tolerance: float = 1e-10, method: str = "auto",
-    max_time: float = math.inf,
+    max_time: float = math.inf, foreign: bool = False,
 ) -> Result:  # fmt: skip
     """The course of a model in time; `result("r1.v", [0, 0.5, 1])` gives the values of a variable.
 
@@ -29,23 +29,36 @@ def simulate(
     `Modelica.Blocks.Examples.PID_Controller`. Libraries are looked for in the directories `library`, in those of the
     environment variable MODELICAPATH, and where OpenModelica keeps them. `parameters` changes values: `{"r1.R": 50}`;
     a text is an expression of Modelica. The times default to the `experiment` annotation of the model. The error of
-    every step is kept below `tolerance`, relative to the size of the variables. `method` is `explicit` (Taylor series),
-    `implicit` (for stiff models) or `auto`. `max_time` limits the time for the computation in seconds.
+    every step is kept below `tolerance` for the states, relative to their size (1e-9 at best with the implicit method).
+    Between the ends of the steps the series of all other variables hold to about 1e-8 of their size, whatever the
+    tolerance is. `method` is `explicit` (Taylor series), `implicit` (for stiff models) or `auto`. `max_time` limits the
+    time for the computation in seconds.
+    With `foreign`, external functions in C are translated with the compiler of the system and run; allow this only for
+    models that you trust, since such code can do whatever you can do.
     """
     if method not in ("auto", "explicit", "implicit"):
         raise ValueError(f"The method is 'auto', 'explicit' or 'implicit', not {method!r}.")
     if not tolerance > 0:
         raise ValueError("The tolerance must be positive.")
     begun = clock.perf_counter()
-    flat = load(source, model, parameters=parameters, library=library, max_time=max_time)
+    flat = load(source, model, parameters=parameters, library=library, max_time=max_time, foreign=foreign)
     translated = clock.perf_counter() - begun
     settings = {k: float(v) for k, v in (("start", start), ("stop", stop)) if v is not None}
     first = settings.get("start", flat.experiment.get("StartTime", 0.0))
     if settings.get("stop", flat.experiment.get("StopTime", first + 1.0)) < first:
         raise ValueError("The computation cannot end before it starts.")
-    result = _simulate(
-        flat, tolerance=tolerance, budget=max_time - translated, method="" if method == "auto" else method, **settings
-    )  # fmt: skip
+    options: dict[str, Any] = {"tolerance": tolerance, "method": "" if method == "auto" else method, **settings}
+    try:
+        result = _simulate(flat, budget=max_time - translated, **options)
+    except NoStart as failure:
+        if not flat.homotopy:
+            raise
+        try:  # the way that the model proposes with homotopy(actual, simplified)
+            left = max_time - (clock.perf_counter() - begun)
+            flat = load(source, model, parameters=parameters, library=library, max_time=left, foreign=foreign, _path=True)
+            result = _simulate(flat, budget=max_time - (clock.perf_counter() - begun), **options)
+        except NoStart:
+            raise failure from None
     result.times = {"translate": translated, **result.times}
     return result
 
@@ -53,9 +66,14 @@ def simulate(
 def load(
     source: str | Path, model: str | None = None, *, parameters: Mapping[str, Any] | None = None,
     library: Iterable[str | Path] = (),
-    max_time: float = math.inf,
+    max_time: float = math.inf, units: bool = False, vary: Iterable[str] = (), foreign: bool = False,
+    _path: bool = False,
 ) -> Flat:  # fmt: skip
-    """The flat model: all variables and equations without classes, see `simulate` for the arguments."""
+    """The flat model: all variables and equations without classes, see `simulate` for the arguments.
+
+    With `units`, the units in all equations are compared; `Flat.units` lists the contradictions.
+    The parameters `vary` stay without values, which `study` sets for each case.
+    """
     begun = clock.monotonic()
     files = Library()
     places = [Path(p).expanduser() for p in library]
@@ -71,10 +89,11 @@ def load(
         changes[key] = parse_expression_text(value) if isinstance(value, str) else value
     flattener = Flattener(files)
     flattener.deadline = begun + max_time
+    flattener.foreign = foreign
     if flattener.absolute(tuple(split_name(name))) is None and files.find(first := split_name(name)[0]) is None:
         where = ", ".join(str(p) for p in files.paths) or "no directory"
         raise ModelError(f"No class or library {first!r} is known. Looked in: {where}.")
-    return flattener.flatten(name, changes)
+    return flattener.flatten(name, changes, units, vary, _path)
 
 
 def _model(files: Library, source: str | Path, model: str | None) -> str:

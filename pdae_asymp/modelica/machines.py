@@ -300,9 +300,7 @@ class Machines:
 
 
 def _start(v: Var) -> Any:
-    if v.start is not None:
-        return v.start
-    return g.Literal(v.enum, 1) if v.type == "E" else {"R": 0.0, "I": 0, "B": False, "S": ""}[v.type]
+    return v.start if v.start is not None else g.fallback(v.type, v.min, v.max, v.enum)
 
 
 def options(named: Iterable[tuple[str, Any]]) -> dict[str, Any]:

@@ -16,9 +16,7 @@ import sympy as sp
 from sympy.core.function import AppliedUndef
 from sympy.printing.str import StrPrinter
 
-
-class ParseError(SyntaxError):
-    """Raised when PDE-Modelica source code cannot be parsed."""
+from .errors import ParseError
 
 
 @dataclass(frozen=True)

@@ -154,7 +154,7 @@ def _fmin(a: float, b: float) -> float:
 (ADD, SUB, NEG, MUL, SCALE, DIV, SQR, SQRT, POWC, EXP, LOG, SINCOS, SINHCOSH, TAN, TANH, INTEG, IF, COPY, ATAN2, DIVS, ATAN2N) = (
     range(1, 22)
 )
-(LT, LE, GT, GE, EQ, NE, NOT, AND, OR, FLOOR, CURVE, CALL, POW, HISTORY) = range(30, 44)
+(LT, LE, GT, GE, EQ, NE, NOT, AND, OR, FLOOR, CURVE, CALL, POW, HISTORY, BELT) = range(30, 45)
 _INTEGRAL = {
     1: math.atan, 2: _asin, 3: _acos, 4: math.asinh, 5: _acosh, 6: _atanh, 7: math.erf, 8: math.erfc, 9: _log10,
 }  # fmt: skip
@@ -172,7 +172,8 @@ def _conv(c: Any, a: int, b: int, k: int) -> float:
 
 def _slope(c: Any, a: int, g: int, k: int) -> float:
     """sum of j a[j] g[k - j] for j = 1..k"""
-    return sum(map(mul, map(mul, range(1, k + 1), c[a + 1 : a + k + 1]), c[g : g + k][::-1]))
+    s = sum(map(mul, map(mul, range(1, k + 1), c[a + 1 : a + k + 1]), c[g : g + k][::-1]))
+    return s if s == s or any(c[a + 1 : a + k + 1]) else 0.0  # what does not change needs no derivative
 
 
 def _zero(c: Any, a: int, k: int) -> bool:
@@ -226,6 +227,7 @@ def _code(m: Any, items: list[int], higher: bool) -> Callable:
                 INTEG: f"c[{out}+k]=slope(c,{a},{b},k)/k",
                 IF: f"c[{out}+k]=c[{b}+k] if c[{a}]!=0.0 else c[{x * K}+k]",
                 CALL: f"kernel.callk(m,{x},{outs[i]},k)",
+                BELT: f"c[{out}+k]=0.0;c[{out}+k]=kernel.beltk(m,{first[i]},{outs[i]},k)",
             }.get(op)
             if op in (ATAN2, ATAN2N):
                 text = f"c[{out}+k]=(slope(c,{a},{x * K},k)-slope(c,{b},{y * K},k))/k"
@@ -262,7 +264,8 @@ def _code(m: Any, items: list[int], higher: bool) -> Callable:
             FLOOR: f"c[{out}]=kernel.floor0(m,c[{a}],{y})",
             CURVE: f"c[{out}]=kernel.curve0(m,c[{a}],{x},{y},(c,{out + K}))",
             HISTORY: f"c[{out}]=kernel.history0(m,c[{a}],{x},{y},(c,{out + K}))",
-            CALL: f"kernel.call0(m,{x},{outs[i]})",
+            BELT: f"c[{out}]=kernel.belt0(m,{x},{y},{first[i]},{second[i]},{outs[i]})",
+            CALL: f"kernel.call0(m,{x},{outs[i]},{y})",
         }.get(op, f"c[{out}]=nan")
         if name:
             text = f"c[{out}]=c[{a}]{name}c[{b}]" if y < 0 else f"c[{out}]=kernel.relation(m,{op},c[{a}],c[{b}],{y})"
@@ -295,3 +298,10 @@ def eval0(m: Any, items: Pointer, n: int) -> None:
 def evalk(m: Any, items: Pointer, n: int, k: int) -> None:
     if n:
         _of(m, items, n, True)(m.c[0], m, k)
+
+
+def series(m: Any, items: Pointer, n: int, top: int) -> None:
+    if n:
+        code = _of(m, items, n, True)
+        for k in range(1, top + 1):
+            code(m.c[0], m, k)

@@ -18,10 +18,11 @@ import numpy as np
 from . import graph as g
 from . import syntax as s
 from .graph import ModelError, Node, Unsupported, Var
-from .instance import BREAK, DISABLED, Comp, Elem, Mod, Scope, World, component
+from .instance import BREAK, DISABLED, Comp, Elem, Mod, Scope, Source, World, component
 from .library import Library
 from .rules import check_constant, check_inside, check_optional, check_step
 from .trace import SOLVER, Family
+from .units import absolute_value, converted, literal, read_unit
 from .values import Func, Operators, Rec, array, assign_at, boxed, choose, elements, index, mapped, plain, tight
 
 
@@ -30,6 +31,10 @@ LARGE = 500  # expressions in a function; more are not written out if it has bra
 
 class Opaque(Exception):
     """The course of a function depends on a variable."""
+
+
+class Effect(Opaque):
+    """A function writes a file or the like, which must wait for its moment."""
 
 
 class TooLarge(Opaque):
@@ -86,18 +91,25 @@ class Evaluator(World):
         self.evaluate = lambda tree, scope: self.ev(tree, Env(scope))
         self.field = self._field
         self.calls = 0
+        self.unit_numbers = False  # whether an expression has a number such as `5'cm'`
         self.deadline = math.inf
+        self.foreign = False  # whether external functions in C may be translated and run
         self.functions: dict[int, FunctionType] = {}
         self.families: dict[tuple, Family] = {}
         self.large: set[int] = set()  # functions that are not written out, by the id of their type
         self.whole: dict[tuple, tuple] = {}  # calls that are kept as a whole, with their results
+        self.procedure: list[OpaqueCall] | None = None  # calls for their effect that wait for a moment in time
         self.hooks: dict[str, Callable] = {}  # operators that only a model has, see `flatten.py`
+        self.path: Var | None = None  # goes from 0 to 1 while homotopy(actual, simplified) goes from one to the other
+        self.homotopies = 0
         self.overrides: dict[str, Any] = {}
+        self.open: dict[str, Var] | tuple[str, ...] = ()  # parameters that keep their names, for values that come later
         self.partial_allowed: set[int] = set()
         self.checked_operators: set[int] = set()
         self.optional_allowed = False  # whether components with a condition may be named
         self.parted = 0  # the number of expressions when the present function began
         self.apart = 0  # how many undecided conditions of the present function hold here
+        self.called = ""  # the function that is called for its effect
         self.oracle: Any = None  # decides what depends on variables, see `trace.py`
         self.guard: Any = True  # the condition under which the present statement or equation counts
         self._dispatch = {
@@ -162,7 +174,24 @@ class Evaluator(World):
     # ------------------------------------------------------------------------------------------- references
 
     def _num(self, e: s.Num, env: Env) -> Any:
+        if e.unit is not None:
+            self.unit_numbers = True  # the equations with such numbers are checked at the end
+            if env.frame is not None and not read_unit(e).coherent:
+                raise ModelError(f"In a function, {s.show(e)} must be written in a unit of the SI without a factor.")
         return e.value
+
+    def given(self, c: Comp, m: Mod | None = None) -> Any:
+        """The value from a declaration or for an attribute; a number with a unit is converted to that of the variable."""
+        m = c.mod if m is None else m
+        source = m.source
+        if c.kind == "R" and type(source) is Source and type(source.tree) in (s.Num, s.Unary):
+            found = literal(source.tree)
+            unit = self.attribute(c, "unit", c.dims or ()) if found else None
+            if isinstance(unit, np.ndarray):
+                unit = unit.flat[0] if len(set(unit.flat)) == 1 else None
+            if found and unit:
+                return converted(*found, unit, absolute_value(c), c.name)
+        return m.get()
 
     def _ref(self, e: s.Ref, env: Env) -> Any:
         return self.value(self.refer(e, env), e, env)
@@ -380,6 +409,8 @@ class Evaluator(World):
         mod = c.mod
         if mod is not None and c.elem.tree.variability == "constant":
             check_constant(c, mod)
+        if c.name in self.open and known:
+            return self._open(c, mod)
         if c.name in self.overrides and known:
             given = self.overrides.pop(c.name)
             if mod is not None and mod.final:
@@ -392,7 +423,7 @@ class Evaluator(World):
             if source is not None:
                 before, self.flowing = self.flowing, False
                 try:
-                    value = self.convert(mod.get(), c.kind, c.name, c.enum)
+                    value = self.convert(self.given(c), c.kind, c.name, c.enum)
                 finally:
                     self.flowing = before
                 dims = self.leaf_dims(c, value)
@@ -411,11 +442,21 @@ class Evaluator(World):
             if start is None:
                 if c.variability == "constant" or not self.lenient(c):
                     raise ModelError(f"The {c.variability} {c.name!r} has no value.")
-                start = default_value(c.kind, c.enum)
+                low, high = (self.attribute(c, x, dims) if x in c.attributes else None for x in ("min", "max"))
+                start = g.fallback(c.kind, low, high, c.enum)
             else:
                 self.warnings.append(f"The {c.variability} {c.name!r} has no value; its start value is used.")
             return self._sized(self.convert(start, c.kind, c.name, c.enum), dims, c.name, spread=True)
         return self._variables(c)
+
+    def _open(self, c: Comp, mod: Mod | None) -> Var:
+        """A parameter whose value is set for each simulation."""
+        if mod is not None and mod.final:
+            raise ModelError(f"{c.name!r} is final and cannot be set.")
+        if c.kind != "R" or c.variability != "parameter" or self.leaf_dims(c):
+            raise ModelError(f"{c.name!r} is not a single Real parameter.")
+        v = self.open[c.name] = self._variables(c)  # type: ignore[index,call-overload]
+        return v
 
     def lenient(self, c: Comp) -> bool:
         return False
@@ -474,7 +515,7 @@ class Evaluator(World):
         m = c.attributes.get(name)
         if m is None or m.source is None or m.source is BREAK:
             return None
-        v = m.get()
+        v = m.get() if name == "unit" else self.given(c, m)
         if isinstance(v, np.ndarray) and v.shape != dims:
             raise ModelError(f"The attribute {name!r} of {c.name!r} has the size {list(v.shape)} instead of {list(dims)}{m.at}.")
         return v
@@ -1193,6 +1234,9 @@ class Evaluator(World):
             if any(_symbolic(v) for v in given.values()):
                 raise Opaque
             raise ModelError(f"The function {t.elem.path!r} calls itself without end.")
+        if self.procedure is not None and not self.depth and self.in_when and (not t.outputs or t.elem.path == self.called):
+            self.procedure.append(OpaqueCall(self, t, given))
+            return ()
         self.depth += 1
         before = self.parted, self.apart
         self.parted, self.apart = g.made(), 0
@@ -1204,7 +1248,13 @@ class Evaluator(World):
         except Opaque as exc:
             if type(exc) is TooLarge:
                 self.large.add(id(t))
-            if before[1]:  # needed on one of the ways of the caller only, and perhaps without a value on the others
+            if type(exc) is Effect:
+                self.forget(mark)
+                if self.depth > 1:
+                    raise
+                return self.opaque(t, given)
+            if before[1] and self.depth > 1:
+                # Needed on one of the ways of the calling function only, and perhaps without a value on the others.
                 raise Opaque from None
             if any(_symbolic(v) for v in given.values()):
                 self.forget(mark)
@@ -1583,9 +1633,14 @@ class Evaluator(World):
 
     def opaque(self, t: FunctionType, given: dict[str, Any]) -> Any:
         """Keep a call as an operation whose value is computed by running the function."""
-        key = (id(t), *((k, _identity(v)) for k, v in given.items()))
+        # In a when clause the value counts only while the clause is active: the call is not run otherwise.
+        guard = self.guard if getattr(self, "in_when", False) and isinstance(self.guard, Node) else None
+        key = (id(t), guard and guard.id, *((k, _identity(v)) for k, v in given.items()))
         if t.elem.tree.purity == "impure" or key not in self.whole:
-            op = OpaqueCall(self, t, given)
+            op = OpaqueCall(self, t, given, guard)
+            if self.procedure is not None and self.depth <= 1 and (not t.outputs or t.elem.path == self.called):
+                self.procedure.append(op)
+                return ()
             self.whole[key] = op, op.results()
         return self.whole[key][1]
 
@@ -1654,7 +1709,12 @@ class Evaluator(World):
         actual = e.args[0] if e.args else named.get("actual")
         if actual is None or (len(e.args) < 2 and "simplified" not in named):
             raise ModelError("homotopy(actual, simplified) takes 2 arguments.")
-        return self.ev(actual, env)
+        value = self.ev(actual, env)
+        if self.path is None:
+            self.homotopies += 1
+            return value
+        other = self.ev(e.args[1] if len(e.args) > 1 else named["simplified"], env)
+        return mapped(lambda a, b: g.add(b, g.mul(self.path, g.sub(a, b))) if a is not b else a, value, other)
 
     def _op_pure(self, e: s.Call, env: Env) -> Any:
         self._arguments(e, 1)
@@ -1917,8 +1977,8 @@ class FunctionType:
 class OpaqueCall:
     """One call of a function that is run anew whenever its value is needed."""
 
-    def __init__(self, ev: Evaluator, t: FunctionType, given: dict[str, Any]) -> None:
-        self.ev, self.type, self.given = ev, t, given
+    def __init__(self, ev: Evaluator, t: FunctionType, given: dict[str, Any], guard: Node | None = None) -> None:
+        self.ev, self.type, self.given, self.guard = ev, t, given, guard
         self.name = t.elem.path
         self.args: list[Node] = []
         for v in given.values():
@@ -1942,9 +2002,13 @@ class OpaqueCall:
         return out if len(out) != 1 else out[0]
 
     def _result(self, i: Input, env: Env, counter: list[int]) -> Any:
+        args = tuple(self.args) if self.guard is None else (*self.args, self.guard)
+        if self.guard is not None and len(args) > 50:
+            args = g.node("all", args[:-1], "R"), self.guard
+
         def leaf(kind: str) -> Node:
             counter[0] += 1
-            return g.node("call", tuple(self.args), kind, (self, counter[0] - 1))
+            return g.node("call", args, kind, (self, counter[0] - 1))
 
         def one() -> Any:
             if i.kind:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 import math
 import time as clock
@@ -12,11 +12,12 @@ import numpy as np
 
 from . import graph as g
 from .flatten import Equation, Flat
+from .formulas import Formulas, split
 from .graph import ModelError, Node, NotDetermined, Var
 from .initial import Initial, default
 from .kernel import Kernel
-from .program import CONDITIONS, LT, NE, Group, Program, gradient, groups_of, nominal
-from .reduce import System, Uses, reduce_model, discrete
+from .program import CONDITIONS, FLOOR, LT, NE, Group, Program, gradient, groups_of, nominal
+from .reduce import System, Uses, reduce_model, discrete, summands
 
 
 class NoSolution(ModelError):
@@ -29,6 +30,44 @@ class AssertionFailed(NoSolution):
 
 class NoStart(NoSolution):
     """The equations for the initial values have no solution with the start values that were chosen."""
+
+
+class Held:
+    """The values of variables that change at events only: what changed before which step."""
+
+    def __init__(self, ids: list[int]) -> None:
+        self.place = {x: i for i, x in enumerate(ids)}
+        self.last = np.full(len(ids), np.nan)
+        self.step: list[int] = []
+        self.which: list[np.ndarray] = []
+        self.value: list[np.ndarray] = []
+        self._sorted: tuple[np.ndarray, ...] | None = None
+
+    def take(self, step: int, now: np.ndarray) -> None:
+        """The values from this step on."""
+        changed = np.flatnonzero((now != self.last) & ~(np.isnan(now) & np.isnan(self.last)))
+        if len(changed):
+            self.step.append(step)
+            self.which.append(changed)
+            self.value.append(now[changed])
+            self.last = now.copy()
+
+    def renumber(self, to: np.ndarray) -> None:
+        """Steps of no length are left out; `to[i]` is the new number of the step i."""
+        self.step = [int(to[i]) for i in self.step]
+
+    def __call__(self, x: int, steps: np.ndarray) -> np.ndarray:
+        if self._sorted is None:
+            which = np.concatenate([np.zeros(0, dtype=int), *self.which])
+            step = np.repeat(np.array(self.step, dtype=int), [len(w) for w in self.which])
+            order = np.argsort(which, kind="stable")
+            self._sorted = which[order], step[order], np.concatenate([np.zeros(0), *self.value])[order]
+        which, step, value = self._sorted
+        a, b = np.searchsorted(which, [self.place[x], self.place[x] + 1])
+        if a == b:
+            return np.full(np.shape(steps), np.nan)
+        i = np.searchsorted(step[a:b], steps, side="right") - 1
+        return np.where(i >= 0, value[a:b][np.maximum(i, 0)], np.nan)
 
 
 @dataclass
@@ -50,6 +89,9 @@ class Result:
     counts: dict[str, int] = field(default_factory=dict)
     stopped: str = ""
     method: str = ""
+    held: Held | None = None
+    formulas: Formulas | None = None  # of variables without polynomials
+    _known: tuple = ((), {})  # moments, and the values that the formulas needed there
 
     def _step(self, t: np.ndarray) -> np.ndarray:
         return np.clip(np.searchsorted(self.begin, t, side="right") - 1, 0, len(self.begin) - 1)
@@ -59,9 +101,20 @@ class Result:
             return np.full(t.shape, float(g.rank(x)) if not isinstance(x, str) else np.nan)
         if x.op == "neg":
             return -self._of(x.args[0], t)
+        if x.op == "time":
+            return t
         order = 0
         if x.op == "der":
             order, x = x.extra or 1, x.args[0]
+        if self.formulas is not None and x.id in self.formulas.of:
+            if self._known[0] is not t and not np.array_equal(self._known[0], t) or len(self._known[1]) * t.size > 1e7:
+                self._known = t.copy(), {}
+            out = self.formulas(x.id, lambda n: self._of(n, t), self._known[1])
+            return np.array(np.broadcast_to(np.asarray(out, dtype=float), t.shape))
+        last = not order and bool(self.events) and self.events[-1] == self.end  # no series follows the last event
+        if self.held is not None and x.id in self.held.place:
+            out = np.zeros(t.shape) if order else self.held(x.id, self._step(t))
+            return np.where(t >= self.end, self.final[x.id], out) if last else out
         k = self.column.get(x.id)
         if k is None:
             return np.full(t.shape, self.final.get(x.id, np.nan) if not order else 0.0)
@@ -73,7 +126,7 @@ class Result:
         out = c[..., -1].copy()
         for j in range(c.shape[-1] - 2, -1, -1):
             out = out * s + c[..., j]
-        if not order and self.events and self.events[-1] == self.end:  # no series follows the last event
+        if last:
             out = np.where(t >= self.end, self.final[x.id], out)
         return out
 
@@ -91,39 +144,54 @@ class Result:
 
 
 class Simulation:
-    def __init__(self, flat: Flat, order: int = 14, joint: bool = False) -> None:
+    def __init__(self, flat: Flat, order: int = 14, joint: bool = False, given: bool = False) -> None:
         begin = clock.perf_counter()
         self.flat = flat
         self.order = order
+        self.started = False
         self.system = system = reduce_model(flat)
         self.warnings = [*flat.warnings, *system.warnings]
         self.program = p = Program(system, order)
         tops = system.unknowns
+        self.formulas = split(system, _needed(system))
         dependent = [Group([v], [Equation(v, x, at)], discrete=True) for v, x, at in system.dependent]
         self.run_plan = p.plan([*dependent, *self._groups()])
+        p.loud = self.loud
         p.constrain(system.remaining, system.states)
         unknown = [*tops, *(v for v, _, _ in system.discrete)]
         equations = [*system.equations, *(Equation(v, x, at) for v, x, at in system.discrete)]
         alone = set(range(len(tops), len(unknown)))
-        self.event_groups = groups_of(unknown, equations, list(range(len(unknown))), alone) if unknown else []
+        groups = groups_of(unknown, equations, list(range(len(unknown))), alone) if unknown else []
+        self.event_groups = [x for x in groups if x.inner or x.unknown[0].id not in self.formulas]
         self.event_plan = p.plan([*dependent, *self.event_groups], False)
         self._conditions()
-        self.initial = Initial(p)
+        self.initial = Initial(p, given)
         self.warnings += self.initial.warnings
         self.initial_plan = p.plan(self.initial.groups, False)
         self.joint = self._joint_plan() if joint else None
         self._samples()
-        self.momentary = np.array(p.watch(self.run_plan, self.event_plan, self.check_plan), dtype=int)
-        self.kernel = Kernel(p, order)
+        self._open_starts()
+        momentary = set(p.watch(self.run_plan, self.event_plan, self.check_plan))
+        # integer(n) of something that changes in steps: a step to an integer does not come from one side of it
+        momentary |= {y for op, a, y in zip(p.op, p.a, p.y) if op == FLOOR and y >= 0 and p.static[a]}
+        self.momentary = np.array(sorted(momentary), dtype=int)
         states = system.states
         following = {c[k].id: c[k + 1] for c in system.chains for k in range(len(c) - 1)}
-        self.kernel.chain(
-            [p.slots[v.id] for v in states], [p.slots[following[v.id].id] for v in states], [self._scale(v) for v in states]
-        )
-        slots = {p.slots[v.id]: 1e-3 * nominal(v) for v in tops if not p.static[p.slots[v.id]]}
+        halves = p.halves(self.run_plan, [p.slots[following[v.id].id] for v in states])
+        p.trim(self.run_plan)
+        steps = [p.slots[v.id] for v in states], [p.slots[following[v.id].id] for v in states], [self._scale(v) for v in states]
+        slots = {p.slots[v.id]: 1e-3 * nominal(v) for v in tops if not p.static[p.slots[v.id]] and v.id not in self.formulas}
         for s in p.compared:
-            slots.setdefault(s, 1e-12)
-        self.kernel.watch(list(slots), list(slots.values()), 1e-8)
+            slots[s] = -slots.get(s, 1e-12)  # the sign says so to the kernel
+        needed = {p.slots[i] for i in _needed(system) if i in p.slots}
+        polar = {p.slots[i] for i in _polar(system) if i in p.slots}
+        shown = [s in polar and s not in needed and s not in p.compared for s in slots]
+        base = {p.slots[c[k + 1].id]: p.slots[c[k].id] for c in system.chains for k in range(len(c) - 1)}
+        slope_of = [base.get(s, -1) for s in slots]
+        parts = {p.slots[v.id]: _terms(e, v, p.slots) for v, e in self._explicit_sums()}
+        terms = [parts.get(s, []) for s in slots]
+        self._wiring = halves, steps, slots, shown, slope_of, terms, len(p.blocks), len(p.plans), list(self.warnings)
+        self.connect()
         self.relation = np.full(len(p.quiet) + 1, -1)
         for i, (o, y) in enumerate(zip(p.op, p.y)):
             if LT <= o <= NE and y >= 0:
@@ -132,23 +200,54 @@ class Simulation:
         self.pre = np.array([a for a, _ in pre], dtype=np.int32), np.array([b for _, b in pre], dtype=np.int32)
         self.preparation = clock.perf_counter() - begin
 
+    def connect(self, values: Mapping[str, float] | None = None) -> None:
+        """A kernel without a past, with values for the parameters that the model leaves open."""
+        p = self.program
+        halves, steps, slots, shown, slope_of, terms, blocks, plans, said = self._wiring
+        del p.blocks[blocks:], p.plans[plans:]  # a run may add some, for other states
+        for name, v in self.flat.open.items():
+            p.start[p.slots[v.id]] = 1.0 if v is self.flat.path else float((values or {}).get(name, math.nan))
+        self.kernel = Kernel(p, self.order)
+        if halves is not None:
+            self.kernel.lib.pm_split(self.kernel.handle, self.run_plan, *halves)
+        self.kernel.chain(*steps)
+        self.kernel.watch(list(slots), list(slots.values()), shown, slope_of, terms, 1e-8)
+        self.started = False
+        self.warnings = list(said)
+
     def _groups(self) -> list[Group]:
         """What is computed in each step: the equations, and the discrete variables that change between events, such as an
         Integer that a function returns for the state of a gas."""
         system = self.system
         tops = system.unknowns
-        groups = [Group([tops[j] for j in b.unknowns], [system.equations[i] for i in b.equations]) for b in system.blocks]
+        groups = [
+            Group([tops[j] for j in b.unknowns], [system.equations[i] for i in b.equations])
+            for b in system.blocks
+            if tops[b.unknowns[0]].id not in self.formulas
+        ]
         flowing = _flowing(system)
+        self.flowing: list[Var] = []  # discrete variables that are computed in each step
+        self.loud: set[int] = set()  # functions whose results they need for a condition
         if not flowing:
             return groups
         unknown = [*tops, *(v for v, _, _ in flowing)]
         equations = [*system.equations, *(Equation(v, x, at) for v, x, at in flowing)]
         joined = groups_of(unknown, equations, list(range(len(unknown))), set(range(len(tops), len(unknown))))
+        joined = [x for x in joined if x.inner or x.unknown[0].id not in self.formulas]
         if not any(x.inner for x in joined):
+            self.flowing = [v for v, _, _ in flowing]
+            if _heard(system, self.flowing):
+                self.loud = {id(n.extra[0]) for n in g.walk(x for _, x, _ in flowing) if n.op == "call"}
             return joined
         names = ", ".join(sorted(v.name for v, _, _ in flowing)[:3])
         self.warnings.append(f"{names}: computed at events only; the equations and these discrete variables need each other.")
         return groups
+
+    def _explicit_sums(self) -> Iterable[tuple[Var, Equation]]:
+        """Each unknown with its equation, where one stands alone in a block or is assigned to it."""
+        for b in self.system.blocks:
+            for k, i in zip(b.unknowns, b.equations):
+                yield self.system.unknowns[k], self.system.equations[i]
 
     @staticmethod
     def _scale(v: Var) -> float:
@@ -169,14 +268,25 @@ class Simulation:
             rows.append([p.slot(active), self.noted[-1], p.slot(1.0)])
             return self.noted[-1]
 
-        self.stops = [(slot_of(a), m) for a, m in s.stops]
+        def value_of(active: Any, x: Any) -> int:
+            """The value that a message or a call gets: after the event, pre(...) means the new values already."""
+            if not (isinstance(x, Node) and moment(active) and before(x)):
+                return p.slot(x)
+            rows.append([p.slot(active), p.input(0.0), p.slot(x)])
+            return rows[-1][1]
+
+        before = Uses(lambda n: n.op in ("pre", "edge", "change", "initial", "sample"))
+        self.stops = [(slot_of(a), a, m) for a, m in s.stops]
+        self.actions = [(slot_of(a), [value_of(a, x) for x in args], args, op) for a, *args, op in s.actions]
         self.check_slots = [
             (slot_of(g.and_(c.guard, g.not_(c.test))), p.slot(False), c)
             if moment(c.guard)
             else (p.slot(c.guard), p.slot(c.test), c)
             for c in s.checks
         ]
-        self.reinits = np.array(rows, dtype=np.int32).reshape(-1, 3)
+        messages = [*s.stops, *((c.guard, c.message) for c in s.checks)]
+        self.messages = {(a, m.id): value_of(a, m) for a, m in messages if isinstance(m, Node)}
+        self.reinits = tuple(np.ascontiguousarray(np.array(rows, dtype=np.int32).reshape(-1, 3).T))
         plan = p.plans[self.event_plan]
         seen = set()
         for step in plan.steps:
@@ -184,17 +294,14 @@ class Simulation:
                 seen.update(step[1])
             elif step[0] == 2:
                 seen.update(p.blocks[step[1]].ops0)
-        roots = [*self.reinits[:, 0].tolist(), *self.reinits[:, 2].tolist(), *(a for a, _ in self.stops)]
+        roots = [*self.reinits[0].tolist(), *self.reinits[2].tolist(), *(a[0] for a in (*self.stops, *self.actions))]
         ops = p.schedule(roots, seen)
         if ops:
             plan.steps.append((0, ops, []))
-        messages = [m for _, m in self.stops if isinstance(m, Node)] + [
-            c.message for c in s.checks if isinstance(c.message, Node)
-        ]
-        self.messages = {m.id: p.slot(m) for m in messages}
         plan = p.plans[p.plan([], False)]
         self.check_plan = len(p.plans) - 1
-        ops = p.schedule([x for a, b, _ in self.check_slots for x in (a, b)] + list(self.messages.values()), seen)
+        wanted = [x for a, b, _ in self.check_slots for x in (a, b)] + list(self.messages.values())
+        ops = p.schedule(wanted + [x for a in self.actions for x in a[1]], seen)
         if ops:
             plan.steps.append((0, ops, []))
         self.check_conditions = np.array(sorted({p.y[i] for i in ops if p.op[i] in CONDITIONS and p.y[i] >= 0}), dtype=int)
@@ -210,11 +317,36 @@ class Simulation:
 
     # ------------------------------------------------------------------------------------------ initial values
 
-    def _set_starts(self) -> None:
-        k, p = self.kernel, self.program
+    def _open_starts(self) -> None:
+        """Start values and other parameters that follow from parameters without values."""
+        p, known = self.program, {v.id for v in self.flat.open.values()}
+        self.start_slots: dict[int, int] = {}
+        found = known | {v.id for v in self.system.parameters}
+        self.derived = {
+            name: p.slot(x)
+            for name, x in self.flat.parameters.items()
+            if isinstance(x, Node) and x.type in "RIB" and all(n.args or n.id in found for n in g.walk([x]))
+        }
+        self.derived_plan = p.plan([], False)
+        p.plans[self.derived_plan].steps.append((0, p.schedule(list(self.derived.values()), set()), []))
+        if not known:
+            return
         for v in self.initial.unknown:
             value = self.initial.start_of(v)
-            if isinstance(value, Node):
+            if isinstance(value, Node) and all(n.args or n.id in known for n in g.walk([value])):
+                self.start_slots[v.id] = p.slot(value)
+        self.start_plan = p.plan([], False)
+        p.plans[self.start_plan].steps.append((0, p.schedule(list(self.start_slots.values()), set()), []))
+
+    def _set_starts(self) -> None:
+        k, p = self.kernel, self.program
+        if self.start_slots:
+            k.values(self.start_plan)
+        for v in self.initial.unknown:
+            value = self.initial.start_of(v)
+            if v.id in self.start_slots:
+                value = k.c[self.start_slots[v.id], 0]
+            elif isinstance(value, Node):
                 value = v.start if v.start is not None and not isinstance(v.start, Node) else default(v)
             k.c[p.slots[v.id], 0] = p.encode(value)
 
@@ -229,7 +361,10 @@ class Simulation:
         k.live(True)
         if self.joint is None:
             try:
-                self.solve(self.initial_plan, t)
+                if self.flat.path is None:
+                    self.solve(self.initial_plan, t)
+                else:
+                    self._follow(k.c[p.slots[self.flat.path.id]], t)
             except NoSolution as e:
                 raise NoStart(*e.args) from None
         else:
@@ -248,12 +383,30 @@ class Simulation:
         # A quantity often comes to rest at the very limit that an assertion states; rounding is no violation.
         for r in self.check_conditions[np.array(p.quiet)[self.check_conditions] == 1]:
             if (i := self.relation[r]) >= 0 and p.b[i] >= 0:
-                size = max(min(abs(k.c[p.a[i], 0]), abs(k.c[p.b[i], 0])), p.noise[r] * 1e15)  # both are the same at the limit
+                # Both are the same at the limit.
+                size = max(min(abs(k.c[p.a[i], 0]), abs(k.c[p.b[i], 0])), abs(p.noise[r]) * 1e15)
                 k.noise[r] = max(k.noise[r], 1e-9 * size) if math.isfinite(size) else k.noise[r]
+
+    def _follow(self, part: np.ndarray, t: float) -> None:
+        """From the solution of the simplified equations to that of the actual ones, in steps that adapt themselves (3.7.4.4)."""
+        k = self.kernel
+        part[0], step = 0.0, 0.25
+        self.solve(self.initial_plan, t)
+        while part[0] < 1.0:
+            before, kept = float(part[0]), k.c[:, 0].copy()
+            part[0] = min(1.0, before + step)
+            try:
+                self.solve(self.initial_plan, t)
+                step *= 2.0
+            except NoSolution:
+                k.c[:, 0] = kept
+                step *= 0.25
+                if step < 1e-5:
+                    raise
 
     def _joint_plan(self) -> tuple:
         p = self.program
-        steps, unknown, equations = self.initial.joint()
+        steps, unknown, equations, last = self.initial.joint()
         numbers = {v.id: k for k, v in enumerate(unknown)}
         uses = Uses(lambda n: 1 << numbers[n.id] if n.op == "var" and n.id in numbers else 0)
         f, rows, cols, entries = [], [], [], []
@@ -272,7 +425,8 @@ class Simulation:
         scale = np.array([nominal(v) for v in unknown])
         kept = np.array([p.slots[x.unknown[0].id] for x in steps], dtype=np.int32)
         u = np.array([p.slots[v.id] for v in unknown], dtype=np.int32)
-        return first, second, u, scale, np.array(f, dtype=np.int32), np.array(rows), np.array(cols), np.array(entries), kept
+        third = p.plan(last, False)
+        return first, second, third, u, scale, np.array(f, dtype=np.int32), *map(np.array, (rows, cols, entries)), kept
 
     def _solve_jointly(self, t: float) -> None:
         """All initial equations at once by least squares, for conditions that are redundant or leave something open; what
@@ -281,7 +435,7 @@ class Simulation:
         from scipy.sparse.linalg import splu
 
         k = self.kernel
-        first, second, u, scale, f, rows, cols, entries, kept = self.joint  # type: ignore[misc]
+        first, second, third, u, scale, f, rows, cols, entries, kept = self.joint  # type: ignore[misc]
         n, m = len(u), len(f)
         x = k.c[u, 0].copy()
 
@@ -293,6 +447,7 @@ class Simulation:
         with np.errstate(all="ignore"):
             for _ in range(40):
                 before = k.c[kept, 0].copy()
+                k.values(third)
                 k.values(first)
                 r, a = at(x)
                 damped, done = False, False
@@ -324,6 +479,7 @@ class Simulation:
                         damped = True
                 if not done:
                     break
+                k.values(third)
                 k.values(first)
                 if np.array_equal(before, k.c[kept, 0], equal_nan=True):
                     return
@@ -425,7 +581,7 @@ class Simulation:
                     return False
                 x = x + dx
                 if np.max(np.abs(dx) / (scale + np.abs(x))) < 1e-11:
-                    return float(np.linalg.norm(f * weight)) < 1e-9 * (1.0 + float(np.max(np.abs(x / scale))))
+                    return float(np.linalg.norm(f * weight)) < 1e-9 * (1.0 + min(float(np.max(np.abs(x / scale))), 1e6))
         return False
 
     def _defined(self, number: int, u: np.ndarray, x: np.ndarray, scale: np.ndarray) -> np.ndarray | None:
@@ -548,60 +704,76 @@ class Simulation:
     def event(self, t: float, first: bool = False) -> None:
         """New values of everything at the time t, with the discrete equations repeated until nothing changes."""
         k = self.kernel
-        k.moment += 1
+        if t != k.moment_at:
+            k.moment, k.moment_at = k.moment + 1, t
         k.missing = None
         k.live(True)
         k.hint[self.momentary] = math.nan  # they have no side from which the moment is reached
         # initial() holds in the first round only; the rounds after it belong to an ordinary event.
         flags = np.append(self.flags, self.program.initial).astype(np.int32) if first else self.flags
+        endless = 0
         for _ in range(60):
-            bad, _ = k.event(self.event_plan, *self.pre, self.reinits, flags)
+            bad = k.event(self.event_plan, *self.pre, self.reinits, flags)
             if bad == 0:
                 break
             if bad < 0:
-                raise NoSolution(f"The discrete equations change without an end at t = {t:g}.")
+                # A current that is zero but for rounding may open and close a switch by turns: what lies below that counts
+                # as equal.
+                endless += 1
+                if endless > 3:
+                    raise NoSolution(f"The discrete equations change without an end at t = {t:g}.")
+                k.loosen(100.0**endless)
+                continue
             step = self.program.plans[self.event_plan].steps[bad - 1]
             if not self._again(step):
                 raise NoSolution(self._complaint(step, t))
+        if endless:
+            k.loosen(1.0)
         k.hint[:] = np.where(np.isnan(k.mode), k.hint, k.mode)
         k.live(False)
         if self.program.constraints and not k.project():
             raise NoSolution(f"The constraints between the states cannot be met at t = {t:g}.")
-        self._present()
+        self._present(t)
         self._checks(t)
 
-    def _present(self) -> None:
+    def _present(self, t: float) -> None:
         """A function without a value is an error if a variable needs it."""
         k = self.kernel
         if k.missing is not None or k.problem:
             s, p = self.system, self.program
-            slots = [p.slots[v.id] for v in (*s.all_states, *s.unknowns, *(v for v, _, _ in s.discrete))]
+            tops = [v for v in s.unknowns if v.id not in self.formulas]
+            slots = [p.slots[v.id] for v in (*s.all_states, *tops, *(v for v, _, _ in s.discrete))]
             if not np.isfinite(k.c[slots, 0]).all():
-                raise k.missing or ModelError(k.problem)
+                raise ModelError(f"{str(k.missing or k.problem).rstrip('.')}, at t = {t:g}.")
 
     def _checks(self, t: float) -> None:
         k = self.kernel
-        if not self.check_slots and not self.stops:
+        if not (self.check_slots or self.stops or self.actions):
             return
         k.live(True)
         k.values(self.check_plan)
         k.live(False)
         k.hint[self.check_conditions] = k.mode[self.check_conditions]
+        for guard, slots, args, op in self.actions:
+            if k.c[guard, 0]:
+                values = zip(slots, args)
+                decode = self.program.decode
+                op.compute([decode(k.c[i, 0], a.type, getattr(a, "enum", None)) if isinstance(a, Node) else a for i, a in values])
         for guard, test, c in self.check_slots:
             if k.c[guard, 0] and not k.c[test, 0]:
-                text = self._message(c.message)
+                text = self._message(c.guard, c.message)
                 if c.level == "error":
                     why = f" {k.problem}" if k.problem and "nan" in text else ""
                     raise AssertionFailed(f"Assertion failed at t = {t:g}: {text}{why}")
                 self.warnings.append(f"t = {t:g}: {text}")
-        for active, message in self.stops:
+        for active, guard, message in self.stops:
             if k.c[active, 0]:
-                self.stopped = self._message(message) or "terminate"
+                self.stopped = self._message(guard, message) or "terminate"
         k.c[self.noted, 0] = 0.0
 
-    def _message(self, m: Any) -> str:
+    def _message(self, guard: Any, m: Any) -> str:
         if isinstance(m, Node):
-            return str(self.program.decode(self.kernel.c[self.messages[m.id], 0], "S"))
+            return str(self.program.decode(self.kernel.c[self.messages[guard, m.id], 0], "S"))
         return str(m)
 
     # --------------------------------------------------------------------------------------------- the course
@@ -617,7 +789,9 @@ class Simulation:
         self.flags = np.array([slot for slot, _, _ in self.sample_slots], dtype=np.int32)
         k.c[self.flags, 0] = 0.0
         k.noise[:] = p.noise[: len(k.noise)]  # the program may have grown since, for a residual or a message
+        k.moment, k.moment_at = k.moment + 1, start
         self.initialise(start)
+        self.started = True
         k.values(self.sample_plan)
         first = [float(k.c[a, 0]) for _, a, _ in self.sample_slots]  # clocks start with the simulation
         self.sampled = [
@@ -628,21 +802,32 @@ class Simulation:
         ready = clock.perf_counter()
         if k.singular():
             self.warnings.append("Some equations leave variables open at the beginning; these keep their start values.")
+        span = max(abs(stop - start), 1e-300)
+        self.unit = min(span, 1.0)
+        k.lib.pm_unit(k.handle, self.unit)
         choice = Choice(self, method)
-        kept = [*s.all_states, *s.unknowns, *(v for v, _, _ in s.discrete)]
+        kept = [*s.all_states, *(v for v in s.unknowns if v.id not in self.formulas), *self.flowing]
+        flowing = {v.id for v in self.flowing}
+        steady = [v for v, _, _ in s.discrete if v.id not in flowing]
+        held, held_slots, rows = Held([v.id for v in steady]), np.array([p.slots[v.id] for v in steady], dtype=int), 0
         column = {v.id: i for i, v in enumerate(kept)}
         keep = np.array([p.slots[v.id] for v in kept], dtype=np.int32)
+        loud_slots = np.array([p.slots[v.id] for v in self.flowing], dtype=int)
         width = (len(kept), k.top + 1)
         room = max(4, min(1000, int(4e7 / max(8 * width[0] * width[1], 1))))
         buffers = np.empty(room), np.empty(room), np.empty((room, *width))
         choice.lengths = np.empty(room)
-        kept_slots = keep.astype(int)
+        kept_slots = np.concatenate([keep.astype(int), held_slots])
+        moving = np.array([p.slots[v.id] for c in s.chains for v in c], dtype=int)
+        state_slots = np.array([p.slots[v.id] for v in s.states], dtype=int)
         when, following = np.zeros(len(k.hint)), np.zeros(len(k.hint))
         parts: list[tuple] = []
         origins: list[np.ndarray] = []
         events: list[float] = []
         t, steps, still = start, 0, 0
-        span = max(abs(stop - start), 1e-300)
+        again, again_at = 0, -math.inf  # how often equations had to be solved in another way at the same moment
+        bare, bare_at, by = 0, -math.inf, 0.0  # moments without a series, one after the other
+        chosen_at = changed_at = exact_at = -math.inf  # when other states or the other method were chosen after a failure
         next_sample = [self._next(x, start, True) for x in self.sampled]
         quiet = np.array([*p.quiet[: len(k.noise)], 1]) > 0
         row = np.zeros(len(k.noise), dtype=int)  # how often each condition has ended the last steps, one after the other
@@ -661,12 +846,19 @@ class Simulation:
                 )  # fmt: skip
                 middle = 0.5 * choice.lengths[:done]
             else:
-                views = tuple(b[: choice.portion] for b in buffers)
-                done, why = k.run(self.run_plan, p.clock, target, tolerance, span, 1e-15, keep, *views, when, following)
+                most_ = min(room, choice.portion)
+                done, why = k.run(self.run_plan, p.clock, target, tolerance, span, 1e-15, most_, keep, *buffers, when, following)
                 middle = 0.0
+            if done and self.flowing and np.isnan(first := buffers[2][:done, len(kept) - len(self.flowing) :, 0]).any():
+                i = int(np.argmax(np.isnan(first).any(axis=1)))  # where a function has no value for the first time
+                k.c[keep, 0] = buffers[2][i, :, 0]
+                k.c[p.clock, 0] = buffers[0][i] + (middle[i] if choice.implicit else 0.0)
+                k.values(self.run_plan)
             t = float(k.c[p.clock, 0])
-            self._present()
+            self._present(t)
             if done:
+                held.take(rows, k.c[held_slots, 0])
+                rows += done
                 parts.append(tuple(b[:done].copy() for b in buffers))
                 origins.append(parts[-1][0] + middle)
                 steps += done
@@ -677,12 +869,78 @@ class Simulation:
                 raise TimeoutError(f"The computation reached t = {t:g} in {budget:g} s ({steps} steps, {len(events)} events).")
             if steps > most:
                 raise NoSolution(f"More than {most} steps are needed; the computation stopped at t = {t:g}.")
+            if why == 7 or why in (3, 4) and choice.implicit and t != chosen_at and choice.stiff.select():
+                if why == 7:
+                    choice.stiff.select()
+                chosen_at = t
+                continue
+            if why in (3, 4) and choice.implicit and not choice.forced:
+                choice.leave()
+                k.values(self.run_plan)
+                continue
+            if why == 4 and t - changed_at > 1e-9 * span and choice.enter():
+                changed_at = t
+                k.values(self.run_plan)
+                continue
             if why == 3:
                 failed = k.failed()
                 step = (2, failed) if failed >= 0 else (9,)
-                if step[0] == 2 and self._harder(failed):
+                again = again + 1 if t == again_at else 0
+                again_at = t
+                if again in (0, 4):  # several conditions may have to change at the same time
+                    try:
+                        self._before()
+                        self.event(t)
+                        events.append(t)
+                        continue
+                    except NoSolution:
+                        pass
+                if step[0] == 2 and again < 4 and self._harder(failed):
                     continue
                 raise NoSolution(self._complaint(step, t))
+            if why == 6:
+                bare = bare + 1 if t - bare_at <= 1e-6 * span + 2.0 * by else 1
+                bare_at = t
+                plain = np.isfinite(k.c[state_slots]).all()  # only what follows from the states has no series
+                if exact_at != t and not np.isfinite(k.c[moving, 0]).all():
+                    exact_at = t
+                    if self._exactly(t, moving):
+                        events.append(t)
+                        continue
+                if bare > 12 and not plain or not np.isfinite(k.c[moving, 0]).all():
+                    raise NoSolution(f"A variable has no series at t = {t:g}: it begins to change there without a finite slope.")
+                by = min(1e-10 * span * 4.0 ** min(bare, 12), stop - t)
+                held.take(rows, k.c[held_slots, 0])
+                rows += 1
+                if plain:
+                    k.lib.pm_lenient(k.handle, 1)
+                    # After a kink the first short step finds a series. Rounding errors of a zero never will.
+                    one = 1 if bare < 4 else min(100, room)
+                    until = min(t + by, target) if bare < 4 else target
+                    done, why = k.run(
+                        self.run_plan, p.clock, until, tolerance, span, 1e-15, one, keep, *buffers, when, following
+                    )  # fmt: skip
+                    k.lib.pm_lenient(k.handle, 0)
+                    series = buffers[2][:done].copy()
+                    series[:, :, 1:][np.isnan(series[:, :, 1:]) & np.isfinite(series[:, :, :1])] = 0.0
+                    parts.append((buffers[0][:done].copy(), buffers[1][:done].copy(), series))
+                    rows += done - 1
+                else:
+                    parts.append((np.array([t]), np.array([by]), self._nudge(np.zeros(0, dtype=int), by, keep)[None]))
+                origins.append(parts[-1][0])
+                t = float(k.c[p.clock, 0])
+                if why not in (0, 1) or why == 0 and t < target:
+                    continue
+            if why == 8:  # a function took another course: does that change a discrete variable?
+                known, earlier = k.c[loud_slots, 0], k.c[self.pre[1], 0]
+                k.values(self.run_plan)
+                if not np.array_equal(known, k.c[loud_slots, 0]):
+                    self._before()
+                    steps_ = np.isin(self.pre[0], p.pre_steps)
+                    k.c[self.pre[0][steps_], 0] = earlier[steps_]
+                    self.event(t)
+                    events.append(t)
+                continue
             if why == 5:
                 raise NoSolution(f"No memory is left for the past of the delayed variables at t = {t:g}.")
             if why == 4:
@@ -703,6 +961,8 @@ class Simulation:
                 if still > 3:
                     self._quieten(changed)
                 k.hint[changed] = k.mode[changed] = following[changed]
+                if p.belts:  # what leaves a belt from now on is looked for now, not in the middle of the next step
+                    k.values(self.run_plan)
                 if still > 20 and still % 10 == 0:
                     self._leap(t, still)
                 samples = [x for x in next_sample if abs(x - t) <= 1e-12 * max(span, abs(t))]
@@ -710,6 +970,8 @@ class Simulation:
                     t = min(samples)
                     k.c[p.clock, 0] = t
                 if t - before <= 1e-13 * max(span, abs(t)) and self._undefined(kept_slots):
+                    held.take(rows, k.c[held_slots, 0])
+                    rows += 1
                     parts.append((np.array([t]), np.array([1e-9 * span]), self._nudge(changed, 1e-9 * span, keep)[None]))
                     origins.append(parts[-1][0])
                     t = float(k.c[p.clock, 0])
@@ -730,25 +992,58 @@ class Simulation:
                 self.event(t)
                 events.append(t)
         k.values(self.run_plan)
-        final = {v.id: float(k.c[p.slots[v.id], 0]) for v in (*kept, *s.parameters)}
+        if p.ends:  # the event at the end of a successful run
+            self._before()
+            k.c[p.terminal, 0] = 1.0
+            self.event(t)
+            k.c[p.terminal, 0] = 0.0
+            events.append(t)
+            k.values(self.run_plan)
+        final = {v.id: float(k.c[p.slots[v.id], 0]) for v in (*kept, *steady, *s.parameters, *s.flat.open.values())}
         begin_, length, coefficients = (
             (np.concatenate(x) for x in zip(*parts)) if parts else (np.zeros(1), np.zeros(1), np.zeros((1, *width)))
         )
         origin = np.concatenate(origins) if origins else np.zeros(1)
         solid = length > 0
+        if not parts:
+            held.take(0, k.c[held_slots, 0])
         if solid.any():
+            held.renumber(np.cumsum(solid) - solid)
             begin_, length, coefficients, origin = begin_[solid], length[solid], coefficients[solid], origin[solid]
         names = {v.name: s.value_of(v) for v in s.flat.variables}
         names.update({n: v for n, v in s.flat.parameters.items() if isinstance(v, (int, float, bool, g.Literal, str))})
+        if self.derived:
+            k.values(self.derived_plan)
+            names.update({n: float(k.c[slot, 0]) for n, slot in self.derived.items()})
         names["time"] = s.time
-        ended = clock.perf_counter()
-        return Result(
+        result = Result(
             s, names, begin_, length, origin, coefficients, column, final, t, events, list(dict.fromkeys(self.warnings)),
-            {"prepare": self.preparation, "initialise": ready - begun, "solve": ended - ready},
+            {"prepare": self.preparation, "initialise": ready - begun, "solve": 0.0},
             {"steps": int(solid.sum()), "events": len(events), "states": len(s.states), "unknowns": len(s.unknowns)},
             self.stopped,
             choice.text(),
+            held,
+            Formulas(self.formulas),
         )  # fmt: skip
+        result.warnings += _outside(result)
+        result.times["solve"] = clock.perf_counter() - ready
+        return result
+
+    def _exactly(self, t: float, moving: np.ndarray) -> bool:
+        """Compare without regard to rounding errors: sqrt(max(0, x)) has no value where x = -1e-18 still counts as
+        positive. Whether everything has a value then."""
+        k = self.kernel
+        k.hint[:] = math.nan
+        k.loosen(0.0)
+        try:
+            self._before()
+            self.event(t)
+            k.values(self.run_plan)
+        except NoSolution:
+            return False
+        finally:
+            k.loosen(1.0)
+        return bool(np.isfinite(k.c[moving, 0]).all())
 
     def _quieten(self, changed: np.ndarray) -> None:
         """Conditions that change again and again at one moment compare quantities that are zero but for rounding."""
@@ -837,13 +1132,18 @@ class Choice:
     def __init__(self, sim: Simulation, method: str) -> None:
         if method not in ("", "explicit", "implicit"):
             raise ValueError(f"The method is 'explicit' or 'implicit', not {method!r}.")
-        self.sim, self.forced = sim, bool(method)
-        self.implicit = method == "implicit" and bool(sim.system.states)
+        if method == "implicit" and sim.program.belts:
+            sim.warnings.append("The explicit series is used: the implicit method does not know spatialDistribution(...).")
+            method = "explicit"
+        self.sim, self.forced = sim, bool(method) or bool(sim.program.belts)
+        self.states = bool(sim.system.states)
+        self.implicit = method == "implicit" and self.states
         self.stiff: Any = None
         self.lengths = np.zeros(0)
         self.explicit_length = 0.0  # mean length of its steps
         self.portion = 100
-        self.trial = False
+        self.trial, self.tried = False, 0
+        self.before = self.moved = 0.0  # work and time at the beginning of the trial
         self.wait = 0
         self.used = {False: 0, True: 0}  # steps of each method; the key tells whether it is implicit
         if self.implicit:
@@ -862,12 +1162,26 @@ class Choice:
             self.stiff = Stiff(self.sim)
         else:
             self.stiff.forget()
-        self.stiff.h = self.explicit_length * 10 if self.explicit_length else 1e-6
+        self.stiff.h = self.explicit_length * 10 if self.explicit_length else 1e-6 * self.sim.unit
+
+    def enter(self) -> bool:
+        """The explicit series does not get any further; whether there is another way."""
+        if self.implicit or self.forced or not self.states:
+            return False
+        self.implicit, self.trial, self.portion, self.tried = True, False, 500, 0
+        self.begin()
+        self.before, self.moved = self.stiff.work(), 0.0
+        return True
+
+    def leave(self) -> None:
+        """The implicit method does not get any further."""
+        self.implicit = self.trial = False
+        self.wait, self.portion, self.tried = 3000, 1000, 0
 
     def report(self, done: int, moved: float, left: float, why: int) -> None:
         """Compare the methods by the time that they cover in a step."""
         self.used[self.implicit] += done
-        if self.forced or not self.sim.system.states:
+        if self.forced or not self.states:
             return
         mean = moved / max(done, 1)
         if not self.implicit:
@@ -876,12 +1190,60 @@ class Choice:
             if self.wait <= 0 and done >= 40 and left > 300 * mean:
                 self.implicit, self.trial, self.portion = True, True, 25
                 self.begin()
-        elif self.trial and (done >= 15 or why == 3):
-            self.trial = False
-            if mean < 15 * self.explicit_length:
+                self.before, self.moved = self.stiff.work(), 0.0
+            return
+        self.moved += moved
+        self.tried += done
+        if self.tried >= (15 if self.trial else 500) or self.trial and why == 3:
+            now = self.stiff.work()
+            other = self.explicit_length * (now - self.before)  # how far the explicit series would have come
+            if self.trial and (self.moved < other or why == 3):
                 self.implicit, self.wait, self.portion = False, 3000, 1000
+            elif not self.trial and self.moved < 0.5 * other:
+                self.implicit, self.wait, self.portion = False, 200, 200
             else:
-                self.portion = 1000
+                self.portion = 500
+            self.trial, self.tried, self.moved, self.before = False, 0, 0.0, now
+
+
+def _needed(system: System) -> set[int]:
+    """The variables on which the course of the model depends; the others are only results."""
+    of = {system.unknowns[k].id: b for b in system.blocks for k in b.unknowns}
+    roots: list[Any] = [c[-1] for c in system.chains if len(c) > 1]
+    roots += [x for v, x, _ in (*system.discrete, *system.dependent) for x in (v, x)]
+    roots += [x for r in system.reinits for x in (r.active, r.var, r.value)] + [x[0] for x in (*system.stops, *system.actions)]
+    roots += [x for c in system.checks for x in (c.guard, c.test)]
+    roots += [x for e in system.remaining for x in (e.left, e.right)]
+    out: set[int] = set()
+    seen: dict[int, Any] = {}
+    while roots:
+        found = g._unknown(roots, seen)
+        seen.update((n.id, n) for n in found)
+        out.update(n.id for n in found if n.op == "var")
+        blocks = {id(b): b for n in found if (b := of.get(n.id)) is not None}
+        roots = [x for b in blocks.values() for i in b.equations for x in (system.equations[i].left, system.equations[i].right)]
+    return out
+
+
+def _terms(e: Equation, v: Var, slots: dict[int, int]) -> list[int]:
+    """Where the terms of the sum are that gives `v`, as far as they are variables or have been computed anyway."""
+    single, others, _ = summands(g.sub(e.left, e.right))
+    if v not in single or len(single) + len(others) < 3 or abs(single[v]) != 1.0:
+        return []
+    return [slots[n.id] for n in (*single, *others) if n is not v and n.id in slots]
+
+
+def _polar(system: System) -> set[int]:
+    """Angles and lengths of vectors: they jump or have a kink where the vector is zero for a moment."""
+    out = set()
+    for b in system.blocks:
+        if len(b.unknowns) == 1:
+            v, e = system.unknowns[b.unknowns[0]], system.equations[b.equations[0]]
+            nodes = g.walk([e.left, e.right])
+            tops = [x for x in (e.left, e.right) if isinstance(x, Node)]
+            if any(n.op == "atan2" for n in nodes) or any(n.op == "sqrt" for n in tops):
+                out.add(v.id)
+    return out
 
 
 def _flowing(system: System) -> list[tuple[Var, Any, str]]:
@@ -919,16 +1281,71 @@ def _flowing(system: System) -> list[tuple[Var, Any, str]]:
         changing = found
 
 
+def _heard(system: System, flowing: list[Var]) -> bool:
+    """Whether something happens when one of these variables changes."""
+    ids = {v.id for v in flowing}
+    uses = Uses(lambda n: n.id in ids)
+    roots = [x for v, x, _ in system.discrete if v.id not in ids] + [x for _, x, _ in system.dependent]
+    roots += [x for r in system.reinits for x in (r.active, r.value)]
+    roots += [x for y in (*system.stops, *system.actions) for x in y[:-1]]
+    roots += [x for c in system.checks for x in (c.guard, c.test)]
+    everything = g.walk([*roots, *(x for e in system.equations for x in (e.left, e.right))])
+    events = [n for n in everything if n.extra and n.op in ("<", "<=", ">", ">=", "==", "<>")]
+    return any(uses(x) for x in (*roots, *events))
+
+
+def _outside(result: Result, most: int = 5) -> list[str]:
+    """Messages about variables that leave their limits `min` and `max`, judged by one value in each step."""
+    out, seen = [], set()
+    steps = np.arange(len(result.origin))
+    for v in result.system.flat.variables:
+        limits = [x if isinstance(x, (int, float)) and not isinstance(x, bool) else None for x in (v.min, v.max)]
+        if v.type not in ("R", "I") or limits == [None, None]:
+            continue
+        x = result.names[v.name]
+        if not isinstance(x, Var):
+            continue
+        if x.id in result.column:
+            values = result.coefficients[:, result.column[x.id], 0]
+        elif result.formulas is not None and x.id in result.formulas.of:
+            values = result._of(x, result.origin)
+        elif result.held is not None and x.id in result.held.place:
+            values = result.held(x.id, steps)
+        else:
+            values = np.full(1, result.final.get(x.id, np.nan))
+        for name, limit, sign in zip(("min", "max"), limits, (1, -1)):
+            if limit is None or abs(limit) > 1e300 or (x.id, name, limit) in seen:
+                continue
+            seen.add((x.id, name, limit))
+            wrong = sign * (limit - values) > 1e-6 * max(abs(limit), nominal(v))
+            if wrong.any():
+                k = int(np.argmax(wrong))
+                out.append(f"{v.name!r} leaves its limits at t = {result.origin[k]:.6g}: {values[k]:.6g}, {name} = {limit:.6g}.")
+    return out if len(out) <= most else [*out[:most], f"{len(out) - most} more variables leave their limits."]
+
+
 def simulate(flat: Flat, times: Iterable[float] | None = None, **options: Any) -> Result:
     """Solve with the settings of the model's `experiment` annotation unless others are given."""
     settings = flat.experiment
     begin = float(options.pop("start", settings.get("StartTime", 0.0)))
     end = float(options.pop("stop", settings.get("StopTime", begin + 1.0)))
     order = options.pop("order", 14)
+    sim = Simulation(flat, order)
     try:
-        return Simulation(flat, order).run(begin, end, **options)
-    except NoStart as e:
+        return sim.run(begin, end, **options)
+    except (NoStart, AssertionFailed) as e:
+        assumed = set(sim.initial.assumed) & set(sim.initial.chosen)
+        if sim.started or not isinstance(e, NoStart) and not assumed:
+            raise
+        failure = e
+    ways = [{"joint": True}] if isinstance(failure, NoStart) else []
+    if assumed:  # zero for states of which the model says nothing
+        ways += [{"given": True}, {"given": True, "joint": True}]
+    for way in ways:
+        sim = Simulation(flat, order, **way)
         try:
-            return Simulation(flat, order, joint=True).run(begin, end, **options)
-        except NoStart:
-            raise e from None
+            return sim.run(begin, end, **options)
+        except (NoStart, AssertionFailed):
+            if sim.started:
+                raise
+    raise failure from None

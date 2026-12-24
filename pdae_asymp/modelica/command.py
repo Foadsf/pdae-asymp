@@ -20,6 +20,7 @@ from .graph import NotDetermined, Var
 from .kernel import compiled
 from .reduce import reduce_model
 from .simulate import NoSolution, Result
+from .studies import Study, study
 
 FEW = 30  # variables in the text unless all are asked for
 
@@ -50,10 +51,14 @@ def run(args: argparse.Namespace) -> int:
         if not sep:
             raise ValueError(f"--param expects NAME=EXPR, got {item!r}")
         changes[name.strip()] = value.strip()
-    asked = {"parameters": changes, "library": args.library or (), "max_time": args.max_time}
+    asked = {"parameters": changes, "library": args.library or (), "max_time": args.max_time, "foreign": args.foreign_code}
     points = [_moment(p) for p in args.eval_points or []]
+    if args.vary:
+        return _study(args, points, asked)
+    if args.processes != 1:
+        raise ValueError("--processes shares the cases of --vary; one simulation is computed by one process.")
     if args.check:
-        _write(args, _analysis(load(args.file, args.model, **asked)))
+        _write(args, _analysis(load(args.file, args.model, units=True, **asked)))
         return 0
     result = simulate(
         args.file, args.model, start=args.start, stop=args.stop, tolerance=1e-10 if args.tol is None else args.tol,
@@ -69,6 +74,79 @@ def run(args: argparse.Namespace) -> int:
     if args.plot:
         _plot(result, args.show, Path(args.plot).expanduser().resolve())
     return 0
+
+
+def _values(item: str) -> tuple[str, np.ndarray]:
+    name, sep, text = item.partition("=")
+    try:
+        if text.count(":") == 2:
+            first, last, number = text.split(":")
+            values = np.linspace(float(first), float(last), int(number))
+        else:
+            values = np.array([float(x) for x in text.split(",")])
+    except ValueError:
+        sep = ""
+        values = np.zeros(0)
+    if not sep or not name.strip() or not len(values):
+        raise ValueError(f"--vary expects NAME=10,20,50 or NAME=FIRST:LAST:NUMBER, got {item!r}")
+    return name.strip(), values
+
+
+def _study(args: argparse.Namespace, points: list[float], asked: dict[str, Any]) -> int:
+    """One line for each case."""
+    for name in ("check", "plot"):
+        if getattr(args, name):
+            raise ValueError(f"--{name} is not available with --vary.")
+    if not args.show:
+        raise ValueError("--vary needs the variables of the output: --show NAME")
+    found = study(
+        args.file, args.model, vary=dict(map(_values, args.vary)), outputs=args.show, times=points or None,
+        start=args.start, stop=args.stop, tolerance=1e-10 if args.tol is None else args.tol, method=args.method,
+        processes=args.processes, **asked,
+    )  # fmt: skip
+    _write(args, _study_json(found) if args.format == "json" else _study_text(found))
+    if args.export_csv:
+        path = Path(args.export_csv).expanduser().resolve()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", newline="", encoding="utf-8") as handle:
+            csv.writer(handle).writerows(_study_rows(found, repr))
+    return 3 if any(found.problems) else 0
+
+
+def _study_rows(s: Study, form: Any) -> list[list[str]]:
+    moments = [] if math.isnan(s.times[0]) else ["time"]
+    rows = [[*s.parameters[0], *moments, *s.values]]
+    for i, case in enumerate(s.parameters):
+        for k, t in enumerate(s.times):
+            rows.append(
+                [form(float(x)) for x in (*case.values(), *([t] if moments else []), *(v[i, k] for v in s.values.values()))]
+            )
+    return rows
+
+
+def _study_text(s: Study) -> str:
+    rows = _study_rows(s, lambda x: f"{x:.9g}")
+    width = [max(map(len, column)) for column in zip(*rows)]
+    once = f"translated for each case, since {s.reason}" if s.reason else "translated once"
+    if not s.reason and s.translated:
+        once += f", and again for {len(s.translated)} case(s)"
+    lines = [f"=== {len(s)} case(s), {once} ==="]
+    lines += ["  ".join(x.rjust(w) for x, w in zip(row, width)) for row in rows]
+    lines += [f"  [!] case {i + 1}: {p}" for i, p in enumerate(s.problems) if p]
+    return "\n".join(lines)
+
+
+def _study_json(s: Study) -> str:
+    def plain(x: float) -> float | None:
+        return x if math.isfinite(x) else None
+
+    cases = [
+        {"parameters": case, "problem": s.problems[i] or None, "info": s.counts[i], "seconds": round(s.seconds[i], 6),
+         "values": {name: [plain(float(x)) for x in v[i]] for name, v in s.values.items()}}
+        for i, case in enumerate(s.parameters)
+    ]  # fmt: skip
+    times = None if math.isnan(s.times[0]) else s.times.tolist()
+    return json.dumps({"engine": "time", "times": times, "translated again": len(s.translated), "cases": cases}, indent=2)
 
 
 def execute(args: argparse.Namespace) -> int:
@@ -241,5 +319,6 @@ def _analysis(flat: Any) -> str:
     lines += [f"  {x.name if isinstance(x, Var) else g.text(x)}" for x in system.states[:FEW]]
     if len(system.states) > FEW:
         lines.append(f"  and {len(system.states) - FEW} more")
-    lines += [f"  [!] {w}" for w in flat.warnings]
+    lines.append(f"Units         : {f'{len(flat.units)} contradiction(s)' if flat.units else 'no contradiction found'}")
+    lines += [f"  [!] {w}" for w in (*flat.units, *flat.warnings)]
     return "\n".join(lines)

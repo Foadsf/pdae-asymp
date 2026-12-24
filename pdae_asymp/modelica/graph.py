@@ -78,6 +78,13 @@ def apart() -> Iterator[None]:
         _table = before
 
 
+def share(nodes: Iterable[Node]) -> None:
+    """Enter nodes that exist already into the table in use, so that the same operation gives the same node again."""
+    for n in nodes:
+        if not isinstance(n, Var):
+            _table.setdefault((n.op, n.type, n.extra, *[a.id if isinstance(a, Node) else (a, a.__class__) for a in n.args]), n)
+
+
 class Node:
     """An operation on other expressions. `type` is R, I, B, S or E."""
 
@@ -133,6 +140,18 @@ class Var(Node):
         self.unit = self.select = self.flow = self.comment = self.causality = ""
         self.protected = False
         self.at = ""
+
+
+def fallback(kind: str, low: Any = None, high: Any = None, enum: Any = None) -> Any:
+    """The start value if none is given: the one closest to zero within the limits (4.9)."""
+    if kind == "E":
+        return low if isinstance(low, Literal) else Literal(enum, 1)
+    if kind not in ("R", "I"):
+        return {"B": False, "S": ""}.get(kind)
+    zero = 0.0 if kind == "R" else 0
+    if isinstance(low, (int, float)) and low > 0:
+        return type(zero)(low)
+    return type(zero)(high) if isinstance(high, (int, float)) and high < 0 else zero
 
 
 def node(op: str, args: tuple, type_: str, extra: Any = None) -> Node:
@@ -468,6 +487,9 @@ def _extreme(op: str, f: Callable, a: Any, b: Any) -> Any:
     t = _numeric(a, b, op)
     if not isinstance(a, Node) and not isinstance(b, Node):
         return f(a, b) if t == "I" else float(f(a, b))
+    for x, y in ((a, b), (b, a)):  # a flow that is zero but for rounding errors must not be on both sides of max(0, abs(m))
+        if isinstance(x, Node) and x.op in ("abs", "sqrt", "exp") and not isinstance(y, Node) and y <= 0:
+            return _real(x if op == "max" else y) if t == "R" else x if op == "max" else y
     return a if a is b else node(op, (_real(a), _real(b)) if t == "R" else (a, b), t)
 
 
@@ -502,6 +524,12 @@ def _unknown(roots: list[Any], done: dict[int, Any]) -> list[Node]:
             else:
                 order.append(n)
     return order
+
+
+def inputs(call: Node) -> tuple:
+    """The arguments of a function call; the results of a call with very many share one node "all" that holds them."""
+    a = call.args
+    return (*a[0].args, *a[1:]) if a and isinstance(a[0], Node) and a[0].op == "all" else a
 
 
 def variables(root: Any) -> list[Var]:
@@ -642,6 +670,8 @@ def partial(n: Node, k: int) -> Any:
     if op == "table2":
         t, p, q = n.extra if isinstance(n.extra, tuple) else (n.extra, 0, 0)
         return node("table2", a, "R", (t, p + (k == 0), q + (k == 1)))
+    if op == "belt" and k in (1, 2):  # only their past counts
+        return 0.0
     if op == "call" and n.type == "R" and not n.extra[0].closed:
         call, part = n.extra
         return node("call", a, "R", (call, call.slope(part, k))) if a[k].type == "R" else 0.0

@@ -1,7 +1,7 @@
 """External functions of the Modelica Standard Library, written anew in Python.
 
-A model names functions of C libraries. No foreign code is loaded: the functions listed here are computed with NumPy,
-SciPy and the Python standard library, and all others are refused with their name.
+A model names functions of C libraries. The functions listed here are computed with NumPy, SciPy and the Python standard
+library instead. All others are refused with their name, unless the user allows foreign code, see `foreign.py`.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def provides(*names: str) -> Callable:
 
 
 def call_external(ev: Evaluator, t: FunctionType, env: Env) -> Any:
-    from .evaluate import Opaque
+    from .evaluate import Effect, Opaque
 
     ext = t.external
     name = ext.function or t.elem.tree.name
@@ -48,14 +48,23 @@ def call_external(ev: Evaluator, t: FunctionType, env: Env) -> Any:
         if name not in BUILTIN:
             raise ModelError(f"The built-in function {name!r} is not known.")
         return BUILTIN[name][0](ev, args, env)
-    from . import tables  # noqa: F401 - registers its functions
+    from . import tables, utilities  # noqa: F401 - they register their functions
 
+    if getattr(ev, "in_when", False) and name in EFFECTS:
+        raise Effect
     f = REGISTRY.get(name)
+    values = [env.frame.values[i.name] for i in t.inputs]
+    if f is None and ev.foreign:
+        if any(_depends(v) for v in values):
+            raise Opaque
+        from . import foreign
+
+        return foreign.call(ev, t, env)
     if f is None:
         raise ModelError(
-            f"The external function {name!r} ({ext.language}) of {t.elem.path!r} is not available; foreign code is never loaded."
+            f"The external function {name!r} ({ext.language}) of {t.elem.path!r} is foreign code, which is run only "
+            "if you allow it: foreign=True or --foreign-code."
         )
-    values = [env.frame.values[i.name] for i in t.inputs]
     if getattr(f, "symbolic", False):
         return f(ev, t, values)
     if any(_depends(v) for v in values):
@@ -71,6 +80,14 @@ def call_external(ev: Evaluator, t: FunctionType, env: Env) -> Any:
     )
     fixed = tuple(ev.typed(i, _tidy(v), env) if v is not None else v for i, v in zip(t.outputs, results))
     return fixed if len(fixed) != 1 else fixed[0]
+
+
+# What these do is seen outside of the model, so in a when clause they wait until it is active.
+EFFECTS = {
+    "ModelicaInternal_print", "ModelicaIO_writeRealMatrix", "ModelicaInternal_mkdir", "ModelicaInternal_rmdir",
+    "ModelicaInternal_removeFile", "ModelicaInternal_rename", "ModelicaInternal_copyFile", "ModelicaError",
+    "ModelicaInternal_getTime", "ModelicaInternal_temporaryFileName",
+}  # fmt: skip
 
 
 def _depends(v: Any) -> bool:
@@ -109,9 +126,10 @@ def _skip(text: str, start: int) -> int:
 
 @provides("ModelicaStrings_hashString")
 def _hash(text: str) -> int:
-    h = 0
-    for c in text.encode():
-        h = (h * 31 + c) & 0xFFFFFFFF
+    h = 0xAAAAAAAA  # the hash function of Arash Partow, as in the C library that belongs to the standard library
+    for i, c in enumerate(text.encode()):
+        h ^= ~((h << 11) + (c ^ h >> 5)) if i % 2 else h << 7 ^ c * (h >> 3)
+        h &= 0xFFFFFFFF
     return h - (1 << 32) if h & 0x80000000 else h
 
 
@@ -152,11 +170,6 @@ def _lines(name: str) -> list[str]:
 @provides("ModelicaError")
 def _error(text: str) -> None:
     raise ModelError(text)
-
-
-@provides("ModelicaInternal_print")
-def _print(text: str, name: str) -> tuple:
-    return ()
 
 
 # ------------------------------------------------------------------------------------- Modelica.Math.Random

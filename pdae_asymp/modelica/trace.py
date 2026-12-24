@@ -86,7 +86,10 @@ def _number(n: Node, args: tuple) -> Any:
             return n.extra.slope(args[0])
         if n.op == "table2" and not isinstance(n.extra, tuple):
             return n.extra(*args)
+        if n.op == "all":
+            return args
         if n.op == "call":
+            args = (*args[0], *args[1:]) if args and isinstance(args[0], tuple) else args
             call, part = n.extra
             if isinstance(part, int):
                 return call.compute(list(args))[part]
@@ -136,7 +139,7 @@ class Formula:
             self.program = p = Program(
                 SimpleNamespace(
                     all_states=list(inputs.values()), unknowns=[u for u, _, _ in oracle.solved], discrete=[], parameters=[],
-                    time=None,
+                    time=None, flat=SimpleNamespace(open={}),
                 ),
                 top,
             )  # fmt: skip

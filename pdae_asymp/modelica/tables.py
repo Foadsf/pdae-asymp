@@ -84,6 +84,9 @@ class Curve:
         jumps = np.flatnonzero(np.diff(x) == 0) + 1
         parts = np.split(np.arange(len(x)), jumps)  # between two equal points the curve jumps
         breaks, coeffs = [], []
+        if len(parts) > 1 and len(parts[0]) == 1:  # the first point has a value of its own, which holds before it
+            breaks.append(x[:1])
+            coeffs.append(np.array([[y[0], 0.0, 0.0, 0.0]]))
         for p in parts:
             if len(p) > 1:
                 breaks.append(x[p[:-1]])
@@ -179,9 +182,14 @@ class Table1D(ExternalValue):
         self.low, self.high = float(data[0, 0]), float(data[-1, 0])
         self.start, self.shift, self.extrapolation, self.kind = start, shift, extrapolation, kind
         self.events = 1
+        # the values of columns that are constant, unless something else is said before the start or outside of the table
+        free = start == -math.inf and extrapolation != 4
+        self.level = [float(y[0]) if free and np.all(y == y[0]) else None for y in (data[:, c - 1] for c in columns.tolist())]
 
     def value(self, column: int, u: Any) -> Any:
         c = self.curves[column - 1]
+        if self.level[column - 1] is not None:  # no intervals, and so no events at their borders
+            return self.level[column - 1]
         return g.node("table", (g.to_real(u),), "R", c) if isinstance(u, Node) else c(float(u))
 
     def next_event(self, t: float) -> float:

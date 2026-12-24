@@ -148,7 +148,7 @@ def show(e: Any) -> str:
     if e is None:
         return ""
     if isinstance(e, Num):
-        return repr(e.value)
+        return repr(e.value) + (f"'{e.unit}'" if e.unit is not None else "")
     if isinstance(e, Str):
         return f'"{e.value}"'
     if isinstance(e, Bool):

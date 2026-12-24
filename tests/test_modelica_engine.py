@@ -279,6 +279,9 @@ def test_libraries_in_directories(library: Path, monkeypatch: pytest.MonkeyPatch
     assert simulate("Lib.Example", library=[library / "Lib 1.0.0"]).at_end("g.y") == 4
     text = 'model M extends Lib.Example; annotation(uses(Lib(version = "1.0.0"))); end M;'
     assert simulate(text, library=[library]).at_end("g.y") == 4
+    assert not load(text, library=[library]).warnings
+    (found,) = load(text.replace("1.0.0", "1.5.0"), library=[library]).warnings
+    assert "written for Lib 1.5.0" in found and "2.0.0 is used" in found
     assert simulate(library / "Lib 1.0.0" / "Example.mo").at_end("g.y") == 4
     monkeypatch.setenv("MODELICAPATH", str(library))
     assert simulate("Lib.Parts.Gain").at_end("y") == 3
@@ -286,6 +289,43 @@ def test_libraries_in_directories(library: Path, monkeypatch: pytest.MonkeyPatch
         simulate("Nothing.Example", library=[library])
     with pytest.raises(ModelError, match="does not exist"):
         simulate("Lib.Example", library=[library / "missing"])
+
+
+def test_limits_of_variables_and_parameters() -> None:
+    text = """
+    model Limits
+      parameter Real R(min = 0) = -1; parameter Integer k(min = 1) = 1;
+      Real x(start = 1, fixed = true, min = 0.5); Integer n(max = 2, start = 0, fixed = true); Real y(min = 0) = x;
+    equation
+      der(x) = -x; when sample(0.1, 0.2) then n = pre(n) + 1; end when;
+    end Limits;
+    """
+    found = simulate(text).warnings
+    assert [w.split(" ")[0] for w in found] == ["'R'", "'x'", "'n'"], found
+    assert "min = 0.5" in found[1] and "t = 0.5: 3, max = 2" in found[2]
+
+
+def test_units_of_equations() -> None:
+    text = """
+    connector Pin Real v(unit = "V"); flow Real i(unit = "A"); end Pin;
+    connector Flange Real v(unit = "m/s"); flow Real i(unit = "A"); end Flange;
+    function f input Real x(unit = "s"); output Real y(unit = "m"); algorithm y := 2*x; end f;
+    model Units
+      Real x(unit = "m"); Real v(unit = "m/s"); Real t(unit = "s") = time; parameter Real a(unit = "N") = 1; Pin p; Flange q;
+      Real good(unit = "J") = a*x + 3*a*v*t + a*sqrt(x^2) + (if x > 1 then a*x else 2) + a*f(t)*cos(v*t/f(1)) + a*der(x)*t;
+      Real c[2](each unit = "m") = {x, v*t};
+    equation
+      der(x) = v; der(v) = sin(x); v + a = 2*f(x); connect(p, q); q.v = 1; when x > t then reinit(v, x); end when;
+    end Units;
+    """
+    found = load(text, units=True).units
+    assert load(text).units is None
+    for part in ("der(v) and sin(x)", "sin x", "v and a", "x of f and x", "p.v and q.v", "x and t", "v and x"):
+        assert sum(part in w for w in found) <= 1
+    for part in ("argument of sin x", "units of v and a differ", "units of x of f and x differ", "units of p.v and q.v differ",
+                 "units of x and t differ", "units of v and x differ"):  # fmt: skip
+        assert any(part in w for w in found), (part, found)
+    assert not any("good" in w or "c and" in w for w in found), found
 
 
 def test_parameters_times_and_errors() -> None:
@@ -373,3 +413,22 @@ def test_a_file_that_only_the_new_engine_reads(tmp_path: Path, capsys: pytest.Ca
     )
     assert main([str(file), "--format", "json"]) == 0
     assert json.loads(capsys.readouterr().out)["evaluation"]["a.c.y"] == 2
+
+
+def test_the_hash_of_a_text_is_that_of_the_standard_library() -> None:
+    """Random numbers with an automatic seed depend on it; the numbers are those of the C code of the library."""
+    from pdae_asymp.modelica.external import REGISTRY
+
+    assert REGISTRY["ModelicaStrings_hashString"]("abc") == 633864072
+
+
+def test_a_variable_whose_equation_vanishes_keeps_its_start_value() -> None:
+    """Without a flow, the enthalpy at the other side has no meaning."""
+    text = """model A Real h(start = 3); Real H; Real m; parameter Real n = 0;
+      equation m = 0; H = semiLinear(m, h, 2.0); H = n*h; end A;"""
+    r = simulate(text)
+    assert r("h", 0.5) == 3 and any("No equation determines h" in w for w in r.warnings)
+    with pytest.raises(ModelError, match="contradict|equation"):
+        simulate("model A Real h; Real H; equation H = 2; H = 3; end A;")
+    with pytest.raises(ModelError, match="Without an equation: h"):
+        simulate("model A Real h; Real H; equation H = 2*time; end A;")

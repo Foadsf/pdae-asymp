@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.polynomial import legendre as leg
-from scipy.linalg import qr
 
 from .kernel import ints, reals
 
@@ -66,13 +65,15 @@ class Stiff:
         self.choice: np.ndarray | None = None
         self.plan = -1
         self.handle: Any = None
+        self.known: dict[bytes, tuple[np.ndarray, int, Any]] = {}  # for each choice what `_prepare` has made
         self.h = 1e-6
+        self._length = np.zeros(1)
         self.select()
 
     # ------------------------------------------------------------------------------------- independent states
 
-    def select(self) -> None:
-        """Choose the states that move freely; the constraints determine the others."""
+    def select(self) -> bool:
+        """Choose the states that move freely; the constraints determine the others. Whether the choice is a new one."""
         n = len(self.slots)
         cs = self.sim.program.constraints
         dependent: list[int] = []
@@ -82,15 +83,26 @@ class Stiff:
         k.project()
         for number, c in enumerate(cs):
             j = k.constraint_jacobian(number)
+            from scipy.linalg import qr
+
             _, _, order = qr(j * np.array(c.weight), pivoting=True, mode="economic")
             chosen = sorted(order[: len(c.residual)].tolist())
             dependent += [place[c.state[i]] for i in chosen]
             blocks.append((number, chosen))
         choice = np.setdiff1d(np.arange(n), dependent)
-        if self.choice is None or not np.array_equal(choice, self.choice):
+        for number, chosen in blocks:
+            k.lib.pm_choice(k.handle, number, len(chosen), ints(chosen))
+        if self.choice is not None and np.array_equal(choice, self.choice):
+            return False
+        key = choice.tobytes()
+        if key not in self.known:
             self.choice = choice
             self.plan = k.constrained_plan(self.sim.run_plan, blocks)
             self._prepare()
+            self.known[key] = choice, self.plan, self.handle
+        self.choice, self.plan, self.handle = self.known[key]
+        self.forget()
+        return True
 
     # ----------------------------------------------------------------------------------------------- the steps
 
@@ -104,12 +116,11 @@ class Stiff:
         def pairs(z: np.ndarray) -> np.ndarray:
             return np.stack([z.real, z.imag], axis=-1).reshape(-1)
 
-        self.close()
         self.handle = self.kernel.lib.pm_stiff_new(
             self.degree, self.top, len(self.choice), ints(self.slots[self.choice]), ints(self.slopes[self.choice]),
             len(self.slots),
-            ints(self.slots), reals(self.abs[self.choice]), reals(project), reals(full), reals(last), ints(kind),
-            reals(pairs(values)), reals(pairs(vectors)), reals(pairs(back)),
+            ints(self.slots), reals(1e3 * self.abs), reals(self.abs[self.choice]),
+            reals(project), reals(full), reals(last), ints(kind), reals(pairs(values)), reals(pairs(vectors)), reals(pairs(back)),
         )  # fmt: skip
 
     def forget(self) -> None:
@@ -121,24 +132,33 @@ class Stiff:
         store: np.ndarray, when: np.ndarray, following: np.ndarray,
     ) -> tuple[int, int]:  # fmt: skip
         """Steps as `Kernel.run` makes them; `self.h` is the length of the next one."""
-        h, why = np.array([self.h]), np.zeros(1, dtype=np.int32)
-        done = self.kernel.lib.pm_stiff_run(
-            self.kernel.handle, self.handle, self.plan, self.sim.program.clock, stop, tol, reals(h), most, len(keep), ints(keep),
-            reals(begin), reals(length), reals(whole), reals(store), reals(when), reals(following), ints(why),
+        k = self.kernel
+        self._length[0] = self.h
+        done = k.lib.pm_stiff_run(
+            k.handle, self.handle, self.plan, self.sim.program.clock, stop, tol, k.at(self._length), most, len(keep),
+            *map(k.at, (keep, begin, length, whole, store, when, following, k._why)),
         )  # fmt: skip
-        self.kernel.check()
-        self.h = float(h[0])
-        return done, int(why[0])
+        k.check()
+        self.h = float(self._length[0])
+        return done, int(k._why[0])
 
     def counts(self) -> list[int]:
         """Steps tried and taken, rounds of Newton's method, and Jacobians."""
-        out = np.zeros(4)
-        self.kernel.lib.pm_stiff_counts(self.handle, reals(out))
-        return [int(x) for x in out]
+        total = np.zeros(4)
+        for _, _, handle in self.known.values():
+            out = np.zeros(4)
+            self.kernel.lib.pm_stiff_counts(handle, reals(out))
+            total += out
+        return [int(x) for x in total]
+
+    def work(self) -> float:
+        """What the steps have cost so far, about in units of an explicit step."""
+        _, taken, rounds, jacobians = self.counts()
+        return 0.5 * (taken + rounds) + 0.1 * len(self.choice) * jacobians
 
     def close(self) -> None:
-        if getattr(self, "handle", None):
-            self.kernel.lib.pm_stiff_free(self.handle)
-            self.handle = None
+        for _, _, handle in getattr(self, "known", {}).values():
+            self.kernel.lib.pm_stiff_free(handle)
+        self.known, self.handle = {}, None
 
     __del__ = close

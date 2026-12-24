@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from ..expressions import ParseError
+from ..errors import ParseError
 from . import syntax as s
 from .grammar import parse_text
 from .graph import ModelError
@@ -41,6 +41,7 @@ class Library:
         self.classes: dict[str, s.Class] = {}
         self.files: dict[str, Path] = {}  # by the full name of the class
         self.versions: dict[str, str] = {}
+        self.needed: list[tuple[str, str, str]] = []  # who uses which library in which version
         self._missing: set[str] = set()
 
     # ---------------------------------------------------------------------------------------------- loading
@@ -196,6 +197,18 @@ class Library:
                 )
                 if isinstance(version, s.Str):
                     self.wanted.setdefault(a.name[0], version.value)
+                    self.needed.append((c.name, a.name[0], version.value))
+
+    def other_versions(self) -> list[str]:
+        """Messages about libraries that were loaded in another version than the one that is asked for."""
+        out = []
+        for user, name, version in self.needed:
+            c = self.classes.get(name)
+            found = c.annotation.get("version") if c is not None and c.annotation else None
+            if c is None or not isinstance(found, s.Str) or found.value == version or version in _same_as(c):
+                continue
+            out.append(f"{user!r} was written for {name} {version}, but {found.value} is used; nothing is converted.")
+        return out
 
     def folder_of(self, name: str) -> Path | None:
         """The directory of a library, for `modelica://Name/...`."""
@@ -216,6 +229,29 @@ class Library:
                 folder = folder / part if (folder / part).is_dir() else folder
             return (folder / m.group(2)).as_posix()
         return re.sub(r"(?i)^file:/+(?=[a-z]:|)", "" if re.match(r"(?i)file:/+[a-z]:", uri) else "/", uri)
+
+
+def _same_as(c: s.Class) -> set[str]:
+    """Older versions whose users need no conversion: `conversion(noneFromVersion="4.0.0", from(version="3.2.3"))`."""
+    out: set[str] = set()
+
+    def texts(tree: Any) -> None:
+        if isinstance(tree, s.Str):
+            out.add(tree.value)
+        for x in getattr(tree, "items", None) or ():
+            texts(x)
+
+    found = c.annotation.get("conversion") if c.annotation else None
+    for a in getattr(found, "args", ()):
+        if not isinstance(a, s.Set) or a.mod is None:
+            continue
+        if a.name == ("noneFromVersion",):
+            texts(a.mod.value)
+        elif a.name == ("from",):  # a version without a script needs nothing either
+            inner = {b.name[0]: b.mod.value for b in a.mod.args if isinstance(b, s.Set) and b.mod}
+            if not {"script", "change"} & set(inner):
+                texts(inner.get("version"))
+    return out
 
 
 def split_name(path: str) -> list[str]:

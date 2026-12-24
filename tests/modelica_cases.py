@@ -55,7 +55,7 @@ case("3.7.4", "semiLinear", shortly("Real x = semiLinear(time - 0.5, 2, 4);"), {
 case("3.7.4", "cardinality", "model M connector C Real v; flow Real i; end C; C a, b, c; Integer n = cardinality(a);"
      " equation connect(a, b); connect(a, c); a.v = 1; b.i = 0; c.i = 0; end M;", n=2)
 case("3.7.4", "spatialDistribution",
-     shortly("Real a; Real b; equation (a, b) = spatialDistribution(time, 0, time, true, {0, 1}, {0, 0});"), "spatialDistribution")
+     shortly("Real a; Real b; equation (a, b) = spatialDistribution(time, 0, 2*time, true, {0, 1}, {0, 0});"), {"a": 1.0, "b": 0.5})
 case("3.7.5", "sample, pre, edge, change, initial",
      shortly("Integer n(start = 0, fixed = true); Integer m(start = 0, fixed = true); Boolean b = time > 0.5;"
              " equation when sample(0, 0.3) then n = pre(n) + 1; end when;"
@@ -84,6 +84,8 @@ case("4.8", "too many equations", shortly("Real x; equation x = 1; x = 2;"), "co
 case("4.9.5", "enumerations", shortly("type E = enumeration(a, b, c); parameter E p = E.b; Integer i = if p > E.a then Integer(p) else 0;"
      " Real v[E] = {10, 20, 30}; Real x = v[p];"), i=2, x=20)
 case("4.9.6", "start and fixed", shortly("Real x(start = 2, fixed = true); Real y(start = 3); equation der(x) = 0; y^2 = 9;"), x=2, y=3)
+case("4.9.1", "the start value is the closest to zero within the limits",
+     shortly("Real x(min = 2, max = 5); equation x^2 - 7*x + 10 = 0;"), x=2)
 case("4.9.7", "StateSelect", shortly("Real x(start = 1, fixed = true, stateSelect = StateSelect.prefer); Real y(stateSelect = StateSelect.never);"
      " equation der(y) = -y; y = 2*x;"), x=exp(-1))
 
@@ -207,7 +209,7 @@ case("12.4", "recursion", "function fac input Integer n; output Integer y = if n
 case("12.6", "record constructors", "record R Real a = 1; Real b = 2*a; end R; model M R r = R(a = 4); Real x = r.b; end M;", x=8)
 case("12.7", "derivatives through functions", "function f input Real x; output Real y; algorithm y := x; for i in 1:3 loop y := y*x; end for; end f;"
      " model M Real x = f(time); Real v = der(x); end M;", v=4)
-case("12.9", "external functions are refused", 'function f input Real x; output Real y; external "C" y = g(x); end f; model M Real x = f(1); end M;', "foreign code is never loaded")
+case("12.9", "external functions are refused", 'function f input Real x; output Real y; external "C" y = g(x); end f; model M Real x = f(1); end M;', "is foreign code")
 
 case("12.9", "built-in functions by an external clause", 'function f input Real x; output Real y; external "builtin" y = sin(x); end f; model M Real x = f(0.5); end M;', x=sin(0.5))
 
@@ -322,6 +324,8 @@ case("10.2", "arrays that grow in functions", "function f input Integer n; outpu
      " model M Real x = f(4); end M;", x=10)
 case("11.1.3", "initial values in algorithms", shortly("Real x; Real y; algorithm x := 2; y := x; x := x*y + 1;"), x=5, y=2)
 case("11.2.2", "for-statements", shortly("Real x; algorithm x := 0; for i in {1, 3}, j in 1:2 loop x := x + i*j; end for;"), x=12)
+case("11.2.3", "a loop whose end depends on variables", shortly("Integer n; Real r; algorithm n := 0; while n < 3.5*time loop n := n + 1; end while; r := 0; for i in 1:n loop r := r + i*time; end for;"), n=4, r=10)
+case("11.2.3", "such a loop beside when", shortly("Integer n; discrete Real y; algorithm n := 0; while n < time loop n := n + 1; end while; when time > 0.5 then y := 1; end when;"), "beside a when clause")
 case("12.1", "inherited functions", "partial function b input Real u; output Real y; end b; function f extends b; input Real k = 2; algorithm y := k*u; end f; model M Real x = f(3); end M;", x=6)
 case("12.2", "der in a function", "function f input Real u; output Real y; algorithm y := der(u); end f; model M Real x = f(time); end M;", "")
 case("12.3", "impure functions", "impure function f input Real u; output Real y; algorithm y := u; end f; model M Real x = f(time); end M;", "impure")
@@ -347,3 +351,14 @@ model M V a(h0 = 1, m = time - 0.5); W b(h0 = 2); equation connect(a.port, b.por
 case("18.6", "Evaluate and inline annotations", "function f input Real u; output Real y; algorithm y := u^2; annotation(Inline = true); end f;"
      " model M parameter Integer n = 2 annotation(Evaluate = true); Real x[n] = {f(i) for i in 1:n}; end M;", {"x[2]": 4})
 case("19.1", "units are texts", shortly('Real v(unit = "m/s") = 3; Real x(quantity = "Length", unit = "m", displayUnit = "mm") = 2*v;'), x=6)
+T = 'type T = Real(unit = "K") annotation(absoluteValue = true); type D = Real(unit = "K") annotation(absoluteValue = false);\n'
+case("19.2", "numbers with a unit in declarations and equations",
+     shortly("""Real x(unit = "m") = -5'cm'; parameter Real R(unit = "Ohm") = 2'kOhm'; Real y = R; Real w = 5'cm'; Real z(unit = "m");
+     Real u(unit = "m", start = 3'mm', fixed = true); equation z = 0.05'm'; der(u) = 0;"""), x=-0.05, y=2000, w=5, z=0.05, u=0.003)
+case("19.2", "temperatures and their differences", shortly(T + "T a = 20'degC'; D b = 20'degC';"), a=293.15, b=20)
+case("19.2", "a temperature that could be both", shortly("""Real a(unit = "K") = 20'degC';"""), "absoluteValue")
+case("19.2", "no conversion in equations", shortly("""Real x(unit = "m"); equation x = 5'cm';"""), "units of x and 5'cm' differ")
+case("19.2", "no conversion in expressions", shortly("""Real x(unit = "m") = 0'cm' - 5'cm';"""), "differ: m and cm")
+case("19.2", "arrays of numbers with units", shortly("""Real x[2](each unit = "m") = {1'cm', 2'm'};"""), "differ: cm and m")
+case("19.2", "another quantity", shortly("""Real x(unit = "s") = 5'm';"""), "has the unit 's'")
+case("19.1", "an unknown unit", shortly("""Real x(unit = "s") = 5'foo';"""), "'foo' is not known")

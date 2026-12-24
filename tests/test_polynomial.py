@@ -20,7 +20,9 @@ from pdae_asymp import (
     solve,
     solve_polynomial,
 )
+from pdae_asymp.polynomial import _area_quadrature, _Setup
 from pdae_asymp.report import sample_grid
+from pdae_asymp.tps import total_degree
 
 PI = np.pi
 X = "domain Real x(start=0, end=1); "
@@ -326,6 +328,20 @@ def test_modes_of_a_hemisphere(examples) -> None:
     model = parse_modelica_source(text, base_dir=examples)
     result = solve_polynomial(model, TaylorConfig(n_eigenvalues=3))
     np.testing.assert_allclose([v.real for v in result.eigenvalues], [2, 6, 6], rtol=1e-6)
+
+
+@pytest.mark.parametrize("name", ["drum.pmo", "annulus.pmo"])
+@pytest.mark.parametrize("sharp", [False, True])
+def test_mean_squares_over_parts_with_arcs(examples, name, sharp) -> None:
+    """The weights of a part against integration over its area; a full circle once got the points of a single arc."""
+    s = _Setup(parse_modelica_file(examples / name))
+    n = 16
+    x, w = _area_quadrature(s.geometry, 3 * n)
+    powers = np.argwhere(total_degree(2, n) <= n)
+    tables = [np.polynomial.legendre.legvander(v, n) * np.sqrt(2 * np.arange(n + 1) + 1) for v in ((x - s.centre) / s.half).T]
+    values = tables[0][:, powers[:, 0]] * tables[1][:, powers[:, 1]] * np.sqrt(w / w.sum())[:, None]
+    weight = s.part_weight(n, sharp)
+    np.testing.assert_allclose(weight.T @ weight, values.T @ values, atol=1e-8)
 
 
 def test_cantilever_frequencies(examples) -> None:

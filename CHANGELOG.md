@@ -56,6 +56,7 @@
 ### Fixed
 
 * STEP parts with a face whose plane is described by a point far away from the part could not be solved.
+* The energy method used too few points along whole circles, so means over discs and parts with round holes were wrong. Modes of discs with a variable density came out wrong at high degrees; the error check refused them.
 * `--range` and `extremes` on an edge of a 2D STEP part, or on a flat face of a 3D part whose edges are in the file, stopped before the ends of the edge, where the largest stress often is.
 * Nonlinear equations on several parts needed several times more memory and time than necessary.
 * Faces of long 3D bodies were too large by up to 4e-5 of their size, and strips next to an arc got too few points for high powers.

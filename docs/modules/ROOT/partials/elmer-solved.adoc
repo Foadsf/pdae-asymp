@@ -9,17 +9,17 @@
 |0.14941
 |+0.1 %
 |3e-07
-|3
+|7
 
 |GUI 3
 |xref:attachment$elmer/intrusion.pmo[Geological intrusion] + 
 Elmer prints no number.
 |largest deviation from the Fourier series (K)
 |
-|7e-13
+|6e-13
 |
 |exact
-|1
+|2
 
 |GUI 6
 |xref:attachment$elmer/beam2d.pmo[Loaded beam, 2D]
@@ -28,16 +28,16 @@ Elmer prints no number.
 |57.58
 |0.0 %
 |5e-04
-|2
+|9
 
 |GUI 7
 |xref:attachment$elmer/beam3d.pmo[Loaded beam, 3D]
 |largest displacement (mm)
 |63.6
-|63.8
-|+0.3 %
-|2e-02, tolerance not reached
-|72
+|63.6
+|+0.1 %
+|4e-03
+|21
 
 |GUI 9
 |xref:attachment$elmer/plate.pmo[Clamped L-shaped plate] + 
@@ -46,8 +46,8 @@ Elmer prints no number. It uses Reissner-Mindlin elements, this model is a thin 
 |
 |9.927
 |
-|2e-07
-|10
+|9e-08
+|19
 
 .6+|GUI 10
 .6+|xref:attachment$elmer/pentagon.pmo[Modes of a pentagon] + 
@@ -57,7 +57,7 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |18.77
 |-0.7 %
 .6+|3e-05
-.6+|7
+.6+|11
 |ω² of mode 2 (1/s²)
 |81.3
 |80.07
@@ -86,7 +86,7 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |13.684
 |-0.1 %
 |2e-04
-|9
+|14
 
 .2+|GUI 12
 .2+|xref:attachment$studio/two_balls.pmo[Capacitance of two balls] + 
@@ -96,7 +96,7 @@ The values in the third column are the approximate formulas that the tutorial co
 |5.0428
 |+0.5 %
 .2+|3e-12
-.2+|2
+.2+|3
 |mutual capacitance / ε₀ (m)
 |1.691
 |1.6917
@@ -109,7 +109,7 @@ The values in the third column are the approximate formulas that the tutorial co
 |0.976
 |+1.1 %
 |7e-02, tolerance not reached
-|43
+|56
 
 .2+|GUI 14
 .2+|xref:attachment$elmer/wire.pmo[Wire with alternating current]
@@ -117,8 +117,8 @@ The values in the third column are the approximate formulas that the tutorial co
 |1.11
 |1.112
 |+0.2 %
-.2+|5e-11
-.2+|21
+.2+|9e-10
+.2+|43
 |largest imaginary part (mT)
 |5.22
 |5.291
@@ -132,7 +132,7 @@ Elmer prints no number.
 |0.9133
 |
 |3e-04
-|47
+|87
 
 .2+|GUI 17
 .2+|xref:attachment$elmer/cavity.pmo[Sound in a cavity]
@@ -140,8 +140,8 @@ Elmer prints no number.
 |0.32
 |0.3244
 |+1.4 %
-.2+|7e-08
-.2+|39
+.2+|6e-08
+.2+|61
 |smallest pressure
 |0.21
 |0.2111
@@ -155,7 +155,7 @@ The values differ. The power balance of this solution closes, and finite differe
 |0.0097
 |-70.2 %
 .2+|1e-04
-.2+|17
+.2+|36
 |power out / power in
 |
 |0.99997
@@ -168,7 +168,7 @@ The values differ. The power balance of this solution closes, and finite differe
 |-0.1579
 |-5.2 %
 .3+|2e-03
-.3+|177
+.3+|266
 |largest velocity
 |1.5
 |1.503
@@ -186,7 +186,7 @@ Elmer compares with these values of Ghia, Ghia and Shin (1982).
 |-0.3285
 |+0.4 %
 .3+|4e-04, tolerance not reached
-.3+|84
+.3+|122
 |smallest v on y = 0.5
 |-0.44993
 |-0.4535
@@ -204,7 +204,7 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 |0.354
 |-31.5 %
 |4e-04, tolerance not reached
-|3
+|9
 
 |GUI 27
 |xref:attachment$elmer/glacier.pmo[Temperature of a glacier]
@@ -213,7 +213,7 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 |0.11153
 |-0.1 %
 |3e-08
-|5
+|8
 
 |GUI 28
 |xref:attachment$elmer/bedrock.pmo[Glacier on bedrock] + 
@@ -222,8 +222,8 @@ Temperature only; the ice flow follows a power law and is not solved.
 |12.955
 |12.973
 |+0.1 %
-|3e-04
-|5
+|4e-04
+|10
 
 |GUI 29
 |xref:attachment$elmer/angle3d.pmo[Equation in four joined cubes] + 
@@ -233,7 +233,7 @@ Elmer prints no number.
 |1.957
 |
 |2e-02, tolerance not reached
-|40
+|54
 
 |GUI 30
 |xref:attachment$elmer/crossing.pmo[Channels of a chip] + 
@@ -243,7 +243,7 @@ Potential only; Elmer prints no number. The transport of the species is not solv
 |0.08116
 |
 |5e-05
-|9
+|18
 
 .4+|non-GUI 1
 .4+|xref:attachment$elmer/beam_modes.pmo[Modes of a silicon beam] + 
@@ -253,7 +253,7 @@ With a stationary energy the lower value is the better one.
 |16.34
 |-2.4 %
 .4+|7e-03, tolerance not reached
-.4+|88
+.4+|128
 |ω² of mode 2 (10⁶/s²)
 |48.176
 |47.83
@@ -275,7 +275,7 @@ Elmer prints no number.
 |0.69656
 |
 |4e-07
-|8
+|11
 
 |non-GUI 9
 |xref:attachment$elmer/poisson1d.pmo[Poisson equation on a line]
@@ -294,10 +294,52 @@ Elmer prints no number. The flow runs in both directions at times, as in Elmer's
 |-11.96
 |
 .2+|4e-04
-.2+|3
+.2+|5
 |largest velocity
 |
 |11.91
 |
+
+.2+|GUI 5, last state
+.2+|xref:attachment$elmer/switched_steady.pmo[Two plates that a bar connects, after a long time] + 
+Elmer prints no number. The left half is drawn. The way to this state is in the list of open cases.
+|temperature in the middle of the bar
+|
+|8.00000
+|
+.2+|8e-06
+.2+|11
+|largest temperature
+|
+|14.25862
+|
+
+.2+|GUI 8
+.2+|xref:attachment$elmer/hook.pmo[Rod bent to a U, large displacements, 3D] + 
+The ends are pressed together by 1.2 cm, twice the thickness of the rod. The coordinates follow the axis of the rod, so a quarter of it is two straight half cylinders. Elmer prints no number; its values come from our run of the tutorial with 44 496 elements.
+|rise of the top (cm)
+|0.1322
+|0.1320
+|-0.2 %
+.2+|3e-03
+.2+|385
+|movement of the axis where the bend begins (cm)
+|0.3615
+|0.3635
+|+0.5 %
+
+.2+|non-GUI 5
+.2+|xref:attachment$elmer/actuator.pmo[Thermal actuator, 3D] + 
+26 boxes with the dimensions of Elmer's mesh, but without two dimples of 5 um under the arms. Elmer's values come from a run of its test, the tutorial prints 3.3 um. The potential is replaced by a harmonic function, of which the temperature is a known function; the highest temperature is 1121.4 K for any shape, in Elmer 1121.2 K.
+|movement of the arm (um)
+|3.335
+|3.375
+|+1.2 %
+.2+|2e-02, tolerance not reached
+.2+|1508
+|electric resistance (ohm)
+|21505
+|21240
+|-1.2 %
 
 |===

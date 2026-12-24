@@ -1,0 +1,20 @@
+model SwitchedSteady "Elmer GUI 5: the two connected plates after a long time; left half"
+  domain geometry L = transclude("switched_low.step", coords=(x, y));
+  domain geometry B = transclude("switched_bar.step", coords=(x, y));
+  domain geometry H = transclude("switched_high.step", coords=(x, y));
+  field Real a(L);
+  field Real b(B);
+  field Real c(H);
+equation
+  0 = pder(a,x,2) + pder(a,y,2);
+  0 = pder(b,x,2) + pder(b,y,2);
+  0 = pder(c,x,2) + pder(c,y,2) + 10;
+boundary equation
+  on(L.bottom): a = 1;
+  on(H.top): c = 10;
+  on(L.middle): pder(a,n) = 0;  on(L.right): pder(a,n) = 0;  on(L.left): pder(a,n) = 0;  on(L.side): pder(a,n) = 0;
+  on(B.right): pder(b,n) = 0;  on(B.left): pder(b,n) = 0;
+  on(H.left): pder(c,n) = 0;  on(H.right): pder(c,n) = 0;  on(H.middle): pder(c,n) = 0;  on(H.side): pder(c,n) = 0;
+  on(L.joint): a = b;  on(L.joint): pder(a,n) = pder(b,n);
+  on(H.joint): c = b;  on(H.joint): pder(c,n) = pder(b,n);
+end SwitchedSteady;

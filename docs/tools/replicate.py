@@ -131,6 +131,35 @@ def tables(source: str, results: dict) -> None:
     (TABLES / f"{source}-open.adoc").write_text("\n".join([*lines, "|===", ""]), encoding="utf-8", newline="\n")
 
 
+def counts(known: dict) -> None:
+    """How many cases of every collection are solved, from the results of all scripts that solve cases."""
+    lines = ['[cols="4,1,1,1,1",options="header"]', "|===", "|Collection |Cases |Solved |Tolerance not reached |Without a solution", ""]
+    total = [0, 0, 0]
+
+    def count(name: str, found: list[dict | None], left: list[str]) -> None:
+        other = sum(status == "solved in another row" for status in left)
+        good = sum(bool(r) and r["status"] in ("converged", "exact", "unique") for r in found)
+        far = sum(bool(r) and "values" in r for r in found) - good
+        row = [good + other, far, len(found) - good - far + len(left) - other]
+        total[:] = [a + b for a, b in zip(total, row)]
+        lines.append(f"|{name} |{sum(row)} |{row[0]} |{row[1]} |{row[2]}")
+
+    sys.path[:0] = [str(Path(__file__).parent)]
+    import comsol_cases
+    import elmer_cases
+
+    for name, script in (("xref:elmer.adoc[Tutorials of Elmer]", elmer_cases), ("xref:comsol.adoc[COMSOL documents, first list]", comsol_cases)):
+        found = json.loads(script.RESULTS.read_text(encoding="utf-8"))
+        count(name, [found.get(c[2]) for c in script.CASES], ["open"] * len(script.OPEN))
+    names = {"comsoldocs": "xref:comsol.adoc[COMSOL documents, second list]", "studio": "<<elmerstudio,ElmerStudio>>",
+             "series": "<<series-solutions,Documents about series solutions>>", "elmerdocs": "<<documents-about-elmer,Documents about Elmer>>"}  # fmt: skip
+    for source, name in names.items():
+        cases = load(source)
+        count(name, [known.get(f"{source}:{c.key}") for c in cases.CASES], [o.status for o in cases.OPEN])
+    lines += [f"|*Together* |*{sum(total)}* |*{total[0]}* |*{total[1]}* |*{total[2]}*", "|===", ""]
+    (TABLES / "case-counts.adoc").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+
+
 def main() -> None:
     sys.modules.setdefault("replicate", sys.modules[__name__])
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -150,6 +179,7 @@ def main() -> None:
                 RESULTS.write_text(json.dumps(dict(sorted(known.items())), indent=1) + "\n", encoding="utf-8", newline="\n")
     for s in SOURCES:
         tables(s, known)
+    counts(known)
 
 
 if __name__ == "__main__":

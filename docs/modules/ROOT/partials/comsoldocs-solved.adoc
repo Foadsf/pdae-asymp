@@ -8,7 +8,7 @@
 |0 (exact solution)
 |2e-11
 |5e-08
-|6
+|10
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid velocity 0.0254 m/s]
@@ -16,7 +16,7 @@
 |0 (exact solution)
 |5e-11
 |3e-07
-|4
+|7
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, gas to liquid 0.0005685 m/s]
@@ -32,7 +32,7 @@
 |0 (exact solution)
 |2e-15
 |1e-08
-|2
+|3
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, gas to liquid 0.5685 m/s]
@@ -40,7 +40,7 @@
 |0 (exact solution)
 |4e-14
 |5e-08
-|8
+|13
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid to solid 5e-05 m/s]
@@ -56,7 +56,7 @@
 |0 (exact solution)
 |3e-10
 |2e-07
-|4
+|9
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid to solid 0.1 m/s]
@@ -64,7 +64,7 @@
 |0 (exact solution)
 |3e-10
 |2e-07
-|4
+|6
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, reaction rate 0.1 1/s]
@@ -80,7 +80,7 @@
 |0 (exact solution)
 |2e-12
 |2e-07
-|5
+|6
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, reaction rate 100.0 1/s]
@@ -96,7 +96,7 @@
 |0 (exact solution)
 |2e-10
 |1e-06
-|22
+|20
 
 |Thesis
 |xref:attachment$comsoldocs/langmuir_bed.pmo[Langmuir-Hinshelwood kinetics in the packed bed] + 
@@ -105,7 +105,7 @@ With the constants of the thesis, which gives no value for this case.
 |0 (separate integration)
 |4e-09
 |9e-09
-|74
+|84
 
 |Thesis
 |xref:attachment$comsoldocs/bed_plane.pmo[Packed bed, axisymmetric]
@@ -113,7 +113,7 @@ With the constants of the thesis, which gives no value for this case.
 |0 (exact)
 |2e-08
 |1e-06
-|24
+|26
 
 .2+|Thesis
 .2+|xref:attachment$comsoldocs/channel.pmo[Channel of a monolith with copper walls] + 
@@ -122,7 +122,7 @@ Flow between flat walls. The concentration jumps where the walls begin.
 |0.360000 (exact series; the thesis finds 0.1290 or 0.1504, and expects 0.36)
 |0.360000
 .2+|3e-07
-.2+|5
+.2+|6
 |largest deviation behind a fifth of the length
 |0 (exact series)
 |2e-08
@@ -160,7 +160,7 @@ Chebyshev polynomials; with powers the error stays at 3e-2.
 |0 (exact solution)
 |3e-10
 |4e-10
-|352
+|463
 
 .3+|Manual
 .3+|xref:attachment$comsoldocs/stabilization.pmo[Transport with little diffusion (stabilization)] + 
@@ -169,7 +169,7 @@ With 100 times the diffusion of the manual. The boundary values jump in two corn
 |1.570885 (exact solution)
 |1.570860
 .3+|5e-04
-.3+|78
+.3+|90
 |value at x = 0.3, y = 0.8
 |1.580250 (exact solution)
 |1.580162
@@ -183,7 +183,7 @@ With 100 times the diffusion of the manual. The boundary values jump in two corn
 |0.00302193 (exact series)
 |0.00302193
 .2+|8e-05
-.2+|9
+.2+|11
 |integral at y = 0.25
 |0.00186453 (exact series)
 |0.00186453
@@ -195,6 +195,6 @@ The space between the rings, with formulas in `z`: `--method taylor --order 12`.
 |0 (exact, elliptic integrals)
 |1e-06
 |none given
-|15
+|19
 
 |===

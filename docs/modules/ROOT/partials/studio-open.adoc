@@ -2,10 +2,6 @@
 |===
 |Where |Case |Status |Remark
 
-|Tutorials, Electrochemistry |Rough anode that dissolves for ten minutes |open |Not tried yet.
-|Tutorials |Busbar for widths of 6 to 10 cm |open |Not tried yet.
-|Library |Busbar with bolt holes only |open |Not tried yet.
-|Library |Loudspeaker in a box, unbounded air |open |Not tried yet.
 |NASTRAN-95 |Plate with two temperatures |solved in another row |The same problem as the block between 300 and 400 K above.
 |OpenCourant |Elastic wave in a strip in plane strain |solved in another row |The elastic wave above, with the modulus E/(1 - ν²).
 |===

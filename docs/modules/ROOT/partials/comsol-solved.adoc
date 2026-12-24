@@ -18,7 +18,7 @@ Every layer is a part of its own.
 |
 |0.47300
 |3e-05
-|11
+|12
 
 |Blog
 |xref:attachment$comsol/layers_jump.pmo[The same layers as a jump of the temperature]
@@ -26,7 +26,7 @@ Every layer is a part of its own.
 |
 |0.47337
 |7e-09
-|5
+|4
 
 |Manual
 |xref:attachment$comsol/flux.pmo[Heat flux through a square]
@@ -34,7 +34,7 @@ Every layer is a part of its own.
 |1 (exact; 0.986 in the manual without its remedy)
 |1.0000000
 |7e-10
-|3
+|4
 
 |Manual
 |xref:attachment$comsol/soliton.pmo[Overtaking solitons (KdV equation)]
@@ -51,7 +51,7 @@ Plug flow. With no flow at the wall itself, as in a parabolic profile, the solut
 |0 (exact balance)
 |1e-09
 .2+|2e-05
-.2+|49
+.2+|47
 |highest temperature / inlet
 |
 |1.2931
@@ -62,7 +62,7 @@ Plug flow. With no flow at the wall itself, as in a parabolic profile, the solut
 |0.558485 (formula of Rayleigh and Perrins)
 |0.558485
 |2e-08
-|11
+|10
 
 |Manual
 |xref:attachment$comsol/coax.pmo[Coaxial cable, transient]
@@ -86,7 +86,7 @@ The angle is a coordinate: one solution holds for all angles up to 87 degrees.
 Room of 5 x 4 x 2.6 m.
 |largest error of ten frequencies (Hz)
 |0 (exact formula)
-|5e-06
+|6e-06
 |7e-07
 |4
 
@@ -96,8 +96,8 @@ Plane model, one expansion chamber.
 |transmission loss (dB)
 |0.406424 (separate calculation with modes)
 |0.406
-|7e-05
-|17
+|3e-05
+|19
 
 |Manual
 |xref:attachment$comsol/pid_rod.pmo[PID control] + 
@@ -106,7 +106,7 @@ Proportional and integral part.
 |
 |1.0497
 |2e-06
-|9
+|8
 
 |Handbook
 |xref:attachment$comsol/pulley.pmo[Stresses in a pulley] + 
@@ -124,7 +124,7 @@ One horizontal dimension, small viscosity.
 |0 (exact balance)
 |2e-07
 |4e-04
-|29
+|30
 
 |Handbook
 |xref:attachment$comsol/rotor.pmo[Geared rotors, whirling speeds] + 
@@ -158,7 +158,7 @@ The modulus is a coordinate: one solution for all values.
 |0 (exact solution)
 |3e-10
 |3e-07
-|9
+|7
 
 |Thesis
 |xref:attachment$comsol/network.pmo[Reaction network] + 
@@ -176,7 +176,7 @@ Constants chosen for this page.
 |1 (separate integration)
 |1.0000000000
 |3e-14
-|0
+|1
 
 .2+|Thesis
 .2+|xref:attachment$comsol/residence.pmo[Residence time distribution] + 

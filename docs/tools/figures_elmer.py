@@ -12,6 +12,7 @@ from elmer_cases import MODELS
 from figures import WATER, SIGNED, HEAT, INK, MUTED, ORANGE, PAPER, animate, field_on, field_on_all, load, outline, paint, plt, save
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import PathPatch
+from matplotlib.path import Path as Outline
 import numpy as np
 
 
@@ -172,9 +173,50 @@ def step() -> None:
     animate(fig, draw, frames // 2, "step-flow")
 
 
+def rod_section(across: int = 161, along: int = 700) -> dict[str, np.ndarray]:
+    """The plane of the bent rod: places before and after, and the axial stress, for the right half."""
+    s = load(MODELS / "hook.pmo", tol=5e-3, max_seconds=1500)
+    a = np.linspace(-0.3, 0.3, across)[:, None]
+    out = []
+    for name, stress, ends in (("u", "P", (0, 1)), ("v", "Q", (1, 1 + np.pi / 2))):
+        at = np.linspace(*ends, along)[None, :]
+        place = {"a": np.broadcast_to(a, (across, along)), "b": 0.0, "s": np.broadcast_to(at, (across, along))}
+        angle = np.maximum(place["s"] - 1, 0)
+        outward, forward = (np.cos(angle), np.sin(angle)), (-np.sin(angle), np.cos(angle))
+        x, y = (1 + a) * outward[0], (1 + a) * outward[1] + np.minimum(place["s"] - 1, 0)
+        moved = [s.evaluate(f"{name}[{k}]", **place) for k in (1, 3)]
+        after = [o + moved[0] * p + moved[1] * q for o, p, q in zip((x, y), outward, forward)]
+        out.append((x, y, *after, s.evaluate(f"{stress}[3,3]", **place)))
+    # The stresses of the two parts differ a little where they meet, at most 7 % of the largest
+    # stress, at the surface. The picture shares this out over 0.1 cm; the page says so.
+    (arm, bend), s_arm, s_bend = (o[4] for o in out), np.linspace(0, 1, along), np.linspace(0, np.pi / 2, along)
+    jump = bend[:, :1] - arm[:, -1:]
+    print("largest jump of the stress:", np.abs(jump).max(), "of", np.abs(bend).max())
+    out[0] = (*out[0][:4], arm + 0.5 * jump * np.exp(-(((1 - s_arm) / 0.1) ** 2)))
+    out[1] = (*out[1][:4], bend - 0.5 * jump * np.exp(-((s_bend / 0.1) ** 2)))
+    return dict(zip(("x", "y", "X", "Y", "stress"), (np.hstack(v) for v in zip(*out))))
+
+
+def rod(values: dict[str, np.ndarray] | None = None) -> None:
+    v = values or rod_section()
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 4.6), layout="constrained")
+    for ax, x, y, stress, title in ((axes[0], v["x"], v["y"], 0 * v["stress"], "Before"), (axes[1], v["X"], v["Y"], v["stress"], "Pressed together")):
+        for side in (1, -1):
+            # The lattice is finer than the pixels, and colours run smoothly between its points.
+            image = ax.pcolormesh(side * x, y, stress, cmap=SIGNED, vmin=-0.16, vmax=0.16, shading="gouraud", rasterized=True)
+        around = np.vstack([np.column_stack([x[0], y[0]]), np.column_stack([-x[0, ::-1], y[0, ::-1]]), np.column_stack([-x[-1], y[-1]]), np.column_stack([x[-1, ::-1], y[-1, ::-1]])])
+        ax.add_patch(PathPatch(Outline(np.vstack([around, around[:1]]), closed=True), facecolor="none", edgecolor=INK, linewidth=1.4, joinstyle="round"))
+        ax.set(xlim=(-1.45, 1.45), ylim=(-1.12, 1.55), aspect="equal", title=title)
+        ax.axis("off")
+    c = fig.colorbar(image, ax=axes, shrink=0.75, pad=0.03, aspect=24)
+    c.outline.set_visible(False)
+    c.set_label("axial stress / Young's modulus", color=MUTED)
+    save(fig, "bent-rod")
+
+
 if __name__ == "__main__":
     plt.rcParams["figure.facecolor"] = PAPER
-    known = {k: v for k, v in globals().items() if k in ("gallery", "waveguide", "step")}
+    known = {k: v for k, v in globals().items() if k in ("gallery", "waveguide", "step", "rod")}
     for name in sys.argv[1:] or known:
         print(name)
         known[name]()

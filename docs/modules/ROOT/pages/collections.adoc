@@ -10,7 +10,12 @@ This page adds three more:
 * documents about Elmer besides its tutorials: talks, manuals and a thesis.
 
 Every example that was found has a row, also those without a solution.
-The work is not finished: "Not tried yet" means just that.
+This is the count for all five lists:
+
+include::partial$case-counts.adoc[]
+
+"Tolerance not reached" means that the program gives a result, but its own estimate of the error is larger than what was asked for.
+Their numbers are in the tables, with that estimate.
 
 "Exact" in the column of the reference means a formula or the root of one equation, evaluated separately.
 "Estimated error" is what the program itself reports for its solution as a whole, and it says so where the tolerance was not reached.
@@ -23,7 +28,7 @@ The name of a case is a link to its model. Models with a STEP file need that fil
 include::partial$studio-solved.adoc[]
 --
 
-=== Without a solution
+=== Solved in another row
 
 include::partial$studio-open.adoc[]
 

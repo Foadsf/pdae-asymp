@@ -1,4 +1,5 @@
-model Busbar "Copper bar, 5 cm wide, with three titanium bolts at 20 mV; half of it, lengths in cm"
+model Busbar "Copper bar with three titanium bolts at 20 mV; half of it, lengths in cm"
+  parameter Real width = 5 "width of the bar in cm; it sets a dimension of the STEP files";
   parameter Real U0 = 0.02 "voltage in V";
   parameter Real h = 5 "heat transfer coefficient in W/(m2.K)";
   constant Real sc = 5.998e7 "conductivity of copper in S/m";
@@ -6,13 +7,13 @@ model Busbar "Copper bar, 5 cm wide, with three titanium bolts at 20 mV; half of
   constant Real kc = 400 "the same for heat in W/(m.K)";
   constant Real kt = 7.5;
   constant Real hL = h*0.01 "h * unit of length";
-  domain geometry F = transclude("bar_flat.step", coords=(x, y, z));
-  domain geometry B = transclude("bar_bend.step", coords=(x, y, z));
-  domain geometry U = transclude("bar_upright.step", coords=(x, y, z));
-  domain geometry L = transclude("bolt_low.step", coords=(x, y, z));
-  domain geometry M = transclude("stub_low.step", coords=(x, y, z));
-  domain geometry H = transclude("bolt_high.step", coords=(x, y, z));
-  domain geometry S = transclude("stub_high.step", coords=(x, y, z));
+  domain geometry F = transclude("bar_flat.step", coords=(x, y, z), params=(W=width));
+  domain geometry B = transclude("bar_bend.step", coords=(x, y, z), params=(W=width));
+  domain geometry U = transclude("bar_upright.step", coords=(x, y, z), params=(W=width));
+  domain geometry L = transclude("bolt_low.step", coords=(x, y, z), params=(W=width));
+  domain geometry M = transclude("stub_low.step", coords=(x, y, z), params=(W=width));
+  domain geometry H = transclude("bolt_high.step", coords=(x, y, z), params=(W=width));
+  domain geometry S = transclude("stub_high.step", coords=(x, y, z), params=(W=width));
   field Real Vf(F), Tf(F);
   field Real Vb(B), Tb(B);
   field Real Vu(U), Tu(U);

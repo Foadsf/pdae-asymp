@@ -16,8 +16,12 @@ equation
 boundary equation
   at(s=0): p = 0;
   at(s=1): p = 1;
+  // Planes of symmetry: the surface is level there. Without the slope of H, the lines of constant s would meet
+  // these planes at an angle, and pder(p,x) = 0 would let a current through.
   at(x=0): pder(p,x) = 0;
+  at(x=0): pder(H,x) = 0;
   at(x=1): pder(p,x) = 0;
+  at(x=1): pder(H,x) = 0;
 initial equation
   H(x, 0) = 3 - a*cos(pi*x);
 end DissolvingAnode;

@@ -2,7 +2,7 @@
 |===
 |Where |Case |Status |Remark
 
-|Guided examples |Beam in 2D, load that starts suddenly |open |Not tried yet. The document gives no result.
+|Guided examples |Beam in 2D, load that starts suddenly |open |Attempted with xref:attachment$elmer/beam_struck.pmo[this model]. The load starts at full strength, so waves run through the height of 10 cm about 1000 times in the 20 ms. The errors at their fronts add up, and after 1700 s only a small part of the time was covered. The document gives no result.
 |Thesis, UPS |Flow over a step with turbulence |open |Models of turbulence are not available, see xref:reference/limits.adoc[Limits].
 |Thesis, UPS |Heated water in a pipe, Reynolds number 20404 |open |Turbulent, as above.
 |Thesis, UPS |Flow past a circle, Reynolds number about 100 |open |The document lacks the size of the channel; the flow is unsteady as well.

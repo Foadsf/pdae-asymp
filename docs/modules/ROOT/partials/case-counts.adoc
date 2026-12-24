@@ -1,0 +1,12 @@
+[cols="4,1,1,1,1",options="header"]
+|===
+|Collection |Cases |Solved |Tolerance not reached |Without a solution
+
+|xref:elmer.adoc[Tutorials of Elmer] |40 |21 |6 |13
+|xref:comsol.adoc[COMSOL documents, first list] |28 |21 |0 |7
+|xref:comsol.adoc[COMSOL documents, second list] |27 |22 |0 |5
+|<<elmerstudio,ElmerStudio>> |63 |48 |15 |0
+|<<series-solutions,Documents about series solutions>> |61 |53 |1 |7
+|<<documents-about-elmer,Documents about Elmer>> |22 |15 |1 |6
+|*Together* |*241* |*180* |*23* |*38*
+|===

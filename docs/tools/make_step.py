@@ -8,6 +8,7 @@ The files are committed, so this is only needed to change a shape.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from itertools import product
 from pathlib import Path
 import re
@@ -30,6 +31,30 @@ def export(face: cq.Workplane, name: str, names: tuple[str, ...] = ()) -> None:
         text = text.replace(f"{kind}('',", f"{kind}('{label}',", 1)
     path.write_text(text, newline="\n")
     print(f"{path.name}: {text.count('EDGE_CURVE')} edges, {len(text) / 1024:.0f} kB")
+
+
+def with_parameter(draw: Callable[[float], None], names: tuple[str, ...], parameter: str, value: float) -> None:
+    """Let a dimension of a drawing stay open: the files get comments that bind every point that depends on it.
+
+    The shape is drawn three times. Points that differ must follow the dimension in a straight line.
+    """
+    point = re.compile(r"#(\d+) = CARTESIAN_POINT\('[^']*',\(([^,()]+),([^,()]+),([^,()]+)\)\)")
+    found = []
+    for v in (1.3 * value, 1.7 * value, value):
+        draw(v)
+        found.append([{m[1]: [float(m[k]) for k in (2, 3, 4)] for m in point.finditer((OUT / f"{n}.step").read_text())} for n in names])
+    for name, near, far, own in zip(names, *found):
+        lines = [f"/* @param {parameter} = {value:g} */"]
+        for eid, place in own.items():
+            for axis, (a, b, c) in enumerate(zip(near[eid], far[eid], place)):
+                slope = round((b - a) / (0.4 * value), 9)
+                if abs(a + slope * 0.4 * value - b) > 1e-7 or abs(c + slope * 0.3 * value - a) > 1e-7:
+                    raise ValueError(f"{name}: point #{eid} does not follow {parameter} in a straight line")
+                if slope:
+                    lines.append(f"/* @bind #{eid}.coordinates[{axis}] = {round(c - slope * value, 9):g} + {slope:g}*{parameter} */")
+        path = OUT / f"{name}.step"
+        path.write_text(path.read_text().replace("DATA;", "DATA;\n" + "\n".join(lines), 1), newline="\n")
+        print(f"{name}: {len(lines) - 1} numbers follow {parameter}")
 
 
 def plate(outline: np.ndarray, holes: list[tuple[float, float, float]] = ()) -> cq.Workplane:
@@ -105,6 +130,8 @@ def elmer() -> None:
     # Channel with a step, and the square of the lid-driven cavity.
     export(flat(outline([(-2, 1), (0, 1), (0, 0), (10, 0), (10, 2), (-2, 2)])), "step",
            ("floor", "floor", "floor", "outlet", "roof", "inlet"))  # fmt: skip
+    export(flat(outline([(-4, 1), (0, 1), (0, 0), (10, 0), (10, 2), (-4, 2)])), "step_long",
+           ("floor", "floor", "floor", "outlet", "roof", "inlet"))  # fmt: skip
     export(flat(rectangle(0, 0, 1, 1)), "square", sides)
     export(flat(outline([(0, 2), (5, 2), (5, 0), (5.5, 0), (5.5, 4.5), (5, 4.5), (5, 2.5), (0, 2.5)])), "crossing",
            ("wall", "wall", "bottom", "wall", "top", "wall", "wall", "left"))  # fmt: skip
@@ -118,6 +145,11 @@ def elmer() -> None:
     corners = {"angle_a": (0, 0, 0), "angle_b": (0, 1, 0), "angle_c": (1, 0, 0), "angle_d": (1, 0, 1)}
     for name, at in corners.items():
         export(cq.Workplane("XY").box(1, 1, 1, centered=False).translate(at), name, ("x0", "x1", "y0", "y1", "z0", "z1"))
+    actuator()
+    holed_cell()
+    pipe()
+    hook()
+    switched()
     OUT = home
 
 
@@ -188,7 +220,9 @@ def studio() -> None:
     for k in range(3):
         fin = cq.Workplane("XY").box(0.15, 2, 2.5, centered=False).translate((0.225 + 0.6 * k, 0, 0.4))
         export(fin, f"sink_fin{k + 1}", ("left", "right", "front", "back", "foot", "tip"))
-    bolted_bar()
+    with_parameter(bolted_bar, BOLTED, "W", 5.0)
+    bent_bar()
+    loudspeaker()
     # Half sections (r, z) of round parts. Cylinder of electrolyte in mm, with a disc electrode in its floor.
     export(flat(outline([(0, 0), (1, 0), (2, 0), (2, 5), (0, 5)])), "electrolyte", ("disc", "floor", "wall", "counter", "axis"))
     # Coil with an iron core in air, upper half, lengths in units of 10 mm.
@@ -286,7 +320,10 @@ def bath() -> None:
             export(box, f"bath_{a}{b}{c}", ("west", "east", "south", "north", "bottom", "top"))
 
 
-def bolted_bar(width: float = 5.0, mark: str = "") -> None:
+BOLTED = ("bar_flat", "bar_bend", "bar_upright", "bolt_low", "stub_low", "bolt_high", "stub_high")
+
+
+def bolted_bar(width: float = 5.0) -> None:
     """Half of the copper bar with titanium bolts of the busbar tutorial, lengths in cm, cut where the pieces are simple."""
     place = {"west": (-1, 0, 0), "east": (1, 0, 0), "mid": (0, -1, 0), "back": (0, 1, 0), "low": (0, 0, -1), "high": (0, 0, 1)}
 
@@ -297,7 +334,7 @@ def bolted_bar(width: float = 5.0, mark: str = "") -> None:
             flat = [k for k, v in place.items() if n and all(abs(a - b) < 1e-6 for a, b in zip(n, v))]
             round_ = "bolt" if name != "bar_bend" else "outer" if f.Area() > 0.6 * np.pi / 2 * width / 2 else "inner"
             labels.append(flat[0] if flat else round_)
-        export(body, name + mark, tuple(labels))
+        export(body, name, tuple(labels))
 
     box = lambda *a: cq.Workplane("XY").box(*a[3:], centered=False).translate(a[:3])  # noqa: E731
     lower = lambda z: cq.Workplane("XY", origin=(1.5, width / 4, z)).circle(0.6).extrude(0.5)  # noqa: E731
@@ -311,6 +348,165 @@ def bolted_bar(width: float = 5.0, mark: str = "") -> None:
     save(upper(10), "stub_high")
     bend = cq.Workplane("XZ", origin=(9, 0, 1)).moveTo(0, -1).radiusArc((1, 0), -1).lineTo(0.5, 0).radiusArc((0, -0.5), 0.5).close()
     save(bend.extrude(-width / 2), "bar_bend")
+
+
+def bent_bar() -> None:
+    """Half of the bar of the library model of ElmerStudio: two legs with holes on a flat piece, lengths in cm."""
+    place = {"west": (-1, 0, 0), "east": (1, 0, 0), "mid": (0, -1, 0), "back": (0, 1, 0), "low": (0, 0, -1), "high": (0, 0, 1)}
+
+    def save(name: str, x: tuple[float, float], z: tuple[float, float], hole: float | None = None) -> None:
+        body = cq.Workplane("XY").box(x[1] - x[0], 2.5, z[1] - z[0], centered=False).translate((x[0], 0, z[0]))
+        if hole is not None:
+            body = body.cut(cq.Workplane("YZ", origin=(x[0] - 1, 0, hole)).circle(0.6).extrude(3))
+        labels = []
+        for f in body.val().Faces():
+            n = f.normalAt().toTuple() if f.geomType() == "PLANE" else None
+            flat = [k for k, v in place.items() if n and all(abs(a - b) < 1e-6 for a, b in zip(n, v))]
+            labels.append(flat[0] if flat else "hole")
+        export(body, name, tuple(labels))
+
+    save("leg_high", (0, 0.5), (0.5, 9.5), 6.75)
+    save("elbow_high", (0, 0.5), (0, 0.5))
+    save("leg_flat", (0.5, 9.5), (0, 0.5))
+    save("elbow_low", (9.5, 10), (0, 0.5))
+    save("leg_low", (9.5, 10), (-4, 0), -2.25)
+
+
+def loudspeaker() -> None:
+    """Air around a box of 2 x 2 x 3 dm with a piston on top, in a ball with a radius of 5 dm: a quarter in four parts."""
+    from OCP.BOPAlgo import BOPAlgo_Builder
+
+    def box(x: tuple[float, float], y: tuple[float, float], z: tuple[float, float]) -> cq.Workplane:
+        return cq.Workplane("XY").box(x[1] - x[0], y[1] - y[0], z[1] - z[0], centered=False).translate((x[0], y[0], z[0]))
+
+    ball = cq.Workplane("XY").sphere(5)
+    air = {
+        "air_top": ball.intersect(box((0, 6), (0, 6), (1, 6))),
+        "air_beside": ball.intersect(box((1, 6), (0, 6), (-2, 1))),
+        "air_behind": ball.intersect(box((0, 1), (1, 6), (-2, 1))),
+        "air_low": ball.intersect(box((0, 6), (0, 6), (-6, -2))),
+    }
+    piston = cq.Workplane("XY").circle(0.6).extrude(1).intersect(box((0, 1), (0, 1), (0, 1)))
+    # Where bodies touch, the fusion divides their faces.
+    builder = BOPAlgo_Builder()
+    for body in (*air.values(), piston, box((0, 1), (0, 1), (0, 1)).cut(piston), box((0, 1), (0, 1), (-2, 0))):
+        builder.AddArgument(body.val().wrapped)
+    builder.Perform()
+
+    def label(f: cq.Face) -> str:
+        c, near = f.Center(), lambda a, b: abs(a - b) < 1e-6
+        if f.geomType() == "SPHERE":
+            return "far"
+        if near(c.x, 0) or near(c.y, 0):
+            return "mirror"
+        if near(c.x, 1) and abs(f.normalAt().x) > 0.9:
+            return "beside" if c.y > 1 else "wall"
+        if near(c.y, 1) and abs(f.normalAt().y) > 0.9:
+            return "wall"
+        if c.x < 1 and c.y < 1:
+            return "piston" if c.x < 0.3 else "wall"
+        return ("beside_" if c.x > 1 else "behind_") + ("top" if c.z > 0 else "low")
+
+    solids = cq.Shape.cast(builder.Shape()).Solids()
+    for name, body in air.items():
+        own = body.val()
+        gaps = [abs(q.Volume() - own.Volume()) + (q.Center() - own.Center()).Length for q in solids]
+        found = solids[int(np.argmin(gaps))]
+        export(cq.Workplane(obj=found), name, tuple(label(f) for f in found.Faces()))
+
+
+def _foot(k: str, side: int) -> dict[str, tuple]:
+    """One foot of the thermal actuator: a plate with a hollow whose floor is held, on a frame of twice its height."""
+    y = lambda *v: tuple(sorted(side * a for a in v))  # noqa: E731
+    high, low, inner = (7.6, 9.6), (5.6, 7.6), (-70, -16)
+    return {
+        f"west{k}": ((-76, -70), y(3, 39), high), f"east{k}": ((-16, -10), y(3, 39), high),
+        f"south{k}": (inner, y(33, 39), high), f"north{k}": (inner, y(3, 9), high),
+        f"floor{k}": (inner, y(9, 33), low),
+        f"below_west{k}": ((-72, -70), y(7, 35), low), f"below_east{k}": ((-16, -14), y(7, 35), low),
+        f"below_south{k}": (inner, y(33, 35), low), f"below_north{k}": (inner, y(7, 9), low),
+        f"tab{k}": ((-10, 0), y(3, 16), high),
+    }  # fmt: skip
+
+
+# The thermal actuator of Elmer's test as boxes in um: two feet, a thin hot arm and a wide cold one.
+ACTUATOR = _foot("", -1) | _foot("2", 1) | {
+    "root": ((-15, 0), (-3, -1), (7.6, 9.6)), "hot": ((0, 200), (-3, -1), (7.6, 9.6)),
+    "tip": ((195, 200), (-1, 1), (7.6, 9.6)), "cold": ((40, 200), (1, 16), (7.6, 9.6)),
+    "neck": ((0, 40), (1, 3), (7.6, 9.6)), "root2": ((-15, 0), (1, 3), (7.6, 9.6)),
+}  # fmt: skip
+
+
+def joined_boxes(prefix: str, sizes: dict[str, tuple], label: Callable[[str, cq.Vector], str]) -> None:
+    """Boxes that touch: a face is divided where it meets another box and named after that, and others by `label`."""
+    from OCP.BOPAlgo import BOPAlgo_Builder
+
+    builder = BOPAlgo_Builder()
+    boxes = {n: cq.Workplane("XY").box(*(b - a for a, b in r), centered=False).translate(tuple(a for a, _ in r)) for n, r in sizes.items()}
+    for body in boxes.values():
+        builder.AddArgument(body.val().wrapped)
+    builder.Perform()
+    solids = cq.Shape.cast(builder.Shape()).Solids()
+
+    def holds(name: str, c: cq.Vector) -> bool:
+        return all(a - 1e-6 < v < b + 1e-6 for v, (a, b) in zip(c.toTuple(), sizes[name]))
+
+    for name in boxes:
+        own = next(q for q in solids if holds(name, q.Center()))
+        beside = [next((n for n in boxes if n != name and holds(n, f.Center())), None) for f in own.Faces()]
+        export(cq.Workplane(obj=own), f"{prefix}_{name}", tuple(n or label(name, f.Center()) for n, f in zip(beside, own.Faces())))
+
+
+def actuator() -> None:
+    joined_boxes("actuator", ACTUATOR, lambda name, c: "fixed" if name.startswith("floor") and c.z > 7.5 else "free")
+
+
+# A quarter of a cell of a plate with square holes: the gap under it, the hole and the space above, lengths in um.
+CELL = {
+    f"{layer}{k}": (x, y, z)
+    for layer, z in {"gap": (0, 1), "hole": (1, 4), "above": (4, 9)}.items()
+    for k, (x, y) in {"": ((0, 2.5), (0, 2.5)), "_east": ((2.5, 5), (0, 5)), "_north": ((0, 2.5), (2.5, 5))}.items()
+    if layer != "hole" or not k
+}
+
+
+def holed_cell() -> None:
+    def label(name: str, c: cq.Vector) -> str:
+        if c.z in (0, 9):
+            return "low" if c.z == 0 else "open"
+        if name == "hole":
+            return "wall" if max(c.x, c.y) > 2.49 else "mirror_x" if c.x < 1e-6 else "mirror_y"
+        return "wall" if c.z in (1, 4) else "mirror_x" if min(c.x, 5 - c.x) < 1e-6 else "mirror_y"
+
+    joined_boxes("cell", CELL, label)
+
+
+def pipe() -> None:
+    """Half of the water in a pipe with a bend, straightened: its axis is z. Lengths in units of 1 cm."""
+    bend = 0.75 * np.pi * 2
+    for name, z0, z1 in (("in", 0, 3), ("bend", 3, 3 + bend), ("out", 3 + bend, 6 + bend)):
+        water = cq.Workplane("XY", origin=(0, 0, z0)).circle(1).extrude(z1 - z0)
+        body = water.intersect(cq.Workplane("XY").box(4, 4, 40, centered=(True, False, True)))
+        where = lambda f: ("wall" if f.geomType() != "PLANE" else "middle" if abs(f.normalAt().y) > 0.5  # noqa: E731
+                           else "start" if f.normalAt().z < 0 else "stop")  # fmt: skip
+        export(body, f"pipe_{name}", tuple(where(f) for f in body.val().Faces()))
+
+
+def hook() -> None:
+    """A quarter of a round rod bent to a U, straightened: its axis is z. Lengths in units of 1 cm."""
+    for name, z0, z1 in (("arm", 0, 1), ("bend", 1, 1 + np.pi / 2)):
+        rod = cq.Workplane("XY", origin=(0, 0, z0)).circle(0.3).extrude(z1 - z0)
+        body = rod.intersect(cq.Workplane("XY").box(4, 4, 40, centered=(True, False, True)))
+        where = lambda f: ("side" if f.geomType() != "PLANE" else "middle" if abs(f.normalAt().y) > 0.5  # noqa: E731
+                           else "start" if f.normalAt().z < 0 else "stop")  # fmt: skip
+        export(body, f"hook_{name}", tuple(where(f) for f in body.val().Faces()))
+
+
+def switched() -> None:
+    """Left half of two plates and of the bar between them, for the tutorial on parts that become active later."""
+    export(flat(outline([(0, 0), (2.5, 0), (2.5, 1), (1.5, 1), (1, 1), (0, 1)])), "switched_low", ("bottom", "middle", "right", "joint", "left", "side"))
+    export(flat(outline([(1, 1), (1.5, 1), (1.5, 2), (1, 2)])), "switched_bar", ("low", "right", "high", "left"))
+    export(flat(outline([(0, 2), (1, 2), (1.5, 2), (2.5, 2), (2.5, 3), (0, 3)])), "switched_high", ("left", "joint", "right", "middle", "top", "side"))
 
 
 def guitar() -> cq.Workplane:

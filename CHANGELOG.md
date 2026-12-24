@@ -9,12 +9,14 @@
 * Assignments with `:=`: `algorithm`, `boundary algorithm` and `initial algorithm` sections, and between equations. On a STEP part a later assignment replaces an earlier one on the faces that both name.
 * Functions, also with loops, recursion, arrays and several outputs. Calls are replaced by exact expressions.
 * Classes and components: `extends`, modifiers, `connect` with `flow` variables, arrays of components, packages, `inner`/`outer`, short classes and types. `--model` chooses one of several models in a file. Components may contain partial differential equations.
+* Fields that are declared with their value, `field Real q(x, y) = -k*pder(T, x);`, are names for expressions and no unknowns. Large deformations can thus be written with a stress `P` in a few lines.
+* Large deformations in 3D: for equations with an energy that is not quadratic, Newton's method finds the stationary state on parts from STEP files.
 * Events in models that depend on time only: `when`/`elsewhen`, `reinit`, `pre`, `sample`, discrete and `Boolean` variables.
 * An engine for Modelica models that depend on time only, `--engine time` or `simulate(...)` in Python: packages, `redeclare`, records, overloaded operators, stream connectors, clocks, state machines and the Modelica Standard Library, with implicit steps for stiff models. `--library`, `--start`, `--stop` and `--show` belong to it. It is chosen automatically for classes of a library and for files that the language for fields cannot read. `benchmarks/scoreboard.md` lists what is supported, with compliance tests and times beside OpenModelica.
 * Array equations, matrix products, slices, and `sum`, `transpose`, `cross` and others.
 * Any radius or position in a STEP file can be changed by its place, `params=(#20.radius = R)`; the corners of the part follow.
 * Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped and supported plates, for plane elasticity and for flow along walls (Stokes and Navier-Stokes in stream-function form). On STEP parts and on boxes; on STEP parts also for second-order equations with first derivatives and variable coefficients, and around holes.
-* Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`.
+* Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`. A piece of a face can be named if its outline is in the STEP file. The energy also serves for waves that leave through the boundary, and for loads that follow any function of an unknown found before.
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly or takes long, as for slender beams; also for eigenvalues.
 * Start values that jump or contradict the boundary values (linear diffusion in one coordinate, also with variable coefficients, and in a flow that is at rest at the wall, as where a pipe begins to be cooled).
 * Conditions with integrals, `on(Wire.skin): integral(pder(V, n)) = Q;`, also with a chosen series.
@@ -41,6 +43,8 @@
 
 ### Changed
 
+* The components of a vector, such as a displacement, are compared with one largest value in the error estimate, and so are unknowns that continue each other in several parts. Before, a component that is nearly zero kept a good result from counting as converged.
+* The energy of joined parts needs about a tenth of the memory, so that higher degrees are possible.
 * `*` between two arrays in a declaration is the matrix or scalar product, as in Modelica. Use `.*` for products of single elements.
 * Unknowns that only repeat another one (`a = b`, `v = R*i`) are removed before ODEs and DAEs are solved.
 * **The default method is `auto`.** Use `--method series` for the behaviour of 0.1.0.
@@ -51,6 +55,13 @@
 
 ### Fixed
 
+* STEP parts with a face whose plane is described by a point far away from the part could not be solved.
+* `--range` and `extremes` on an edge of a 2D STEP part, or on a flat face of a 3D part whose edges are in the file, stopped before the ends of the edge, where the largest stress often is.
+* Nonlinear equations on several parts needed several times more memory and time than necessary.
+* Faces of long 3D bodies were too large by up to 4e-5 of their size, and strips next to an arc got too few points for high powers.
+* In 3D parts that fill little of their bounding box, the energy lost half of its digits.
+* A temperature that loads an elastic body made up of parts was solved together with the displacements, and not at all if the load was nonlinear.
+* Loads in the interior of parts were cut off at twice the degree of the polynomials.
 * The time limit was looked at between two degrees only, so a long step could not be ended.
 * On slow computers the boundary fits could use up the time before Ritz's method was tried.
 * High degrees in one coordinate lost their digits; they are now computed with Legendre polynomials.

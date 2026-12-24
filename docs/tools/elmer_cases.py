@@ -167,23 +167,33 @@ CASES = [
     ("non-GUI 10", "Given volume flow in a channel", "volume_flow", {"tol": 5e-3},
      [("smallest velocity", None, smallest("pder(f,y)"), ".2f"), ("largest velocity", None, largest("pder(f,y)"), ".2f")],
      "Elmer prints no number. The flow runs in both directions at times, as in Elmer's figure."),
+    ("GUI 5, last state", "Two plates that a bar connects, after a long time", "switched_steady", {"tol": 1e-5},
+     [("temperature in the middle of the bar", None, lambda s: float(s(x=1.25, y=1.5)["b"]), ".5f"), ("largest temperature", None, largest("c"), ".5f")],
+     "Elmer prints no number. The left half is drawn. The way to this state is in the list of open cases."),
+    ("GUI 8", "Rod bent to a U, large displacements, 3D", "hook", {"tol": 5e-3, "max_seconds": 1500},
+     [("rise of the top (cm)", 0.1322, lambda s: float(s.evaluate("v[1]", a=0, b=0, s=1 + np.pi / 2)), ".4f"),
+      ("movement of the axis where the bend begins (cm)", 0.3615, lambda s: -float(s.evaluate("v[1]", a=0, b=0, s=1)), ".4f")],
+     "The ends are pressed together by 1.2 cm, twice the thickness of the rod. The coordinates follow the axis of the rod, so a quarter of it is two straight half cylinders. Elmer prints no number; its values come from our run of the tutorial with 44 496 elements."),
+    ("non-GUI 5", "Thermal actuator, 3D", "actuator", {"tol": 1e-2, "max_seconds": 1800},
+     [("movement of the arm (um)", 3.335, largest("vcold"), ".3f"),
+      ("electric resistance (ohm)", 21505.0, lambda s: 7 / (21922.286e-6 * s.integral("on(Gtip.hot): pder(ptip,n)")) * -1, ".0f")],
+     "26 boxes with the dimensions of Elmer's mesh, but without two dimples of 5 um under the arms. Elmer's values come from a run of its test, the tutorial prints 3.3 um. "
+     "The potential is replaced by a harmonic function, of which the temperature is a known function; the highest temperature is 1121.4 K for any shape, in Elmer 1121.2 K."),
 ]  # fmt: skip
 
 OPEN = [
-    ("GUI 1", "Heat equation in a pump carter", "Inward edges in 3D. There are no functions for them, so the result would settle slowly."),
-    ("GUI 4", "Radiation between surfaces", "View factors are not supported."),
-    ("GUI 5", "Active and passive elements", "Regions that switch on and off during a run are not supported."),
-    ("GUI 8", "Bending with large displacements, 3D", "Large displacements of 3D bodies are not supported."),
+    ("GUI 1", "Heat equation in a pump carter", "The part has 119 faces, and the solver reads them all. But a 3D body must lie on one side of each of its faces. This one would have to be divided into more than a hundred such parts."),
+    ("GUI 4", "Radiation between surfaces", "The walls hide each other. That needs an integral over the visible part of all other walls, and the language has no such integrals."),
+    ("GUI 5", "Active and passive elements", "The state after a long time is solved. The way to it was attempted with xref:attachment$elmer/switched.pmo[this model]. At the moment of contact the temperature jumps by up to 10 K where three parts meet, and the result still changes by 30 % at the highest degree."),
     ("GUI 16, non-GUI 4", "Induction heating of a crucible", "Attempted with xref:attachment$elmer/crucible.pmo[this model]. The coil is a long thin hole in the gas, and the conditions are still violated by a few percent of the largest term at the highest degree that fits into memory."),
-    ("GUI 21", "Turbulent flow over a step", "There are no turbulence models."),
-    ("GUI 22", "Compressible flow over a step", "Not attempted. The functions for flow round a corner exist for one incompressible fluid only."),
-    ("GUI 23", "Vortex shedding", "Not attempted. Unsteady flow around a body needs a higher degree than memory allows."),
-    ("GUI 24", "Heat transfer in a curved pipe", "Not attempted. 3D flow in a curved part needs more coefficients than memory allows."),
+    ("GUI 21", "Turbulent flow over a step", "There are no turbulence models. The flow without one was attempted with xref:attachment$elmer/step.pmo[this model] at a Reynolds number of 10 000: no solution was found within the time limit."),
+    ("GUI 22", "Compressible flow over a step", "Attempted with xref:attachment$elmer/step_compressible.pmo[this model]. The functions for flow round a corner exist for one incompressible fluid only, and without them Newton's method does not find the solution."),
+    ("GUI 23", "Vortex shedding", "Attempted with xref:attachment$elmer/vortices.pmo[this model]. The start of the flow until t = 1 still changes by 2 % at degree 21, the highest that fits into memory. The vortices appear only much later."),
+    ("GUI 24", "Heat transfer in a curved pipe", "The flow alone was attempted with xref:attachment$elmer/curved_pipe.pmo[this model], in coordinates along the axis, where the pipe is straight. The velocities still change by about 20 % between degrees 8 and 11, the highest that fits into the time limit. The temperature, which follows from the flow, would have still thinner layers."),
     ("GUI 25", "Flow that bends an obstacle", "The shape of the fluid part would be an unknown, which is not supported."),
-    ("GUI 31", "Eddy currents, TEAM problem 7", "3D vector fields with jumps between materials are not supported."),
-    ("non-GUI 2", "Slow flow through a hole, 3D", "Inward edges in 3D, as in GUI 1."),
-    ("non-GUI 5", "Thermal actuator", "Inward edges in 3D, as in GUI 1."),
-    ("non-GUI 6", "Coating of a fibre", "A free surface as unknown is not supported."),
+    ("GUI 31", "Eddy currents, TEAM problem 7", "A plate with a hole, a coil with round corners and the air around them would have to be divided into about a hundred parts with four unknowns each. That is several times more than fits into memory."),
+    ("non-GUI 2", "Slow flow through a hole, 3D", "Attempted with xref:attachment$elmer/hole3d.pmo[this model], seven boxes with four unknowns each. The pressure is infinite along the edges of the hole. The result still changes by 60 % at degree 6, the highest that fits into memory."),
+    ("non-GUI 6", "Coating of a fibre", "The radius of the free surface would be an unknown function on a piece of one side, which is not supported."),
     ("non-GUI 7", "Pulse in an artery", "Flow and wall in one 2D model are not supported. The tutorial on arteries solves the 1D version."),
 ]  # fmt: skip
 
@@ -195,7 +205,7 @@ def run(model: str) -> tuple[str, dict]:
     number, _, _, options, wanted, _ = next(c for c in CASES if c[2] == model)
     start = time.time()
     try:
-        s = solve(parse_modelica_file(MODELS / f"{model}.pmo"), taylor=TaylorConfig(max_seconds=900, **options))
+        s = solve(parse_modelica_file(MODELS / f"{model}.pmo"), taylor=TaylorConfig(**{"max_seconds": 900, **options}))
         took = time.time() - start
         values = [float(f(s)) for _, _, f, _ in wanted]
         info = s.raw.info if hasattr(s.raw, "info") else {}

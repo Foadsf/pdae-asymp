@@ -175,6 +175,11 @@ def balls() -> tuple[float, float]:
     return float(unit * (even - odd)), float(unit * odd)
 
 
+def removed(s) -> float:
+    x, weight = np.polynomial.legendre.leggauss(16)
+    return 100 * (sum(w / 2 * float(s(x=(1 + q) / 2, s=0, t=1)["H"]) for q, w in zip(x, weight)) - 3)
+
+
 def wave(x: float, y: float):
     """Current density of the wavy anode; conductivity * voltage is 0.4 A/m, lengths in units of 100 um."""
     return lambda s: 0.4 / 1e-4 * float(s.evaluate(SLOPES, x=x, y=y))
@@ -281,6 +286,9 @@ CASES = [
           Want("current density in the trough (A/m²)", 1875, "Elmer", wave(0.5, -0.01), ".1f")], {"tol": 1e-8}),
     Case("flatanode", "Tutorials, Electrochemistry", "Flat anode that dissolves for ten minutes", "studio/dissolving_anode.pmo",
          [Want("removed metal (µm)", FLAT, EXACT, lambda s: 100 * (float(s(x=0.5, s=0, t=1)["H"]) - 3), ".6f")], {"tol": 1e-6}, {"a": 0}),
+    Case("roughanode", "Tutorials, Electrochemistry", "Rough anode that dissolves for ten minutes", "studio/dissolving_anode.pmo",
+         [Want("height of the waves that remain, half of it (µm)", 3.39, "Elmer", lambda s: 50 * float(s(x=1, s=0, t=1)["H"] - s(x=0, s=0, t=1)["H"]), ".3f"),
+          Want("removed metal, mean (µm)", 34.8, "Elmer", removed, ".2f")], {"tol": 1e-3}),
     Case("channel", "Tutorials, Fluid", "Flow between plates with an even inlet", "studio/channel.pmo",
          [Want("velocity in the middle of the outlet / mean velocity", 1.5, EXACT, lambda s: float(s.evaluate("pder(f,y)", x=10, y=0.5)), ".5f"),
           Want("velocity half a height behind the inlet, in the middle", None, "none given", lambda s: float(s.evaluate("pder(f,y)", x=0.5, y=0.5)), ".5f")],
@@ -305,6 +313,20 @@ CASES = [
           Want("current (A)", None, "none given", lambda s: 2 * 0.01 * 7.407e5 * s.integral("on(S.east): pder(Vs,n)"), ".1f")],
          {"tol": 1e-2, "max_seconds": 900},
          remark="Half of the bar, drawn as seven parts. The current is infinite along the edges where the bolts meet the copper, so the error falls slowly."),
+    *(Case(f"busbar{w}", "Tutorials", f"Busbar with titanium bolts, width {w} cm", "studio/busbar.pmo",
+           [Want("mean temperature (K)", reference, "Elmer", lambda s: 293.15 + mean_of(s, "FBULMHS", "T"), ".2f")],
+           {"tol": 1e-2, "max_seconds": 900}, {"width": w}, remark="The same model with another value of one parameter, which sets a dimension of the STEP files.")
+      for w, reference in ((6, 318.5), (7, 315.3), (8, 312.8), (9, 310.9), (10, 309.2))),
+    Case("library", "Library", "Busbar with holes, 20 mV between its ends", "studio/busbar_library.pmo",
+         [Want("highest temperature (K)", None, "none given", lambda s: 293.15 + max(s.extremes(f"T{c}")[1][0] for c in "acfdb"), ".2f"),
+          Want("current (A)", None, "none given", lambda s: 2 * 0.01 * 5.998e7 * s.integral("on(A.high): pder(Va,n)"), ".0f")],
+         {"tol": 1e-2, "max_seconds": 900}, remark="Half of the bar, drawn as five parts. The inward edges limit the accuracy."),
+    *(Case(f"loudspeaker{f}", "Library, Acoustics", f"Loudspeaker in a box, {f} Hz", "studio/loudspeaker.pmo",
+           [Want("level in front minus level behind, 1 m (dB)", None, "more than 1 in the check of the source" if f == 800 else "none given", lambda s: front_to_back(s), ".2f"),
+            Want("fall of the level from 1 m to 2 m (dB)", None, "3 to 9 in the check of the source, 6 far away", lambda s: per_doubling(s), ".2f")],
+           {"tol": 1e-2, "max_seconds": 900}, {"f": f},
+         remark="A quarter in four parts. The piston is level with the box; in the source it stands out by 1 cm. Outside the ball the pressure goes on as a sum of spherical waves.")
+      for f in (300, 800)),
     Case("coil", "Library, Postprocessing", "Coil with an iron core", "studio/coil.pmo",
          [Want("magnetic energy (mJ)", 23.00, "Elmer, coarse net; 22.8 to 23.4 with finer ones", lambda s: 1e3 * coil_energy(s), ".2f")],
          {"tol": 1e-2, "max_seconds": 900}, remark="The outer boundary is 10 cm away, as in the library model."),
@@ -333,6 +355,53 @@ CASES = [
 ]  # fmt: skip
 
 
+def loudness(solution):
+    """Sound pressure level in dB around the loudspeaker for places in dm, also outside the ball of air.
+
+    The pressure on the ball is written as a sum of spherical harmonics; each of them goes on as a spherical Hankel function.
+    """
+    from scipy.special import lpmv, spherical_jn, spherical_yn
+
+    k, radius, top = float(solution.model.parameters["k"].value), 5.0, 24
+    u, wu = np.polynomial.legendre.leggauss(60)
+    v, wv = np.polynomial.legendre.leggauss(24)
+    angle, wa = np.pi / 4 * (v + 1), np.pi * wv  # a quarter of the way round, four times
+    uu, aa = np.meshgrid(u, angle, indexing="ij")
+    flat = np.sqrt(1 - uu**2)
+    r = radius * (1 - 1e-9)
+    at = solution(x=r * flat * np.cos(aa), y=r * flat * np.sin(aa), z=r * uu)
+    p = sum(np.nan_to_num(at[f"a{c}"]) + 1j * np.nan_to_num(at[f"b{c}"]) for c in "tsbl")
+    hankel = lambda n, x: spherical_jn(n, x) - 1j * spherical_yn(n, x)  # noqa: E731
+    parts = []
+    for n in range(top):
+        for m in range(0, n + 1, 2):
+            shape = lpmv(m, n, uu) * np.cos(m * aa)
+            size = (wu[:, None] * wa * shape**2).sum()
+            parts.append((n, m, (wu[:, None] * wa * shape * p).sum() / size / hankel(n, k * radius)))
+
+    def level(x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.ndarray:
+        d = np.sqrt(x**2 + y**2 + z**2)
+        found = sum(c * hankel(n, k * d) * lpmv(m, n, z / d) * np.cos(m * np.arctan2(y, x)) for n, m, c in parts)
+        return 20 * np.log10(np.abs(found) / np.sqrt(2) / 2e-5)
+
+    return level
+
+
+def front_to_back(solution) -> float:
+    level = loudness(solution)
+    front, back = (level(np.zeros(1), np.full(1, 1e-9), np.full(1, z))[0] for z in (10.0, -10.0))
+    return float(front - back)
+
+
+def per_doubling(solution) -> float:
+    """How much the median of the level falls between spheres with radii of 1 m and 2 m."""
+    level = loudness(solution)
+    u, a = np.meshgrid(np.linspace(-0.98, 0.98, 25), np.linspace(0.05, np.pi / 2 - 0.05, 12))
+    flat = np.sqrt(1 - u**2)
+    near, far = (np.median(level(d * flat * np.cos(a), d * flat * np.sin(a), d * u)) for d in (10.0, 20.0))
+    return float(near - far)
+
+
 def mean_of(solution, parts: str, name: str) -> float:
     from pdae_asymp.polynomial import measure
 
@@ -356,12 +425,7 @@ def scattering(solution, ka: float) -> float:
     return float(np.abs(v["a"] + 1j * v["b"] - exact).max() / np.abs(exact).max())
 
 
-TODO = "Not tried yet."
 OPEN = [
-    Open("Tutorials, Electrochemistry", "Rough anode that dissolves for ten minutes", TODO),
-    Open("Tutorials", "Busbar for widths of 6 to 10 cm", TODO),
-    Open("Library", "Busbar with bolt holes only", TODO),
-    Open("Library", "Loudspeaker in a box, unbounded air", TODO),
     Open("NASTRAN-95", "Plate with two temperatures", "The same problem as the block between 300 and 400 K above.", "solved in another row"),
     Open("OpenCourant", "Elastic wave in a strip in plane strain", "The elastic wave above, with the modulus E/(1 - ν²).", "solved in another row"),
 ]

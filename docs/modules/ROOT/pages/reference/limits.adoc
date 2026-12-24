@@ -38,7 +38,11 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Finite volumes
 
 |3D bodies with inward edges
-|Refused as one part. Cut into boxes that are joined by conditions, errors of 1e-2
+|Refused as one part. Cut into parts that are joined by conditions, errors of 1e-2 to 1e-3. All parts together may have about 7000 coefficients: the xref:elmer.adoc[thermal actuator] has 26 boxes with three displacements each
+|Finite elements
+
+|3D bodies with faces other than planes, cylinders, cones and spheres
+|Refused. A bent rod or pipe can be straightened: in coordinates that follow its axis it is a cylinder, and the equations contain the bend, as in the xref:elmer.adoc[bent rod]
 |Finite elements
 
 |Edges in 3D between different conditions or materials
@@ -69,7 +73,11 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Newton's method does not converge
 |A CFD program
 
-|Contact, large displacements in 3D, free surfaces, radiation between surfaces
+|Large displacements in 3D
+|Work for elastic laws with an energy, on parts from STEP files and as joined parts
+|Finite elements, for complicated shapes
+
+|Contact, free surfaces, radiation between surfaces
 |Not supported
 |A finite element program
 

@@ -101,9 +101,8 @@ CASES = [
          {"tol": 1e-3}),
 ]  # fmt: skip
 
-TODO = "Not tried yet."
 OPEN = [
-    Open("Guided examples", "Beam in 2D, load that starts suddenly", "Not tried yet. The document gives no result."),
+    Open("Guided examples", "Beam in 2D, load that starts suddenly", "Attempted with xref:attachment$elmer/beam_struck.pmo[this model]. The load starts at full strength, so waves run through the height of 10 cm about 1000 times in the 20 ms. The errors at their fronts add up, and after 1700 s only a small part of the time was covered. The document gives no result."),
     Open(THESIS, "Flow over a step with turbulence", "Models of turbulence are not available, see xref:reference/limits.adoc[Limits]."),
     Open(THESIS, "Heated water in a pipe, Reynolds number 20404", "Turbulent, as above."),
     Open(THESIS, "Flow past a circle, Reynolds number about 100", "The document lacks the size of the channel; the flow is unsteady as well."),

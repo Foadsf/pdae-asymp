@@ -6,9 +6,10 @@ Examples that an author picks for a program show its good side.
 So here is a list that somebody else made: the 31 GUI tutorials and the 11 non-GUI tutorials of https://www.elmerfem.org/[Elmer], a finite element program for all kinds of physics.
 Every one of them is on this page, also those that fail.
 
-* 24 of the 42 are solved, some of them in part.
+* 29 of the 42 are solved, some of them in part.
 The remarks say which part.
-* 18 are not. The second table gives the reason for each.
+In six cases the program did not reach the tolerance set for it; the table marks them.
+* 13 are not. The second table gives the reason for each, and what an attempt showed.
 
 image::elmer-cases.webp[Six of the cases: a heated plate, a mode of a pentagon, the field of a capacitor, sound in a cavity, the driven cavity and a glacier on rock]
 
@@ -31,9 +32,17 @@ For the plate two different methods of this program approach the ratio from belo
 For the beam the values can only be too high, in both programs, and the ones here are lower.
 * *Waveguide.* The reflection here is a third of Elmer's.
 The model loses no power, and a separate finite difference calculation gives 0.0126, 0.0105 and 0.0099 on finer and finer grids.
+* *Thermal actuator.* The highest temperature follows from the voltage and the table of the conductivity alone, whatever the shape: 1121.4 K. Elmer's mesh gives 1121.2 K.
 * *Rayleigh-Bénard cells.* The two numbers describe different things, see the remark.
 
 video::waveguide.mp4[poster=waveguide-still.webp,opts="autoplay,loop,muted",title="GUI 18: a wave of 2.5 GHz in a bent waveguide, computed as three polynomials that join smoothly"]
+
+.GUI 8: a rod with a round cross-section is bent until its ends almost touch. The colours are the first Piola-Kirchhoff stress along the axis, red for tension.
+image::bent-rod.webp[The bent rod before and after its ends are pressed together]
+
+The rod is straight in coordinates along its axis, so its parts are half cylinders, and Newton's method finds the shape with the least energy.
+The stress is a derivative and less accurate than the movement: where the arm and the bend meet, the values of the two parts differ by up to 7 % of the largest stress, at the surface.
+The picture blends them there.
 
 == Not solved
 

@@ -564,8 +564,8 @@ Coefficients  : 120
 <div class="paragraph">
 <p>Other coordinates are no gain in themselves.
 This table solves the same problems both ways; <code>x</code> and <code>y</code> always work on a STEP part.
-The tolerance was 1e-8, and 1e-5 for the ball, with one minute for each run.
-The computer was busy with other things, so the times are upper limits.</p>
+The tolerance was 1e-8, with one minute for each run. The ball had a tolerance of 1e-5 and two minutes.
+The computer was busy with other things, so the times are upper limits, and some runs ended later than they should.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -674,14 +674,14 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-7</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">6545</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">68.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">123.9</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">spherical, Fourier in th and phi</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.027</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">500</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">52.9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">201.6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Re-entrant corner, <code>u = r^(2/3) sin(2 phi/3)</code></p></td>
@@ -746,23 +746,23 @@ The computer was busy with other things, so the times are upper limits.</p>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Heat source beside the centre of a disk, <code>u = exp(-20 ((x - 0.4)^2 + y^2))</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">x, y</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e3</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">66</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.012</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">190</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">polar, powers</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.5e+02</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">561</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">30.7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">73.1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">polar, Fourier in phi</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>no</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-6</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2291</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">45.4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">33.7</p></td>
 </tr>
 </tbody>
 </table>
@@ -784,10 +784,10 @@ The computer was busy with other things, so the times are upper limits.</p>
 <p><strong>Polar coordinates with powers in the angle</strong> need more coefficients than <code>x</code> and <code>y</code>, or miss the tolerance. Choose Fourier for an angle that closes.</p>
 </li>
 <li>
-<p><strong>A full ball in all three coordinates</strong> does not reach the tolerance within a minute; <code>x</code>, <code>y</code>, <code>z</code> do.</p>
+<p><strong>A full ball in all three coordinates</strong> does not reach the tolerance within two minutes; <code>x</code>, <code>y</code>, <code>z</code> do.</p>
 </li>
 <li>
-<p><strong>A narrow heat source</strong> beside the centre misses the tolerance in all three versions. Only the Fourier series in the angle comes near, with 4e-6. An error above 1 means that the result is useless.</p>
+<p><strong>A narrow heat source</strong> beside the centre misses the tolerance in all three versions. Only the Fourier series in the angle comes near, with an error below 1e-5. An error above 1 means that the result is useless.</p>
 </li>
 </ul>
 </div>

@@ -404,7 +404,8 @@ Both are integrals of the polynomials over the walls:</p>
 </table>
 <div class="paragraph">
 <p>The balance is exact, because the energy contains it. It says nothing about the pressure itself.
-With <code>--tol 1e-3</code> the program goes on to degree 15, and the power becomes 4.6444. The pressure in front of the loudspeaker still changes by 3 %, elsewhere much less.</p>
+With <code>--tol 1e-3</code> the program goes on to degree 15, where the power is 4.6444, and stops without reaching the tolerance: the last step still changed the pressure by 3 %.
+Right at the loudspeaker this pressure is 5 % higher than with degree 12, more than the estimated 3.7 %. Beyond 0.3 m from that wall the two results differ by at most 2 %.</p>
 </div>
 </div>
 </div>

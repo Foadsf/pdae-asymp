@@ -359,7 +359,7 @@ end Name;</code></pre>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>field Real q(x, y) = -k*pder(T, x);</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">name for an expression in the other fields, no unknown. It may stand in equations and conditions, be differentiated, and is part of the result. Arrays work too: <code>field Real P[3, 3](Rod) = stress(&#8230;&#8203;);</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#names-for-expressions">name for an expression</a> in the other fields, no unknown. Arrays work too: <code>field Real P[3, 3](Rod) = stress(&#8230;&#8203;);</code></p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Real z;</code></p></td>
@@ -433,6 +433,35 @@ end Name;</code></pre>
 </tr>
 </tbody>
 </table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="names-for-expressions"><a class="anchor" href="#names-for-expressions"></a>Names for expressions</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model TwoWayPlate "conducts heat three times better along x"
+  parameter Real k = 3;
+  domain Real x(start=0, end=2);
+  domain Real y(start=0, end=1);
+  field Real T(x, y);
+  field Real q[2](x, y) = {-k*pder(T, x), -pder(T, y)} "flow of heat";
+equation
+  pder(q[1], x) + pder(q[2], y) = 1;
+boundary equation
+  T(0, y) = 0;
+  T(x, 1) = 0;
+  at(y=0): q[2] = 0;
+  at(x=2): q[1] = T;
+end TwoWayPlate;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Only <code>T</code> is an unknown here. <code>q</code> is replaced by what it stands for, so it costs nothing, and its derivatives are exact. It is still printed with the result, and <code>--eval</code>, <code>--integral</code> and <code>--range</code> accept it. The <a href="../../_attachments/elmer/hook.pmo" class="xref attachment">bent rod</a> uses this for the stress.</p>
+</div>
+<div class="paragraph">
+<p>A field stays an unknown with an equation of its own if it has a <code>start</code> value, depends on itself or on one coordinate only, or if the model looks for eigenvalues.</p>
+</div>
 </div>
 </div>
 <div class="sect1">

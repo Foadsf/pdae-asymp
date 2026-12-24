@@ -1,0 +1,334 @@
+{
+ "models": {
+  "ladder 1000": {
+   "runs": [
+    {
+     "tolerance": 1e-06,
+     "translate": 4.5672,
+     "run": 0.21401,
+     "error": 1.810411083741282e-11,
+     "steps": 67,
+     "events": 0,
+     "states": 1000,
+     "unknowns": 4001,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-08,
+     "translate": 4.8507,
+     "run": 0.21178,
+     "error": 1.810411083741282e-11,
+     "steps": 67,
+     "events": 0,
+     "states": 1000,
+     "unknowns": 4001,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-10,
+     "translate": 4.595,
+     "run": 0.2101,
+     "error": 8.774383638875749e-13,
+     "steps": 70,
+     "events": 0,
+     "states": 1000,
+     "unknowns": 4001,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-12,
+     "translate": 4.6225,
+     "run": 0.21637,
+     "error": 2.8920638501977245e-14,
+     "steps": 77,
+     "events": 0,
+     "states": 1000,
+     "unknowns": 4001,
+     "method": "Taylor series of order 14"
+    }
+   ],
+   "model": "Ladder1000",
+   "stop": 100.0,
+   "OpenModelica": {
+    "translate": 49.2,
+    "runs": [
+     {
+      "tolerance": 0.0001,
+      "run": 1.25973,
+      "error": 0.00047361489979291354
+     },
+     {
+      "tolerance": 1e-06,
+      "run": 1.23013,
+      "error": 9.12642364699336e-06
+     },
+     {
+      "tolerance": 1e-08,
+      "run": 1.53872,
+      "error": 2.454748421143298e-07
+     },
+     {
+      "tolerance": 1e-10,
+      "run": 1.63339,
+      "error": 5.407351221407411e-09
+     },
+     {
+      "tolerance": 1e-12,
+      "run": 2.13946,
+      "error": 1.231097303028677e-10
+     }
+    ]
+   }
+  },
+  "Cauer low pass": {
+   "runs": [
+    {
+     "tolerance": 1e-06,
+     "translate": 0.3566,
+     "run": 0.00236,
+     "error": 7.487791460418991e-11,
+     "steps": 42,
+     "events": 1,
+     "states": 5,
+     "unknowns": 29,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-08,
+     "translate": 0.3561,
+     "run": 0.00207,
+     "error": 7.487791460418991e-11,
+     "steps": 42,
+     "events": 1,
+     "states": 5,
+     "unknowns": 29,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-10,
+     "translate": 0.3566,
+     "run": 0.00245,
+     "error": 3.221538968577562e-12,
+     "steps": 48,
+     "events": 1,
+     "states": 5,
+     "unknowns": 29,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-12,
+     "translate": 0.3564,
+     "run": 0.0028,
+     "error": 2.1386542853457824e-14,
+     "steps": 66,
+     "events": 1,
+     "states": 5,
+     "unknowns": 29,
+     "method": "Taylor series of order 14"
+    }
+   ],
+   "model": "Modelica.Electrical.Analog.Examples.CauerLowPassAnalog",
+   "stop": 60.0,
+   "OpenModelica": {
+    "translate": 85.28,
+    "runs": [
+     {
+      "tolerance": 0.0001,
+      "run": 0.0972969,
+      "error": 0.00048707686305209113
+     },
+     {
+      "tolerance": 1e-06,
+      "run": 0.0720427,
+      "error": 7.0817257241221015e-06
+     },
+     {
+      "tolerance": 1e-08,
+      "run": 0.0748871,
+      "error": 1.4188184653073657e-07
+     },
+     {
+      "tolerance": 1e-10,
+      "run": 0.0887356,
+      "error": 1.1467769227211023e-08
+     },
+     {
+      "tolerance": 1e-12,
+      "run": 0.101663,
+      "error": 1.868410492726531e-11
+     }
+    ]
+   }
+  },
+  "rectifier": {
+   "model": "Modelica.Electrical.Analog.Examples.Rectifier",
+   "failed": "KeyError: \"'iDC' is no variable of the model.\""
+  },
+  "PID controller": {
+   "runs": [
+    {
+     "tolerance": 1e-06,
+     "translate": 0.5428,
+     "run": 0.00385,
+     "error": 3.92760746239283e-12,
+     "steps": 113,
+     "events": 4,
+     "states": 6,
+     "unknowns": 19,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-08,
+     "translate": 0.5428,
+     "run": 0.00405,
+     "error": 3.4228621117916283e-12,
+     "steps": 113,
+     "events": 4,
+     "states": 6,
+     "unknowns": 19,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-10,
+     "translate": 0.5419,
+     "run": 0.0035,
+     "error": 5.91796235527703e-14,
+     "steps": 125,
+     "events": 4,
+     "states": 6,
+     "unknowns": 19,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-12,
+     "translate": 0.5414,
+     "run": 0.00379,
+     "error": 1.2328382632180157e-15,
+     "steps": 156,
+     "events": 4,
+     "states": 6,
+     "unknowns": 19,
+     "method": "Taylor series of order 14"
+    }
+   ],
+   "model": "Modelica.Blocks.Examples.PID_Controller",
+   "stop": 4.0,
+   "OpenModelica": {
+    "translate": 27.54,
+    "runs": [
+     {
+      "tolerance": 0.0001,
+      "run": 0.0724728,
+      "error": 0.0004089755756757086
+     },
+     {
+      "tolerance": 1e-06,
+      "run": 0.0623286,
+      "error": 5.690635022163253e-06
+     },
+     {
+      "tolerance": 1e-08,
+      "run": 0.0650318,
+      "error": 4.119974935510769e-08
+     },
+     {
+      "tolerance": 1e-10,
+      "run": 0.0647633,
+      "error": 1.3250972072895428e-09
+     },
+     {
+      "tolerance": 1e-12,
+      "run": 0.0675521,
+      "error": 2.5750505109699593e-11
+     }
+    ]
+   }
+  },
+  "double pendulum": {
+   "runs": [
+    {
+     "tolerance": 1e-06,
+     "translate": 0.6492,
+     "run": 0.00704,
+     "error": 2.621928013731881e-09,
+     "steps": 124,
+     "events": 0,
+     "states": 4,
+     "unknowns": 36,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-08,
+     "translate": 0.633,
+     "run": 0.0076,
+     "error": 2.3741021317990497e-09,
+     "steps": 125,
+     "events": 0,
+     "states": 4,
+     "unknowns": 36,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-10,
+     "translate": 0.6447,
+     "run": 0.00879,
+     "error": 1.874081109579497e-10,
+     "steps": 155,
+     "events": 0,
+     "states": 4,
+     "unknowns": 36,
+     "method": "Taylor series of order 14"
+    },
+    {
+     "tolerance": 1e-12,
+     "translate": 0.6543,
+     "run": 0.01435,
+     "error": 3.290056558743846e-13,
+     "steps": 220,
+     "events": 0,
+     "states": 4,
+     "unknowns": 36,
+     "method": "Taylor series of order 14"
+    }
+   ],
+   "model": "Modelica.Mechanics.MultiBody.Examples.Elementary.DoublePendulum",
+   "stop": 3.0,
+   "OpenModelica": {
+    "translate": 32.54,
+    "runs": [
+     {
+      "tolerance": 0.0001,
+      "run": 0.179626,
+      "error": 0.0028969075625461926
+     },
+     {
+      "tolerance": 1e-06,
+      "run": 0.185263,
+      "error": 3.979486367223629e-05
+     },
+     {
+      "tolerance": 1e-08,
+      "run": 0.209253,
+      "error": 4.546516476755577e-07
+     },
+     {
+      "tolerance": 1e-10,
+      "run": 0.187311,
+      "error": 2.6187921897451218e-08
+     },
+     {
+      "tolerance": 1e-12,
+      "run": 0.186664,
+      "error": 5.655947504045355e-10
+     }
+    ]
+   }
+  }
+ },
+ "machine": {
+  "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "system": "Windows",
+  "python": "3.13.11",
+  "OpenModelica": "OpenModelica v1.26.3 (64-bit)"
+ }
+}

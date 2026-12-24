@@ -471,20 +471,43 @@ def _parse_perturb(raw: str | None) -> tuple[str, int] | None:
     return name.strip(), int(order)
 
 
-def _run(args: argparse.Namespace) -> int:
-    if Path(args.file).suffix.lower() in (".step", ".stp"):
-        print(_inspect_part(Path(args.file)))
-        return EXIT_OK
-    perturb = _parse_perturb(args.perturb)
-    if args.grid_points < 2:
-        raise ValueError("--grid-points must be at least 2")
-    model = parse_modelica_file(
+def _parsed(args: argparse.Namespace, perturb: tuple[str, int] | None):
+    return parse_modelica_file(
         args.file,
         step_param_overrides=_parse_assignments(args.step_param, "--step-param", allow_free=True),
         param_overrides=_parse_assignments(args.param, "--param"),
         symbolic_params=[perturb[0]] if perturb else (),
         model_name=args.model,
     )
+
+
+def _of_time_only(path: Path) -> bool:
+    """Whether the file is Modelica without the extensions for fields."""
+    from .modelica.grammar import parse_text
+
+    try:
+        return bool(parse_text(path.read_text(encoding="utf-8-sig"), path.name)[1])
+    except (OSError, SyntaxError, ValueError):
+        return False
+
+
+def _run(args: argparse.Namespace) -> int:
+    args.tol = 1e-6 if args.tol is None else args.tol
+    if Path(args.file).suffix.lower() in (".step", ".stp"):
+        print(_inspect_part(Path(args.file)))
+        return EXIT_OK
+    perturb = _parse_perturb(args.perturb)
+    if args.grid_points < 2:
+        raise ValueError("--grid-points must be at least 2")
+    try:
+        model = _parsed(args, perturb)
+    except ParseError:
+        if args.engine == "auto" and _of_time_only(Path(args.file)):
+            from .modelica.command import execute
+
+            args.tol = None if args.tol == 1e-6 else args.tol
+            return execute(args)
+        raise
     if args.inspect_step:
         print(_format_step_inspection(model))
         return EXIT_OK

@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
+import re
 import sys
 
 from . import __version__
 
+SUFFIXES = (".mo", ".pmo", ".step", ".stp", ".txt")
 METHODS = ("auto", "polynomial", "series", "taylor", "frobenius", "wkb", "exact")
+TIME_METHODS = ("explicit", "implicit")  # of the engine for models of time only
+
 
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
@@ -18,14 +23,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "conditions), 3 not solved to the requested accuracy"
         ),
     )
-    p.add_argument("file", help="path to a PDE-Modelica (.pmo / .mo) file")
+    p.add_argument("file", help="path to a PDE-Modelica (.pmo / .mo) file, a package, or the name of a class in a library")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument(
         "-m",
         "--method",
-        choices=METHODS,
+        choices=(*METHODS, *TIME_METHODS),
         default="auto",
-        help="auto: exact power series if one exists, else Taylor polynomials to the given tolerance (default)",
+        help="auto: exact power series if one exists, else Taylor polynomials to the given tolerance (default); "
+        "explicit and implicit: steps in time with --engine time",
     )
     p.add_argument("-p", "--param", action="append", metavar="NAME=EXPR", help="override a model parameter (repeatable)")
     p.add_argument("--model", metavar="NAME", help="the model to solve if the file defines several (default: the last one)")
@@ -43,8 +49,27 @@ def build_arg_parser() -> argparse.ArgumentParser:
     o.add_argument("--plot", metavar="FILE", help="save a figure (needs matplotlib)")
     o.add_argument("-v", "--verbose", action="store_true")
 
+    m = p.add_argument_group("models of time only and libraries")
+    m.add_argument(
+        "--engine",
+        choices=("auto", "fields", "time"),
+        default="auto",
+        help="time: the whole of Modelica for models without fields, also with thousands of variables; fields: equations with "
+        "fields as well; auto (default): time for classes of a library and where the other one does not know the language",
+    )
+    m.add_argument(
+        "--library", action="append", metavar="PATH", help="directory with Modelica libraries, or one library (repeatable)"
+    )
+    m.add_argument("--start", type=float, metavar="T", help="first moment (default: the experiment annotation, else 0)")
+    m.add_argument("--stop", type=float, metavar="T", help="last moment (default: the experiment annotation, else 1)")
+    m.add_argument("--show", action="append", metavar="PATTERN", help='variables for the output, e.g. "motor.*" (repeatable)')
+
     n = p.add_argument_group("Taylor polynomial over the whole domain")
-    n.add_argument("--tol", type=float, default=1e-6, help="relative tolerance; the degree grows until it is met (default 1e-6)")
+    n.add_argument(
+        "--tol",
+        type=float,
+        help="relative tolerance; the degree grows until it is met (default 1e-6; 1e-10 per step with --engine time)",
+    )
     n.add_argument("--degree", type=int, help="fixed polynomial degree instead of automatic increase")
     n.add_argument(
         "--basis",
@@ -85,9 +110,25 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):  # legacy Windows consoles cannot print every symbol
             stream.reconfigure(errors="replace")
     args = build_arg_parser().parse_args(argv)
-    from .commands import execute  # imports SymPy and SciPy, which `--help` does not need
-
+    if args.engine == "time" or args.engine == "auto" and _is_class(args):
+        from .modelica.command import execute  # needs no SymPy
+    else:
+        from .commands import execute  # imports SymPy and SciPy, which `--help` does not need
     return execute(args)
+
+
+def _is_class(args: argparse.Namespace) -> bool:
+    """Whether the engine for models of time only is asked for without its name."""
+    path = Path(args.file)
+    if args.library or args.show or args.start is not None or args.stop is not None or args.method in TIME_METHODS:
+        return True
+    if path.is_dir() or (path.parent / "package.mo").is_file():
+        return True
+    return (
+        not path.exists()
+        and re.fullmatch(r"[A-Za-z_]\w*(\.([A-Za-z_]\w*|'[^']+'))+", args.file) is not None
+        and path.suffix not in SUFFIXES
+    )
 
 
 if __name__ == "__main__":

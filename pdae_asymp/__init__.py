@@ -26,6 +26,8 @@ _HOME = {
     "expressions": "ParseError parse_expression",
     "geometry": "GeometryError",
     "jets": "NotApplicable",
+    "modelica.api": "simulate",
+    "modelica.simulate": "Result",
     "parser": "parse_modelica_file parse_modelica_source",
     "polynomial": "solve_polynomial",
     "problem": "IllPosed",

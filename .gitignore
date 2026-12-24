@@ -10,3 +10,6 @@ out/
 .venv/
 node_modules/
 docs/build/
+
+pdae_asymp/modelica/_kernel.*
+!pdae_asymp/modelica/_kernel.c

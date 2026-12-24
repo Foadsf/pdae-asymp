@@ -161,8 +161,84 @@
    }
   },
   "rectifier": {
+   "runs": [
+    {
+     "tolerance": 1e-06,
+     "translate": 0.5321,
+     "run": 0.06161,
+     "error": 1.1715471177561636e-07,
+     "steps": 467,
+     "events": 62,
+     "states": 4,
+     "unknowns": 66,
+     "method": "Taylor series of order 14 (44 steps), then implicit Taylor series of degree 7 (423 steps)"
+    },
+    {
+     "tolerance": 1e-08,
+     "translate": 0.5256,
+     "run": 0.0682,
+     "error": 1.3701245180252427e-09,
+     "steps": 631,
+     "events": 62,
+     "states": 4,
+     "unknowns": 66,
+     "method": "Taylor series of order 14 (44 steps), then implicit Taylor series of degree 7 (587 steps)"
+    },
+    {
+     "tolerance": 1e-10,
+     "translate": 0.5327,
+     "run": 0.08703,
+     "error": 1.5215506255860308e-10,
+     "steps": 757,
+     "events": 62,
+     "states": 4,
+     "unknowns": 66,
+     "method": "Taylor series of order 14 (47 steps), then implicit Taylor series of degree 7 (710 steps)"
+    },
+    {
+     "tolerance": 1e-12,
+     "translate": 0.5342,
+     "run": 0.0908,
+     "error": 1.3735620411031737e-10,
+     "steps": 764,
+     "events": 62,
+     "states": 4,
+     "unknowns": 66,
+     "method": "Taylor series of order 14 (52 steps), then implicit Taylor series of degree 7 (712 steps)"
+    }
+   ],
    "model": "Modelica.Electrical.Analog.Examples.Rectifier",
-   "failed": "KeyError: \"'iDC' is no variable of the model.\""
+   "stop": 0.1,
+   "OpenModelica": {
+    "translate": 25.75,
+    "runs": [
+     {
+      "tolerance": 0.0001,
+      "run": 0.331875,
+      "error": 0.0012728008253251502
+     },
+     {
+      "tolerance": 1e-06,
+      "run": 0.407829,
+      "error": 9.314285280121938e-06
+     },
+     {
+      "tolerance": 1e-08,
+      "run": 0.468512,
+      "error": 4.1116647457856026e-07
+     },
+     {
+      "tolerance": 1e-10,
+      "run": 0.518081,
+      "error": 6.092457579420961e-09
+     },
+     {
+      "tolerance": 1e-12,
+      "run": 0.765795,
+      "error": 1.695749430210908e-10
+     }
+    ]
+   }
   },
   "PID controller": {
    "runs": [

@@ -91,7 +91,8 @@ def lasting(t: np.ndarray) -> np.ndarray:
 
 def measure(names: list[str], x: np.ndarray, value, end: float, sizes: dict[str, float]) -> dict:
     """The distances of the columns of x from `value(name, times)`, which may be None."""
-    x = x[(x[:, 0] < end - 1e-9 * (end - x[0, 0])) & lasting(x[:, 0])]  # what happens at the very end may be shown or not
+    if x[-1, 0] > x[0, 0]:  # what happens at the very end may be shown or not
+        x = x[(x[:, 0] < end - 1e-9 * (end - x[0, 0])) & lasting(x[:, 0])]
     t = x[:, 0]
     grid = np.linspace(t[0], t[-1], 20001)
     found = {}
@@ -142,7 +143,9 @@ def one(name: str, where: Path, limit: float, other: Path | None) -> dict:
         if n not in known:
             return None
         v = r.names[known[n]]
-        return r(known[n], np.clip(t, r.begin[0], r.end)) if isinstance(v, Node) else np.full(len(t), float(v))
+        return (
+            r(known[n], np.clip(t, r.begin[0], r.end)) if isinstance(v, Node) else np.full(len(t), float(getattr(v, "index", v)))
+        )
 
     if y is not None:
         t, span = y[:, 0], r.end - r.begin[0]

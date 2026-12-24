@@ -7,7 +7,6 @@ do, so nothing of this happens without `foreign=True` or `--foreign-code`.
 
 from __future__ import annotations
 
-import atexit
 import ctypes as ct
 import os
 from pathlib import Path
@@ -120,7 +119,8 @@ _place: list[Path] = []
 def _directory() -> Path:
     if not _place:
         _place.append(Path(tempfile.mkdtemp(prefix="pdae_asymp_")))
-        atexit.register(shutil.rmtree, _place[0], True)
+        # finalizers run at the end in reverse order: the destructors, which may need the folder, come before this one
+        weakref.finalize(_build, shutil.rmtree, _place[0], True)
         (_place[0] / "ModelicaUtilities.h").write_text(_HEADER, encoding="utf-8")
     return _place[0]
 

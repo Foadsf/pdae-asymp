@@ -1305,8 +1305,10 @@ def _heard(system: System, flowing: list[Var]) -> bool:
 
 
 def _outside(result: Result, most: int = 5) -> list[str]:
-    """Messages about variables that leave their limits `min` and `max`, judged by one value in each step."""
+    """Messages about variables that leave their limits `min` and `max`, judged by one value in each step and that at the end."""
     out, seen = [], set()
+    times = np.append(result.origin, result.end)
+    powers = (result.end - result.origin[-1:]) ** np.arange(result.coefficients.shape[2])
     steps = np.arange(len(result.origin))
     for v in result.system.flat.variables:
         limits = [x if isinstance(x, (int, float)) and not isinstance(x, bool) else None for x in (v.min, v.max)]
@@ -1316,9 +1318,10 @@ def _outside(result: Result, most: int = 5) -> list[str]:
         if not isinstance(x, Var):
             continue
         if x.id in result.column:
-            values = result.coefficients[:, result.column[x.id], 0]
+            course = result.coefficients[:, result.column[x.id]]
+            values = np.append(course[:, 0], course[-1:] @ powers)
         elif result.formulas is not None and x.id in result.formulas.of:
-            values = result._of(x, result.origin)
+            values = result._of(x, times)
         elif result.held is not None and x.id in result.held.place:
             values = result.held(x.id, steps)
         else:
@@ -1330,7 +1333,7 @@ def _outside(result: Result, most: int = 5) -> list[str]:
             wrong = sign * (limit - values) > 1e-6 * max(abs(limit), nominal(v))
             if wrong.any():
                 k = int(np.argmax(wrong))
-                out.append(f"{v.name!r} leaves its limits at t = {result.origin[k]:.6g}: {values[k]:.6g}, {name} = {limit:.6g}.")
+                out.append(f"{v.name!r} leaves its limits at t = {times[k]:.6g}: {values[k]:.6g}, {name} = {limit:.6g}.")
     return out if len(out) <= most else [*out[:most], f"{len(out) - most} more variables leave their limits."]
 
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 
 import pytest
 
@@ -66,3 +68,31 @@ def test_the_option_of_the_command_line(compiler: None, capsys: pytest.CaptureFi
     assert "32" in capsys.readouterr().out
     assert main([str(FILE), "--model", "T", "--show", "s"]) != 0
     assert "--foreign-code" in capsys.readouterr().err
+
+
+LAST = """
+import sys, weakref
+weakref.finalize(sys, int)  # what a library may do: the finalizers then run after the functions of atexit
+from pdae_asymp.modelica.api import simulate
+text = r'''model A
+  class Pen extends ExternalObject;
+    function constructor input String name; output Pen pen; external "C" pen = pen_new(name) annotation(Include = "
+      #include <stdlib.h>
+      #include <string.h>
+      static void *pen_new(const char *name) { return strcpy(malloc(strlen(name) + 1), name); }"); end constructor;
+    function destructor input Pen pen; external "C" pen_end(pen) annotation(Include = "
+      #include <stdio.h>
+      static void pen_end(void *pen) { FILE *f = fopen(pen, \\"w\\"); fputs(\\"closed\\", f); fclose(f); }"); end destructor;
+  end Pen;
+  function busy input Pen pen; output Integer y; external "C" y = pen_busy(pen) annotation(Include = "
+      static int pen_busy(void *pen) { return pen != 0; }"); end busy;
+  parameter String name; Pen pen = Pen(name); Integer x = busy(pen);
+end A;'''
+result = simulate(text, "A", foreign=True, parameters={"name": f'"{sys.argv[1]}"'})
+"""
+
+
+def test_destructors_run_at_the_end_of_the_program(compiler: None, tmp_path: Path) -> None:
+    file = tmp_path / "pen.txt"
+    done = subprocess.run([sys.executable, "-c", LAST, file.as_posix()], capture_output=True, text=True, timeout=300)
+    assert (done.returncode, done.stderr) == (0, "") and file.read_text() == "closed"

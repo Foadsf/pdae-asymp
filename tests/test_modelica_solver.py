@@ -603,3 +603,18 @@ def test_other_loops_are_written_out(text: str, exact, monkeypatch: pytest.Monke
     assert not any(seen)
     t = np.linspace(0.0, 3.0, 7)
     assert r("v", t) == pytest.approx(exact(2 + 0.5 * np.sin(t)), rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    "body, warned",
+    [
+        ("Real x(max = 1, start = 0, fixed = true); equation der(x) = 3;", True),
+        ("Real x(max = 1); equation x = 3*time;", True),
+        ("Real x(min = -1, start = 0, fixed = true); equation der(x) = -3*time;", True),
+        ("Real x(max = 3, start = 0, fixed = true); equation der(x) = 3;", False),  # reaches its limit exactly
+        ("Real x(min = 0, start = 1, fixed = true); equation der(x) = -x;", False),
+    ],
+)
+def test_limits_are_judged_at_the_end_too(body: str, warned: bool) -> None:
+    said = [w for w in simulate(f"model L {body} end L;", stop=1).warnings if "leaves its limits" in w]
+    assert len(said) == warned, said

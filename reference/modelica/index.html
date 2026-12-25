@@ -631,7 +631,7 @@ The most important gaps:</p>
 <div class="ulist">
 <ul>
 <li>
-<p>Foreign code in C runs only with <code>--foreign-code</code>, needs a C compiler, and is refused where derivatives of its results are needed. Fortran and records as arguments are not supported. The external functions of the standard library were written again in Python and need no permission.</p>
+<p>Foreign code in C runs only with <code>--foreign-code</code>, needs a C compiler, and is refused where derivatives of its results are needed. Each C function becomes a library of its own, so static variables (and open files on Windows) are not shared between them. Fortran and records as arguments are not supported. The external functions of the standard library were written again in Python and need no permission.</p>
 </li>
 <li>
 <p><code>spatialDistribution</code> works for scalars only, and not with implicit steps.</p>
@@ -689,12 +689,12 @@ Foreign code can do on your computer whatever you can do. Use <code>--foreign-co
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">must run</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">589 of 605</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">591 of 605</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">587 of 605</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">must be refused</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">413 of 432</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">418 of 432</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">313 of 432</p></td>
 </tr>
 </tbody>
@@ -706,8 +706,8 @@ Foreign code can do on your computer whatever you can do. Use <code>--foreign-co
 <div class="sect2">
 <h3 id="the-modelica-standard-library-4-1-0"><a class="anchor" href="#the-modelica-standard-library-4-1-0"></a>The Modelica Standard Library 4.1.0</h3>
 <div class="paragraph">
-<p>Of the 534 models with a stop time, 528 run to their end within 100 s. Once the library has been read, half of them need less than 2 s.
-These six do not:</p>
+<p>Of the 534 models with a stop time, 529 run to their end within 100 s. Once the library has been read, half of them need less than 2 s.
+These five do not:</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -734,10 +734,6 @@ These six do not:</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">not translated in time</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Media.Examples.R134a.R134a2</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">not translated in time</p></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Fluid.Examples.BranchingDynamicPipes</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">stops at 2.1 s: an equation has no solution there</p></td>
 </tr>
@@ -747,17 +743,50 @@ These six do not:</p>
 </tr>
 </tbody>
 </table>
-<div class="admonitionblock warning">
-<table>
+<div class="paragraph">
+<p>All 529 models were compared with the reference results published by the Modelica Association (<code>MAP-LIB_ReferenceResults</code>, version 4.1.0).
+For the 516 models that both programs run, OpenModelica was measured in the same way, by the largest distance of any signal relative to its range (a jump may come 0.2 % of the simulated time earlier or later; below about 1e-5 the error of the reference decides):</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 28.5714%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2858%;">
+</colgroup>
+<thead>
 <tr>
-<td class="icon">
-<i class="fa icon-warning" title="Warning"></i>
-</td>
-<td class="content">
-"Runs to its end" does not mean that the result was checked. A comparison of these models with the results of OpenModelica has not been made yet.
-</td>
+<th class="tableblock halign-left valign-top">Distance of the worst signal</th>
+<th class="tableblock halign-left valign-top">≤ 1e-6</th>
+<th class="tableblock halign-left valign-top">≤ 1e-5</th>
+<th class="tableblock halign-left valign-top">≤ 1e-4</th>
+<th class="tableblock halign-left valign-top">≤ 1e-3</th>
+<th class="tableblock halign-left valign-top">≤ 1e-2</th>
 </tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">This program (of 516)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">313</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">392</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">452</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">497</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">505</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenModelica (of 516)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">307</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">382</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">435</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">473</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">479</p></td>
+</tr>
+</tbody>
 </table>
+<div class="paragraph">
+<p>At all moments of the reference, 498 of the 529 models are within 1e-2; <a href="https://github.com/Foadsf/pdae-asymp/blob/main/benchmarks/association_notes.md">association_notes.md</a> says what is known about the larger distances.</p>
 </div>
 </div>
 </div>
@@ -788,9 +817,9 @@ These six do not:</p>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">From the start to the end, this program</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2.1 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.0 s</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5.1 s</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">32 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">31 s</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">From the start to the end, OpenModelica</p></td>
@@ -800,9 +829,9 @@ These six do not:</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Solving only, this program</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.008 s</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.2 s</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">15 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.010 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.92 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14 s</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Solving only, OpenModelica</p></td>
@@ -814,7 +843,7 @@ These six do not:</p>
 </table>
 <div class="paragraph">
 <p>OpenModelica spends most of its time in the C compiler, which it needs once for each model.
-After that it solves 11 of the 66 models faster than this program. The largest differences are in electrical machines: 0.8 s instead of 15 s for <code>SMEE_LoadDump</code>, and 0.2 s instead of 3.6 s for <code>SMR_DOL</code>.
+After that it solves 12 of the 66 models faster than this program. The largest differences are in electrical machines: 0.8 s instead of 14 s for <code>SMEE_LoadDump</code>, and 0.2 s instead of 3.8 s for <code>SMR_DOL</code>.
 If you run such a model many times, OpenModelica is the better choice.</p>
 </div>
 <div class="paragraph">
@@ -867,6 +896,15 @@ The times of OpenModelica contain about 0.05 s for the start of its program. The
 <td class="tableblock halign-left valign-top"><p class="tableblock">7e-6</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rectifier</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.53 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.062 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">26 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.41 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-6</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">PID controller</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.54 s</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.0039 s</p></td>
@@ -892,7 +930,7 @@ The times of OpenModelica contain about 0.05 s for the start of its program. The
 <p>Both programs had the tolerance 1e-6; OpenModelica was version 1.26.3.
 The numbers are processor times of one thread on a laptop, the best of several runs; the error is the largest deviation from a more accurate solution, relative to the range of the variable.
 For OpenModelica, translating includes its C compiler, and running includes about 0.05 s for the start of its program.
-These are four models that suit Taylor series. Stiff models and models with many events are not among them.</p>
+These are five models that suit Taylor series. Stiff models and models with many events are not among them.</p>
 </div>
 <div class="paragraph">
 <p>You can repeat the measurements with the scripts in <a href="https://github.com/Foadsf/pdae-asymp/tree/main/benchmarks">benchmarks</a>.</p>
@@ -909,7 +947,7 @@ These are four models that suit Taylor series. Stiff models and models with many
 <p>Your model needs foreign code in Fortran, encrypted libraries or an export as FMU.</p>
 </li>
 <li>
-<p>It is one of the six library models that do not run here, or one that is solved many times and is slower here.</p>
+<p>It is one of the five library models that do not run here, or one that is solved many times and is slower here.</p>
 </li>
 <li>
 <p>You want a graphical editor.</p>

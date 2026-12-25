@@ -189,7 +189,7 @@ The specification has 112 sections that ask something of a tool.
 93 are supported, 18 partly and one, encrypted libraries, not at all.
 The most important gaps:
 
-* Foreign code in C runs only with `--foreign-code`, needs a C compiler, and is refused where derivatives of its results are needed. Fortran and records as arguments are not supported. The external functions of the standard library were written again in Python and need no permission.
+* Foreign code in C runs only with `--foreign-code`, needs a C compiler, and is refused where derivatives of its results are needed. Each C function becomes a library of its own, so static variables (and open files on Windows) are not shared between them. Fortran and records as arguments are not supported. The external functions of the standard library were written again in Python and need no permission.
 * `spatialDistribution` works for scalars only, and not with implicit steps.
 * The annotations `derivative` and `inverse` of functions are ignored; derivatives always come from the algorithm.
 * Clocked partitions are solved with the Euler or the trapezoidal rule only.
@@ -208,16 +208,16 @@ These are small models that must run, and others that a tool must refuse:
 [cols="2,1,1",options="header"]
 |===
 |Tests passed |This program |OpenModelica
-|must run |589 of 605 |587 of 605
-|must be refused |413 of 432 |313 of 432
+|must run |591 of 605 |587 of 605
+|must be refused |418 of 432 |313 of 432
 |===
 
 OpenModelica is ahead for functions, chapter 12, where it runs 47 of 51 models and this program 41.
 
 === The Modelica Standard Library 4.1.0
 
-Of the 534 models with a stop time, 528 run to their end within 100 s. Once the library has been read, half of them need less than 2 s.
-These six do not:
+Of the 534 models with a stop time, 529 run to their end within 100 s. Once the library has been read, half of them need less than 2 s.
+These five do not:
 
 [cols="2,2",options="header"]
 |===
@@ -225,12 +225,21 @@ These six do not:
 |`Electrical.Spice3.Examples.Spice3BenchmarkFourBitBinaryAdder` |too slow
 |`Fluid.Examples.AST_BatchPlant.BatchPlant_StandardWater` |too slow
 |`Fluid.Examples.HeatExchanger.HeatExchangerSimulation` |not translated in time
-|`Media.Examples.R134a.R134a2` |not translated in time
 |`Fluid.Examples.BranchingDynamicPipes` |stops at 2.1 s: an equation has no solution there
 |`Fluid.Examples.Explanatory.MomentumBalanceFittings` |finds no start values
 |===
 
-WARNING: "Runs to its end" does not mean that the result was checked. A comparison of these models with the results of OpenModelica has not been made yet.
+All 529 models were compared with the reference results published by the Modelica Association (`MAP-LIB_ReferenceResults`, version 4.1.0).
+For the 516 models that both programs run, OpenModelica was measured in the same way, by the largest distance of any signal relative to its range (a jump may come 0.2 % of the simulated time earlier or later; below about 1e-5 the error of the reference decides):
+
+[cols="2,1,1,1,1,1",options="header"]
+|===
+|Distance of the worst signal |≤ 1e-6 |≤ 1e-5 |≤ 1e-4 |≤ 1e-3 |≤ 1e-2
+|This program (of 516) |313 |392 |452 |497 |505
+|OpenModelica (of 516) |307 |382 |435 |473 |479
+|===
+
+At all moments of the reference, 498 of the 529 models are within 1e-2; {repo-url}/blob/main/benchmarks/association_notes.md[association_notes.md] says what is known about the larger distances.
 
 == Times
 
@@ -241,14 +250,14 @@ Every eighth model of the library was run once by both programs, each time in a 
 [cols="3,1,1,1",options="header"]
 |===
 |Processor time |Median |90 % below |Largest
-|From the start to the end, this program |2.1 s |5.1 s |32 s
+|From the start to the end, this program |2.0 s |5.1 s |31 s
 |From the start to the end, OpenModelica |47 s |58 s |179 s
-|Solving only, this program |0.008 s |1.2 s |15 s
+|Solving only, this program |0.010 s |0.92 s |14 s
 |Solving only, OpenModelica |0.14 s |0.5 s |25 s
 |===
 
 OpenModelica spends most of its time in the C compiler, which it needs once for each model.
-After that it solves 11 of the 66 models faster than this program. The largest differences are in electrical machines: 0.8 s instead of 15 s for `SMEE_LoadDump`, and 0.2 s instead of 3.6 s for `SMR_DOL`.
+After that it solves 12 of the 66 models faster than this program. The largest differences are in electrical machines: 0.8 s instead of 14 s for `SMEE_LoadDump`, and 0.2 s instead of 3.8 s for `SMR_DOL`.
 If you run such a model many times, OpenModelica is the better choice.
 
 The tolerances were not equal: here 1e-10 for the states, there that of the model, mostly 1e-6.
@@ -263,6 +272,7 @@ The times of OpenModelica contain about 0.05 s for the start of its program. The
 |Model |Translate |Run |Error |Translate, OpenModelica |Run, OpenModelica |Error, OpenModelica
 |Chain of 1000 resistors and capacitors |4.6 s |0.21 s |2e-11 |49 s |1.2 s |9e-6
 |Cauer low pass |0.36 s |0.0024 s |7e-11 |85 s |0.072 s |7e-6
+|Rectifier |0.53 s |0.062 s |1e-7 |26 s |0.41 s |9e-6
 |PID controller |0.54 s |0.0039 s |4e-12 |28 s |0.062 s |6e-6
 |Double pendulum |0.65 s |0.007 s |3e-9 |33 s |0.19 s |4e-5
 |===
@@ -271,12 +281,12 @@ The times of OpenModelica contain about 0.05 s for the start of its program. The
 Both programs had the tolerance 1e-6; OpenModelica was version 1.26.3.
 The numbers are processor times of one thread on a laptop, the best of several runs; the error is the largest deviation from a more accurate solution, relative to the range of the variable.
 For OpenModelica, translating includes its C compiler, and running includes about 0.05 s for the start of its program.
-These are four models that suit Taylor series. Stiff models and models with many events are not among them.
+These are five models that suit Taylor series. Stiff models and models with many events are not among them.
 
 You can repeat the measurements with the scripts in {repo-url}/tree/main/benchmarks[benchmarks].
 
 == When to use OpenModelica instead
 
 * Your model needs foreign code in Fortran, encrypted libraries or an export as FMU.
-* It is one of the six library models that do not run here, or one that is solved many times and is slower here.
+* It is one of the five library models that do not run here, or one that is solved many times and is slower here.
 * You want a graphical editor.

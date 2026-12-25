@@ -24,6 +24,7 @@ package P
   record R Real a; Real b = 2; Integer n = 1; end R;
   record Coefficients Real k[3] = {1, 10, 100}; Real shift = 0.25; end Coefficients;
   function square input Real u; output Real y; algorithm y := u*u; end square;
+  function keep input Real u; output Real y; algorithm y := u; end keep;
   function pair input Real u; output Real y; output Integer n; algorithm y := u/3; n := integer(u); end pair;
   function make input Real u; output R r; algorithm r.a := u; r.n := 7; end make;
 %s
@@ -105,7 +106,14 @@ def test_the_same_values(name: str) -> None:
         ("input Real u; output Real y; algorithm if u > 3 then y := 1; end if;", 2.0, "does not give 'y' a value"),
         ("input Real u; output Real y[2]; algorithm y[1] := u;", 2.0, "does not give 'y' a value"),
         ("input Real u; output Real y; protected Real v[2]; algorithm v[1] := u; y := v[2] + 1;", 2.0, ""),
+        ("input Real u; output Real y; protected Real v[2]; algorithm v[1] := u; y := if u > 0 then v[2] else 1.0 + 2.0 + 3.0 + 4.0 + 5.0 + 6.0 + 7.0 + 8.0 + 9.0 + 10.0;", 2.0, ""),
         ("input Real u; output Real y; protected R r; algorithm r.b := u; y := if r.a == u then 1 else 0;", 2.0, ""),
+        ("input Real u; output Real y; protected R r; algorithm r.b := u; y := if u > 0 then r.a else 1.0;", 2.0, ""),
+        ("input Real u; output Real y; protected R r; algorithm r.b := u; y := keep(r.a);", 2.0, ""),
+        ("input Real u; output Real y[2]; protected R r; algorithm r.b := u; y := {r.a, u};", 2.0, ""),
+        ("input Real u; output Real y; protected R r; R q(a = r.a); algorithm r.b := u; y := 1.0;", 2.0, ""),
+        ("input Real u; output Real y; protected R r; algorithm r.b := u; y := (r.a)^0;", 2.0, ""),
+        ("input Real u; output Real y; algorithm y := (1.0 / (u - 2.0))^0;", 2.0, "Division by zero"),
         ('input Real u; output Real y; algorithm assert(u < 1, "too large"); y := u;', 2.0, "too large"),
         ("input Real u; input Real w[2] = {1, 2}; output Real y; algorithm y := u;", np.ones(3), ""),
     ],

@@ -261,7 +261,7 @@ class _Writer:
                 if not last:
                     raise _No
                 return self._element(code, t, subs) if subs else (f"whole({code})", t)
-            if subs or last and False:
+            if subs:
                 raise _No
             if isinstance(t[0], str):
                 if not last:
@@ -347,7 +347,9 @@ class _Writer:
             right = e.right.arg if isinstance(e.right, s.Unary) and e.right.op == "-" else e.right
             if isinstance(right, s.Num) and right.value == int(right.value):
                 n = right.value if right is e.right else -right.value
-                return ("1.0" if n == 0 else base if n == 1 else f"({base}**{n!r})" if n > 0 else f"({base}**({n!r}))"), ("R", 0)
+                if n == 0:
+                    return f"({base}**0.0)", ("R", 0)
+                return (base if n == 1 else f"({base}**{n!r})" if n > 0 else f"({base}**({n!r}))"), ("R", 0)
             return f"power({base}, {b})", ("R", 0)
         raise _No
 
@@ -379,9 +381,9 @@ class _Writer:
                 raise _No
             elif isinstance(t[0], str):
                 raise _No
-        code = self.as_kind(code, t, want)
+        code = self._checked(self.as_kind(code, t, want), want)
         for c, v, tv in reversed(parts):
-            code = f"({self.as_kind(v, tv, want)} if {c} else {code})"
+            code = f"({self._checked(self.as_kind(v, tv, want), want)} if {c} else {code})"
         return code, want
 
     def _array(self, e: s.Array) -> tuple[str, tuple]:
@@ -389,7 +391,7 @@ class _Writer:
             raise _No
         items = [self.number(x) for x in e.items]
         kind = "R" if any(k == "R" for _, k in items) else "I"
-        kept = ", ".join(c for c, _ in items)
+        kept = ", ".join(self._checked(c, (k, 0)) for c, k in items)
         return f"array([{kept}], dtype={'float' if kind == 'R' else 'np.int64'})", (kind, 1)
 
     # -------------------------------------------------------------------------------------------------------- calls
@@ -432,7 +434,10 @@ class _Writer:
         if t.partials or t.elem.tree.partial or any(not i.has_default and i.name not in args for i in t.inputs):
             raise _No
         types = [self.type_of(i) for i in t.outputs]
-        given = {n: self.as_kind(code, tv, self.type_of(t.by_name[n])) for n, (code, tv) in args.items()}
+        given = {
+            n: self._checked(self.as_kind(code, tv, want := self.type_of(t.by_name[n])), want)
+            for n, (code, tv) in args.items()
+        }
         ext = t.external
         if ext is not None and ext.language.lower() == "builtin" and not ext.args and len(given) == len(t.inputs):
             short = ext.function or t.elem.tree.name
@@ -607,7 +612,7 @@ class _Writer:
                 places = [self.number(x) for x in subs]
                 if any(k != "I" for _, k in places):
                     raise _No
-                value = self.as_kind(code, have, (want[0], 0))
+                value = self._checked(self.as_kind(code, have, (want[0], 0)), (want[0], 0))
                 self.put(f"{own}[{field!r}] = assign_at({own}[{field!r}], [{', '.join(c for c, _ in places)}], {value})")
                 return
             value = self.as_kind(code, have, want)
@@ -631,9 +636,9 @@ class _Writer:
     @staticmethod
     def _checked(code: str, t: tuple) -> str:
         """A field or an element that has no value yet must not be copied without a word."""
-        if t[1] or not (code.endswith("]") or code.endswith(")") and ".item(" in code[-60:]):
+        if t[1] or not (code.endswith("]") or code.endswith(")") and ".item(" in code and not code.startswith("(")):
             return code
-        return f"{code}*1.0" if t[0] == "R" else f"{code}*1" if t[0] == "I" else code
+        return f"({code}*1.0)" if t[0] == "R" else f"({code}*1)" if t[0] == "I" else code
 
     # ---------------------------------------------------------------------------------------------------- the whole
 
@@ -737,7 +742,8 @@ class _Writer:
                     code, have = self.ex(tree)
                 finally:
                     self.scope = before
-                self.put(f"{name}[{field!r}] = {self.as_kind(code, have, self.type_of(by[field]))}")
+                want_field = self.type_of(by[field])
+                self.put(f"{name}[{field!r}] = {self._checked(self.as_kind(code, have, want_field), want_field)}")
             return
         if want[1]:
             dims = self._dims(i)
@@ -779,7 +785,7 @@ class _Writer:
                         self.constant(self.ev.typed(i, found.value, self.env())) if isinstance(found, _Constant) else found
                     )
                     self.put(f"if {name} is MISSING:")
-                    self.put(f"    {name} = {self.as_kind(code, have, want)}")
+                    self.put(f"    {name} = {self._checked(self.as_kind(code, have, want), want)}")
                     if not isinstance(want[0], str):
                         self.put(f"{name} = {name}.fields")
                 dims = self._dims(i) if want[1] else []

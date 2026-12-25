@@ -62,6 +62,10 @@ When = _node("When", "branches", "Pairs of a condition and a list of equations o
 Connect = _node("Connect", "left right", "`connect(a, b)`")
 Do = _node("Do", "call", "A call for its effect, such as `assert(...)`.")
 Jump = _node("Jump", "word", "`break` or `return`")
+Placed = _node("Placed", "places body", "Boundary/point placement: `at(x=0): ...` or `on(Part.face): ...`")
+Indomain = _node("Indomain", "body domain selector", "OpenModelica PDE suffix: `eq indomain omega.left`")
+Coordinates = _node("Coordinates", "names expr comment annotation", "`coordinates (x, y) = polar(r, phi);`")
+StepBinding = _node("StepBinding", "key value", "STEP parameter binding in `params=(#30.radius = 3, R = 2)`")
 
 # ---------------------------------------------------------------------------------------------- elements
 
@@ -99,12 +103,12 @@ class Element(Tree):
 
 
 class Component(Element):
-    __slots__ = ("type", "type_subs", "subs", "flow", "variability", "causality", "mod", "condition")
+    __slots__ = ("type", "type_subs", "subs", "flow", "variability", "causality", "mod", "condition", "pde_role", "domain_args")
 
     def __init__(self) -> None:
         super().__init__()
-        self.flow = self.variability = self.causality = ""
-        self.type_subs = self.subs = self.mod = self.condition = None
+        self.flow = self.variability = self.causality = self.pde_role = ""
+        self.type_subs = self.subs = self.mod = self.condition = self.domain_args = None
 
 
 class Class(Element):
@@ -181,6 +185,8 @@ def show(e: Any) -> str:
         return f"({show(e.base)}).{e.name}"
     if isinstance(e, Partial):
         return f"function {show(e.name)}({', '.join(f'{k} = {show(v)}' for k, v in e.named)})"
+    if isinstance(e, StepBinding):
+        return f"{e.key} = {show(e.value)}"
     return {"End": "end", "Colon": ":"}.get(type(e).__name__, str(e))
 
 

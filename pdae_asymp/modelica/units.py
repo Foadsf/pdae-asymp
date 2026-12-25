@@ -316,6 +316,8 @@ class Checker:
                 self._connection(e, env)
             elif kind is s.Do:
                 self._do(e, env)
+            elif kind in (s.Placed, s.Indomain):
+                self._body([e.body], env)
 
     def _range(self, r: Any, env: Any) -> None:
         if r is not None:
@@ -491,7 +493,13 @@ class Checker:
         return found
 
     def _call(self, e: s.Call, env: Any) -> Found:
+        if isinstance(e.name, s.Call):
+            return self.infer(e.name, env)
         name = s.dotted(e.name).lstrip(".")
+        if name == "pder" and len(e.args) >= 2:
+            return self._pder(e, env)
+        if name in ("transclude", "nder", "grad", "div", "curl", "laplacian", "integral", "extrapolateField"):
+            return None
         if e.loops:
             for loop, r in e.loops:
                 first = self._first(loop, r, e.args, env)
@@ -501,12 +509,17 @@ class Checker:
         if len(e.name.parts) == 1 and self.f._is_builtin(name, env):
             return self._builtin(name, e, [self.infer(a, env) for a in e.args], env)
         from .evaluate import Func
+        from .instance import Comp
 
         try:
             f = self.f._function_elem(e.name, env)
             t = self.f.function(f.elem if isinstance(f, Func) else f)
         except ModelError:
-            return None
+            try:
+                ref = self.f.refer(e.name, env)
+            except (ModelError, ArithmeticError):
+                return None
+            return self.unit_of(ref) if isinstance(ref, Comp) and ref.pde_role == "field" else None
         free = [i for i in t.inputs if not (isinstance(f, Func) and i.name in f.given)]
         for i, a in [*zip(free, e.args), *((t.by_name.get(k), v) for k, v in e.named)]:
             found = self.infer(a, env)
@@ -514,6 +527,24 @@ class Checker:
                 self._compare(self._declared(i), found, f"{i.name} of {t.elem.name}", s.show(a), e, env)
         out = t.outputs[0] if t.outputs else None
         return self._declared(out) if out is not None and not t.partials else None
+
+    def _pder(self, e: s.Call, env: Any) -> Found:
+        res = self.infer(e.args[0], env)
+        if res is None:
+            return None
+        i = 1
+        while i < len(e.args):
+            coord = self.infer(e.args[i], env)
+            order = 1
+            if i + 1 < len(e.args) and isinstance(e.args[i + 1], s.Num) and e.args[i + 1].unit is None:
+                order = int(e.args[i + 1].value)
+                i += 2
+            else:
+                i += 1
+            if not isinstance(coord, Unit):
+                return None
+            res = (ONE if res is NUMBER else res) / (coord ** order)
+        return res
 
     def _declared(self, i: Any) -> Found:
         """The unit of a variable of a function."""

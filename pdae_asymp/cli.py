@@ -128,11 +128,26 @@ def main(argv: list[str] | None = None) -> int:
     return execute(args)
 
 
+def _file_has_pde(path: Path) -> bool:
+    if path.suffix.lower() not in (".mo", ".pmo"):
+        return False
+    try:
+        from .modelica.pde_bridge import source_has_pde
+
+        return source_has_pde(path.read_text(encoding="utf-8-sig"), path.name)
+    except (OSError, SyntaxError, ValueError):
+        return False
+
+
 def _is_class(args: argparse.Namespace) -> bool:
     """Whether the engine for models of time only is asked for without its name."""
     path = Path(args.file)
     times = args.start is not None or args.stop is not None
-    if args.library or args.show or args.vary or args.foreign_code or times or args.method in TIME_METHODS:
+    if args.show or args.vary or args.foreign_code or times or args.method in TIME_METHODS:
+        return True
+    if path.is_file() and _file_has_pde(path):
+        return False
+    if args.library:
         return True
     if path.is_dir() or (path.parent / "package.mo").is_file():
         return True

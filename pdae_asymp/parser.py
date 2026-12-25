@@ -1640,8 +1640,40 @@ def parse_modelica_source(
     param_overrides: Mapping[str, sp.Expr | float | str] | None = None,
     symbolic_params: Iterable[str] = (),
     model_name: str | None = None,
+    *,
+    library: str | Path | Iterable[str | Path] = (),
+    check_units: bool = False,
 ) -> ModelSpec:
-    """Parse PDE-Modelica text into a `ModelSpec`; `model_name` chooses one of several models."""
+    """Parse PDE-Modelica text into a `ModelSpec`; `model_name` chooses one of several models.
+
+    When `library` or `check_units` is supplied, or the PDE model uses Modelica 3.7 features (`import`,
+    `replaceable`/`redeclare`, `extends` with `break`, conditional components, `record`, `enumeration`),
+    the model is elaborated through the unified Modelica 3.7 front-end (`pdae_asymp.modelica.pde_bridge`).
+    """
+    libs = (library,) if isinstance(library, (str, Path)) else tuple(library)
+    use_unified = bool(libs) or check_units
+    if not use_unified:
+        from .modelica.grammar import parse_text
+        from .modelica.pde_bridge import class_has_pde, needs_unified_elaboration
+
+        try:
+            _, top_classes = parse_text(source)
+            use_unified = any(class_has_pde(c) for c in top_classes) and needs_unified_elaboration(top_classes)
+        except (ParseError, SyntaxError, ValueError):
+            use_unified = False
+    if use_unified:
+        from .modelica.pde_bridge import elaborate_pde
+
+        return elaborate_pde(
+            source,
+            model_name=model_name,
+            base_dir=base_dir,
+            library=libs,
+            param_overrides=param_overrides,
+            step_param_overrides=step_param_overrides,
+            symbolic_params=symbolic_params,
+            check_units=check_units,
+        )
     return PDEModelicaParser(
         source,
         base_dir=base_dir,
@@ -1658,6 +1690,9 @@ def parse_modelica_file(
     param_overrides: Mapping[str, sp.Expr | float | str] | None = None,
     symbolic_params: Iterable[str] = (),
     model_name: str | None = None,
+    *,
+    library: str | Path | Iterable[str | Path] = (),
+    check_units: bool = False,
 ) -> ModelSpec:
     """Load and parse a PDE-Modelica file from a relative or absolute path."""
     resolved = Path(path).expanduser().resolve()
@@ -1670,6 +1705,8 @@ def parse_modelica_file(
         param_overrides=param_overrides,
         symbolic_params=symbolic_params,
         model_name=model_name,
+        library=library,
+        check_units=check_units,
     )
     spec.metadata["source_path"] = str(resolved)
     return spec

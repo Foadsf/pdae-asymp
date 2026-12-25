@@ -27,7 +27,11 @@ ATTRIBUTES = {
     "E": {"value", "quantity", "min", "max", "start", "fixed"},
     "C": set(),
     "X": set(),
+    "G": set(),
+    "D": {"L", "N", "x0", "start", "end", "center", "order"},
 }
+_DOMAIN_ATTRIBUTES = frozenset({"start", "end", "center", "order"})
+_FIELD_ATTRIBUTES = frozenset({"domain"})
 _BUILTIN = {"Real": "R", "Integer": "I", "Boolean": "B", "String": "S", "Clock": "C", "ExternalObject": "X"}
 _ENUMS = {
     "StateSelect": ["never", "avoid", "default", "prefer", "always"],
@@ -367,7 +371,7 @@ class Scope:
 
     __slots__ = (
         "world", "tree", "up", "mods", "top", "comp", "elem", "elems", "order", "bases", "imports", "wild", "opened", "path",
-        "own", "simple_base", "cut", "without", "__weakref__",
+        "own", "simple_base", "cut", "without", "coordinates", "__weakref__",
     )  # fmt: skip
 
     def __init__(self, world: World, tree: s.Class, up: Scope | None, mods: dict[str, Mod], comp=None, top=None) -> None:
@@ -384,6 +388,7 @@ class Scope:
         self.simple_base: Any = None
         self.cut: list[s.Connect] = []  # connections removed by `break connect(...)`
         self.without: set[str] = set()
+        self.coordinates: list[s.Coordinates] = []
         above = up.path if up is not None else ""
         self.path = f"{above}.{tree.name}" if above else tree.name
 
@@ -433,6 +438,8 @@ class Scope:
                 slots.append(e)
             elif isinstance(e, s.Import):
                 self._note_import(e)
+            elif isinstance(e, s.Coordinates):
+                self.coordinates.append(e)
             elif e.redeclare or isinstance(e, s.Class) and e.form == "extends":
                 redeclared[e.name] = Mod(new=(e, self), final=e.final, at=world.place(e, self))
                 if e.mod is not None and isinstance(e, s.Component):
@@ -518,6 +525,7 @@ class Scope:
             self.simple_base = b.simple_base
             return None
         self.bases.append(b)
+        self.coordinates.extend(b.coordinates)
         gone = {x.what for x in getattr(ref, "breaks", None) or () if isinstance(x.what, str)}
         for e in b.order:
             old = self.elems.get(e.name)
@@ -760,12 +768,13 @@ class Comp:
     __slots__ = (
         "name", "elem", "parent", "scope", "kind", "attributes", "dims", "mod", "variability", "flow", "causality", "inner",
         "protected", "enum", "type", "vars", "state", "value", "extra", "line", "constraints", "parts", "each_part",
+        "pde_role", "domain_args",
     )  # fmt: skip
 
     def __init__(self, name: str, elem: Elem, parent: Comp | None) -> None:
         self.name, self.elem, self.parent = name, elem, parent
         self.scope: Scope | None = None
-        self.kind = ""  # R, I, B, S, E, C (clock), X (external object), or "" for a class with parts
+        self.kind = ""  # R, I, B, S, E, C (clock), X (external object), G (STEP geometry), or "" for a class with parts
         self.attributes: dict[str, Mod] = {}
         self.dims: tuple[int, ...] | None = ()
         self.mod: Mod | None = None
@@ -781,6 +790,8 @@ class Comp:
         self.constraints = None
         self.parts: Any = None
         self.each_part = False
+        self.pde_role = ""
+        self.domain_args: list[Any] | None = None
 
     def __repr__(self) -> str:
         return f"<{self.name}>"
@@ -880,7 +891,19 @@ def _own(e: Elem) -> Any:
     if given is not None and given.new:
         given = Mod(given.source, given.sub, given.each, given.final, None, given.picks, given.at)
     mod = merge(given, own) if own is not None or given is not None else None
-    cls = up.find_class(tree.type)
+    tname = s.dotted(tree.type)
+    if (tree.pde_role == "domain" and tname == "geometry") or (
+        tname == "geometry"
+        and tree.mod is not None
+        and isinstance(tree.mod.value, s.Call)
+        and s.dotted(tree.mod.value.name) == "transclude"
+        and up.lookup("geometry") is None
+    ):
+        cls = world._elem("geometry", "G")
+    elif tname == "DomainLineSegment1D" and up.lookup("DomainLineSegment1D") is None:
+        cls = world._elem("DomainLineSegment1D", "D")
+    else:
+        cls = up.find_class(tree.type)
     if tree.type_subs or tree.subs or first.subs or first.type_subs:
         dims = [(tree.subs, up), (tree.type_subs, up)]
         if tree is not first and not tree.subs and not tree.type_subs:
@@ -941,6 +964,8 @@ class _Maker:
         c.variability = tree.variability or first.variability
         c.flow = tree.flow or first.flow
         c.causality = tree.causality or first.causality or self.cls.tree.base_prefix
+        c.pde_role = getattr(tree, "pde_role", "") or getattr(first, "pde_role", "")
+        c.domain_args = getattr(tree, "domain_args", None) or getattr(first, "domain_args", None)
         c.inner = first.inner
         c.protected = e.protected or bool(parent and parent.protected)
         if parent is not None:
@@ -955,8 +980,13 @@ class _Maker:
         c.kind, c.enum = kind, enum
         mod = self.mod
         if mod is not None:
+            allowed = ATTRIBUTES[kind]
+            if c.pde_role == "domain":
+                allowed = allowed | _DOMAIN_ATTRIBUTES
+            elif c.pde_role == "field":
+                allowed = allowed | _FIELD_ATTRIBUTES
             for name, m in mod.sub.items():
-                if name not in ATTRIBUTES[kind] or name == "value":
+                if name not in allowed or name == "value":
                     raise ModelError(f"{self.name!r} has no attribute {name!r}{m.at}.")
             attributes = merge_all(mod.sub, attributes) if attributes else mod.sub
             if mod.new:

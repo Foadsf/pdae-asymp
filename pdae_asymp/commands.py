@@ -450,6 +450,9 @@ def _analysis(model, basis: dict[str, str] | None = None) -> str:
         lines.append(f"Face conditions    : {len(p.faces)}")
     if p.gauges:
         lines.append(f"Gauge conditions   : {len(p.gauges)}")
+    if (conflicts := model.metadata.get("unit_conflicts")) is not None:
+        lines.append(f"Units         : {f'{len(conflicts)} contradiction(s)' if conflicts else 'no contradiction found'}")
+        lines += [f"  [!] {w}" for w in conflicts]
     lines += [f"  [!] {w}" for w in p.warnings]
     return "\n".join(lines)
 
@@ -480,6 +483,8 @@ def _parsed(args: argparse.Namespace, perturb: tuple[str, int] | None):
         param_overrides=_parse_assignments(args.param, "--param"),
         symbolic_params=[perturb[0]] if perturb else (),
         model_name=args.model,
+        library=args.library or (),
+        check_units=bool(args.check),
     )
 
 

@@ -181,13 +181,26 @@ class Parser:
         c.comment = self.description_string()
         c.annotation = self.annotation()
 
+    def _is_boundary_section(self) -> bool:
+        return (
+            self.kinds[self.pos] == "IDENT"
+            and self.values[self.pos] == "boundary"
+            and self.kinds[self.pos + 1] in ("equation", "algorithm")
+        )
+
     def composition(self, c: s.Class) -> None:
         """Elements, sections and the end of a long class."""
         kinds = self.kinds
         protected = False
         while True:
             word = kinds[self.pos]
-            if word not in _SECTIONS:
+            if self._is_boundary_section():
+                self.pos += 1
+                kind = kinds[self.pos]
+                self.pos += 1
+                body = self.equations(section=True) if kind == "equation" else self.statements(section=True)
+                c.sections.append((f"boundary {kind}", False, body))
+            elif word not in _SECTIONS:
                 self.elements(c, protected)
             elif word in ("public", "protected"):
                 protected = word == "protected"
@@ -203,11 +216,15 @@ class Parser:
             elif word == "external":
                 self._external(c)
             elif word == "annotation":
-                if c.annotation is not None:
-                    raise self.fail("A class can have only one annotation")
-                c.annotation = self.annotation()
+                note = self.annotation()
                 self.expect(";")
-                if kinds[self.pos] != "end":
+                if c.annotation is None:
+                    c.annotation = note
+                if (
+                    kinds[self.pos] != "end"
+                    and not self._is_boundary_section()
+                    and kinds[self.pos] not in ("equation", "algorithm", "initial")
+                ):
                     raise self.unexpected("'end' after the annotation of the class")
             elif word == "end":
                 self.pos += 1
@@ -262,6 +279,10 @@ class Parser:
             c.elements.append(s.Extends(base, mod, breaks, protected, self.annotation(), at))
             self.expect(";")
             return
+        if word == "IDENT" and self.values[self.pos] == "coordinates" and kinds[self.pos + 1] == "(":
+            c.elements.append(self._coordinates(at))
+            self.expect(";")
+            return
         redeclare, final, inner = self.accept("redeclare"), self.accept("final"), self.accept("inner")
         outer, replaceable = self.accept("outer"), self.accept("replaceable")
         found = [self.class_definition()] if kinds[self.pos] in _CLASS_WORDS else self.component_clause()
@@ -303,10 +324,52 @@ class Parser:
         self.annotation()
         return s.Import(alias, name, names, at)
 
+    def _coordinates(self, at: int) -> s.Coordinates:
+        self.pos += 1  # consume contextual 'coordinates'
+        self.expect("(")
+        names = [self.expect("IDENT")]
+        while self.accept(","):
+            names.append(self.expect("IDENT"))
+        self.expect(")")
+        self.expect("=")
+        expr = self.expression()
+        return s.Coordinates(tuple(names), expr, self.description_string(), self.annotation(), at)
+
+    def _is_pde_prefix(self) -> bool:
+        """True if `domain`/`field`/`eigenvalue` introduces a PDE component clause rather than a type name."""
+        kinds, values = self.kinds, self.values
+        if kinds[self.pos] != "IDENT" or values[self.pos] not in ("domain", "field", "eigenvalue"):
+            return False
+        k = self.pos + 1
+        if kinds[k] in ("flow", "stream"):
+            k += 1
+        if kinds[k] in ("discrete", "parameter", "constant"):
+            k += 1
+        if kinds[k] in ("input", "output"):
+            k += 1
+        if kinds[k] == ".":
+            k += 1
+        if kinds[k] != "IDENT":
+            return False
+        k += 1
+        while kinds[k] == "." and kinds[k + 1] == "IDENT":
+            k += 2
+        if kinds[k] == "[":
+            depth = 1
+            k += 1
+            while depth and kinds[k] != "EOF":
+                depth += (kinds[k] == "[") - (kinds[k] == "]")
+                k += 1
+        return kinds[k] == "IDENT"
+
     # ---------------------------------------------------------------------------------------- components
 
     def component_clause(self, single: bool = False) -> list[s.Component]:
         kinds = self.kinds
+        pde_role = ""
+        if self._is_pde_prefix():
+            pde_role = self.values[self.pos]
+            self.pos += 1
         flow = variability = causality = ""
         if kinds[self.pos] in ("flow", "stream"):
             flow = kinds[self.pos]
@@ -326,10 +389,17 @@ class Parser:
             c = s.Component()
             c.at = self.places[self.pos]
             c.type, c.type_subs, c.flow, c.variability, c.causality = type_name, type_subs, flow, variability, causality
-            c.name = self.expect("IDENT")
+            c.pde_role = pde_role
+            if kinds[self.pos] == "end" and kinds[self.pos + 1] in ("=", "(", ";", ","):
+                c.name = "end"
+                self.pos += 1
+            else:
+                c.name = self.expect("IDENT")
             if kinds[self.pos] == "[":
                 c.subs = self.subscripts()
-            if kinds[self.pos] in ("(", "="):
+            if pde_role == "field" and kinds[self.pos] == "(":
+                c.domain_args, c.mod = self._field_modification()
+            elif kinds[self.pos] in ("(", "="):
                 c.mod = self.modification()
             if not single and self.accept("if"):
                 c.condition = self.expression()
@@ -338,6 +408,36 @@ class Parser:
             found.append(c)
             if single or not self.accept(","):
                 return found
+
+    def _field_modification(self) -> tuple[list[Any] | None, s.Mod | None]:
+        """`field Real u(x, t, start = x^2) = expr`: positional domain args mixed with named attributes."""
+        kinds, at = self.kinds, self.places[self.pos]
+        self.expect("(")
+        domains: list[Any] = []
+        mod_args: list[Any] = []
+        if not self.accept(")"):
+            while True:
+                item_at = self.places[self.pos]
+                if kinds[self.pos] in ("each", "final", "redeclare", "replaceable") or (
+                    kinds[self.pos] == "IDENT" and kinds[self.pos + 1] in ("=", "(")
+                ):
+                    each, final = self.accept("each"), self.accept("final")
+                    name = [self.expect("IDENT")]
+                    while self.accept("."):
+                        name.append(self.expect("IDENT"))
+                    mod = self.modification() if kinds[self.pos] in ("(", "=") else None
+                    self.description_string()
+                    mod_args.append(s.Set(tuple(name), each, final, mod, item_at))
+                else:
+                    domains.append(self.component_reference())
+                if not self.accept(","):
+                    self.expect(")")
+                    break
+        value = None
+        if self.accept("="):
+            value = "break" if self.accept("break") else self.expression()
+        mod = s.Mod(mod_args, value, at) if mod_args or value is not None else None
+        return (domains or None), mod
 
     def modification(self) -> s.Mod:
         at = self.places[self.pos]
@@ -374,9 +474,13 @@ class Parser:
                         element.constraint = self._constraint()
                     out.append(s.Replace(element, each, final, redeclare, at))
                 else:
-                    name = [self.expect("IDENT")]
-                    while self.accept("."):
-                        name.append(self.expect("IDENT"))
+                    if kinds[self.pos] == "end" and kinds[self.pos + 1] == "=":
+                        self.pos += 1
+                        name = ["end"]
+                    else:
+                        name = [self.expect("IDENT")]
+                        while self.accept("."):
+                            name.append(self.expect("IDENT"))
                     mod = self.modification() if kinds[self.pos] in ("(", "=") else None
                     self.description_string()
                     out.append(s.Set(tuple(name), each, final, mod, at))
@@ -423,9 +527,57 @@ class Parser:
         word = self.kinds[self.pos]
         if word in _END_OF_BODY:
             return True
+        if section and self._is_boundary_section():
+            return True
         if not section or word not in _SECTIONS:
             return False
         return word != "initial" or self.kinds[self.pos + 1] in ("equation", "algorithm")
+
+    def _try_places(self) -> list[tuple[str, Any]] | None:
+        """Try to parse `at(...):` / `on(...):` placement prefix(es); roll back cleanly if not followed by `:`."""
+        saved = self.pos
+        kinds, values = self.kinds, self.values
+        if kinds[self.pos] != "IDENT" or values[self.pos] not in ("at", "on") or kinds[self.pos + 1] != "(":
+            return None
+        places: list[tuple[str, Any]] = []
+        try:
+            while True:
+                if kinds[self.pos] != "IDENT" or values[self.pos] not in ("at", "on") or kinds[self.pos + 1] != "(":
+                    self.pos = saved
+                    return None
+                kind = values[self.pos]
+                self.pos += 2  # consume 'at'/'on' and '('
+                if kind == "at":
+                    bindings = []
+                    while True:
+                        var = self.expect("IDENT")
+                        self.expect("=")
+                        bindings.append((var, self.expression()))
+                        if not self.accept(","):
+                            break
+                    self.expect(")")
+                    places.append(("at", bindings))
+                else:
+                    geom = self.expect("IDENT")
+                    selector = "boundary"
+                    if self.accept("."):
+                        if self.accept("#"):
+                            selector = "#" + self.expect("NUM")
+                        elif self.values[self.pos].isidentifier():
+                            selector = self.values[self.pos]
+                            self.pos += 1
+                        else:
+                            raise self.unexpected("a face name")
+                    self.expect(")")
+                    places.append(("on", (geom, selector)))
+                if self.accept(":"):
+                    return places
+                if not self.accept(","):
+                    self.pos = saved
+                    return None
+        except ParseError:
+            self.pos = saved
+            return None
 
     def equations(self, section: bool = False) -> list[s.Tree]:
         out = []
@@ -445,10 +597,26 @@ class Parser:
             return self._branches("when", self.equations)
         if word == "connect":
             return self._connect()
+        places = self._try_places()
         left = self.simple_expression()
         if self.accept("="):
-            return s.Equal(left, self.expression(), at)
-        if isinstance(left, s.Call) and not left.loops:
+            node: s.Tree = s.Equal(left, self.expression(), at)
+            if self.kinds[self.pos] == "IDENT" and self.values[self.pos] == "indomain":
+                self.pos += 1
+                dom = self.expect("IDENT")
+                sel = ""
+                if self.accept("."):
+                    if self.values[self.pos].isidentifier():
+                        sel = self.values[self.pos]
+                        self.pos += 1
+                    else:
+                        raise self.unexpected("a boundary name")
+                node = s.Indomain(node, dom, sel, at)
+            return s.Placed(places, node, at) if places else node
+        if self.accept(":="):
+            node = s.Assign(left, self.expression(), at)
+            return s.Placed(places, node, at) if places else node
+        if not places and isinstance(left, s.Call) and not left.loops:
             return s.Do(left, at)
         raise self.unexpected("'='")
 
@@ -524,15 +692,17 @@ class Parser:
         if word in ("break", "return"):
             self.pos += 1
             return s.Jump(word, at)
+        places = self._try_places()
         left = self.primary()
         if self.accept(":="):
-            if not isinstance(left, (s.Ref, s.Tuple)) and not (isinstance(left, s.Call) and s.dotted(left.name) == "der"):
+            if not isinstance(left, (s.Ref, s.Tuple, s.Call)):
                 raise self.fail("The left side of ':=' must be a variable", self.pos - 1)
             right = self.expression()
             if isinstance(left, s.Tuple) and not isinstance(right, s.Call):
                 raise self.fail("Several variables can only be assigned from a function call")
-            return s.Assign(left, right, at)
-        if isinstance(left, s.Call) and not left.loops:
+            node: s.Tree = s.Assign(left, right, at)
+            return s.Placed(places, node, at) if places else node
+        if not places and isinstance(left, s.Call) and not left.loops:
             return s.Do(left, at)
         raise self.unexpected("':='")
 
@@ -634,8 +804,10 @@ class Parser:
     def primary(self) -> Any:
         kind, at = self.kinds[self.pos], self.places[self.pos]
         if kind == "IDENT" or kind == ".":
-            ref = self.component_reference()
-            return self._call(ref, at) if self.kinds[self.pos] == "(" else ref
+            node: Any = self.component_reference()
+            while self.kinds[self.pos] == "(":
+                node = self._call(node, at)
+            return node
         if kind == "NUM":
             text = self.values[self.pos]
             self.pos += 1
@@ -669,14 +841,21 @@ class Parser:
         if kind == "true" or kind == "false":
             self.pos += 1
             return s.Bool(kind == "true", at)
-        if kind == "end" and self._subscripts:
-            self.pos += 1
-            return s.End(at)
+        if kind == "end":
+            if self._subscripts:
+                self.pos += 1
+                return s.End(at)
+            if self.kinds[self.pos + 1] in (")", ",", ";", "+", "-", "*", "/", "^"):
+                self.pos += 1
+                return s.Ref((("end", None),), False, at)
         if kind in ("der", "initial", "pure"):
             self.pos += 1
             if self.kinds[self.pos] != "(":
                 raise self.unexpected("'('")
-            return self._call(s.Ref(((kind, None),), False, at), at)
+            node = self._call(s.Ref(((kind, None),), False, at), at)
+            while self.kinds[self.pos] == "(":
+                node = self._call(node, at)
+            return node
         raise self.unexpected("an expression")
 
     def _list(self) -> list[Any]:
@@ -733,7 +912,47 @@ class Parser:
         self.expect("]")
         return subs
 
-    def _call(self, name: s.Ref, at: int) -> s.Call:
+    def _try_step_params(self) -> list[s.StepBinding] | None:
+        """Parse `params = (R = 2, #30.radius = 3, #74.coordinates[2] = 0)` inside `transclude(...)`."""
+        kinds = self.kinds
+        if kinds[self.pos] != "(":
+            return None
+        if not (
+            kinds[self.pos + 1] == "#"
+            or (kinds[self.pos + 1] == "IDENT" and kinds[self.pos + 2] == "=")
+        ):
+            return None
+        saved = self.pos
+        self.pos += 1
+        out: list[s.StepBinding] = []
+        try:
+            while True:
+                item_at = self.places[self.pos]
+                if self.accept("#"):
+                    num = self.expect("NUM")
+                    if num.endswith("."):
+                        num = num[:-1]
+                    else:
+                        self.expect(".")
+                    attr = self.expect("IDENT")
+                    if self.accept("["):
+                        idx = self.expect("NUM")
+                        self.expect("]")
+                        key = f"#{num}.{attr}[{idx}]"
+                    else:
+                        key = f"#{num}.{attr}"
+                else:
+                    key = self.expect("IDENT")
+                self.expect("=")
+                out.append(s.StepBinding(key, self.expression(), item_at))
+                if not self.accept(","):
+                    self.expect(")")
+                    return out
+        except ParseError:
+            self.pos = saved
+            return None
+
+    def _call(self, name: Any, at: int) -> s.Call:
         self.expect("(")
         args: list[Any] = []
         named: list[tuple[str, Any]] = []
@@ -745,7 +964,8 @@ class Parser:
                 if any(key == k for k, _ in named):
                     raise self.fail(f"The argument {key!r} appears twice", self.pos - 1)
                 self.pos += 1
-                named.append((key, self._argument()))
+                step_params = self._try_step_params() if key == "params" else None
+                named.append((key, step_params if step_params is not None else self._argument()))
             else:
                 if named:
                     raise self.fail("A positional argument cannot follow a named one")

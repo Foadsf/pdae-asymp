@@ -1,7 +1,7 @@
 = Language
 :description: Declarations, equations, coordinate systems, assignments, functions, components, events and STEP geometry.
 
-The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (`domain`), coordinate systems (`coordinates`), fields of several coordinates (`field`), partial derivatives (`pder`), boundary conditions, shapes from STEP files (`transclude`), and assignments with `:=` for initial and boundary conditions. <<not-supported,What is missing>> is listed at the end.
+The language extends Modelica 3.7 as a strict superset with contextual keywords (no new reserved words). From Modelica come classes, packages, `import`, `extends` (including `break`), `replaceable`/`redeclare`, conditional components, `record` and `enumeration` types, components, connections, functions, algorithms, events, and unit checking. New are coordinates (`domain`), coordinate systems (`coordinates`), fields of several coordinates (`field`), partial derivatives (`pder`), boundary sections (`boundary equation`, `boundary algorithm`), shapes from STEP files (`transclude`), and assignments with `:=` for initial and boundary conditions. The formal ISO/IEC 14977 grammar and semantic delta over Modelica 3.7 Appendix A.2 live in `spec/pdae-modelica.ebnf` and `spec/pdae-modelica-spec.md`. <<not-supported,What is missing>> is listed at the end.
 
 This page describes the language for fields. Models that depend on time only can use nearly the whole of Modelica and its standard library: see xref:reference/modelica.adoc[Modelica models of time only].
 
@@ -38,7 +38,7 @@ Each section can also be an `algorithm`: `algorithm`, `boundary algorithm`, `ini
 |`domain geometry Omega = transclude("part.step", ...);` |domain from a STEP file
 |===
 
-Without any `domain` declaration the model is ordinary Modelica: `time` runs from `StartTime` to `StopTime` of `annotation(experiment(...))`, default 0 to 1. `start` with `fixed=true` is an initial condition. `start` alone is used when the initial equations leave freedom, and as a guess for algebraic unknowns. SI unit types such as `Modelica.Units.SI.Mass` are accepted; units are not checked.
+Without any `domain` declaration the model is ordinary Modelica: `time` runs from `StartTime` to `StopTime` of `annotation(experiment(...))`, default 0 to 1. `start` with `fixed=true` is an initial condition. `start` alone is used when the initial equations leave freedom, and as a guess for algebraic unknowns. SI unit types such as `Modelica.Units.SI.Mass` are accepted and checked with `--check` (including dimensional analysis of `pder`).
 
 == Expressions
 
@@ -269,7 +269,7 @@ The variable `v` of component `c` is called `c.v`, on the command line too: `--e
 * Coordinates of different components that never meet in an equation, such as the depths in the layers of a wall, are treated as one. Ten layers then need no more dimensions than one. See xref:tutorials/house-wall.adoc[the house wall].
 * A flow out of a field is an ordinary equation, `a.q = -k*pder(u, x)(0, t);`. It may stand under `equation` or `boundary equation`.
 
-A file may hold several classes. The last complete model is solved, or the one named with `--model`. All classes must be in the same file, without the Modelica Standard Library.
+A file may hold several classes. The last complete model is solved, or the one named with `--model`. External multi-file Modelica packages and libraries (including `import`, `replaceable`/`redeclare`, `record`, `enumeration`, conditional components, and `extends` with `break`) are loaded with `--library PATH` (or `library=...` in Python).
 
 == Events
 
@@ -402,4 +402,4 @@ Radii, semi-axes, cone angles (`semi++_++angle`) and the points that place lines
 
 == Not supported
 
-In models with fields, compared with Modelica: the Modelica Standard Library, several files, `redeclare`, `stream` connectors, enumerations, external functions, whole records in equations, overloaded operators, clocks and state machines, and the check of units. Without fields, xref:reference/modelica.adoc[the other engine] knows all of these except the check of units, and few external functions. `assert` is checked if its condition does not depend on the solution. In partial differential equations: `when`, delays and integrals over an unknown.
+In models with fields, compared with Modelica 3.7: `stream` connectors, external C functions, whole records in symbolic equations (record parameters and their scalar/array fields are supported), overloaded operators, clocks, and state machines. Without fields, xref:reference/modelica.adoc[the other engine] knows all of these (with `--check` for units and `--foreign-code` for external C functions). `assert` is checked if its condition does not depend on the solution. In partial differential equations: `when`, delays and integrals over an unknown.

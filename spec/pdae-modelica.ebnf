@@ -1,0 +1,542 @@
+(* ========================================================================== *)
+(* PDE-Modelica Formal Grammar (ISO/IEC 14977 EBNF)                           *)
+(*                                                                            *)
+(* Exact syntactic extension of Modelica Language Specification 3.7,          *)
+(* Appendix A.2 (Concrete Syntax).                                            *)
+(*                                                                            *)
+(* Notation (ISO/IEC 14977):                                                  *)
+(*   =        definition                  ;        terminator                 *)
+(*   ,        concatenation               |        alternation                *)
+(*   [ ... ]  optional (0 or 1)           { ... }  repetition (0 or more)     *)
+(*   ( ... )  grouping                    "..."    terminal string            *)
+(*   Comments use standard ISO/IEC 14977 parentheses-asterisk delimiters.     *)
+(*                                                                            *)
+(* Lexical compatibility invariant:                                           *)
+(*   Modelica 3.7 reserved keywords are NOT modified. All PDE-Modelica        *)
+(*   keywords (domain, field, geometry, eigenvalue, coordinates, boundary,    *)
+(*   at, on, indomain) are contextual (soft) keywords disambiguated solely    *)
+(*   by parser lookahead, preserving 100% compatibility with MSL 4.1.0.       *)
+(* ========================================================================== *)
+
+(* -------------------------------------------------------------------------- *)
+(* A.2.1 Stored Definition - Within (Modelica 3.7 unchanged)                  *)
+(* -------------------------------------------------------------------------- *)
+
+stored-definition =
+    [ "within" , [ name ] , ";" ] ,
+    { [ "final" ] , class-definition , ";" } ;
+
+(* -------------------------------------------------------------------------- *)
+(* A.2.2 Class Definition (Modelica 3.7 extended with boundary-section        *)
+(*       and coordinates-clause)                                              *)
+(* -------------------------------------------------------------------------- *)
+
+class-definition =
+    [ "encapsulated" ] , class-prefixes , class-specifier ;
+
+class-prefixes =
+    [ "partial" ] ,
+    ( "class"
+    | "model"
+    | [ "operator" ] , "record"
+    | "block"
+    | [ "expandable" ] , "connector"
+    | "type"
+    | "package"
+    | [ "pure" | "impure" ] , [ "operator" ] , "function"
+    | "operator" ) ;
+
+class-specifier =
+    long-class-specifier
+    | short-class-specifier
+    | der-class-specifier ;
+
+long-class-specifier =
+    IDENT , string-comment , composition , "end" , IDENT
+    | "extends" , IDENT , [ class-modification ] , string-comment ,
+      composition , "end" , IDENT ;
+
+short-class-specifier =
+    IDENT , "=" , base-prefix , type-specifier , [ array-subscripts ] ,
+    [ class-modification ] , comment
+    | IDENT , "=" , "enumeration" , "(" , ( [ enum-list ] | ":" ) , ")" , comment ;
+
+der-class-specifier =
+    IDENT , "=" , "der" , "(" , type-specifier , "," , IDENT ,
+    { "," , IDENT } , ")" , comment ;
+
+base-prefix =
+    [ "input" | "output" ] ;
+
+enum-list =
+    enumeration-literal , { "," , enumeration-literal } ;
+
+enumeration-literal =
+    IDENT , comment ;
+
+(* PDE-Modelica extension: composition adds boundary-section *)
+composition =
+    element-list ,
+    { "public" , element-list
+    | "protected" , element-list
+    | equation-section
+    | algorithm-section
+    | boundary-section } ,
+    [ "external" , [ language-specification ] ,
+      [ external-function-call ] , [ annotation-clause ] , ";" ] ,
+    [ annotation-clause , ";" ] ;
+
+language-specification =
+    STRING ;
+
+external-function-call =
+    [ component-reference , "=" ] ,
+    IDENT , "(" , [ expression-list ] , ")" ;
+
+element-list =
+    { element , ";" } ;
+
+(* PDE-Modelica extension: element adds coordinates-clause *)
+element =
+    import-clause
+    | extends-clause
+    | coordinates-clause
+    | [ "redeclare" ] , [ "final" ] , [ "inner" ] , [ "outer" ] ,
+      ( ( class-definition | component-clause )
+      | "replaceable" , ( class-definition | component-clause ) ,
+        [ constraining-clause , comment ] ) ;
+
+import-clause =
+    "import" ,
+    ( IDENT , "=" , name
+    | name , [ ".*" | "." , "{" , import-list , "}" ] ) ,
+    comment ;
+
+import-list =
+    IDENT , { "," , IDENT } ;
+
+(* -------------------------------------------------------------------------- *)
+(* A.2.3 Extends (Modelica 3.7 unchanged)                                     *)
+(* -------------------------------------------------------------------------- *)
+
+extends-clause =
+    "extends" , type-specifier , [ class-or-inheritance-modification ] ,
+    [ annotation-clause ] ;
+
+constraining-clause =
+    "constrainedby" , type-specifier , [ class-modification ] ;
+
+class-or-inheritance-modification =
+    "(" , [ argument-or-inheritance-modification-list ] , ")" ;
+
+argument-or-inheritance-modification-list =
+    argument-or-inheritance-modification ,
+    { "," , argument-or-inheritance-modification } ;
+
+argument-or-inheritance-modification =
+    argument
+    | inheritance-modification ;
+
+inheritance-modification =
+    "break" , ( connect-clause | IDENT ) ;
+
+(* -------------------------------------------------------------------------- *)
+(* A.2.4 Component Clause (Modelica 3.7 extended with PDE-Modelica prefixes,  *)
+(*       domain/geometry/field/eigenvalue declarations, and coordinate maps)  *)
+(* -------------------------------------------------------------------------- *)
+
+(* PDE-Modelica extension: optional contextual pde-prefix *)
+component-clause =
+    [ pde-prefix ] , type-prefix , type-specifier , [ array-subscripts ] ,
+    component-list ;
+
+(* Contextual soft keywords: only active at component-clause head *)
+pde-prefix =
+    "domain"
+    | "field"
+    | "eigenvalue" ;
+
+type-prefix =
+    [ "flow" | "stream" ] ,
+    [ "discrete" | "parameter" | "constant" ] ,
+    [ "input" | "output" ] ;
+
+component-list =
+    component-declaration , { "," , component-declaration } ;
+
+component-declaration =
+    declaration , [ condition-attribute ] , comment ;
+
+condition-attribute =
+    "if" , expression ;
+
+(* PDE-Modelica extension: field declarations allow positional domain args    *)
+(* mixed with named modifications, e.g. field Real u(x, t, start = x^2);      *)
+declaration =
+    IDENT , [ array-subscripts ] ,
+    [ field-domain-and-modification | modification ] ;
+
+field-domain-and-modification =
+    "(" , field-arg-list , ")" , [ "=" , modification-expression ] ;
+
+field-arg-list =
+    field-arg , { "," , field-arg } ;
+
+field-arg =
+    IDENT , "=" , modification-expression
+    | component-reference ;
+
+(* PDE-Modelica extension: curvilinear coordinate system declaration          *)
+(* Contextual soft keyword: "coordinates" followed by "("                     *)
+coordinates-clause =
+    "coordinates" , "(" , IDENT , "," , IDENT , [ "," , IDENT ] , ")" ,
+    "=" , expression , comment ;
+
+(* -------------------------------------------------------------------------- *)
+(* A.2.5 Modification (Modelica 3.7 extended to allow soft attribute "end"    *)
+(*       on domain declarations, e.g. domain Real x(start = 0, end = 1))      *)
+(* -------------------------------------------------------------------------- *)
+
+modification =
+    class-modification , [ "=" , modification-expression ]
+    | "=" , modification-expression ;
+
+modification-expression =
+    expression
+    | "break" ;
+
+class-modification =
+    "(" , [ argument-list ] , ")" ;
+
+argument-list =
+    argument , { "," , argument } ;
+
+argument =
+    element-modification-or-replaceable
+    | element-redeclaration ;
+
+element-modification-or-replaceable =
+    [ "each" ] , [ "final" ] ,
+    ( element-modification | element-replaceable ) ;
+
+(* PDE-Modelica extension: "end" permitted as domain attribute name           *)
+element-modification =
+    ( name | "end" ) , [ modification ] , string-comment ;
+
+element-redeclaration =
+    "redeclare" , [ "each" ] , [ "final" ] ,
+    ( ( short-class-definition | component-clause1 )
+    | element-replaceable ) ;
+
+element-replaceable =
+    "replaceable" , ( short-class-definition | component-clause1 ) ,
+    [ constraining-clause ] ;
+
+component-clause1 =
+    type-prefix , type-specifier , component-declaration1 ;
+
+component-declaration1 =
+    declaration , comment ;
+
+short-class-definition =
+    class-prefixes , short-class-specifier ;
+
+(* -------------------------------------------------------------------------- *)
+(* A.2.6 Equations and Statements (Modelica 3.7 extended with boundary        *)
+(*       sections, at/on placement prefixes, indomain clauses, and causal :=) *)
+(* -------------------------------------------------------------------------- *)
+
+equation-section =
+    [ "initial" ] , "equation" , { equation , ";" } ;
+
+algorithm-section =
+    [ "initial" ] , "algorithm" , { statement , ";" } ;
+
+(* PDE-Modelica extension: contextual soft keyword "boundary"                 *)
+boundary-section =
+    "boundary" ,
+    ( "equation" , { equation , ";" }
+    | "algorithm" , { statement , ";" } ) ;
+
+(* PDE-Modelica extension: place-prefix, indomain-clause, inline causal :=    *)
+equation =
+    ( [ place-prefix ] , simple-expression , ( "=" | ":=" ) , expression ,
+      [ indomain-clause ]
+    | if-equation
+    | for-equation
+    | connect-clause
+    | when-equation
+    | component-reference , function-call-args ) ,
+    comment ;
+
+(* PDE-Modelica extension: place-prefix and boundary/field target on LHS      *)
+statement =
+    ( [ place-prefix ] ,
+      ( assignment-target , ":=" , expression
+      | "(" , output-expression-list , ")" , ":=" ,
+        component-reference , function-call-args )
+    | component-reference , function-call-args
+    | "break"
+    | "return"
+    | if-statement
+    | for-statement
+    | while-statement
+    | when-statement ) ,
+    comment ;
+
+(* PDE-Modelica extension: causal assignment target includes boundary evals   *)
+(* such as T(x, 0) := T0 and pder(u, x)(0, t) := 0                            *)
+assignment-target =
+    component-reference , { function-call-args }
+    | "der" , function-call-args ;
+
+(* PDE-Modelica extension: at(...) and on(...) placement prefixes             *)
+place-prefix =
+    place-item , { "," , place-item } , ":" ;
+
+place-item =
+    at-clause
+    | on-clause ;
+
+at-clause =
+    "at" , "(" , at-binding , { "," , at-binding } , ")" ;
+
+at-binding =
+    IDENT , "=" , expression ;
+
+on-clause =
+    "on" , "(" , manifold-selector , ")" ;
+
+manifold-selector =
+    IDENT , [ "." , ( IDENT | step-entity-id ) ] ;
+
+step-entity-id =
+    "#" , UNSIGNED-INTEGER ;
+
+(* PDE-Modelica extension: OpenModelica PDEModelica compatibility suffix      *)
+indomain-clause =
+    "indomain" , IDENT , [ "." , IDENT ] ;
+
+if-equation =
+    "if" , expression , "then" , { equation , ";" } ,
+    { "elseif" , expression , "then" , { equation , ";" } } ,
+    [ "else" , { equation , ";" } ] ,
+    "end" , "if" ;
+
+if-statement =
+    "if" , expression , "then" , { statement , ";" } ,
+    { "elseif" , expression , "then" , { statement , ";" } } ,
+    [ "else" , { statement , ";" } ] ,
+    "end" , "if" ;
+
+for-equation =
+    "for" , for-indices , "loop" ,
+    { equation , ";" } ,
+    "end" , "for" ;
+
+for-statement =
+    "for" , for-indices , "loop" ,
+    { statement , ";" } ,
+    "end" , "for" ;
+
+for-indices =
+    for-index , { "," , for-index } ;
+
+for-index =
+    IDENT , [ "in" , expression ] ;
+
+while-statement =
+    "while" , expression , "loop" ,
+    { statement , ";" } ,
+    "end" , "while" ;
+
+when-equation =
+    "when" , expression , "then" , { equation , ";" } ,
+    { "elsewhen" , expression , "then" , { equation , ";" } } ,
+    "end" , "when" ;
+
+when-statement =
+    "when" , expression , "then" , { statement , ";" } ,
+    { "elsewhen" , expression , "then" , { statement , ";" } } ,
+    "end" , "when" ;
+
+connect-clause =
+    "connect" , "(" , component-reference , "," , component-reference , ")" ;
+
+(* -------------------------------------------------------------------------- *)
+(* A.2.7 Expressions (Modelica 3.7 extended with chained evaluation calls     *)
+(*       such as pder(u, x)(1, t) and STEP params=(...) bindings)             *)
+(* -------------------------------------------------------------------------- *)
+
+expression =
+    simple-expression
+    | "if" , expression , "then" , expression ,
+      { "elseif" , expression , "then" , expression } ,
+      "else" , expression ;
+
+simple-expression =
+    logical-expression , [ ":" , logical-expression , [ ":" , logical-expression ] ] ;
+
+logical-expression =
+    logical-term , { "or" , logical-term } ;
+
+logical-term =
+    logical-factor , { "and" , logical-factor } ;
+
+logical-factor =
+    [ "not" ] , relation ;
+
+relation =
+    arithmetic-expression , [ relational-operator , arithmetic-expression ] ;
+
+relational-operator =
+    "<" | "<=" | ">" | ">=" | "==" | "<>" ;
+
+arithmetic-expression =
+    [ add-operator ] , term , { add-operator , term } ;
+
+add-operator =
+    "+" | "-" | ".+" | ".-" ;
+
+term =
+    factor , { mul-operator , factor } ;
+
+mul-operator =
+    "*" | "/" | ".*" | "./" ;
+
+factor =
+    primary , [ ( "^" | ".^" ) , primary ] ;
+
+(* PDE-Modelica extension:                                                    *)
+(*   - numeric literals may carry Modelica 3.7 unit suffixes (e.g. 5'cm')     *)
+(*   - component-reference calls may chain evaluation args: pder(u, x)(1, t)  *)
+(*   - STEP transclude(...) accepts params = (step-param-binding, ...)        *)
+primary =
+    UNSIGNED-NUMBER , [ UNIT-LITERAL ]
+    | STRING
+    | "false"
+    | "true"
+    | ( "der" | "initial" | "pure" ) , function-call-args , { function-call-args }
+    | component-reference , { function-call-args }
+    | "(" , output-expression-list , ")" , [ array-subscripts | "." , IDENT ]
+    | "[" , expression-list , { ";" , expression-list } , "]"
+    | "{" , array-arguments , "}"
+    | "end" ;
+
+type-specifier =
+    [ "." ] , name ;
+
+name =
+    IDENT , { "." , IDENT } ;
+
+component-reference =
+    [ "." ] , IDENT , [ array-subscripts ] ,
+    { "." , IDENT , [ array-subscripts ] } ;
+
+function-call-args =
+    "(" , [ function-arguments ] , ")" ;
+
+function-arguments =
+    expression , [ "," , function-arguments-non-first | "for" , for-indices ]
+    | function-partial-application , [ "," , function-arguments-non-first ]
+    | named-arguments ;
+
+function-arguments-non-first =
+    function-argument , [ "," , function-arguments-non-first ]
+    | named-arguments ;
+
+array-arguments =
+    expression , [ "," , array-arguments-non-first | "for" , for-indices ] ;
+
+array-arguments-non-first =
+    expression , [ "," , array-arguments-non-first ] ;
+
+named-arguments =
+    named-argument , [ "," , named-arguments ] ;
+
+(* PDE-Modelica extension: params = (step-param-binding, ...) in transclude   *)
+named-argument =
+    IDENT , "=" , ( step-param-list | function-argument ) ;
+
+step-param-list =
+    "(" , step-param-binding , { "," , step-param-binding } , ")" ;
+
+step-param-binding =
+    ( IDENT | step-entity-id , "." , IDENT , [ "[" , UNSIGNED-INTEGER , "]" ] ) ,
+    "=" , expression ;
+
+function-partial-application =
+    "function" , type-specifier , "(" , [ named-arguments ] , ")" ;
+
+function-argument =
+    function-partial-application
+    | expression ;
+
+output-expression-list =
+    [ expression ] , { "," , [ expression ] } ;
+
+expression-list =
+    expression , { "," , expression } ;
+
+array-subscripts =
+    "[" , subscript , { "," , subscript } , "]" ;
+
+subscript =
+    ":" | expression ;
+
+comment =
+    string-comment , [ annotation-clause ] ;
+
+string-comment =
+    [ STRING , { "+" , STRING } ] ;
+
+annotation-clause =
+    "annotation" , class-modification ;
+
+(* -------------------------------------------------------------------------- *)
+(* A.2.8 Lexical Terminals (Modelica 3.7 Chapter 2)                           *)
+(* -------------------------------------------------------------------------- *)
+
+IDENT =
+    NONDIGIT , { DIGIT | NONDIGIT }
+    | Q-IDENT ;
+
+Q-IDENT =
+    "'" , { Q-CHAR | S-ESCAPE } , "'" ;
+
+UNIT-LITERAL =
+    Q-IDENT ;
+
+UNSIGNED-NUMBER =
+    UNSIGNED-INTEGER , [ "." , [ UNSIGNED-INTEGER ] ] , [ EXPONENT ]
+    | "." , UNSIGNED-INTEGER , [ EXPONENT ] ;
+
+UNSIGNED-INTEGER =
+    DIGIT , { DIGIT } ;
+
+EXPONENT =
+    ( "e" | "E" ) , [ "+" | "-" ] , UNSIGNED-INTEGER ;
+
+STRING =
+    '"' , { S-CHAR | S-ESCAPE } , '"' ;
+
+NONDIGIT =
+    "_" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k"
+    | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w"
+    | "x" | "y" | "z" | "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I"
+    | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U"
+    | "V" | "W" | "X" | "Y" | "Z" ;
+
+DIGIT =
+    "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+
+Q-CHAR =
+    (* any printable character except "'" and "\" *)
+    NONDIGIT | DIGIT | " " | "/" | "." | "-" | "+" | "*" | "(" | ")" | "^" ;
+
+S-CHAR =
+    (* any character except '"' and "\" *)
+    NONDIGIT | DIGIT | " " | "/" | "." | "-" | "+" | "*" | "(" | ")" | "^" ;
+
+S-ESCAPE =
+    "\\" , ( "'" | '"' | "?" | "\\" | "a" | "b" | "f" | "n" | "r" | "t" | "v" ) ;

@@ -304,7 +304,7 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>The language extends Modelica. From Modelica come classes, components, connections, functions, algorithms and events. New are coordinates (<code>domain</code>), coordinate systems (<code>coordinates</code>), fields of several coordinates (<code>field</code>), partial derivatives (<code>pder</code>), boundary conditions, shapes from STEP files (<code>transclude</code>), and assignments with <code>:=</code> for initial and boundary conditions. <a href="#not-supported">What is missing</a> is listed at the end.</p>
+<p>The language extends Modelica 3.7 as a strict superset with contextual keywords (no new reserved words). From Modelica come classes, packages, <code>import</code>, <code>extends</code> (including <code>break</code>), <code>replaceable</code>/<code>redeclare</code>, conditional components, <code>record</code> and <code>enumeration</code> types, components, connections, functions, algorithms, events, and unit checking. New are coordinates (<code>domain</code>), coordinate systems (<code>coordinates</code>), fields of several coordinates (<code>field</code>), partial derivatives (<code>pder</code>), boundary sections (<code>boundary equation</code>, <code>boundary algorithm</code>), shapes from STEP files (<code>transclude</code>), and assignments with <code>:=</code> for initial and boundary conditions. The formal ISO/IEC 14977 grammar and semantic delta over Modelica 3.7 Appendix A.2 live in <code>spec/pdae-modelica.ebnf</code> and <code>spec/pdae-modelica-spec.md</code>. <a href="#not-supported">What is missing</a> is listed at the end.</p>
 </div>
 <div class="paragraph">
 <p>This page describes the language for fields. Models that depend on time only can use nearly the whole of Modelica and its standard library: see <a href="../modelica/" class="xref page">Modelica models of time only</a>.</p>
@@ -384,7 +384,7 @@ end Name;</code></pre>
 </tbody>
 </table>
 <div class="paragraph">
-<p>Without any <code>domain</code> declaration the model is ordinary Modelica: <code>time</code> runs from <code>StartTime</code> to <code>StopTime</code> of <code>annotation(experiment(&#8230;&#8203;))</code>, default 0 to 1. <code>start</code> with <code>fixed=true</code> is an initial condition. <code>start</code> alone is used when the initial equations leave freedom, and as a guess for algebraic unknowns. SI unit types such as <code>Modelica.Units.SI.Mass</code> are accepted; units are not checked.</p>
+<p>Without any <code>domain</code> declaration the model is ordinary Modelica: <code>time</code> runs from <code>StartTime</code> to <code>StopTime</code> of <code>annotation(experiment(&#8230;&#8203;))</code>, default 0 to 1. <code>start</code> with <code>fixed=true</code> is an initial condition. <code>start</code> alone is used when the initial equations leave freedom, and as a guess for algebraic unknowns. SI unit types such as <code>Modelica.Units.SI.Mass</code> are accepted and checked with <code>--check</code> (including dimensional analysis of <code>pder</code>).</p>
 </div>
 </div>
 </div>
@@ -762,7 +762,7 @@ end Circuit;</code></pre>
 </ul>
 </div>
 <div class="paragraph">
-<p>A file may hold several classes. The last complete model is solved, or the one named with <code>--model</code>. All classes must be in the same file, without the Modelica Standard Library.</p>
+<p>A file may hold several classes. The last complete model is solved, or the one named with <code>--model</code>. External multi-file Modelica packages and libraries (including <code>import</code>, <code>replaceable</code>/<code>redeclare</code>, <code>record</code>, <code>enumeration</code>, conditional components, and <code>extends</code> with <code>break</code>) are loaded with <code>--library PATH</code> (or <code>library=&#8230;&#8203;</code> in Python).</p>
 </div>
 </div>
 </div>
@@ -946,7 +946,7 @@ boundary equation
 <h2 id="not-supported"><a class="anchor" href="#not-supported"></a>Not supported</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>In models with fields, compared with Modelica: the Modelica Standard Library, several files, <code>redeclare</code>, <code>stream</code> connectors, enumerations, external functions, whole records in equations, overloaded operators, clocks and state machines, and the check of units. Without fields, <a href="../modelica/" class="xref page">the other engine</a> knows all of these except the check of units, and few external functions. <code>assert</code> is checked if its condition does not depend on the solution. In partial differential equations: <code>when</code>, delays and integrals over an unknown.</p>
+<p>In models with fields, compared with Modelica 3.7: <code>stream</code> connectors, external C functions, whole records in symbolic equations (record parameters and their scalar/array fields are supported), overloaded operators, clocks, and state machines. Without fields, <a href="../modelica/" class="xref page">the other engine</a> knows all of these (with <code>--check</code> for units and <code>--foreign-code</code> for external C functions). <code>assert</code> is checked if its condition does not depend on the solution. In partial differential equations: <code>when</code>, delays and integrals over an unknown.</p>
 </div>
 </div>
 </div>

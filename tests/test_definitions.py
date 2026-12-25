@@ -121,3 +121,31 @@ def test_large_deformation_by_its_energy() -> None:
     for name, k in (("u[1]", 0), ("u[2]", 1)):
         found = a.jet_matrix(Jet(name, (0, 0), s.space.field_axes(name)), x) @ c
         assert found == pytest.approx((np.sqrt(2) - 1) * (x[:, k] - 1), abs=1e-10)
+
+
+def test_defined_field_inside_point_argument() -> None:
+    """A defined field used as the evaluation coordinate of another field is substituted inside Subs points and calls."""
+    from pdae_asymp.definitions import insert
+
+    model = parse_modelica_source("""
+    model Midpoint
+      domain Real x(start=0, end=1);
+      domain Real y(start=0, end=1);
+      field Real u(x, y);
+      field Real q(x, y) = 0.5;
+    equation
+      pder(u, x, 2) + pder(u, y, 2) = 0;
+    boundary equation
+      at(x=0): u = 0;
+      at(x=1): u(q, y) = 1;
+      at(y=0): pder(u, y) = 0;
+      at(y=1): pder(u, y) = 0;
+    end Midpoint;
+    """)
+    s = solve(model)
+    assert float(s(x=0.5, y=0.3)["u"]) == pytest.approx(1.0)
+    assert float(s(x=1.0, y=0.3)["u"]) == pytest.approx(2.0)
+    x, y = model.domains["x"].symbol, model.domains["y"].symbol
+    u_fn = model.fields["u"].symbol_or_func
+    q_fn = model.metadata["defined"]["q"][0].symbol_or_func
+    assert insert(u_fn(q_fn(x, y), y), model, model.metadata["defined"]) == u_fn(model.metadata["defined"]["q"][1], y)

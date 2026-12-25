@@ -349,8 +349,11 @@ def _extremes(fit, eq: _Equation, pieces: list) -> tuple[tuple[float, dict[str, 
     from scipy.optimize import minimize
 
     s = fit.ansatz.s
-    home = next((p for p in s.parts if any(e in p.fields for e in {j.field for j in eq.jets.values()})), s)
     surface = eq.spec.manifold_ref is not None
+    home = next(
+        (p for p in s.parts if surface and p.gdecl is not None and p.gdecl.name == eq.spec.manifold_ref.geometry_name),
+        next((p for p in s.parts if any(e in p.fields for e in {j.field for j in eq.jets.values()})), s),
+    )
     x, normals = np.vstack([b.x for b in pieces]), np.vstack([b.normals for b in pieces])
     if not surface:  # the outline as well, where extremes often are
         from .polynomial import _patch_quadrature

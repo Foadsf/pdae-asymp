@@ -62,6 +62,8 @@ def insert(expr: sp.Expr, model: ModelSpec, known: Definitions) -> sp.Expr:
     if not _calls(expr) & set(known):
         return expr
     if isinstance(expr, AppliedUndef):
+        if expr.func.__name__ not in known:
+            return expr.func(*(insert(a, model, known) for a in expr.args))
         decl, value = known[expr.func.__name__]
         axes = [model.domains[a].symbol for a in decl.domain_args]
         moved = [(a, insert(p, model, known)) for a, p in zip(axes, expr.args) if a != p]
@@ -69,5 +71,9 @@ def insert(expr: sp.Expr, model: ModelSpec, known: Definitions) -> sp.Expr:
     if isinstance(expr, sp.Derivative):
         return sp.diff(insert(expr.expr, model, known), *expr.variables)
     if isinstance(expr, sp.Subs):
-        return sp.Subs(insert(expr.expr, model, known), expr.variables, expr.point)
+        return sp.Subs(
+            insert(expr.expr, model, known),
+            expr.variables,
+            tuple(insert(p, model, known) for p in expr.point),
+        )
     return expr.func(*(insert(a, model, known) for a in expr.args))

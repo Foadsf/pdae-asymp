@@ -326,6 +326,14 @@ def test_units_of_equations() -> None:
                  "units of x and t differ", "units of v and x differ"):  # fmt: skip
         assert any(part in w for w in found), (part, found)
     assert not any("good" in w or "c and" in w for w in found), found
+    with pytest.raises(ModelError, match="units of actual and simplified differ"):
+        simulate("""model H Real x(unit = "m"); equation x = homotopy(actual = 1'm', simplified = 1's'); end H;""")
+    named_bad = load(
+        """model H Real a(unit = "m") = 1; Real b(unit = "m") = 2; Real x(unit = "s");
+        equation x = homotopy(actual = a, simplified = b); end H;""",
+        units=True,
+    )
+    assert any("m" in w and "s" in w for w in named_bad.units), named_bad.units
 
 
 def test_parameters_times_and_errors() -> None:

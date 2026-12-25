@@ -264,3 +264,18 @@ def test_extremes_reach_the_outline_of_a_flat_face() -> None:
     assert (low, high) == pytest.approx((2, 3 + 2**0.5), abs=1e-9)
     assert (corner["x"], corner["y"]) == pytest.approx((-1, 0), abs=1e-9)
     assert (place["x"], place["y"], place["z"]) == pytest.approx((0.5**0.5, 0.5**0.5, 3), abs=1e-4)
+
+
+def test_extremes_reach_the_outline_of_a_joined_part_without_fields() -> None:
+    """On joined parts, an expression with no field names still picks the named part's face outline."""
+    elmer = EXAMPLES.parent / "docs/modules/ROOT/attachments/elmer"
+    s = run(f"""domain geometry A = transclude("{(elmer / 'pipe_in.step').as_posix()}", coords=(x, y, z));
+      domain geometry B = transclude("{(elmer / 'pipe_out.step').as_posix()}", coords=(x, y, z));
+      field Real u(A); field Real v(B);
+      equation pder(u,x,2) + pder(u,y,2) + pder(u,z,2) = 0; pder(v,x,2) + pder(v,y,2) + pder(v,z,2) = 0;
+      boundary equation on(A.start): u = 0; on(A.stop): u = 1; on(A.wall): pder(u,n) = 0; on(A.middle): pder(u,n) = 0;
+      on(B.start): v = 0; on(B.stop): v = 2; on(B.wall): pder(v,n) = 0; on(B.middle): pder(v,n) = 0;""")  # fmt: skip
+    (low, corner), (high, place) = s.extremes("on(B.stop): x + y")
+    assert (low, high) == pytest.approx((-1.0, 2**0.5), abs=1e-9)
+    assert (corner["x"], corner["y"]) == pytest.approx((-1, 0), abs=1e-9)
+    assert (place["x"], place["y"]) == pytest.approx((0.5**0.5, 0.5**0.5), abs=1e-4)

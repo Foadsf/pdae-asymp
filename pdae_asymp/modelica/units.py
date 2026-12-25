@@ -545,10 +545,10 @@ class Checker:
             return units[0] ** Fraction(1, 2) if isinstance(units[0], Unit) else units[0]
         if name == "smooth" and len(units) == 2:
             return units[1]
-        if name == "homotopy" and units:
+        if name == "homotopy" and (units or e.named):
             named = {k: self.infer(v, env) for k, v in e.named}
             pair = [*units, *(named[k] for k in ("actual", "simplified") if k in named)]
-            return self._compare(*pair[:2], "actual", "simplified", e, env) if len(pair) > 1 else pair[0]
+            return self._compare(*pair[:2], "actual", "simplified", e, env) if len(pair) > 1 else pair[0] if pair else None
         if name == "semiLinear" and len(units) == 3:
             slope = self._compare(units[1], units[2], s.show(e.args[1]), s.show(e.args[2]), e, env)
             return units[0] * slope if isinstance(units[0], Unit) and isinstance(slope, Unit) else None

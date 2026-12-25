@@ -36,6 +36,7 @@
 * xref:tutorials/vibrations.adoc[]
 * xref:tutorials/navier-stokes.adoc[]
 * xref:tutorials/onset.adoc[]
+* xref:tutorials/slot-convection.adoc[]
 
 .Components, events and assignments
 * xref:tutorials/circuit.adoc[]

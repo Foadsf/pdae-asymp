@@ -40,6 +40,7 @@
 * `--method auto|polynomial|series|taylor|frobenius|wkb|exact`, `--perturb`, `--check`, `--compare`, `--plot`, `-p/--param`, repeated `--eval`, and exit codes that distinguish invalid input, ill-posed models and missed tolerances.
 * Ordinary Modelica models: implicit `time`, `start`/`fixed`, binding equations, arrays, `for` loops, `if` expressions, SI types, `annotation(experiment(...))`.
 * Python: `solve`, `Solution`, `model_from_sympy`, `integrate`, and `AsymptoticPdeSolve(eqns, fs, vars, D)` for SymPy equations.
+* Tutorial: natural convection through a slot in a wall, in elliptic coordinates, with the heat that is conducted and the heat that the air carries (`slot_convection.pmo`).
 
 ### Changed
 

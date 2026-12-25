@@ -360,7 +360,29 @@ def rod() -> None:
     save(fig, "hot-and-cold")
 
 
-ALL = {f.__name__: f for f in (crane, orbit, convection, plate, spreader, tunnel, onset, rod)}
+def slot() -> None:
+    s = load(DOCS / "slot_convection.pmo", degree=24)
+    far = np.arccosh(4)
+    xi, eta = np.meshgrid(np.linspace(-far, far, 401), np.linspace(-np.pi / 2, np.pi / 2, 201))
+    v = s(xi=xi, eta=eta)
+    x, y = np.sinh(xi) * np.cos(eta) / 2, np.cosh(xi) * np.sin(eta) / 2
+    fig, ax = plt.subplots(figsize=(9, 8), layout="constrained")
+    line = {"colors": "#1d1c1a90", "linewidths": 1, "linestyles": "solid"}
+    for half in (np.s_[:, :201], np.s_[:, 200:]):  # the wall lies between the two halves
+        ax.contourf(x[half], y[half], v["T"][half], levels=np.linspace(-0.001, 1.001, 41), cmap=SIGNED)
+        ax.contour(x[half], y[half], v["psi"][half], levels=np.linspace(-0.68, -0.02, 12), **line)
+    for side in (-1, 1):
+        ax.plot((0, 0), (side * 0.5, side * 2), color=INK, linewidth=4, solid_capstyle="butt")
+    ax.text(-1.95, -1.9, "warm", color=ORANGE)
+    ax.text(1.95, -1.9, "cold", color=BLUE, ha="right")
+    ax.set(aspect="equal", xticks=[], yticks=[], xlim=(-2.05, 2.05), ylim=(-2.05, 2.05))
+    ax.grid(False)
+    ax.spines[:].set_visible(False)
+    ax.set_title("Air passes the slot in both directions: warm above, cold below")
+    save(fig, "slot-convection")
+
+
+ALL = {f.__name__: f for f in (crane, orbit, convection, plate, spreader, tunnel, onset, rod, slot)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

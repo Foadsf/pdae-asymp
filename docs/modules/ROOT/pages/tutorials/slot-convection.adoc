@@ -1,0 +1,80 @@
+= How much heat passes a slot in a wall?
+:description: Natural convection through a slot in an insulated wall between a warm and a cold chamber, solved in elliptic coordinates with the stream function.
+
+An insulated wall separates warm air from cold air.
+It has a slot, like the gap above a door or a missing brick.
+Warm air leaves through the upper half of the slot, cold air comes back through the lower half, and both carry heat.
+How much?
+
+image::slot-convection.webp[Temperature and streamlines of the air on both sides of a wall with a slot]
+
+== Coordinates that fit the wall
+
+The edges of a thin wall are difficult: the heat flux and the vorticity are infinite there, and polynomials in `x` and `y` cannot follow them.
+In the elliptic coordinates
+
+[source]
+----
+x + i*y = (D/2) * sinh(xi + i*eta)
+----
+
+the difficulty is gone.
+The slot is the line `xi = 0`, the two sides of the wall are `eta = -pi/2` and `eta = pi/2`, and the edges are ordinary corners where everything is smooth.
+The chambers become one rectangle.
+Their outer walls are half-ellipses, almost half-circles, of radius `R` times the height `D` of the slot.
+
+== The model
+
+[source,modelica]
+----
+include::attachment$slot_convection.pmo[]
+----
+
+Download: xref:attachment$slot_convection.pmo[slot_convection.pmo].
+
+As in xref:tutorials/convection.adoc[the square between a warm and a cold wall], the stream function `psi` replaces the velocities and the pressure.
+`Z`, `Zx` and `Zy` are only names for expressions.
+Two choices make the solution accurate:
+
+* The last line chooses xref:tutorials/choose-series.adoc[Chebyshev polynomials]. With powers the errors stay large.
+* The factor `w` does not change the solution. Without it the momentum equation hardly counts near the edges of the wall, where `h` is zero, although the flow through the slot is decided there.
+
+[source,console]
+----
+$ pdae-asymp slot_convection.pmo --degree 24 --tol 1e-3 --integral "at(xi = 0): -pder(T, xi)" --integral "at(xi = 0): pder(psi, eta)*(T - 0.5)" --integral "at(xi = -Xi): -pder(T, xi)"
+Status        : converged
+Est. rel. err : 8.0e-04
+Coefficients  : 650
+  at(xi = 0): -pder(T, xi) = 0.769650907
+  at(xi = 0): pder(psi, eta)*(T - 0.5) = 0.02815354456
+  at(xi = -Xi): -pder(T, xi) = 0.7978055417
+----
+
+These are the heat conducted through the slot, the heat carried by the air, and the heat that leaves the warm wall, all divided by `k*dT`.
+The first two add up to the third, although nothing in the model demands it.
+
+== More heat with a larger slot
+
+`Ra` grows with the third power of the height of the slot.
+For air at room temperature and a difference of 10 degrees, `Ra = 100` is a slot of 4.7 mm.
+
+[cols="1,1,1,1,1",options="header"]
+|===
+|Ra |conducted |carried by air |together |reference
+|0 |0.76125 |0 |0.76125 |0.76125
+|10 |0.76134 |0.00028 |0.76162 |0.76162
+|30 |0.76204 |0.00254 |0.76459 |0.76459
+|100 |0.76965 |0.02815 |0.79781 |0.79779
+|300 |0.81391 |0.23810 |1.05199 |1.05208
+|===
+
+Without motion the result is exact: `pi/(2*Xi)`.
+The other reference values come from a separate program that solves the same equations with 28 by 28 Chebyshev points.
+The rows from `Ra = 10` on, except 100, were computed with `--degree 28`.
+
+In small slots the air hardly matters: ten times the Rayleigh number carries a hundred times the heat, but still very little.
+Above `Ra = 100` the air takes over.
+
+NOTE: Larger chambers and stronger flow need higher degrees.
+With `R = 5` and `Ra = 30` the error is about 0.1 % at degree 28.
+For slots of a centimetre and more, use a flow program.

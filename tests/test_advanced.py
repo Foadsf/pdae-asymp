@@ -35,6 +35,15 @@ def test_natural_convection_matches_benchmark() -> None:
     assert -trapezoid(at(p["T"].diff(x), 0 * wall, wall), wall) == pytest.approx(1.118, rel=3e-3)
 
 
+def test_heat_through_a_slot_in_a_wall() -> None:
+    """Conducted, carried and total heat; reference: Chebyshev collocation with 28 x 28 points, and pi/(2 Xi) at rest."""
+    s = load("slot_convection.pmo", degree=20)
+    conducted, carried = s.integral("at(xi=0): -pder(T, xi)"), s.integral("at(xi=0): pder(psi, eta)*(T - 0.5)")
+    assert conducted == pytest.approx(0.7696565, rel=2e-4) and carried == pytest.approx(0.02813458, rel=5e-3)
+    assert s.integral("at(xi=-Xi): -pder(T, xi)") == pytest.approx(conducted + carried, rel=2e-4)
+    assert conducted > 1.005 * np.pi / (2 * np.arccosh(4))  # at rest: 0.76125
+
+
 def test_solution_singular_just_outside_the_part(examples: Path) -> None:
     """1/r^2 on a quarter annulus: Newton on the exact outline, with a pole inside the bounding box."""
     text = """model M domain geometry O = transclude("quarter_annulus.step", coords=(x, y)); field Real u(O, start=0.5);

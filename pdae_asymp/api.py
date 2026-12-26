@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -126,6 +126,21 @@ class Solution:
         from .quantities import extremes
 
         return extremes(self, expression)
+
+    def error_of(self, quantity: str | Callable[[Solution], float | np.ndarray], /, **coordinates) -> float | None:
+        """Estimated error of a quantity that is computed from the solution, in the unit of the quantity.
+
+        `error_of("k*pder(T, x)", x=..., y=...)` is the largest error of an expression over the given points.
+        `error_of(lambda s: s.integral("on(Part.face): pder(T, n)"))` works for whatever can be computed from a solution.
+        `estimated_error` describes the unknowns only; slopes, fluxes and stresses are less accurate. None if the solution
+        is exact or there is nothing to compare it with.
+        """
+        from .quantities import error_of
+
+        if isinstance(quantity, str):
+            text = quantity
+            return error_of(self, lambda s: s.evaluate(text, **coordinates))
+        return error_of(self, quantity)
 
     def _check_inside(self, points: Mapping[str, np.ndarray]) -> None:
         for name, values in points.items():

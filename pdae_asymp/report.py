@@ -65,10 +65,12 @@ def describe(solution: Solution) -> dict[str, object]:
     raw = solution.raw
     if isinstance(raw, PolynomialResult):
         out["errors"] = {k: json_number(v) for k, v in raw.errors.items()}
+        if found := defined_errors(solution):
+            out["errors_of_defined_fields"] = found
         out["info"] = {k: json_number(v) if isinstance(v, float) else v for k, v in raw.info.items()}
         if raw.eigenvalues:
             out["eigenvalues"] = [json_number(v) for v in raw.eigenvalues]
-            out["eigenvalue_changes"] = raw.eigen_errors
+            out["eigenvalue_errors"] = raw.eigen_errors
     if solution.expressions:
         out["solutions"] = {k: str(v) for k, v in solution.expressions.items()}
         out["solutions_latex"] = {k: sp.latex(v) for k, v in solution.expressions.items()}
@@ -128,7 +130,7 @@ def text(solution: Solution, verbose: bool = False) -> str:
     if solution.eigenvalues:
         lines.append(f"\n--- Eigenvalues ({raw.eigenvalue}) ---")
         for k, (v, drift) in enumerate(zip(raw.eigenvalues, raw.eigen_errors), start=1):
-            lines.append(f"  {k:>2}  {v.real:.12g}{f' {v.imag:+.12g}j' if v.imag else ''}   (change {drift:.1e})")
+            lines.append(f"  {k:>2}  {v.real:.12g}{f' {v.imag:+.12g}j' if v.imag else ''}   (error {drift:.1e})")
     elif solution.expressions:
         lines.append("\n--- Solution ---")
         for name, expr in solution.expressions.items():
@@ -145,6 +147,8 @@ def text(solution: Solution, verbose: bool = False) -> str:
         groups = _own_coordinates(model)
         for used, names in groups.items() if len(groups) > 1 else [(tuple(model.domains), None)]:
             lines += ([""] if lines[-1] and not lines[-1].endswith("---") else []) + table(sample_columns(solution, used, names))
+        if found := defined_errors(solution):
+            lines.append("Estimated largest error here: " + ", ".join(f"{n} {e:.1e}" for n, e in found.items()))
     if solution.notes:
         lines.append("")
         lines += [f"Note: {n}" for n in solution.notes]
@@ -152,6 +156,18 @@ def text(solution: Solution, verbose: bool = False) -> str:
         lines.append("\n--- Warnings ---")
         lines += [f"  [!] {w}" for w in solution.warnings]
     return "\n".join(lines)
+
+
+def defined_errors(solution: Solution) -> dict[str, float]:
+    """The errors of fields that are declared with their value, such as a flux, at the places of the table.
+
+    They often contain derivatives, so that the error of the unknowns says little about them.
+    """
+    names = list(solution.model.metadata.get("defined", {}))
+    columns = sample_columns(solution) if names else {}
+    points = {n: v for n, v in columns.items() if n in solution.model.domains}
+    found = {n: solution.error_of(lambda s, n=n: s(**points)[n]) for n in names if n in columns}
+    return {n: e for n, e in found.items() if e is not None}
 
 
 def _own_coordinates(model) -> dict[tuple[str, ...], list[str]]:

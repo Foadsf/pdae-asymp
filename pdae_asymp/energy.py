@@ -239,6 +239,14 @@ class _JointInLegendre:
         return self.a.place(self.parts[k].jet_matrix(jet, x), k, columns)
 
 
+def svd(matrix: np.ndarray, **options) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Singular values and vectors. The fast method of LAPACK fails now and then, and the slow one does not."""
+    try:
+        return sla.svd(matrix, **options)
+    except np.linalg.LinAlgError:
+        return sla.svd(matrix, lapack_driver="gesvd", **options)
+
+
 def orthonormal(s, a) -> np.ndarray:
     """Polynomials that are orthonormal (in the mean) over the domain, for one unknown, as sums of Legendre polynomials."""
     powers = a.exps[a.members(s.fields[0])]
@@ -247,7 +255,7 @@ def orthonormal(s, a) -> np.ndarray:
     number = np.full((a.degree + 1,) * len(s.names), -1)
     inside = total_degree(len(s.names), a.degree) <= a.degree
     number[inside] = np.arange(len(powers))
-    _, values, v = sla.svd(s.part_weight(a.degree, sharp=True)[:, number[tuple(powers.T)]], full_matrices=False)
+    _, values, v = svd(s.part_weight(a.degree, sharp=True)[:, number[tuple(powers.T)]], full_matrices=False)
     good = values > 1e-9 * values[0]
     return v[good].T / values[good]
 
@@ -511,7 +519,7 @@ def fewer(rows: np.ndarray, given: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     if not len(some):
         return rows[:0], given[:0]
     q, r = sla.qr(rows[:, some], mode="economic", check_finite=False)
-    u, sizes, right = sla.svd(r, full_matrices=False, check_finite=False)
+    u, sizes, right = svd(r, full_matrices=False, check_finite=False)
     rank = int((sizes > 1e-12 * sizes[0]).sum())
     out = np.zeros((rank, rows.shape[1]))
     out[:, some] = sizes[:rank, None] * right[:rank]
@@ -602,7 +610,7 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
 
         none = _JointLaurent(s, 0)
 
-    essential, natural, known, times = [], [], a.from_powers(c), Product(basis)
+    essential, natural, known, times, noise = [], [], a.from_powers(c), Product(basis), 0.0
     # A stress that is not linear in the unknowns contains products of more than two of them.
     for piece in _boundary(s, a.degree, 0 if block.linear else 2 * a.degree):
         if not any(piece.eq is e for e in block.conditions):
@@ -617,7 +625,10 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
             some = np.flatnonzero(main.any(axis=0)) if s.parts else slice(None)  # a condition names few of many parts
             natural.append((piece, some, main[:, some], f))
         else:
-            rows, given = times(piece.project(main)), piece.project(f)
+            main, given = piece.project(main), piece.project(f)
+            rows = times(main)
+            if s.geometry or s.parts:
+                noise = np.hypot(noise, np.finfo(float).eps * np.linalg.norm(Product(np.abs(basis))(np.abs(main))))
             essential.append(fewer(rows, given) if s.geometry or s.parts else (rows, given))
 
     # Admissible functions: those that satisfy the conditions on the values.
@@ -626,8 +637,10 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         rows = np.vstack([main for main, _ in essential])
         given = np.concatenate([f for _, f in essential])
         if s.geometry or s.parts:
-            u, sizes, right = sla.svd(rows, full_matrices=True, check_finite=False)
-            rank = int((sizes > 1e-9 * sizes[0]).sum())
+            u, sizes, right = svd(rows, full_matrices=True, check_finite=False)
+            # On a curved edge the powers of high degree depend on each other, so that some rows vanish but for rounding.
+            # Taken for conditions they are wrong ones, and force the solution away from the edge into a spike.
+            rank = int((sizes > max(1e-9 * sizes[0], noise)).sum())
             lift = basis @ (right[:rank].T @ (u[:, :rank].T @ given / sizes[:rank]))
             inside = right[rank:].T
             space = basis @ inside
@@ -712,7 +725,7 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
             # -1 for one of two unknowns that stand for the real and the imaginary part of a wave.
             all_ = np.column_stack([*(skew(m) for m in of_shares), table[:, used]])
             size_of = np.append([np.linalg.norm(m[upper]) for m in of_shares], scale[used])
-            _, values, right = sla.svd(all_ / size_of, full_matrices=False)
+            _, values, right = svd(all_ / size_of, full_matrices=False)
             free = right[values < max(1e-7 * values[0], 3 * values[-1])]
             wanted = np.append(size_of[: len(shares)], np.zeros(used.sum()))
             found = free.T @ (free @ wanted) / size_of

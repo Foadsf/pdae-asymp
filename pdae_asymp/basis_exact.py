@@ -20,7 +20,7 @@ from .basis_more import _eigen
 from .basis_solver import Balance, SeriesAnsatz, SeriesFit, grown
 from .jets import Jet, JetSpace, NotApplicable
 from .polynomial import _boundary, _closed_loops, _condition_rows, _Fit, _inside_points, _least_squares, _Setup
-from .results import SolveFailure, TaylorConfig, relative_change
+from .results import SolveFailure, TaylorConfig, projected, reconsidered, relative_change
 from .singular import Laurent
 
 RATE = "_rate"
@@ -50,8 +50,8 @@ def _fit_conditions(s: _Setup, a, chosen: list, degree: int, kind: type[_Fit]) -
 def _settle(s: _Setup, attempts: Callable, cfg: TaylorConfig) -> tuple:
     """Compare one attempt after another until two agree: (error, fit, errors)."""
     deadline = clock.monotonic() + cfg.max_seconds
-    old = best = None
-    history, spent = [], 0.0
+    previous = old = best = None
+    history, spent, fine, changes = [], 0.0, [], []
     for attempt in attempts():
         began = clock.monotonic()
         if best is not None and began + spent > deadline:
@@ -64,10 +64,16 @@ def _settle(s: _Setup, attempts: Callable, cfg: TaylorConfig) -> tuple:
             raise
         spent = 3.0 * (clock.monotonic() - began)
         values = now.at_probes()
+        now.before = previous
+        previous = now
+        fine.append(float(now.ansatz.n))
         if old is not None:
             size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
             least = max(now.boundary / size, getattr(now.ansatz, "rounding", 0.0))
-            errors = {k: max(v, least) for k, v in relative_change(old, values).items()}
+            changes.append(relative_change(old, values))
+            errors = {k: max(v, least) for k, v in projected(fine, changes).items()}
+            if best is not None:
+                best = reconsidered(best, values)
             worst = max(errors.values())
             history.append(worst)
             if best is None or worst < best[0]:

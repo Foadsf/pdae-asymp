@@ -64,3 +64,4 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "docs/tools/*" = ["E501"] # tables of cases and plot calls
+"benchmarks/estimates.py" = ["E501"] # a table of problems with their solutions

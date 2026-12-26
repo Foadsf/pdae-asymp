@@ -155,5 +155,6 @@ def in_own_coordinates(result: PolynomialResult, shared: Shared) -> PolynomialRe
         return out
 
     result.model, result.evaluate, result.shared = model, evaluate, shared
+    result.earlier = [in_own_coordinates(r, shared) for r in result.earlier]
     result.to_sympy = to_sympy if symbolic else None
     return result

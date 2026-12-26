@@ -41,7 +41,7 @@ from .lambdas import lambdify
 from .problem import IllPosed, Row, _classify, build_problem, starts_singular
 from .onset import Onset
 from .singular import Corner, Laurent, Layers, MixedCorner, PlateCorner, Slit
-from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
+from .results import PolynomialResult, SolveFailure, TaylorConfig, drift_of, projected, reconsidered, relative_change
 from .tps import Series, compile_series, total_degree
 from .watch import Stopped, limited, note, tick, too_long, until, watching
 
@@ -56,6 +56,10 @@ BOUNDARY_NOISE = 1e-9  # boundary error, relative to the size of the function, t
 # Boundary error of the functions with which Galerkin's method works. It is orthogonal to these only, so what they violate
 # stays in the result, magnified by the size of the coefficients; 1e-9 cost the driven cavity a factor of twenty.
 ADMITTED = 1e-12
+UNRESOLVED = 0.05  # conditions that are violated by this share of the solution point to a layer that no degree so far shows
+UNDETERMINED = 100.0  # times the solution: what the errors of the conditions could add if they hardly fix it, as for a front
+USELESS = 0.3  # of two results with larger errors than this, the one of higher degree counts, whatever the estimates say
+NEAR = 1e-9  # in a corner a solution may have two values, so it is looked at this share of the length away from it
 CUT = 1e-13  # singular values below this share of the largest are rounding noise
 
 
@@ -141,6 +145,7 @@ class _Setup:
     mixed: Mapping[str, sp.Expr] = {}  # for unknowns with a (u_xx + u_yy) + other terms = f in a drawn part: a
     whole = False  # whether a condition contains an integral
     same: Mapping[str, set[str]] = {}  # unknowns of joined parts that are one quantity
+    rim: Mapping[str, np.ndarray] = {}  # points on the edges for the comparison of two results
     minimum = False  # whether the solution makes an energy as small as possible
     onset = False  # whether the functions for contradicting start values are in use
     spare: Mapping[str, list[Corner]] = {}  # corners of a box that are not in use yet
@@ -212,6 +217,10 @@ class _Setup:
         # Whether mean squares can be taken over the part itself instead of the box around it.
         self.on_part = self.geometry is not None and len(self.names) == len(self.geometry.coord_names)
         self.on_part = self.on_part and (len(self.names) == 2 or _volume_quadrature(self.geometry, 2) is not None)
+
+    def compared(self, name: str) -> np.ndarray:
+        """The points at which two results for an unknown are compared, see `place_probes`."""
+        return np.vstack([self.probes[name], self.rim[name]]) if name in self.rim else self.probes[name]
 
     def _choose_residual(self) -> None:
         """Other terms of an equation do not vanish for the functions of holes and corners, so the residual contains these."""
@@ -1947,9 +1956,11 @@ def _patch_quadrature(
             z = patch.evaluate(edges[[0, -1], None])[0] @ np.array([1, 1j])
             touches = np.abs(z[:, None] - np.array(poles)).min(axis=1) < 1e-9 * extent
             s, ws = _gauss(0.0, 1.0, max(12, len(parts[0][0])))
+            # Closer to the pole than this, its distance to a point is only rounding, and the function anything.
+            least = 100 * np.finfo(float).eps * max(np.abs(z).max(), extent) * (hi - lo) / max(np.abs(z[1] - z[0]), 1e-3 * extent)
             for k, at, far in ((0, edges[0], edges[1]), (-1, edges[-1], edges[-2])):
                 if touches[k] and pieces > 1:  # the distance is s^4, which turns such a power into a smooth function
-                    parts[k] = at + (far - at) * s**4, 4 * abs(far - at) * s**3 * ws
+                    parts[k] = at + np.sign(far - at) * np.maximum(abs(far - at) * s**4, least), 4 * abs(far - at) * s**3 * ws
         axes.append(tuple(np.concatenate(v) for v in zip(*parts)))
     mesh = np.meshgrid(*(a[0] for a in axes), indexing="ij")
     s = np.column_stack([m.ravel() for m in mesh])
@@ -1987,12 +1998,13 @@ def measure(geometry, selector: str | None = None) -> float:
 
 
 def _area_quadrature(
-    geometry, n: int, moment: dict | None = None, near: list[tuple[complex, float, float]] | None = None
+    geometry, n: int, moment: dict | None = None, near: list[tuple[complex, float, float]] | None = None, least: int = 9
 ) -> tuple[np.ndarray, np.ndarray] | None:
     """Points and weights that integrate over a 2D part: lines across the part between its exact outline curves.
 
     Every entry (c, r, h) of `near` is a circle about c with radius r from which a function varies over the distance h.
-    The points become denser towards it, so that a small detail of a large part is not missed.
+    The points become denser towards it, so that a small detail of a large part is not missed, with at least `least` of
+    them on every short piece of a line.
     """
     pieces, breaks = [], []
     for patch in geometry.patches:
@@ -2045,7 +2057,7 @@ def _area_quadrature(
     for (low, high), ends in zip(levels, seen):
         # The integral along a line is a polynomial of its ends, which may move far on a short way.
         share = max((high - low) / size, 0.0 if near else _spread(ends) / broad)
-        angle, w = _gauss(0.0, np.pi, (9 if near else 12) + int(np.ceil(n * share)))
+        angle, w = _gauss(0.0, np.pi, (least if near else 12) + int(np.ceil(n * share)))
         y = 0.5 * (low + high) - 0.5 * (high - low) * np.cos(angle)
         w = w * 0.5 * (high - low) * np.sin(angle)
         crossings = cross(low, high, y)
@@ -2055,7 +2067,7 @@ def _area_quadrature(
                 for a, b, at, share in zip(start, end, y, w):
                     ends = _towards(np.array([a, b]), centre.real, np.abs(at - centre.imag), radius, scale)
                     for left, right in zip(ends, ends[1:]):
-                        x, wx = _gauss(left, right, min(n, 9 + int(np.ceil(n * (right - left) / wide))))
+                        x, wx = _gauss(left, right, min(max(n, least), least + int(np.ceil(n * (right - left) / wide))))
                         points.append(np.column_stack([x, np.full(len(x), at)]))
                         weights.append(share * wx)
             continue
@@ -2255,7 +2267,7 @@ def _boundary(s: _Setup, degree: int, more: int = 0) -> list[_Boundary]:
             moment = s.moment(float(at[0])) if at else None
             rule, extra = (_area_quadrature, 6) if len(ks) == 2 else (_volume_quadrature, 4)
             sharp = getattr(s, "sharp", False) and len(ks) == 2 and s.clock is None and (s.corners or s.holes)
-            area = _graded_area(s, degree) if sharp else rule(s.geometry, degree + extra + more, moment)
+            area = _graded_area(s, degree, s.finer) if sharp else rule(s.geometry, degree + extra + more, moment)
             if area is None:
                 area = _inside_points(s, 12 * n, at=float(at[0]) if at else None)[:, ks]
                 area = area, np.full(len(area), 1.0 / len(area))
@@ -2315,8 +2327,34 @@ def _residual_points(s: _Setup, degree: int) -> list[_Boundary]:
     return [_Boundary(e, x, np.zeros((len(x), 3)), w, inside=True) for e in s.interior]
 
 
-def _graded_area(s: _Setup, degree: int) -> tuple[np.ndarray, np.ndarray]:
+def _between_sides(geometry, corner: Corner, r: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The angles, from the middle of a corner, at which circles of radius r about it meet its two sides."""
+    found = []
+    for patch in geometry.patches:
+        lo, hi = patch.param_ranges[0]
+
+        def away(t: np.ndarray, patch=patch) -> np.ndarray:
+            return patch.evaluate(t[:, None])[0] @ np.array([1, 1j]) - corner.at
+
+        for start, end in ((lo, hi), (hi, lo)):
+            if abs(away(np.array([start]))[0]) > 1e-6 * r.max():
+                continue
+            t = start + (end - start) * np.linspace(0.0, 1.0, 400)
+            beyond = np.abs(away(t)) > r.max()
+            near, far = np.full(len(r), start), np.full(len(r), t[np.argmax(beyond)] if beyond.any() else end)
+            for _ in range(50):
+                middle = 0.5 * (near + far)
+                out = np.abs(away(middle)) > r
+                near, far = np.where(out, near, middle), np.where(out, middle, far)
+            found.append(np.angle(away(0.5 * (near + far)) * np.conj(corner.turn)))
+    sides = [next((a for a in found if a[0] * sign > 0), np.full(len(r), 0.5 * sign * corner.angle)) for sign in (-1, 1)]
+    return sides[0], sides[1]
+
+
+def _graded_area(s: _Setup, degree: int, more: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Points and weights for integrals over a part, for functions that may be infinite in its corners.
+
+    `more` points per ring and piece of a line are for integrals that are a result, and do not only weigh the equations of a fit.
 
     Around every corner the points lie on
     circles whose radii shrink by halves, so that nothing can hide between them. Around a hole they lie on curves
@@ -2352,20 +2390,23 @@ def _graded_area(s: _Setup, degree: int) -> tuple[np.ndarray, np.ndarray]:
         if reach >= 1.05 * start.max():
             holes.append((inner[0], ray, start, reach))
             near.append((inner[0], float(start.max()), float(reach - start.max())))
-    x, w = _area_quadrature(s.geometry, int(1.4 * degree) + 16, near=near)
+    x, w = _area_quadrature(s.geometry, int(1.4 * degree) + 16, near=near, least=9 + more)
     z = x @ np.array([1, 1j])
     points, weights = [], []
     for c, reach in zip(corners, reaches):
         w = w * (1 - share(np.abs(z - c.at) / reach))
         keep = w > 0
         z, w = z[keep], w[keep]
-        v, wv = _gauss(-0.5 * c.angle, 0.5 * c.angle, 14 + degree // 2)
+        v, wv = _gauss(-1.0, 1.0, 14 + degree // 2)
         for k in range(14):
-            r, wr = _gauss(reach * 2.0 ** -(k + 1), reach * 2.0**-k, 16 if k == 0 else 10 if k < 3 else 6)
+            # A result is integrable up to the corner. The remainder of an equation may not be, and a fit leaves out the rest.
+            inner = 0.0 if more and k == 13 else reach * 2.0 ** -(k + 1)
+            r, wr = _gauss(inner, reach * 2.0**-k, (16 if k == 0 else 10 if k < 3 else 6) + more)
             wr = wr * share(r / reach)
-            ring = c.at + np.outer(r, c.turn * np.exp(1j * v)).ravel()
-            points.append(ring)
-            weights.append(np.outer(wr * r, wv).ravel())
+            low, high = _between_sides(s.geometry, c, r) if c.curved else (-0.5 * c.angle, 0.5 * c.angle)
+            middle, half = 0.5 * (low + high) * np.ones(len(r)), 0.5 * (high - low) * np.ones(len(r))
+            points.append((c.at + (r * c.turn)[:, None] * np.exp(1j * (middle[:, None] + np.outer(half, v)))).ravel())
+            weights.append(np.outer(wr * r * half, wv).ravel())
     for centre, ray, start, reach in holes:
         gap = (np.abs(z - centre) - np.interp(np.angle(z - centre), ray, start, period=2 * np.pi)) / (reach - start.min())
         w = w * (1 - share(gap))
@@ -2430,6 +2471,65 @@ def _inside_points(s: _Setup, n: int, seed: int = 7, at: float | None = None) ->
         out.append(found[:each])
     return np.vstack(out)
 
+
+def place_probes(s: _Setup) -> None:
+    """Choose the points at which two results are compared: some inside the domain, and more on its edges.
+
+    They only serve to measure errors. A polynomial is farthest from the solution on the edges and in the corners, within
+    a distance like 1 / degree^2 of them, where points spread evenly over the inside would hardly ever lie.
+    """
+    s.probes, s.rim = {}, {}
+    for p in s.parts or [s]:
+        inside, rim = _inside_points(p, 400), _edge_points(p, 600)
+        s.probes |= dict.fromkeys(p.fields, inside)
+        s.rim |= dict.fromkeys(p.fields, rim)
+
+
+def _edge_points(s: _Setup, n: int) -> np.ndarray:
+    """Points on the faces of the domain, closer together towards its corners, and the corners themselves."""
+    rng, dims = np.random.default_rng(11), len(s.names)
+    near = NEAR  # functions of the distance to a corner may also have a logarithm of zero there
+
+    def crowded(count: int, k: int) -> np.ndarray:
+        share = rng.random(count)
+        share[::2] = np.sin(0.5 * np.pi * share[::2]) ** 2
+        share = np.clip(share[rng.permutation(count)], near, 1 - near)
+        return s.lo[k] + (s.hi[k] - s.lo[k]) * share
+
+    x = np.column_stack([crowded(n, k) for k in range(dims)])
+    ends = s.lo + (s.hi - s.lo) * near, s.hi - (s.hi - s.lo) * near
+    if not s.geometry:
+        faces = np.arange(n) % (2 * dims)
+        for k in range(dims):
+            x[faces == 2 * k, k], x[faces == 2 * k + 1, k] = ends[0][k], ends[1][k]
+        corners = np.array(np.meshgrid(*zip(*ends))).reshape(dims, -1).T
+        return np.vstack([x, corners])
+    ks = [s.names.index(c) for c in s.geometry.coord_names]
+    times = [None] if s.clock is None else np.linspace(s.lo[s.clock], s.hi[s.clock], 5)
+    found = []
+    for t in times:
+        moment, usual, corners = s.moment(t), [], []
+        for patch in s.geometry.patches:
+            for curve in [patch] if len(patch.param_ranges) == 1 else patch.outline:
+                (lo, hi), count = curve.param_ranges[0], 24
+                share = np.clip(np.sin(0.5 * np.pi * np.arange(count) / (count - 1)) ** 2, near, 1 - near)
+                on = curve.evaluate((lo + (hi - lo) * share)[:, None], moment)[0]
+                on = on if curve is patch else patch.evaluate(on, moment)[0]
+                corners.append(on[[0, -1]])
+                usual.append(on[1:-1])
+            if len(patch.param_ranges) == 2:
+                usual.append(_patch_quadrature(s.geometry, patch, 8, moment)[0])
+        usual, corners = np.vstack(usual), np.vstack([*corners, np.zeros((0, len(ks)))])
+        usual, corners = (v[rng.permutation(len(v))[: size // len(times)]] for v, size in ((usual, n), (corners, 100)))
+        here = np.vstack([usual, corners])
+        out = x[rng.integers(0, n, len(here))]
+        out[:, ks] = here
+        if s.clock is not None:
+            out[:, s.clock] = t
+        for k in set(range(dims)) - {*ks, s.clock}:  # every second point at an end of the other coordinates
+            out[::4, k], out[2::4, k] = ends[0][k], ends[1][k]
+        found.append(out[np.all(np.isfinite(here), axis=1)])
+    return np.vstack(found)
 
 def _condition_rows(
     b: _Boundary, a: _Ansatz, extra: Laurent | Layers, c: np.ndarray, q: np.ndarray, normalise: bool = True, fields=None
@@ -2498,10 +2598,21 @@ class _Fit:
     iterations: int
     principle: str = "least squares"
     mismatch: float = 0.0  # error of the conditions on slopes, relative to the slopes and terms in them
+    rest: dict[str, float] = dataclasses.field(default_factory=dict)  # mean square of what the equations of an unknown leave
+    unsure: dict[str, float] = dataclasses.field(default_factory=dict)  # what the remaining violations may do to each unknown
+    before: _Fit | None = None  # the fit of the last lower degree with the same kind of functions
+
+    def earlier(self, model: ModelSpec, problem) -> list[PolynomialResult]:
+        """The fits before this one as results."""
+        out, fit = [], self.before
+        while fit is not None and len(out) < 2:
+            out.append(PolynomialResult(model, problem, "", fit.evaluate, {}, fit=fit, size=float(fit.ansatz.degree)))
+            fit = fit.before
+        return out
 
     def at_probes(self) -> dict[str, np.ndarray]:
         s = self.ansatz.s
-        return {n: self.values(n, s.probes[n]) for n in s.fields}
+        return {n: self.values(n, s.compared(n)) for n in s.fields}
 
     def values(self, name: str, x: np.ndarray) -> np.ndarray:
         axes = self.ansatz.s.space.field_axes(name)
@@ -2657,7 +2768,7 @@ def _project_block(s: _Setup, a: _Ansatz, extra, boundary: list, c, q, cfg: Tayl
     reduced = sla.qr(np.column_stack([matrix / size, given]), mode="r", check_finite=False)[0][: matrix.shape[1] + 1]
     given = reduced[:, -1]
     tick()
-    left, values, right = sla.svd(reduced[:, :-1], full_matrices=True)
+    left, values, right = energy.svd(reduced[:, :-1], full_matrices=True)
     tick()
     rank = int(np.count_nonzero(values > ADMITTED * values[0]))
     base = right[:rank].T @ ((left[:, :rank].T @ given) / values[:rank]) / size
@@ -2687,7 +2798,7 @@ def _project_block(s: _Setup, a: _Ansatz, extra, boundary: list, c, q, cfg: Tayl
         for k, m in enumerate(chunks(source, jet, space)):
             m = np.sqrt(w[3000 * k : 3000 * k + len(m)])[:, None] * m
             reduced = sla.qr(np.vstack([reduced, m]), mode="r", check_finite=False, overwrite_a=True)[0][: space.shape[1]]
-    _, sizes, v = sla.svd(reduced, full_matrices=False)
+    _, sizes, v = energy.svd(reduced, full_matrices=False)
     good = sizes > 1e-8 * sizes[0]
     space = space @ (v[good].T / sizes[good])
     n = space.shape[1]
@@ -2782,7 +2893,7 @@ class _Reduced:
 
 
 def _solve_block(
-    s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c, q, cfg: TaylorConfig, deadline: float, about=None
+    s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c, q, cfg: TaylorConfig, deadline: float, about=None, unsure=None
 ):
     """Coefficients of the unknowns of one block, by Newton's method; one step if the equations are linear in them.
 
@@ -2917,7 +3028,43 @@ def _solve_block(
         if idle >= 5 and change < (0.05 if s.pointwise else 1e-4) or idle >= 2 and change < 0.1 * cfg.tol:
             break
         norm = change
+    if unsure is not None and np.count_nonzero(used) <= 3000:
+        tick()
+        rest = float(np.linalg.norm(matrix @ step - target))
+        show, plain = {}, used[: z.shape[1]]
+        for f in s.fields:
+            if f in block.fields:
+                axes = s.space.field_axes(f)
+                # Not on the edges: what is squeezed into a corner violates next to nothing and could have any size there.
+                jet, x = Jet(f, (0,) * len(axes), axes), s.probes[f]
+                show[f] = (a.jet_matrix(jet, x)[:, own] @ z)[:, plain] / size[: len(plain)][plain]
+        # Functions of holes and corners overlap: some sums of them hardly show at any point of the conditions.
+        found = _consequences(matrix[:, : len(plain)][:, plain] / size[: len(plain)][plain], show, rest)
+        unsure |= {k: (v, rest) for k, v in found.items()}
     return c, q, matrix.shape[1], int(matrix.shape[1] - rank), iteration, defect
+
+
+def _consequences(matrix: np.ndarray, show: dict[str, np.ndarray], rest: float) -> dict[str, float]:
+    """How far the unknowns may be off if the equations and conditions are violated by `rest`, their mean square.
+
+    Of all functions of this degree the one is sought that is largest for what it violates. A layer that the polynomials
+    cannot follow, or a front that hardly any condition holds in its place, leaves a remainder whose effect is far larger than
+    the remainder itself, and all degrees may agree on the same wrong solution.
+    """
+    n = matrix.shape[1]
+    if not n or not rest or len(matrix) < n:
+        return {}
+    r = np.triu(sla.qr(matrix, mode="r", check_finite=False)[0][:n])
+    diagonal = np.abs(np.diag(r))
+    if diagonal.min() <= CUT * diagonal.max():
+        r[np.diag_indices(n)] = np.where(diagonal <= CUT * diagonal.max(), CUT * diagonal.max(), np.diag(r))
+    out = {}
+    for f, v in show.items():
+        # The value at a point is v R^-1 (R c), and the norm of v R^-1 the most that it can be for an R c of size one.
+        found = sla.solve_triangular(r, v.T, trans="T", check_finite=False)
+        largest = float(np.max(np.linalg.norm(found, axis=0), initial=0.0))
+        out[f] = largest * rest if np.isfinite(largest) else np.inf
+    return out
 
 
 @limited
@@ -2943,13 +3090,15 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
         return _finish(s, _Fit(a, extra, *numbers[:2], 0.0, numbers[5], numbers[2], 0, numbers[4], "Galerkin"), degree)
     inside = [b for p in s.parts or [s] if p.pointwise for b in _residual_points(p, degree)]
     parameters = nullity = iterations = 0
-    defect = 0.0
+    defect, unsure = 0.0, {}
     for block in s.blocks:
         boundary = [b for b in everything if any(b.eq is e for e in block.conditions)] + inside
-        c, q, *numbers = _solve_block(s, a, extra, block, boundary, c, q, cfg, deadline, about)
+        c, q, *numbers = _solve_block(s, a, extra, block, boundary, c, q, cfg, deadline, about, unsure)
         parameters, nullity = parameters + numbers[0], nullity + numbers[1]
         iterations, defect = max(iterations, numbers[2]), max(defect, numbers[3])
-    return _finish(s, _Fit(a, extra, c, q, 0.0, defect, parameters, nullity, iterations), degree)
+    fit = _Fit(a, extra, c, q, 0.0, defect, parameters, nullity, iterations)
+    fit.unsure, fit.rest = {k: v for k, (v, _) in unsure.items()}, {k: r for k, (_, r) in unsure.items()}
+    return _finish(s, fit, degree)
 
 
 def _embedded(fit: _Fit, a) -> np.ndarray:
@@ -2965,15 +3114,35 @@ def _exact_functions(s: _Setup, degree: int) -> Laurent | elastic.Kolosov:
     return elastic.Kolosov(s, degree) if s.elastic else Laurent(s, degree)
 
 
+def _checked(s: _Setup, degree: int) -> list[_Boundary]:
+    """The conditions at other points than those of the fit, for values on the sides of a box also next to the ends.
+
+    A series is often farthest off in a corner, which quadrature points avoid.
+    """
+    out, seen = _boundary(s, degree, 3), []
+    for b in list(out):
+        if s.geometry or s.parts or b.eq.order or b.eq.spec.whole or any(b.eq is e for e in seen):
+            continue
+        seen.append(b.eq)
+        free = [k for k in range(b.x.shape[1]) if np.ptp(b.x[:, k]) > 0]
+        if not free:
+            continue
+        ends = [(s.lo[k] + NEAR * (s.hi[k] - s.lo[k]), s.hi[k] - NEAR * (s.hi[k] - s.lo[k])) for k in free]
+        x = np.repeat(b.x[:1], 2 ** len(free), axis=0)
+        x[:, free] = np.array(np.meshgrid(*ends)).reshape(len(free), -1).T
+        out.append(_Boundary(b.eq, x, np.repeat(b.normals[:1], len(x), axis=0), np.ones(len(x))))
+    return out
+
+
 def _finish(s: _Setup, fit: _Fit, degree: int) -> _Fit:
     """Measure the error of the conditions at other points than those used for the fit."""
     worst, a, extra, c, q = 0.0, fit.ansatz, fit.extra, fit.c, fit.q
-    for b in _boundary(s, degree, 3):
+    for b in _checked(s, degree):
         _, _, f = _condition_rows(b, a, extra, c, q)
         b.basis = None
         if b.eq.spec.whole:
             worst = max(worst, abs(float(b.project(f)[0])))
-        elif s.corners:  # a slope may be infinite in the corner itself
+        elif s.corners and b.eq.order:  # a slope may be infinite in the corner itself
             worst = max(worst, float(np.sqrt(b.w @ f**2 / b.w.sum())))
         else:
             worst = max(worst, float(np.max(np.abs(f), initial=0.0)))
@@ -3010,7 +3179,7 @@ def _mismatch(s: _Setup, fit: _Fit, degree: int) -> float:
 def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bool = False) -> PolynomialResult:
     """One polynomial per unknown for the whole domain. `impatient` gives up as soon as the last degree looks too low."""
     s = _Regions(model) if len(model.geometries) > 1 else _Setup(model)
-    s.probes = {f: x for p in s.parts or [s] for x in [_inside_points(p, 400)] for f in p.fields}
+    place_probes(s)
     if not s.conditions:
         raise IllPosed("The model has no boundary or initial conditions.", "underdetermined")
     dims = len(s.names)
@@ -3018,10 +3187,14 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
     if s.pointwise:
         ladder = tuple(int(d * (1 + s.cost.max()) / 2) for d in ladder)
     if cfg.degree:
-        ladder = (max(2, cfg.degree - max(2, cfg.degree // 5)), cfg.degree)
+        # Two lower degrees tell how fast the error falls. Of several solutions a nonlinear problem could take a wrong one at a
+        # very low degree and stay with it, so it gets one.
+        step = max(2, cfg.degree // 5)
+        ladder = tuple(sorted({max(2, cfg.degree - k * step) for k in range(3 if s.linear else 2)}))
     deadline = clock.monotonic() + cfg.max_seconds
     halfway = deadline - 0.5 * cfg.max_seconds
-    best, previous, old, last = None, None, None, None
+    best, previous, old = None, None, None
+    degrees, changes = [], []  # of the results since the functions were chosen, and how much each differs from the last
     failure: SolveFailure | None = None
     unique, history, balanced, rival = True, [], False, None
     spent, known = 0.0, 1  # seconds that the last degree took, and its number of coefficients
@@ -3073,6 +3246,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             failure = exc
             continue
         spent, known = clock.monotonic() - began, size
+        fit.before = previous
         if previous is None and fit.nullity and len(s.blocks) > 1:  # some condition links the groups after all
             s.blocks = [_Block(set(s.fields), s.interior, s.conditions)]
             fit = _fit(s, degree, cfg, previous, deadline)
@@ -3084,19 +3258,33 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             unique = bool(again) and not _fit(s, low, cfg, None, deadline, plain=True).nullity
         values = fit.at_probes()
         if old is not None:
-            errors = relative_change(old, values, s.same)
+            changes.append(relative_change(old, values, s.same))
             size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
             gap = fit.boundary / size
-            errors = {k: max(v, gap) for k, v in errors.items()}
-            now = errors
-            if last is not None and max(errors.values()) > 1e-3:  # too large to be rounding
-                errors = _extrapolated(errors, last)
-            last = now
+            errors = {k: max(v, gap) for k, v in projected([*degrees, degree], changes).items()}
+            pace = max(errors.values())  # decides whether higher degrees are worthwhile
+            for k, v in fit.unsure.items():
+                own = max((np.max(np.abs(values[n])) for n in s.same.get(k, {k})), default=1.0)
+                share, change = v / (own if own > 1e-12 * size else size), changes[-1][k]
+                if gap > UNRESOLVED or share > UNDETERMINED:
+                    share = min(share, 1.0)  # it may be all wrong
+                    if share > USELESS and change < 0.1 * share:  # settled, but not at what the conditions ask for
+                        share = 1.0
+                else:
+                    # The worst case hardly ever happens. The last step shows how much the solution changes for how much less
+                    # remains. In a singular corner something always remains, and then the step says all there is to know.
+                    rest, before = fit.rest[k], previous.rest.get(k, 0.0)
+                    share = min(share, change * min(rest / (before - rest) if rest < before else 20.0, 20.0))
+                errors[k] = max(errors[k], share)
+            if best is not None and (best[1].principle != "energy" or max(errors.values()) < best[0]):
+                best = reconsidered(best, values, s.same)  # a minimum is only doubted by a fit that claims to be closer
             if rival:  # what the two methods disagree about is an error of the fit, however steady it looks
                 errors = _contradicted(errors, values, rival)
+                pace = max(pace, *_contradicted(dict.fromkeys(errors, 0.0), values, rival).values())
             worst = max(errors.values())
-            history.append(worst)
-            if best is None or worst < best[0] and not (rival and _refuted(s, values, rival)):
+            history.append(pace)
+            useless = best is not None and min(worst, best[0]) > USELESS and best[1].principle != "energy"
+            if best is None or cfg.degree or useless or worst < best[0] and not (rival and _refuted(s, values, rival)):
                 best = (worst, fit, errors)
             note(error=best[0])
             if worst <= cfg.tol and not balanced and fit.mismatch > max(10 * cfg.tol, 1e-3):
@@ -3110,28 +3298,31 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                 elif found is None:  # nothing confirms the fit, so its worst condition counts
                     errors = {k: max(v, fit.mismatch) for k, v in errors.items()}
                     best = (max(errors.values()), fit, errors)
-            if best[0] <= cfg.tol:
+            if best[0] <= cfg.tol and not (cfg.degree and steps):
                 break
-            if (s.spare or s.waiting) and (not steps or len(history) >= 2 and worst > 0.1 * history[-2] and worst > 10 * cfg.tol):
+            if (s.spare or s.waiting) and (not steps or len(history) >= 2 and pace > 0.1 * history[-2] and pace > 10 * cfg.tol):
                 s.add_corners()
-                steps, history, previous, old, last = list(ladder), [], None, None, None
+                steps, history, previous, old, degrees, changes = list(ladder), [], None, None, [], []
                 continue
-            if len(history) >= 4 and min(history[-2:]) > 0.8 * min(history[:-2]) and worst < 1e-3:
-                break  # rounding or limited smoothness dominates
-            slow = len(history) >= 2 and worst > 0.1 * history[-2] and worst > 10 * cfg.tol
+            if len(history) >= 4 and pace < 1e-3:  # projected errors scatter, so the changes themselves must agree
+                moved = [max(c.values()) for c in changes]
+                if all(min(v[-2:]) > 0.8 * min(v[:-2]) for v in (history, moved)):
+                    break  # rounding or limited smoothness dominates
+            slow = len(history) >= 2 and pace > 0.1 * history[-2] and pace > 10 * cfg.tol
             if impatient and len(history) >= 3:
                 left = len(ladder) - 1 - len(history)
-                if worst * (worst / history[-3]) ** (0.5 * left) > cfg.tol:
+                if pace * (pace / history[-3]) ** (0.5 * left) > cfg.tol:
                     break
             if slow and not balanced and not cfg.degree:
                 ask_energy()
                 if best[0] <= cfg.tol:
                     break
             if rival and best[1].principle == "energy" and len(history) >= 2:
-                if worst * (worst / history[-2]) ** len(steps) > best[0]:  # further degrees would not do better
+                if pace * (pace / history[-2]) ** len(steps) > best[0]:  # further degrees would not do better
                     break
 
         previous, old = fit, values
+        degrees.append(degree)
         if s.parts and not s.linear:  # the behaviour at junctions depends on the solution
             s._junctions(fit)
             s.corners = {n: c for p in s.parts for n, c in p.corners.items()}
@@ -3179,15 +3370,9 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
         terms={n: int(np.count_nonzero(fit.c[fit.ansatz.members(n)])) for n in s.fields},
         to_sympy=fit.to_sympy,
         fit=fit,
+        size=float(fit.ansatz.degree),
+        earlier=fit.earlier(model, problem),
     )
-
-
-def _extrapolated(errors: dict[str, float], last: dict[str, float]) -> dict[str, float]:
-    """What all following degrees will still add, if the changes keep shrinking as from `last` to `errors`."""
-    return {
-        k: v * max(1.0, 1 / (last[k] / v - 1) if v and last[k] > 1.05 * v else 20.0 if v > 1e-12 else 1.0)
-        for k, v in errors.items()
-    }
 
 
 def _contradicted(errors: dict[str, float], values: dict[str, np.ndarray], rival: tuple) -> dict[str, float]:
@@ -3239,9 +3424,10 @@ def _by_energy(s: _Setup, cfg: TaylorConfig, deadline: float, start: _Fit | None
 
 @limited
 def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float, start: _Fit | None = None) -> tuple | None:
-    old, last, best, spent, known = None, None, None, 0.0, 1
+    old, best, spent, known = None, None, 0.0, 1
+    degrees, changes = [], []
     # The energy satisfies conditions on fluxes approximately, so the largest errors are often on a face.
-    faces: dict[str, list[np.ndarray]] = {f: [s.probes[f]] for f in s.fields}
+    faces: dict[str, list[np.ndarray]] = {f: [s.compared(f)] for f in s.fields}
     for b in _boundary(s, 6):
         for f in {j.field for j in b.eq.jets.values()} & set(s.fields):
             faces[f].append(b.x[:: max(1, len(b.x) // 200)])
@@ -3273,22 +3459,24 @@ def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float, start: 
         except (Stopped, SolveFailure):
             break
         spent, known = clock.monotonic() - began, a.n
-        fit = start = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
+        fit = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
+        fit.before = start if old is not None else None
+        start = fit
         values = {f: fit.values(f, x) for f, x in points.items()}
         if old is not None:
-            errors = now = relative_change(old, values, s.same)
-            if last is not None:  # what the following degrees will still add, if the changes keep shrinking like this
-                errors = _extrapolated(errors, last)
+            now = relative_change(old, values, s.same)
+            closer = bool(changes) and max(now.values()) < (1.0 if s.minimum else 0.8) * max(changes[-1].values())
+            changes.append(now)
+            errors = projected([*degrees, degree], changes)
             worst = max(errors.values())
             # Every degree contains the one before, so a minimum gets closer as long as the changes shrink, even if the
             # first error, which knew no trend yet, looked smaller. For waves the changes must shrink clearly.
-            closer = last is not None and max(now.values()) < (1.0 if s.minimum else 0.8) * max(last.values())
             if best is None or worst < best[0] or closer:
                 best = (worst, fit, errors)
             if worst <= cfg.tol:
                 break
-            last = now
         old = values
+        degrees.append(degree)
     return best
 
 
@@ -3325,12 +3513,16 @@ def _pencil(s: _Setup, a: _Ansatz, name: str) -> tuple[list[np.ndarray], np.ndar
             blocks.append(b.project(main))
         return np.vstack(blocks)
 
-    m0, plus, minus, two = at(0.0), at(1.0), at(-1.0), at(2.0)
+    m0, one = at(0.0), at(1.0)
+    # The other matrices follow from differences. They can be 1e-7 times as large as the first one, whose rounding would then
+    # leave them few digits, and all degrees the same wrong eigenvalues. A large enough value of the eigenvalue avoids that.
+    size = float(np.clip(np.max(np.abs(m0)) / max(np.max(np.abs(one - m0)), 1e-300), 1.0, 1e12))
+    plus, minus, two = at(size), at(-size), at(2 * size)
     a2 = 0.5 * (plus + minus) - m0
     a1 = 0.5 * (plus - minus)
     if np.max(np.abs(m0 + 2 * a1 + 4 * a2 - two)) > 1e-9 * np.max(np.abs(two)):
         raise NotApplicable("The eigenvalue may enter at most quadratically.")
-    mats = [m0, a1, a2] if np.max(np.abs(a2)) > 1e-14 * np.max(np.abs(m0)) else [m0, a1]
+    mats = [m0, a1 / size, a2 / size**2] if np.max(np.abs(a2)) > 1e-14 * np.max(np.abs(two)) else [m0, a1 / size]
     size = np.max(np.abs(np.hstack(mats)), axis=1)
     keep = size > 0
     return [m[keep] / size[keep, None] for m in mats], a.exps.sum(axis=1)
@@ -3373,7 +3565,7 @@ def _projected_eigen(s: _Setup, a: _Ansatz, name: str) -> tuple[np.ndarray, np.n
         block = b.project(main) @ full
         blocks.append(block / max(1.0, float(a.degree) ** (2 * b.eq.order)))
     boundary = np.vstack(blocks)
-    _, sizes, right = sla.svd(boundary, full_matrices=True)
+    _, sizes, right = energy.svd(boundary, full_matrices=True)
     sizes = np.concatenate([sizes, np.zeros(right.shape[0] - len(sizes))])
     kept = right[sizes <= BOUNDARY_NOISE * sizes[0]].T
     if kept.shape[1] < 3:
@@ -3401,7 +3593,7 @@ def _polynomial_eigen(mats: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
     column = np.linalg.norm(np.vstack(mats), axis=0)
     column[column == 0] = 1.0
     mats = [m / column for m in mats]
-    u = sla.svd(np.hstack(mats), full_matrices=False)[0][:, :n]
+    u = energy.svd(np.hstack(mats), full_matrices=False)[0][:, :n]
     small = [u.T @ m for m in mats]
     if len(small) == 2:
         big_a, big_b = small[0], -small[1]
@@ -3413,6 +3605,21 @@ def _polynomial_eigen(mats: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
     ok = np.isfinite(values)
     return values[ok], vectors[:n, ok] / column[:, None]
 
+
+def _rounding(mats: list[np.ndarray], value: complex, vector: np.ndarray) -> float:
+    """How far rounding in the equations can move an eigenvalue, relative to its size.
+
+    The conditions at an edge add up large numbers of opposite sign. Their rounding is the same for every degree, as they
+    have most columns in common, so that comparing degrees does not show it.
+    """
+    whole = sum(m * value**k for k, m in enumerate(mats))
+    slope = sum(k * m * value ** (k - 1) for k, m in enumerate(mats) if k) @ vector
+    rows = np.column_stack([whole, slope])
+    size = np.linalg.norm(rows, axis=0)
+    size[size == 0] = 1.0
+    tells = np.linalg.pinv(np.vstack([rows, np.append(vector.conj(), 0.0)]) / size, rcond=1e-14)[-1, :-1] / size[-1]
+    terms = sum(np.abs(m) * abs(value) ** k for k, m in enumerate(mats)) @ np.abs(vector)
+    return float(np.finfo(float).eps * (np.abs(tells) @ terms) / max(abs(value), 1e-300))
 
 def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
     """Values for which a polynomial satisfies the equation and all homogeneous conditions.
@@ -3428,30 +3635,39 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
         raise NotApplicable("Eigenvalue problems on parts with holes need more than polynomials; not supported.")
     dims, target, wanted = len(s.names), cfg.eigen_target, cfg.n_eigenvalues
     ladder = {1: (14, 20, 28, 40, 56, 76, 96), 2: (10, 13, 16, 19, 22, 25), 3: (6, 8, 10, 12)}.get(dims, (4, 6))
+    further = {1: (), 2: (32, 40, 50), 3: (15, 18, 21)}.get(dims, ())  # for the method that did best, if time is left
     if cfg.degree:
-        ladder = (max(4, cfg.degree - 3), cfg.degree)
+        ladder, further = tuple(sorted({max(4, cfg.degree - 6), max(4, cfg.degree - 3), cfg.degree})), ()
     deadline = clock.monotonic() + cfg.max_seconds
-    previous, best = None, None
+    best = None
     # Outlines made of lines and conics admit polynomials that vanish on them, and projection is best. On a
     # free-form outline the least error in all equations together may settle sooner. The better one counts.
     # The energy leads if the equations have one: it needs no polynomials that are free of stress on every free face.
     def by_energy(s, a, name):
         return energy.modes(s, a)
 
+    equations: list[np.ndarray] = []
+
     def by_powers(s, a, name):
-        return _polynomial_eigen(_pencil(s, a, name)[0])
+        equations[:] = _pencil(s, a, name)[0]
+        return _polynomial_eigen(equations)
 
     methods = [by_energy, _projected_eigen, by_powers]
     if dims == 1:  # the ends are points, so nothing is lost, and rounding does not grow with the degree as in projections
         methods = [by_energy, by_powers, _projected_eigen]
-    bounds, running, spent, known = None, None, 0.0, 1
-    for method, degree in [(m, d) for m in methods for d in ladder]:
-        if degree == ladder[0]:
-            if best is not None and len(best[1]) == wanted and best[4] <= cfg.tol:
-                break
-            previous = None
+    bounds = None
+    results = {m: ([], []) for m in methods}  # eigenvalues and degrees
+    needed = dict.fromkeys(methods, (0.0, 1))  # seconds and coefficients of the last degree
+    for method, degree in [*((m, d) for m in methods for d in ladder), *((None, d) for d in further)]:
+        if best is not None and len(best[1]) == wanted and best[4] <= cfg.tol and (not cfg.degree or degree == ladder[0]):
+            break
+        if method is None and (best is None or best[0].degree != results[best[6]][1][-1]):
+            break  # the last degrees brought nothing
+        method = method or best[6]
+        previous, degrees = results[method]
         a = _Ansatz(s, degree)
-        if best is not None and method is running and too_long(spent * (a.n / known) ** 2, deadline):
+        spent, known = needed[method]
+        if best is not None and too_long(spent * (a.n / known) ** 3, deadline):
             break
         note(degree=degree)
         began = clock.monotonic()
@@ -3460,18 +3676,19 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
                 found = method(s, a, s.eigen[0])
         except Stopped:
             break
-        spent, known, running = clock.monotonic() - began, a.n, method
+        needed[method] = clock.monotonic() - began, a.n
         if found is None:
             continue
         values, vectors = found
         order = np.argsort(np.abs(values - target), kind="stable")
         values, vectors = values[order], vectors[:, order]
-        if previous is not None:
+        degrees.append(degree)
+        if previous:
             head = values[: 6 * wanted]
-            drift = np.array([np.min(np.abs(previous - v)) / max(abs(v), 1e-3) for v in head])
+            drift, error = np.array([drift_of(v, degrees, previous) for v in head]).T
             limit = max(1e-3, 10 * cfg.tol)
             good = np.flatnonzero(drift <= limit)[:wanted]
-            worst = np.max(drift[good]) if len(good) else np.inf
+            worst = np.max(error[good]) if len(good) else np.inf
             if method is by_energy and len(good) == wanted:
                 bounds = values[good], worst
             elif method is not by_energy and bounds is not None:
@@ -3479,14 +3696,19 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
                 near = [np.min(np.abs(values[good] - v), initial=np.inf) / max(abs(v), 1e-3) for v in bounds[0]]
                 if max(near) > 3 * bounds[1] + limit:
                     good = good[:0]
-            if len(good) and (best is None or (len(good), -worst) > (len(best[1]), -best[4])):
-                reach = np.max(np.abs(head[good] - target))
-                open_ = head[(drift > limit) & (drift < max(0.1, 5 * limit)) & (np.abs(head - target) < reach)]
-                best = (a, values[good], vectors[:, good], drift[good], worst, open_)
+            reach = np.max(np.abs(head[good] - target), initial=0.0)
+            open_ = head[(drift > limit) & (drift < max(0.1, 5 * limit)) & (np.abs(head - target) < reach)]
+            # A list with gaps, whose missing values have not settled yet, may look more accurate than a complete one.
+            better = best is None or (len(good), -len(open_), -worst) > (len(best[1]), -len(best[5]), -best[4])
+            if len(good) and (better or cfg.degree and method is best[6]):
+                if method is by_powers:
+                    error[good] = [max(error[k], _rounding(equations, values[k], vectors[:, k])) for k in good]
+                    worst = np.max(error[good])
+                best = (a, values[good], vectors[:, good], error[good], worst, open_, method)
                 note(error=float(worst))
-            if len(good) == wanted and worst <= cfg.tol:
+            if len(good) == wanted and worst <= cfg.tol and (not cfg.degree or degree == ladder[-1]):
                 break
-        previous = values
+        previous.append(values)
     if best is None:
         raise SolveFailure("No eigenvalue settled; raise the degree or change the target.")
     return _modes(model, cfg, s, best, {"degree": best[0].degree, "coefficients": best[0].n})
@@ -3494,7 +3716,7 @@ def _solve_eigen(model: ModelSpec, cfg: TaylorConfig) -> PolynomialResult:
 
 def _modes(model: ModelSpec, cfg: TaylorConfig, s: _Setup, best: tuple, info: dict, kind: type[_Fit] = _Fit) -> PolynomialResult:
     """Eigenvalues and modes in order, with size one at their largest point, as a result."""
-    a, values, vectors, drift, worst, unsettled = best
+    a, values, vectors, drift, worst, unsettled = best[:6]
     wanted = cfg.n_eigenvalues
     rank = np.lexsort((np.abs(values.imag), values.real))
     values, vectors, drift = values[rank], vectors[:, rank], drift[rank]
@@ -3523,7 +3745,7 @@ def _modes(model: ModelSpec, cfg: TaylorConfig, s: _Setup, best: tuple, info: di
     if len(values) < wanted:
         warnings.append(f"Only {len(values)} of {wanted} requested eigenvalues have settled.")
     if worst > cfg.tol:
-        warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the largest change with the degree is {worst:.1e}.")
+        warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the largest estimated error is {worst:.1e}.")
     if len(unsettled):
         near = ", ".join(f"{v.real:.4g}" for v in np.sort(unsettled)[:5])
         warnings.append(f"The list may have gaps: values near {near} have not settled. Raise --tol to see them.")

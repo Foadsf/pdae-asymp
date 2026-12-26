@@ -14,8 +14,8 @@ from . import energy
 from .basis_solver import MAX_COUPLED, Balance, SeriesAnsatz, SeriesFit, _kron, fit, groups, grown, span, start_values
 from .bases import Family, Interval, Point
 from .jets import NotApplicable, max_orders
-from .polynomial import _Block, _inside_points, _polynomial_eigen, _Setup
-from .results import SolveFailure, TaylorConfig, relative_change
+from .polynomial import _Block, _polynomial_eigen, _Setup, place_probes
+from .results import SolveFailure, TaylorConfig, drift_of, relative_change
 
 Make = Callable[[dict[str, int]], dict[tuple[str, str], Family]]
 
@@ -106,9 +106,9 @@ def eigenvalues(s: _Setup, make: Make, sizes: dict[str, int], cfg: TaylorConfig)
         raise NotApplicable("Eigenvalue problems need equations that are linear in the unknowns, and one eigenvalue.")
     inside, outside = [Balance(s, e) for e in s.interior], [Balance(s, e) for e in s.conditions]
     deadline, wanted, target = clock.monotonic() + cfg.max_seconds, cfg.n_eigenvalues, cfg.eigen_target
-    previous = best = None
+    previous, best, degrees, kept = [], None, [], False
     limit, spent = max(1e-3, 10 * cfg.tol), 0.0
-    while previous is None or clock.monotonic() + spent < deadline:
+    while not previous or clock.monotonic() + spent < deadline:
         began = clock.monotonic()
         a = SeriesAnsatz(s, make(sizes))
         try:
@@ -119,21 +119,24 @@ def eigenvalues(s: _Setup, make: Make, sizes: dict[str, int], cfg: TaylorConfig)
             raise
         order = np.argsort(np.abs(values - target), kind="stable")
         values, vectors = values[order], vectors[:, order]
-        if previous is not None and len(previous):
+        degrees.append(sum(sizes.values()))
+        if previous and len(previous[-1]):
             head = values[: 6 * wanted]
-            drift = np.array([np.min(np.abs(previous - v)) / max(abs(v), 1e-3) for v in head])
+            drift, error = np.array([drift_of(v, degrees, previous) for v in head]).T
             good = np.flatnonzero(drift <= limit)[:wanted]
             if len(good):
-                worst = float(np.max(drift[good]))
-                if best is None or (len(good), -worst) > (len(best[1]), -best[4]):
-                    reach = np.max(np.abs(head[good] - target))
-                    open_ = head[(drift > limit) & (drift < max(0.1, 5 * limit)) & (np.abs(head - target) < reach)]
-                    best = a, values[good], vectors[:, good], drift[good], worst, open_
-                if len(good) == wanted and worst <= cfg.tol:
+                worst = float(np.max(error[good]))
+                asked = bool(make.fixed) and make.finished(sizes)  # a number that the user has fixed is kept
+                reach = np.max(np.abs(head[good] - target))
+                open_ = head[(drift > limit) & (drift < max(0.1, 5 * limit)) & (np.abs(head - target) < reach)]
+                better = best is None or (len(good), -len(open_), -worst) > (len(best[1]), -len(best[5]), -best[4])
+                if better or cfg.degree or asked and not kept:
+                    best = a, values[good], vectors[:, good], error[good], worst, open_
+                    kept = asked
+                if len(good) == wanted and worst <= cfg.tol and make.finished(sizes):
                     break
-        if previous is not None and cfg.degree:
-            break
-        previous, spent = values, 4.0 * (clock.monotonic() - began)
+        previous.append(values)
+        spent = 4.0 * (clock.monotonic() - began)
         new = make.then({k: grown(v, len(sizes)) for k, v in sizes.items()})
         if new == sizes:
             break
@@ -152,8 +155,7 @@ def _between(s: _Setup, k: int, lo: float, hi: float) -> _Setup:
     out.lo, out.hi = s.lo.copy(), s.hi.copy()
     out.lo[k], out.hi[k] = lo, hi
     out.centre, out.half = 0.5 * (out.lo + out.hi), 0.5 * (out.hi - out.lo)
-    points = _inside_points(out, 400)
-    out.probes = {f: points for f in s.fields}
+    place_probes(out)
     out.blocks = [_Block(set(s.fields), s.interior, s.conditions)]
     return out
 
@@ -273,7 +275,7 @@ def march(
                 fine.append(before)
         except SolveFailure:
             break
-        pairs = [({n: f.values(n, g.ansatz.s.probes[n]) for n in s.fields}, g.at_probes()) for f, g in zip(coarse, fine)]
+        pairs = [({n: f.values(n, g.ansatz.s.compared(n)) for n in s.fields}, g.at_probes()) for f, g in zip(coarse, fine)]
         low, high = ({n: np.concatenate([p[i][n] for p in pairs]) for n in s.fields} for i in (0, 1))
         errors = relative_change(low, high)
         size = max(float(np.max(np.abs(v))) for v in high.values()) or 1.0
@@ -281,7 +283,7 @@ def march(
         errors = {n: max(v, gap) for n, v in errors.items()}
         worst = max(errors.values())
         if best is None or worst < best[0]:
-            best = worst, (np.array(marks), fine), errors
+            best = worst, (np.array(marks), fine, coarse), errors
         if worst <= cfg.tol:
             break
     return best

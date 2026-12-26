@@ -49,7 +49,7 @@ def test_expression_of_one_polynomial() -> None:
 
 
 def test_expression_of_a_chain_in_time() -> None:
-    s = run("""domain Real x(start=0,end=1); domain Real t(start=0,end=1); field Real u(x,t); equation pder(u,t) = pder(u,x,2);
+    s = run("""domain Real x(start=0,end=1); domain Real t(start=0,end=4); field Real u(x,t); equation pder(u,t) = pder(u,x,2);
       boundary equation at(x=0): u=0; at(x=1): u=0; at(t=0): u=sin(pi*x);""")  # fmt: skip
     assert len(s.raw.chain) > 1
     t = np.array([0.0, 0.1, 0.35, 0.9, 1.0])[:, None]

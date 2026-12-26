@@ -121,4 +121,5 @@ def with_aliases(result: PolynomialResult, model: ModelSpec, removed: Mapping[st
     result.errors = {n: result.errors.get(n if n not in lines else lines[n][0], 0.0) for n in model.fields}
     result.terms = {n: result.terms.get(n if n not in lines else lines[n][0], 1) for n in model.fields} if result.terms else {}
     result.to_sympy = to_sympy if symbolic else None
+    result.earlier = [with_aliases(r, model, removed) for r in result.earlier]
     return result

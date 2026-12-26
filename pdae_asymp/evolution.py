@@ -513,7 +513,8 @@ def solve_evolution(problem: Problem, cfg: TaylorConfig) -> PolynomialResult:
     again = consistent_start(smaller, cfg, {slot: v[k] for slot, k in array.slots.items()})
     result = with_aliases(_solve_evolution(smaller, cfg, (*again[:2], warnings)), problem.model, removed)
     s = problem.structure
-    result.problem = problem
+    for r in (result, *result.earlier):
+        r.problem = problem
     result.info |= {"structural_index": s.index, "degrees_of_freedom": s.degrees_of_freedom}
     return result
 
@@ -537,7 +538,7 @@ def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialRe
     expander = _Expander(problem)
     deadline = clock.monotonic() + cfg.max_seconds
     grid = {problem.time: np.linspace(problem.t0, problem.t1, 401)}
-    previous, errors, pieces, jumps = None, {}, [], []
+    previous, errors, pieces, jumps, runs = None, {}, [], [], []
     rtol = order = None
     for shrink in (1e-2, 1e-4, 1e-6, 1e-8):
         last = rtol
@@ -548,12 +549,18 @@ def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialRe
             order += 4
         else:
             order = cfg.degree or int(np.clip(4 - 0.55 * math.log(rtol), 10, 30))
+        # Every other run starts a rounding error away, so that comparing two runs also shows what the equations make of
+        # rounding: y' = y turns 1e-16 into 1e-7 within 20 time units, the same way in every run from the same start.
+        # With events it could also decide whether a value that just touches zero crosses it.
+        slightly = 1.0 if len(runs) % 2 or problem.model.events else 1 + 2 * np.finfo(float).eps
+        begin = [v * slightly if d else v for v, d in zip(start, problem.structure.var)]
         try:
-            pieces = _cover(problem, expander, start, hidden, order, rtol, cfg, deadline)
+            pieces = _cover(problem, expander, begin, hidden, order, rtol, cfg, deadline)
         except SolveFailure:
             if errors:  # two runs have been compared already
                 break
             raise
+        runs.append((pieces, 1 / rtol))
         if expander.events:
             jumps += expander.events.times
         values = _evaluator(problem, pieces)(grid)
@@ -586,7 +593,12 @@ def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialRe
         | ({"events": len(expander.events.times)} if expander.events else {}),
         warnings,
     )
-    result.pieces = [(t, h, dict(zip(problem.unknowns, a))) for t, h, a in pieces if h > 0]
+    named = lambda pieces: [(t, h, dict(zip(problem.unknowns, a))) for t, h, a in pieces if h > 0]  # noqa: E731
+    result.pieces, result.size = named(pieces), runs[-1][1]
+    result.earlier = [
+        PolynomialResult(problem.model, problem, "", _evaluator(problem, p), {}, pieces=named(p), size=fine)
+        for p, fine in runs[-2::-1][:2]
+    ]
     if len(pieces) == 1:
         tau = problem.time_symbol - sp.nsimplify(problem.t0, rational=True)
         result.terms = {n: int(np.count_nonzero(c)) for n, c in zip(problem.unknowns, pieces[0][2])}

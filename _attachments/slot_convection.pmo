@@ -1,0 +1,31 @@
+model SlotConvection "Air between a warm and a cold chamber, exchanged through a slot in a thin insulated wall"
+  // Coordinates: x + i*y = (D/2)*sinh(xi + i*eta), y upwards. The wall is eta = -pi/2 and pi/2, the slot xi = 0,
+  // the outer walls (half-ellipses, isothermal) xi = -Xi and Xi. Lengths in D/2, velocities in diffusivity/(D/2).
+  parameter Real Ra = 100 "Rayleigh number with the height D of the slot";
+  parameter Real Pr = 0.708 "Prandtl number of air";
+  parameter Real R = 2 "height of the chambers / D, from the middle of the slot";
+  parameter Real Xi = log(2*R + sqrt(4*R^2 - 1));
+  domain Real xi(start = -Xi, end = Xi);
+  domain Real eta(start = -pi/2, end = pi/2);
+  field Real psi(xi, eta) "stream function";
+  field Real T(xi, eta, start = 0.5 - xi/(2*Xi)) "temperature, 1 at the warm wall and 0 at the cold one";
+  field Real h(xi, eta) = sinh(xi)^2 + cos(eta)^2 "scale factor squared";
+  field Real w(xi, eta) = 1/(cosh(xi)*(h + 0.1))^2 "weight, so that the momentum equation counts everywhere";
+  field Real Z(xi, eta) = pder(psi, xi, 2) + pder(psi, eta, 2) "-h * vorticity";
+  field Real Zx(xi, eta) = h*pder(Z, xi) - Z*sinh(2*xi) "-h^2 * slope of the vorticity along xi";
+  field Real Zy(xi, eta) = h*pder(Z, eta) + Z*sin(2*eta) "-h^2 * slope of the vorticity along eta";
+equation
+  // inertia = viscous diffusion of vorticity + buoyancy, times -h^3*w
+  w*h*(pder(psi, eta)*Zx - pder(psi, xi)*Zy)
+    = w*Pr*(h^2*(pder(Z, xi, 2) + pder(Z, eta, 2)) - 2*h*(sinh(2*xi)*pder(Z, xi) - sin(2*eta)*pder(Z, eta))
+          - 2*Z*(h*(cosh(2*xi) - cos(2*eta)) - sinh(2*xi)^2 - sin(2*eta)^2))
+      - w*Ra/8*Pr*h^3*(cosh(xi)*cos(eta)*pder(T, xi) - sinh(xi)*sin(eta)*pder(T, eta));
+  // advection of heat = conduction
+  pder(psi, eta)*pder(T, xi) - pder(psi, xi)*pder(T, eta) = pder(T, xi, 2) + pder(T, eta, 2);
+boundary equation
+  at(xi = -Xi): psi = 0;    at(xi = -Xi): pder(psi, xi) = 0;    at(xi = -Xi): T = 1;
+  at(xi = Xi): psi = 0;     at(xi = Xi): pder(psi, xi) = 0;     at(xi = Xi): T = 0;
+  at(eta = -pi/2): psi = 0; at(eta = -pi/2): pder(psi, eta) = 0; at(eta = -pi/2): pder(T, eta) = 0;
+  at(eta = pi/2): psi = 0;  at(eta = pi/2): pder(psi, eta) = 0;  at(eta = pi/2): pder(T, eta) = 0;
+  annotation(__pdae(series = "Chebyshev"));
+end SlotConvection;

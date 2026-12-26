@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>How much heat passes a slot in a wall? :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/slot-convection/">
+    <link rel="prev" href="../onset/">
+    <link rel="next" href="../circuit/">
+    <meta name="description" content="Natural convection through a slot in an insulated wall between a warm and a cold chamber, solved in elliptic coordinates with the stream function.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#1d1c1a">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="How much heat passes a slot in a wall?">
+    <meta property="og:description" content="Natural convection through a slot in an insulated wall between a warm and a cold chamber, solved in elliptic coordinates with the stream function.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../collections/">Examples from three more collections</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-series/">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-coordinates/">Choose coordinates</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pulsating-flow/">The pulse in an artery</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heated-layers/">Two thin layers, one of them hot</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../onset/">When does a pan of water start to move?</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">How much heat passes a slot in a wall?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../events/">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../house-wall/">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../assignments/">Conditions as assignments</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../catalyst/">From one grain to a reactor</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Plane problems</li>
+    <li><a href="./">How much heat passes a slot in a wall?</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/slot-convection.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">How much heat passes a slot in a wall?</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>An insulated wall separates warm air from cold air.
+It has a slot, like the gap above a door or a missing brick.
+Warm air leaves through the upper half of the slot, cold air comes back through the lower half, and both carry heat.
+How much?</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="../../_images/slot-convection.webp" alt="Temperature and streamlines of the air on both sides of a wall with a slot">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="coordinates-that-fit-the-wall"><a class="anchor" href="#coordinates-that-fit-the-wall"></a>Coordinates that fit the wall</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The edges of a thin wall are difficult: the heat flux and the vorticity are infinite there, and polynomials in <code>x</code> and <code>y</code> cannot follow them.
+In the elliptic coordinates</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">x + i*y = (D/2) * sinh(xi + i*eta)</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>the difficulty is gone.
+The slot is the line <code>xi = 0</code>, the two sides of the wall are <code>eta = -pi/2</code> and <code>eta = pi/2</code>, and the edges are ordinary corners where everything is smooth.
+The chambers become one rectangle.
+Their outer walls are half-ellipses, almost half-circles, of radius <code>R</code> times the height <code>D</code> of the slot.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-model"><a class="anchor" href="#the-model"></a>The model</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model SlotConvection "Air between a warm and a cold chamber, exchanged through a slot in a thin insulated wall"
+  // Coordinates: x + i*y = (D/2)*sinh(xi + i*eta), y upwards. The wall is eta = -pi/2 and pi/2, the slot xi = 0,
+  // the outer walls (half-ellipses, isothermal) xi = -Xi and Xi. Lengths in D/2, velocities in diffusivity/(D/2).
+  parameter Real Ra = 100 "Rayleigh number with the height D of the slot";
+  parameter Real Pr = 0.708 "Prandtl number of air";
+  parameter Real R = 2 "height of the chambers / D, from the middle of the slot";
+  parameter Real Xi = log(2*R + sqrt(4*R^2 - 1));
+  domain Real xi(start = -Xi, end = Xi);
+  domain Real eta(start = -pi/2, end = pi/2);
+  field Real psi(xi, eta) "stream function";
+  field Real T(xi, eta, start = 0.5 - xi/(2*Xi)) "temperature, 1 at the warm wall and 0 at the cold one";
+  field Real h(xi, eta) = sinh(xi)^2 + cos(eta)^2 "scale factor squared";
+  field Real w(xi, eta) = 1/(cosh(xi)*(h + 0.1))^2 "weight, so that the momentum equation counts everywhere";
+  field Real Z(xi, eta) = pder(psi, xi, 2) + pder(psi, eta, 2) "-h * vorticity";
+  field Real Zx(xi, eta) = h*pder(Z, xi) - Z*sinh(2*xi) "-h^2 * slope of the vorticity along xi";
+  field Real Zy(xi, eta) = h*pder(Z, eta) + Z*sin(2*eta) "-h^2 * slope of the vorticity along eta";
+equation
+  // inertia = viscous diffusion of vorticity + buoyancy, times -h^3*w
+  w*h*(pder(psi, eta)*Zx - pder(psi, xi)*Zy)
+    = w*Pr*(h^2*(pder(Z, xi, 2) + pder(Z, eta, 2)) - 2*h*(sinh(2*xi)*pder(Z, xi) - sin(2*eta)*pder(Z, eta))
+          - 2*Z*(h*(cosh(2*xi) - cos(2*eta)) - sinh(2*xi)^2 - sin(2*eta)^2))
+      - w*Ra/8*Pr*h^3*(cosh(xi)*cos(eta)*pder(T, xi) - sinh(xi)*sin(eta)*pder(T, eta));
+  // advection of heat = conduction
+  pder(psi, eta)*pder(T, xi) - pder(psi, xi)*pder(T, eta) = pder(T, xi, 2) + pder(T, eta, 2);
+boundary equation
+  at(xi = -Xi): psi = 0;    at(xi = -Xi): pder(psi, xi) = 0;    at(xi = -Xi): T = 1;
+  at(xi = Xi): psi = 0;     at(xi = Xi): pder(psi, xi) = 0;     at(xi = Xi): T = 0;
+  at(eta = -pi/2): psi = 0; at(eta = -pi/2): pder(psi, eta) = 0; at(eta = -pi/2): pder(T, eta) = 0;
+  at(eta = pi/2): psi = 0;  at(eta = pi/2): pder(psi, eta) = 0;  at(eta = pi/2): pder(T, eta) = 0;
+  annotation(__pdae(series = "Chebyshev"));
+end SlotConvection;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/slot_convection.pmo" class="xref attachment">slot_convection.pmo</a>.</p>
+</div>
+<div class="paragraph">
+<p>As in <a href="../convection/" class="xref page">the square between a warm and a cold wall</a>, the stream function <code>psi</code> replaces the velocities and the pressure.
+<code>Z</code>, <code>Zx</code> and <code>Zy</code> are only names for expressions.
+Two choices make the solution accurate:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>The last line chooses <a href="../choose-series/" class="xref page">Chebyshev polynomials</a>. With powers the errors stay large.</p>
+</li>
+<li>
+<p>The factor <code>w</code> does not change the solution. Without it the momentum equation hardly counts near the edges of the wall, where <code>h</code> is zero, although the flow through the slot is decided there.</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp slot_convection.pmo --degree 24 --tol 1e-3 --integral "at(xi = 0): -pder(T, xi)" --integral "at(xi = 0): pder(psi, eta)*(T - 0.5)" --integral "at(xi = -Xi): -pder(T, xi)"
+Status        : converged
+Est. rel. err : 8.0e-04
+Coefficients  : 650
+  at(xi = 0): -pder(T, xi) = 0.769650907
+  at(xi = 0): pder(psi, eta)*(T - 0.5) = 0.02815354456
+  at(xi = -Xi): -pder(T, xi) = 0.7978055417</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>These are the heat conducted through the slot, the heat carried by the air, and the heat that leaves the warm wall, all divided by <code>k*dT</code>.
+The first two add up to the third, although nothing in the model demands it.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="more-heat-with-a-larger-slot"><a class="anchor" href="#more-heat-with-a-larger-slot"></a>More heat with a larger slot</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>Ra</code> grows with the third power of the height of the slot.
+For air at room temperature and a difference of 10 degrees, <code>Ra = 100</code> is a slot of 4.7 mm.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Ra</th>
+<th class="tableblock halign-left valign-top">conducted</th>
+<th class="tableblock halign-left valign-top">carried by air</th>
+<th class="tableblock halign-left valign-top">together</th>
+<th class="tableblock halign-left valign-top">reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76125</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76125</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76125</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76134</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.00028</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76162</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76162</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">30</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76204</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.00254</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76459</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76459</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">100</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.76965</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.02815</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.79781</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.79779</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">300</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.81391</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.23810</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.05199</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.05208</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Without motion the result is exact: <code>pi/(2*Xi)</code>.
+The other reference values come from a separate program that solves the same equations with 28 by 28 Chebyshev points.
+The rows from <code>Ra = 10</code> on, except 100, were computed with <code>--degree 28</code>.</p>
+</div>
+<div class="paragraph">
+<p>In small slots the air hardly matters: ten times the Rayleigh number carries a hundred times the heat, but still very little.
+Above <code>Ra = 100</code> the air takes over.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Larger chambers and stronger flow need higher degrees.
+With <code>R = 5</code> and <code>Ra = 30</code> the error is about 0.1 % at degree 28.
+For slots of a centimetre and more, use a flow program.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../onset/">When does a pan of water start to move?</a></span>
+  <span class="next"><a href="../circuit/">A circuit from components</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

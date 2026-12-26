@@ -22,7 +22,7 @@ Download: xref:attachment$comsol/layers.pmo[layers.pmo] and its parts xref:attac
 ----
 $ pdae-asymp layers.pmo --tol 1e-4 --range q
 Status        : converged
-Est. rel. err : 3.3e-05
+Est. rel. err : 3.5e-05
 Degree        : 14
 Coefficients  : 480
 ----
@@ -46,7 +46,7 @@ Download: xref:attachment$comsol/layers_jump.pmo[layers_jump.pmo], xref:attachme
 ----
 $ pdae-asymp layers_jump.pmo --tol 1e-6
 Status        : converged
-Est. rel. err : 6.6e-09
+Est. rel. err : 4.2e-08
 Coefficients  : 240
 ----
 

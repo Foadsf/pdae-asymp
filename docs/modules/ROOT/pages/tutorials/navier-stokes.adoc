@@ -20,7 +20,7 @@ The complete file is {examples-url}/kovasznay.pmo[kovasznay.pmo].
 ----
 $ pdae-asymp examples/kovasznay.pmo --degree 25
 Status        : converged
-Est. rel. err : 7.7e-14
+Est. rel. err : 5.9e-14
 Degree        : 25
 Coefficients  : 1053
 ----

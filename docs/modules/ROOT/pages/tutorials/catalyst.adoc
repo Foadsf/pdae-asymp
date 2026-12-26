@@ -23,16 +23,16 @@ Download: xref:attachment$comsol/pellet.pmo[pellet.pmo].
 ----
 $ pdae-asymp pellet.pmo --tol 1e-8 --eval r=0,P=3
 Status        : converged
-Est. rel. err : 7.3e-09
-Degree        : 32
-Coefficients  : 561
+Est. rel. err : 2.5e-10
+Degree        : 40
+Coefficients  : 861
 
 --- Evaluation at r=0, P=3 ---
-  c = 0.299464708988
+  c = 0.299464709006
 ----
 
 The exact value is `3/sinh(3) = 0.299464709...`.
-Over all radii and moduli the largest error is 9e-11.
+Over all radii and moduli the largest error is 5e-13.
 
 == The whole reactor
 
@@ -50,7 +50,7 @@ Download: xref:attachment$comsol/packed_bed.pmo[packed_bed.pmo].
 ----
 $ pdae-asymp packed_bed.pmo --tol 1e-5 --eval x=1,r=0 --eval x=1,r=1
 Status        : converged
-Est. rel. err : 1.8e-07
+Est. rel. err : 3.5e-07
 Degree        : 22
 Expansions    : 7
 ----

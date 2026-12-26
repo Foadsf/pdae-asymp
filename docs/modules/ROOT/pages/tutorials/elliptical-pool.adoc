@@ -18,9 +18,9 @@ Download: xref:attachment$pool.pmo[pool.pmo], xref:attachment$pool.step[pool.ste
 
 [source,console]
 ----
-$ pdae-asymp pool.pmo --tol 2e-2 --eval x=0.6,y=0,t=1.73
+$ pdae-asymp pool.pmo --tol 0.1 --eval x=0.6,y=0,t=1.73
 Status        : converged
-Est. rel. err : 1.6e-02
+Est. rel. err : 6.2e-02
 Degree        : 32
 Coefficients  : 6545
 Set by BC     : 1089

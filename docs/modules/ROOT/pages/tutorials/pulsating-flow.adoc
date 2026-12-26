@@ -22,9 +22,9 @@ Here you ask for the state that repeats, and get it at once.
 
 [source,console]
 ----
-$ pdae-asymp artery.pmo --eval x=0,y=0,t=1.2
+$ pdae-asymp artery.pmo --tol 1e-5 --eval x=0,y=0,t=1.2
 Status        : converged
-Est. rel. err : 3.2e-07
+Est. rel. err : 1.4e-06
 Degree        : 32
 Coefficients  : 6545
 Set by BC     : 561

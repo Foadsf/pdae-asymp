@@ -114,17 +114,26 @@ Large deformations of an elastic body have an energy as well, but one that is no
 * *Boundary conditions* are integrated with Gauss quadrature on lines and faces. A condition with `integral(...)` fixes such an integral.
 * *Energies*, the mean square on STEP parts, and the equation itself where the corner functions satisfy only a part of it (clamped plates with further terms, Navier-Stokes), are integrated with quadrature points inside the part.
 * *Weights* of the equations come from the largest of nine values per coordinate of each factor.
-* *Error estimates* compare values at 400 points inside the domain, and for energies also at points on the faces.
+* *Error estimates* compare values at 400 points inside the domain and at up to 600 points on its edges and faces, corners included.
 
 In all of these the unknowns are the coefficients of the polynomials or of the other functions. Points serve to compute integrals, weights and error estimates.
 
 == Choice of the degree
 
-The degree grows until two successive results differ by less than `--tol` at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error. Where an energy is made stationary, the results are also compared at points on the faces, because the largest errors are often there: next to a small loudspeaker or a small heated spot, for example. The difference is compared with the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.
+The degree grows until the estimated error is below `--tol`. The estimate is the largest of several numbers, all relative to the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.
+
+* *What further degrees would still change.* Successive results are compared inside the domain, on its edges and in its corners. Where a corner or a layer limits the smoothness, the error falls like a power of the degree, C / n^p^. The changes so far tell p, and with it the sum of all changes that are still to come. The slowest rate seen so far counts, less a third, because the rates of single changes scatter that much. After only two results p = 1/2 is assumed.
+* *The error in the boundary conditions*, at points that were not used to compute the coefficients. For conditions on values it is the largest one, for conditions on slopes next to corners the mean square.
+* *What the remaining errors in the equations and conditions do to the unknowns.* The last step shows how much the solution changed while these errors became smaller, and thus what the rest of them stands for. If the conditions are violated by more than 5 % of the solution, or hardly fix the solution, the worst case counts instead: the matrix of the fit tells how large a function can be that violates them by no more than the solution does. This finds layers and fronts that the polynomials do not resolve at all, where all degrees agree on the same wrong result.
+* *The distance from a later degree*, or from the result of an energy, if that is larger.
+* *With series that you choose*, every coordinate has its own number of functions. If only one of them got more, the change says nothing about the others. Their share is then the change of the last step in which they grew, times how much smaller their last coefficients have become since. The coordinate with the largest share grows next.
+* *Rounding*, for such series: one example of rounding errors in the equations is solved with the same matrix. In polar coordinates with many functions it can be larger than all other errors, and all results share it.
+
+A slope, a stress or an integral is computed from the results of all degrees in the same way, and its own changes are projected. A derivative converges more slowly than the function itself, but by Markov's inequality for polynomials it loses at most two powers of the degree. Where the unknowns fall like 1 / n^p^, a first derivative is therefore taken to fall at least like 1 / n^p-2^, even if its few values so far look worse by chance.
 
 == Eigenvalues
 
-With an unknown eigenvalue the relations between the coefficients and the boundary conditions form a matrix polynomial in that eigenvalue. Values that stay the same when the degree changes are reported, together with the change.
+With an unknown eigenvalue the relations between the coefficients and the boundary conditions form a matrix polynomial in that eigenvalue. Values that stay the same when the degree changes are reported, together with their estimated error.
 
 == ODEs and DAEs
 

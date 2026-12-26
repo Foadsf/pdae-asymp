@@ -94,12 +94,12 @@ Most of them are algebraic, and it solves them together with the two differentia
 ----
 $ pdae-asymp examples/circuit.mo --range c.v
 Status        : converged
-Est. rel. err : 7.1e-11
+Est. rel. err : 6.1e-11
 Degree        : 16
 Expansions    : 15
 DAE index     : 1
-  min c.v = 0 at time=0
-  max c.v = 1.729247614 at time=1.57871
+  min c.v = 0 at time=0   (estimated error 1.1e-10)
+  max c.v = 1.729247614 at time=1.57871   (estimated error 1.1e-10)
 ----
 
 The capacitor sees 73 % more than the battery gives.
@@ -119,8 +119,8 @@ Energy is another check, because the model never mentions it:
 [source,console]
 ----
 $ pdae-asymp examples/circuit.mo --integral "source.V*r.i" --integral "r.R*r.i^2"
-  source.V*r.i = 0.2302209941
-  r.R*r.i^2 = 0.122477158
+  source.V*r.i = 0.2302209941   (estimated error 1.4e-11)
+  r.R*r.i^2 = 0.122477158   (estimated error 7.5e-12)
 ----
 
 The battery delivers 0.2302 J in ten seconds, and the resistor turns 0.1225 J into heat.

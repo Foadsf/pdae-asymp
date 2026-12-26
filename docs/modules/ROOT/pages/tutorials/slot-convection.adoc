@@ -45,9 +45,9 @@ $ pdae-asymp slot_convection.pmo --degree 24 --tol 1e-3 --integral "at(xi = 0): 
 Status        : converged
 Est. rel. err : 8.0e-04
 Coefficients  : 650
-  at(xi = 0): -pder(T, xi) = 0.769650907
-  at(xi = 0): pder(psi, eta)*(T - 0.5) = 0.02815354456
-  at(xi = -Xi): -pder(T, xi) = 0.7978055417
+  at(xi = 0): -pder(T, xi) = 0.769650907   (estimated error 6.1e-04)
+  at(xi = 0): pder(psi, eta)*(T - 0.5) = 0.02815354456   (estimated error 3.9e-04)
+  at(xi = -Xi): -pder(T, xi) = 0.7978055417   (estimated error 6.4e-04)
 ----
 
 These are the heat conducted through the slot, the heat carried by the air, and the heat that leaves the warm wall, all divided by `k*dT`.

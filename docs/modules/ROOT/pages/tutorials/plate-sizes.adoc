@@ -46,10 +46,10 @@ You do not have to move anything else: the corners of the part are where its edg
 ----
 $ pdae-asymp plate_sizes.pmo -p R=0.8 -p H=5 --tol 1e-3 --range "on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2)"
 Status        : converged
-Est. rel. err : 4.8e-04
+Est. rel. err : 5.5e-04
 Degree        : 14
-  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.7968880441 at x=2, y=0
-  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.748442909 at x=0.8, y=0
+  min on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 0.7968880441 at x=2, y=0   (estimated error 1.4e-02)
+  max on(Plate.#21): (pder(v,y) + nu*pder(u,x))/(1 - nu^2) = 3.748442909 at x=0.8, y=0   (estimated error 3.2e-02)
 ----
 
 The formula after `--range` is the stress in the direction of the pull, and edge 21 is the narrow section beside the hole.

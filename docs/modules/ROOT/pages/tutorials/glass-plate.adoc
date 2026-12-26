@@ -24,7 +24,7 @@ On both sides the air continues without end. The conditions say what waves can d
 ----
 $ pdae-asymp glass_plate.pmo --eval z=1,C=1
 Status        : converged
-Est. rel. err : 6.0e-08
+Est. rel. err : 1.8e-07
 Degree        : 32
 
 --- Evaluation at z=1, C=1 ---

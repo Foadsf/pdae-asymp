@@ -19,7 +19,8 @@ Their numbers are in the tables, with that estimate.
 "Repeated" are examples that another row or another page of this site already solves; "nothing to solve" are sources without equations.
 
 "Exact" in the column of the reference means a formula or the root of one equation, evaluated separately.
-"Estimated error" is what the program itself reports for its solution as a whole, and it says so where the tolerance was not reached.
+"Estimated error" is what the program itself reports for its xref:reference/limits.adoc#what-the-error-estimate-means[solution as a whole], and it says so where the tolerance was not reached.
+"Its error" is the estimated error of that number alone, as a share of it; for a small deviation it can be as large as the deviation itself. It is empty where nothing can be compared, as for eigenvalues, whose error is that of the solution.
 The name of a case is a link to its model. Models with a STEP file need that file in the same folder; they are {repo-url}/tree/main/docs/modules/ROOT/attachments[all together on GitHub].
 
 == ElmerStudio

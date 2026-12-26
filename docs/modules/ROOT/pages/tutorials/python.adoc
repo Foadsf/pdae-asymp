@@ -41,6 +41,20 @@ slope = solution.evaluate("pder(u, x)", x=[1.0, 1.2], y=1.0)
 print(slope.round(4))                                  # [0.7213 0.7095]
 ----
 
+[#errors-of-fluxes-and-stresses]
+=== Errors of fluxes and stresses
+
+`estimated_error` is about the unknowns. Whatever contains a derivative is less accurate, often by a factor of ten and more. `error_of` estimates the error of such a value from the results of the lower degrees, in the unit of the value:
+
+[source,python]
+----
+# the largest error at the points given
+print(solution.error_of("pder(u, x)", x=[1.0, 1.2], y=1.0))
+print(solution.error_of(lambda s: s.integral("on(Omega.inner): pder(u, n)")))
+----
+
+The second form takes any function that computes numbers from a solution. The command line prints this error next to the results of `--integral` and `--range`.
+
 `integrate` does the same as SymPy's function of that name, but knows the form of these polynomials and is much faster for high degrees.
 
 A solution over a long time can consist of several polynomials, for ODEs and also for PDEs in boxes.

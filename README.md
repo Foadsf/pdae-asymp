@@ -77,7 +77,7 @@ The degree grows until the requested tolerance is met. ODEs and DAEs are solved 
 |---|---|---|
 | Laplace on a quarter annulus from a STEP file | `annulus.pmo` | 74 coefficients set by the boundary, exact to rounding |
 | Steady Navier-Stokes (Kovasznay flow) | `kovasznay.pmo --degree 25` | true error 1e-14 |
-| Heated L-shaped plate, with its inward corner | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | estimated error 3e-7 |
+| Heated L-shaped plate, with its inward corner | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | estimated error 7e-8 |
 | Copper wire with alternating current, in air | [Elmer page](https://foadsf.github.io/pdae-asymp/elmer/) | true error below 1e-9 |
 | Vibration modes of a STEP disk | `drum.pmo` | six eigenvalues to 3e-7 |
 | Boundary layer of 1/100 of the domain | `boundary_layer.pmo -p eps=0.01` | degree 50, true error 9e-12; 2e-15 at degree 75 |
@@ -146,7 +146,7 @@ It helps most when a coordinate drops out by symmetry, or when a map removes a c
 
 ## How far to trust the numbers
 
-* The reported error is the larger of two things: the change between two degrees, and the remaining error in the boundary conditions at points not used for the fit. It is an estimate, not a bound.
+* The reported error is the largest difference from the true solution anywhere in the domain, edges and corners included, divided by the largest value of the unknown. It is projected from the changes between degrees and from the errors that remain in the equations and conditions. It is an estimate, not a proven bound; [how it compares with true errors](https://foadsf.github.io/pdae-asymp/reference/limits/#what-the-error-estimate-means) is measured on problems with known solutions. Slopes, fluxes and stresses are less accurate than the unknowns and have [an estimate of their own](https://foadsf.github.io/pdae-asymp/tutorials/python/#errors-of-fluxes-and-stresses).
 * For the Laplace equation the error in the boundary values *is* a bound everywhere, by the maximum principle.
 * If the tolerance is not met, the status is `not_converged`, the best polynomial is still returned, and the exit code is 3.
 * Contradictory or missing conditions are reported (exit code 2). A solution that is not unique is `underdetermined`.
@@ -163,6 +163,7 @@ sol(x=[0.0, 1.0], y=[1.5, 1.0])["u"]    # NumPy array
 u = sol.polynomials()["u"]              # SymPy expression; u.diff(...) is exact, and see pdae_asymp.integrate
 sol.status, sol.estimated_error
 sol.integral("on(Omega.inner): pder(u, n)")   # total flux through an edge
+sol.error_of(lambda s: s.integral("on(Omega.inner): pder(u, n)"))   # and its own estimated error
 sol.extremes("u")                           # smallest and largest value, with places
 ```
 

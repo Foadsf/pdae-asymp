@@ -52,7 +52,7 @@ What comes out are ordinary conditions for the polynomial:
 ----
 $ pdae-asymp examples/causal_conditions.pmo --eval x=0.5,t=0.5
 Status        : converged
-Est. rel. err : 7.0e-09
+Est. rel. err : 1.9e-08
 Degree        : 25
 Coefficients  : 351
 Set by BC     : 26
@@ -78,9 +78,9 @@ Download: xref:attachment$warm_edge.pmo[warm_edge.pmo] and xref:attachment$quart
 ----
 $ pdae-asymp warm_edge.pmo --eval x=1.2,y=1.2
 Status        : converged
-Est. rel. err : 1.0e-07
-Degree        : 10
-  T = 37.0359779321
+Est. rel. err : 3.1e-10
+Degree        : 14
+  T = 37.035977932
 ----
 
 With `=` instead of `:=` this would be a contradiction, because the warm edge would have two temperatures. The program then looks for a compromise and reports a large error.

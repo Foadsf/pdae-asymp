@@ -30,13 +30,15 @@ The unknowns are scaled to a size of about one:
 [source,console]
 ----
 $ pdae-asymp busbar.pmo --degree 12 --tol 2e-2 --eval x=14.142,y=14.142,z=3
-Status        : converged
-Est. rel. err : 1.5e-02
+Status        : not_converged
+Est. rel. err : 1.9e-01
 Degree        : 12
 Coefficients  : 2275
 ----
 
-This takes a few minutes.
+This takes a few minutes, and it does not reach the 2 % that were asked for.
+The estimated errors are 1 % for the voltage, 7 % for the temperature and 19 % for the displacement.
+In places the conditions on the faces are still missed by up to 7 %, and what such a gap could do to the solution in the worst case counts. The check below shows that the temperature is much better than that.
 The answer is five polynomials in x, y and z.
 
 The voltage and the temperature depend on each other, but not on the displacement.

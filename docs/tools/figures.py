@@ -262,10 +262,10 @@ def family() -> None:
 
 
 def guitar_modes(tol: float = 0.02):
-    s = load(DOCS / "guitar_modes.pmo", n_eigenvalues=6, tol=tol)
+    s = load(DOCS / "guitar_modes.pmo", n_eigenvalues=6, tol=tol, degree=22)
     values = [v.real for v in s.eigenvalues]
     for v, c in zip(values, s.raw.eigen_errors):
-        print(f"  k2 = {v:.4f}, change {c:.1e}")
+        print(f"  k2 = {v:.4f}, error {c:.1e}")
     return s, s.model.geometries["Top"].geometry, [f"w#{k + 1}" for k in range(6)], values
 
 

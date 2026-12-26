@@ -40,10 +40,17 @@
 * `--method auto|polynomial|series|taylor|frobenius|wkb|exact`, `--perturb`, `--check`, `--compare`, `--plot`, `-p/--param`, repeated `--eval`, and exit codes that distinguish invalid input, ill-posed models and missed tolerances.
 * Ordinary Modelica models: implicit `time`, `start`/`fixed`, binding equations, arrays, `for` loops, `if` expressions, SI types, `annotation(experiment(...))`.
 * Python: `solve`, `Solution`, `model_from_sympy`, `integrate`, and `AsymptoticPdeSolve(eqns, fs, vars, D)` for SymPy equations.
+* `Solution.error_of` estimates the error of whatever is computed from a solution, such as a flux or a stress, which are less accurate than the unknowns. `--integral` and `--range` print it, and the tables of recalculated cases show it for every number.
+* `benchmarks/estimates.py` compares reported with true errors on problems with known solutions; its results are in the reference under "What the error estimate means".
 * Tutorial: natural convection through a slot in a wall, in elliptic coordinates, with the heat that is conducted and the heat that the air carries (`slot_convection.pmo`).
 
 ### Changed
 
+* **The estimated error is larger than before, and closer to what it claims to be**: the largest difference from the true solution, edges and corners included, divided by the largest value of the unknown. Before, it was the last change between two degrees at points inside the domain, which was too small at corners, layers and fronts, in the worst of 434 tested runs by a factor of 8000. Now the changes of all degrees tell what further degrees would still add; the errors that remain in the equations and conditions count with what they can do to the solution; and a later degree that disagrees raises the error of an earlier one. Some runs therefore need a higher degree for the same `--tol`, or no longer reach it.
+* A fixed degree or number of terms is always the one that is returned, also if a lower one looked better.
+* Eigenvalue problems in two and three coordinates go on to higher degrees while time is left.
+* The degree is raised as long as the results still change less from step to step. Before, one estimate that was small by chance could end a run early.
+* Eigenvalues are printed with `(error ...)` in the place of `(change ...)`; in JSON `eigenvalue_changes` is now `eigenvalue_errors`.
 * The components of a vector, such as a displacement, are compared with one largest value in the error estimate, and so are unknowns that continue each other in several parts. Before, a component that is nearly zero kept a good result from counting as converged.
 * The energy of joined parts needs about a tenth of the memory, so that higher degrees are possible.
 * `*` between two arrays in a declaration is the matrix or scalar product, as in Modelica. Use `.*` for products of single elements.
@@ -56,6 +63,12 @@
 
 ### Fixed
 
+* The energy method took rounding errors on curved edges for conditions on the values at degrees above about 16, which bent the solution near the ends of such an edge.
+* Integrals over an edge that ends in a point where the slope is infinite, such as the current of a disc electrode, were wrong by several percent at high degrees, because one point was closer to that end than rounding allows.
+* Integrals over parts with corners between a straight and a curved edge left out a sliver, about 1e-8 of the area.
+* In models of time only, known functions such as `exp(-time)` lost their last terms in steps longer than one time unit, the same in every run, so that the error estimate did not show it.
+* Eigenvalues of equations of higher order, as for beams, lost up to five digits when the matrices were taken apart.
+* A singular value decomposition that did not converge ended the run.
 * STEP parts with a face whose plane is described by a point far away from the part could not be solved.
 * The energy method compared its solutions at points inside the domain only and gave too small an error estimate where heat, sound or a force enters through a small piece of a face.
 * The energy method used too few points along whole circles, so means over discs and parts with round holes were wrong. Modes of discs with a variable density came out wrong at high degrees; the error check refused them.

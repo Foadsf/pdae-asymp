@@ -17,7 +17,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-import checkout  # noqa: F401
+from checkout import own_errors, shown
 import numpy as np
 
 ROOT = Path(__file__).parents[2]
@@ -318,6 +318,7 @@ def run(model: str) -> tuple[str, dict]:
         info = s.raw.info if hasattr(s.raw, "info") else {}
         found = {"status": s.status, "error": s.estimated_error, "seconds": took, "degree": info.get("degree"),
                  "expansions": info.get("expansions", 1), "values": [float(f(s)) for *_, f, _ in wanted]}  # fmt: skip
+        found["errors"] = own_errors(s, [f for *_, f, _ in wanted], found["values"])
     except Exception as exc:  # a failure is a result as well
         found = {"status": "failed", "reason": f"{type(exc).__name__}: {exc}", "seconds": time.time() - start}
     print(f"{title:50s} {found}", flush=True)
@@ -326,17 +327,17 @@ def run(model: str) -> tuple[str, dict]:
 
 def tables(results: dict) -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
-    lines = ['[cols="1,3,3,2,2,1,1",options="header"]', "|===", "|Source |Case |Quantity |Reference |Here |Estimated error |Time (s)", ""]
+    lines = ['[cols="1,3,3,2,2,1,1,1",options="header"]', "|===", "|Source |Case |Quantity |Reference |Here |Its error |Estimated error |Time (s)", ""]
     for source, title, model, _, wanted, remark in CASES:
         r = results[model]
         span = f".{len(wanted)}+" if len(wanted) > 1 and "values" in r else ""
         lines += [f"{span}|{source}", f"{span}|xref:attachment$comsol/{model}.pmo[{title}]{' + ' + chr(10) + remark if remark else ''}"]
         if "values" not in r:
-            lines += ["|", "|", f"|not solved: {r['reason']}", "|", f"|{r['seconds']:.0f}", ""]
+            lines += ["|", "|", f"|not solved: {r['reason']}", "|", "|", f"|{r['seconds']:.0f}", ""]
             continue
         for k, ((quantity, theirs, origin, _, form), ours) in enumerate(zip(wanted, r["values"])):
             given = "" if theirs is None else f"{theirs:.6g} ({origin})"
-            lines += [f"|{quantity}", f"|{given}", f"|{ours:{form}}"]
+            lines += [f"|{quantity}", f"|{given}", f"|{ours:{form}}", f"|{shown(r['errors'][k])}"]
             if k == 0:
                 mark = "" if r["status"] == "converged" else ", tolerance not reached"
                 lines += [f"{span}|{r['error']:.0e}{mark}", f"{span}|{r['seconds']:.0f}"]
@@ -350,7 +351,7 @@ def tables(results: dict) -> None:
 if __name__ == "__main__":
     known = json.loads(RESULTS.read_text(encoding="utf-8")) if RESULTS.exists() else {}
     todo = [c[2] for c in CASES if not sys.argv[1:] or c[2] in sys.argv[1:]]
-    with ProcessPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(int(os.environ.get("JOBS", 4))) as pool:
         for name, found in pool.map(run, todo):
             known[name] = found
             RESULTS.write_text(json.dumps(known, indent=1), encoding="utf-8")

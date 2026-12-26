@@ -1,6 +1,6 @@
-[cols="2,3,3,2,2,1,1",options="header"]
+[cols="2,3,3,2,2,1,1,1",options="header"]
 |===
-|Where |Case |Quantity |Reference |Here |Estimated error |Time (s)
+|Where |Case |Quantity |Reference |Here |Its error |Estimated error |Time (s)
 
 |pyelmer
 |xref:attachment$elmer/water_air.pmo[Water below air]
@@ -8,7 +8,8 @@
 |350.66966 (exact)
 |350.66966
 |exact
-|0
+|exact
+|1
 
 .2+|Solver manual
 .2+|xref:attachment$elmer/wave_source.pmo[Insulated square with a source that averages to zero] + 
@@ -16,11 +17,13 @@ The equations leave a constant free; here the mean along the line y = 0.5 is zer
 |T at (0, 0)
 |-0.01261793 (exact)
 |-0.01261793
-.2+|4e-07
+|4e-06
+.2+|5e-07
 .2+|4
 |T at (0.5, 0.25)
 |0.01517950 (exact)
 |0.01517950
+|7e-07
 
 .2+|ElmerParam
 .2+|xref:attachment$elmer/rosenbrock.pmo[Lowest point of the function of Rosenbrock] + 
@@ -28,18 +31,21 @@ Both derivatives are set to zero, instead of a search that calls a program.
 |a
 |1.000000 (exact)
 |1.000000
+|
 .2+|exact
-.2+|0
+.2+|1
 |b
 |1.000000 (exact)
 |1.000000
+|
 
 |Guided examples
 |xref:attachment$elmer/beam2d.pmo[Beam in 2D, load rising to 100 MPa]
 |largest displacement (m)
 |0.5755 (Elmer)
 |0.5758
-|2e-06
+|8e-06
+|3e-06
 |5
 
 |Guided examples
@@ -48,24 +54,27 @@ Linear theory, as there; the document itself says that it does not hold for such
 |largest displacement (m)
 |5.755 (Elmer)
 |5.758
-|2e-06
-|6
+|8e-06
+|3e-06
+|5
 
 |Guided examples
 |xref:attachment$elmer/beam3d.pmo[Beam in 3D with gravity along its axis]
 |deflection of the end (mm)
 |none given; 64.0 from beam theory
 |63.05
+|6e-02
 |1e-02
-|8
+|7
 
 |Guided examples
 |xref:attachment$elmer/both_ends.pmo[Beam in 2D with both ends fixed]
 |largest displacement (mm)
 |none given
 |0.9112
-|6e-07
-|5
+|1e-07
+|1e-07
+|28
 
 .2+|Thesis, UPS
 .2+|xref:attachment$elmer/hot_edge.pmo[Plate of 2 m with one hot edge] + 
@@ -73,11 +82,13 @@ The thesis has 504.13 and 295.39 from an exact formula, probably after few terms
 |temperature at (2/3, 4/3) (°C)
 |504.5747 (exact series)
 |504.5747
-.2+|5e-07
+|4e-08
+.2+|4e-08
 .2+|2
 |temperature at (2/3, 2/3) (°C)
 |295.4253 (exact series)
 |295.4253
+|4e-08
 
 .3+|Thesis, UPS
 .3+|xref:attachment$elmer/ring_fin.pmo[Cooling fin around a cylinder] + 
@@ -85,14 +96,17 @@ The thesis has 498.378, 490.899 and 483.809 K, which do not follow from the thic
 |temperature at 25 mm (K)
 |498.939 (exact, Bessel functions)
 |498.939
-.3+|3e-09
-.3+|0
+|9e-09
+.3+|9e-09
+.3+|1
 |temperature at 35 mm (K)
 |495.601 (exact, Bessel functions)
 |495.601
+|9e-09
 |temperature at 45 mm (K)
 |494.650 (exact, Bessel functions)
 |494.650
+|9e-09
 
 .2+|Thesis, UPS
 .2+|xref:attachment$elmer/ring_fin3d.pmo[The same fin with its thickness] + 
@@ -100,22 +114,26 @@ The thesis does not say how the rim and the sides of its solid model were cooled
 |temperature of the middle at 25 mm (K)
 |499.242 (Elmer)
 |498.773
-.2+|8e-06
-.2+|1
+|5e-06
+.2+|5e-06
+.2+|4
 |temperature of the middle at 35 mm (K)
 |494.907 (Elmer)
 |494.672
+|5e-06
 
 .2+|Code development
 .2+|xref:attachment$elmer/poisson_line.pmo[Poisson equation on a line, constant source and source from a table]
 |value in the middle, constant source
 |0.500000 (exact)
 |0.500000
+|
 .2+|exact
-.2+|0
+.2+|1
 |value in the middle, source from the table
 |1.333333 (exact)
 |1.333333
+|
 
 |Code development
 |xref:attachment$elmer/poisson_square.pmo[Poisson equation on a square, source sin(2πx) cos(2πy)] + 
@@ -123,6 +141,7 @@ The document leaves the shape open.
 |value at (0.25, 0.5)
 |none given
 |-0.0137577
+|2e-08
 |2e-08
 |4
 
@@ -132,7 +151,8 @@ The manual gives no result, and temperatures in its example that mean nothing ph
 |highest temperature
 |none given
 |3.38270
-|6e-08
+|1e-06
+|1e-06
 |1
 
 |Thesis, UPS
@@ -141,8 +161,9 @@ The thesis does not give the stiffness that belongs to its displacements.
 |stress at the top, 1 m from the clamped end (kg/m²)
 |575620 (Elmer; 562245 from beam theory)
 |564216
-|5e-09
-|6
+|1e-06
+|1e-06
+|5
 
 .3+|Thesis, UPS
 .3+|xref:attachment$elmer/pulled_plate.pmo[Plate with a round hole, pulled with 2 MPa] + 
@@ -150,30 +171,37 @@ The document compares with an infinite plate. The sides of this one are five rad
 |stress across the hole, 5 cm from its centre (MPa)
 |6.0000 (exact for an infinite plate)
 |6.7202
-.3+|3e-07
-.3+|19
+|6e-07
+.3+|5e-08
+.3+|17
 |stress across the hole, 11 cm from its centre (MPa)
 |2.3347 (exact for an infinite plate)
 |2.4787
+|8e-08
 |stress across the hole, 25 cm from its centre (MPa)
 |2.0448 (exact for an infinite plate)
-|1.6885
+|1.6903
+|1e-03
 
 .4+|Thesis, UPS
 .4+|xref:attachment$elmer/step20.pmo[Flow over a step, Reynolds number 100]
 |speed at (-9.58, 0.5) (m/s)
 |1.0167 (Elmer; 1.0206 from Fluent)
 |1.0108
-.4+|3e-03, tolerance not reached
-.4+|460
+|7e-03
+.4+|7e-03, tolerance not reached
+.4+|582
 |speed at (-5.55, 0.5) (m/s)
 |1.2444 (Elmer; 1.2614 from Fluent)
 |1.2565
+|2e-02
 |speed at (-1.91, 0.5) (m/s)
 |1.1412 (Elmer; 1.1474 from Fluent)
 |1.1279
+|1e-02
 |speed at (1.87, 0.5) (m/s)
 |0.9355 (Elmer; 0.9318 from Fluent)
 |0.9383
+|2e-02
 
 |===

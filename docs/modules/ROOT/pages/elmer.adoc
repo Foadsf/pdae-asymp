@@ -8,7 +8,7 @@ Every one of them is on this page, also those that fail.
 
 * 29 of the 42 are solved, some of them in part.
 The remarks say which part.
-In six cases the program did not reach the tolerance set for it; the table marks them.
+In eight cases the program did not reach the tolerance set for it; the table marks them.
 * 13 are not. The second table gives the reason for each, and what an attempt showed.
 
 image::elmer-cases.webp[Six of the cases: a heated plate, a mode of a pentagon, the field of a capacitor, sound in a cavity, the driven cavity and a glacier on rock]
@@ -16,7 +16,9 @@ image::elmer-cases.webp[Six of the cases: a heated plate, a mode of a pentagon, 
 == Solved
 
 Every name is a link to the model. If it uses STEP files, put them in the same folder; they are {repo-url}/tree/main/docs/modules/ROOT/attachments/elmer[all together on GitHub].
-"Estimated error" is what the program itself reports, and the table says where it did not reach the tolerance set for the case; "time" is for a laptop with four cases running at once.
+"Estimated error" is what the program itself reports for the xref:reference/limits.adoc#what-the-error-estimate-means[solution as a whole], and the table says where it did not reach the tolerance set for the case.
+"Its error" is the estimated error of that number alone, as a share of it; for a small deviation it can be as large as the deviation itself. It is empty where nothing can be compared, as for eigenvalues, whose error is that of the solution.
+"Time" is for a laptop with four cases running at once.
 
 [.scroll]
 --

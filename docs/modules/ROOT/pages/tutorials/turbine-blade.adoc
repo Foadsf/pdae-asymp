@@ -29,14 +29,14 @@ $ pdae-asymp blade_cooling.pmo --inspect-step
 ----
 $ pdae-asymp blade_cooling.pmo --tol 5e-3 --eval x=0.95,y=0
 Status        : converged
-Est. rel. err : 3.3e-03
-Degree        : 19
-Coefficients  : 210
-Set by BC     : 195
+Est. rel. err : 1.8e-03
+Degree        : 25
+Coefficients  : 351
+Set by BC     : 255
 Laurent at    : 4 centre(s)
 
 --- Evaluation at x=0.95, y=0 ---
-  T = 0.910699742236
+  T = 0.910735105525
 ----
 
 image::blade.webp[Temperature between 0.22 at the channels and 0.94 at the trailing edge]

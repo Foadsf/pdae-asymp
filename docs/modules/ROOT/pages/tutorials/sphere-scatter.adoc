@@ -34,7 +34,7 @@ The value at `s = 0`, `m = -1` tells how loud the echo is far away, in the direc
 ----
 $ pdae-asymp sphere_scatter.pmo --eval s=0,m=-1
 Status        : converged
-Est. rel. err : 2.5e-07
+Est. rel. err : 8.9e-07
 Degree        : 19
 Coefficients  : 420
 
@@ -57,4 +57,4 @@ This example is inspired by a post in the COMSOL blog, where it is a benchmark f
 == What to try
 
 * `-p ka=5` makes the wave shorter. This is the animation above.
-* `-p ka=15` still works, with an estimated error of 1e-7. Shorter waves need higher degrees, until rounding errors take over.
+* `-p ka=15 --tol 1e-5` still works, with degree 50 and an estimated error of 5e-6. Shorter waves need higher degrees, until rounding errors take over.

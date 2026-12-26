@@ -132,9 +132,19 @@ Fractions of two polynomials for the unknown itself were tried and left out. The
 
 == What the error estimate means
 
-The estimate is the larger of two numbers: the change between the last two degrees, and the error in the boundary conditions at points that were not used to compute the coefficients. With corners, where the error of a slope can be large in one point, the mean square on the boundary counts.
-It is not a proven bound.
-In the tutorials with a known solution it is larger than the true error, unless both are at the level of rounding errors or the result is `not_converged`. A failed run can be much farther off than its estimate says. The estimate is never given smaller than 1e-15 for models that depend on time only; after many events, rounding errors of about 1e-14 can remain.
-Quantities that depend on a slope next to a corner, such as a total heat flow, can be less accurate than the field.
+The estimated error of an unknown is the largest difference from the true solution anywhere in the domain, edges and corners included, divided by the largest value of the computed solution. The components of a vector share one largest value. For an eigenvalue it is the relative error of the eigenvalue. xref:reference/method.adoc#choice-of-the-degree[How it is computed] is part of the method.
 
+It is not a proven bound. How good it is was measured on problems whose solutions are known: in one, two and three coordinates, in boxes, discs and STEP parts, steady, in time and for eigenvalues, linear and nonlinear, smooth, with singular corners, thin layers and moving fronts, with powers and other series, and at degrees that are far too low as well as high. The table shows the reported error divided by the true one. Below 1 the program promises too much. The errors are compared down to 3e-12, where rounding takes over.
+
+include::partial$error-estimates.adoc[]
+
+* *A large ratio* is normal for smooth solutions. Their error falls by orders of magnitude from one degree to the next, and what the program reports is about the error of the degree before the last.
+* *Two runs of 434 are below 1.* A thin layer with 100 Chebyshev polynomials, which are too few for it, is reported with an error of 100 % and is off by 500 %. A slope with an error of 2.9e-11 is reported with 2.7e-11. Before version 0.2.0, 57 runs were below 1, the worst by a factor of 8000 for an unknown and 3000 for an integral.
+* *Eigenvalues on free-form outlines* are not in the table, as no exact ones are known. Their estimates scatter: for the xref:tutorials/vibrations.adoc[guitar] one value is reported with an error of 5e-4 and changes by 4e-3 at a higher degree.
+* *An error of 1 or more* means that nothing is known about the solution. The true error can be larger still. The number ends at 100.
+* *Slopes, fluxes, stresses and integrals* have an error of their own, which `--integral` and `--range` print and xref:tutorials/python.adoc#errors-of-fluxes-and-stresses[`error_of`] returns. The estimated error of the unknowns says little about them: in the problems of the table, the true error of a slope or a flux was up to 1400 times as large. Next to a corner where the slope is infinite, no value of the slope is accurate.
+* The estimate cannot see an error in the model, nor a second solution of a nonlinear problem.
+* For models that depend on time only it is never given smaller than 1e-15. After many events, rounding errors of about 1e-14 can remain.
+
+`python benchmarks/estimates.py` computes the table anew; `benchmarks/results/estimates.json` has the true and the reported error of every run.
 For the Laplace equation with given boundary values the boundary error *is* a bound, by the maximum principle.

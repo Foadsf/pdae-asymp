@@ -22,10 +22,10 @@ $ pdae-asymp double_well.pmo
 Status        : converged
 Est. rel. err : 3.7e-07
 Degree        : 40
-   1  1.33855281987
-   2  1.34826917443
-   3  3.489710982
-   4  3.81921823288
+   1  1.33855279687   (error 9.4e-09)
+   2  1.34826917255   (error 1.0e-07)
+   3  3.48971098618   (error 8.5e-08)
+   4  3.81921824341   (error 2.3e-07)
 ----
 
 The hill has the height 4.

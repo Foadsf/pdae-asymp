@@ -31,7 +31,7 @@ Edges without a name are selected by their number, `on(Omega.#42)`.
 ----
 $ pdae-asymp examples/annulus.pmo --eval x=1,y=1 --compare "u=log(sqrt(x^2+y^2))/log(2)"
 Status        : converged
-Est. rel. err : 1.1e-15
+Est. rel. err : 3.8e-15
 Degree        : 10
 Coefficients  : 66
 Set by BC     : 74
@@ -40,7 +40,7 @@ Set by BC     : 74
   u = 0.5
 
 --- Deviation from the given reference (relative) ---
-  u: 5.55e-16
+  u: 9.99e-16
 ----
 
 image::annulus.webp[The field on the quarter annulus; with one warm edge the error falls from 1e-4 to 1e-13 when the degree rises from 3 to 16,title="Left: this model. Right: the same part with one warm edge, compared with the result of degree 24."]

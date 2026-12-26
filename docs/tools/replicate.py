@@ -23,6 +23,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Callable
 
+from checkout import own_errors, shown
+
 ROOT = Path(__file__).parents[2]
 MODELS = ROOT / "docs/modules/ROOT/attachments"
 RESULTS = Path(__file__).with_name("replicate_results.json")
@@ -83,6 +85,7 @@ def run(source: str, key: str) -> tuple[str, dict]:
         info = getattr(s.raw, "info", None) or {}
         found = {"status": s.status, "error": s.estimated_error, "seconds": round(took, 1), "degree": info.get("degree"),
                  "expansions": info.get("expansions", 1), "values": [float(w.of(s)) for w in case.wanted]}  # fmt: skip
+        found["errors"] = own_errors(s, [w.of for w in case.wanted], found["values"])
     except Exception as exc:  # a failure is a result as well
         found = {"status": "failed", "reason": f"{type(exc).__name__}: {exc}", "seconds": round(time.time() - start, 1)}
     return f"{source}:{key}", found
@@ -102,7 +105,7 @@ def show(source: str, name: str, found: dict) -> None:
 
 def tables(source: str, results: dict) -> None:
     cases = load(source)
-    lines = ['[cols="2,3,3,2,2,1,1",options="header"]', "|===", "|Where |Case |Quantity |Reference |Here |Estimated error |Time (s)", ""]
+    lines = ['[cols="2,3,3,2,2,1,1,1",options="header"]', "|===", "|Where |Case |Quantity |Reference |Here |Its error |Estimated error |Time (s)", ""]
     for c in cases.CASES:
         r = results.get(f"{source}:{c.key}")
         if r is None:
@@ -112,11 +115,11 @@ def tables(source: str, results: dict) -> None:
         note = " + " + "\n" + c.remark if c.remark else ""
         lines += [f"{span}|{c.where}", f"{span}|xref:attachment${c.model}[{c.title}]{note}"]
         if "values" not in r:
-            lines += ["|", "|", f"|not solved: {r['reason']}".replace("\n", " "), "|", f"|{r['seconds']:.0f}", ""]
+            lines += ["|", "|", f"|not solved: {r['reason']}".replace("\n", " "), "|", "|", f"|{r['seconds']:.0f}", ""]
             continue
         for k, (w, ours) in enumerate(zip(c.wanted, r["values"])):
             given = w.origin if w.reference is None else f"{format(w.reference, w.form) if w.reference else 0} ({w.origin})"
-            lines += [f"|{w.name}", f"|{given}", f"|{ours:{w.form}}"]
+            lines += [f"|{w.name}", f"|{given}", f"|{ours:{w.form}}", f"|{shown(r['errors'][k])}"]
             if k == 0:
                 bad = r["status"] in ("not_converged", "inconsistent", "underdetermined")
                 small = r["error"] is None or r["error"] < 1e-13

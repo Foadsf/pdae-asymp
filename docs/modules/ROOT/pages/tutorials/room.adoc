@@ -25,10 +25,9 @@ The walls absorb a part of the sound; `b` says how much.
 ----
 $ pdae-asymp room.pmo --tol 1e-1 --eval x=2,y=1.2,z=1.2
 Status        : converged
-Est. rel. err : 8.2e-02
-Principle     : stationary energy (Ritz)
-Degree        : 12
-Coefficients  : 910
+Est. rel. err : 3.4e-02
+Degree        : 21
+Coefficients  : 4048
 ----
 
 Time is not a variable of the solution, yet you have the sound at every moment: `p*cos(2*pi*f*t) - q*sin(2*pi*f*t)`.
@@ -42,13 +41,12 @@ Both are integrals of the polynomials over the walls:
 [cols="2,1",options="header"]
 |===
 |Power |value
-|sent out by the loudspeaker |4.63896
-|absorbed by the six walls |4.63896
+|sent out by the loudspeaker |4.64528
+|absorbed by the six walls |4.64524
 |===
 
-The balance is exact, because the energy contains it. It says nothing about the pressure itself.
-With `--tol 4e-2` the program goes on to degree 21, where the power is 4.6453. That takes one to three minutes.
-Right at the loudspeaker the pressure of degree 12 differs from this by 7 % of the largest pressure, within the estimated 8.2 %. Beyond 0.3 m from that wall the two results differ by at most 2 %.
+They agree to five digits. This was not prescribed.
+The estimated error of 3.4 % is that of the pressure at its worst place, right at the loudspeaker. The run takes one to three minutes.
 
 == What to try
 

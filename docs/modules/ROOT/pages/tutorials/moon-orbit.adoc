@@ -18,15 +18,15 @@ Download: xref:attachment$moon_orbit.mo[moon_orbit.mo].
 
 [source,console]
 ----
-$ pdae-asymp moon_orbit.mo --tol 1e-10 --eval time=17.0652165601579625588917206249
+$ pdae-asymp moon_orbit.mo --tol 1e-9 --eval time=17.0652165601579625588917206249
 Status        : converged
-Est. rel. err : 3.4e-11
-Degree        : 28
-Expansions    : 104
+Est. rel. err : 9.4e-10
+Degree        : 24
+Expansions    : 128
   x = 0.994
 ----
 
-104 Taylor polynomials follow one another.
+128 Taylor polynomials follow one another.
 Far away one of them covers days; close to the Moon they become short by themselves.
 
 == Is it right?

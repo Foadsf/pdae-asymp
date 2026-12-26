@@ -40,7 +40,7 @@ Expansions    : 7
   h = 0.0687074609658
   v = -0.0153541333847
   bounces = 6
-  abs(v) = 4.242512177
+  abs(v) = 4.242512177   (estimated error 4.2e-15)
 ----
 
 In three seconds the ball bounces six times and travels 4.24 m.
@@ -78,9 +78,9 @@ Download: xref:attachment$thermostat.mo[thermostat.mo].
 $ pdae-asymp thermostat.mo --integral "if heating then power else 0" --range T
 Status        : converged
 Expansions    : 11
-  if heating then power else 0 = 12.87238395
-  min T = 15 at time=0
-  max T = 21 at time=2.4771
+  if heating then power else 0 = 12.87238395   (estimated error 1.3e-14)
+  min T = 15 at time=0   (estimated error 2.1e-14)
+  max T = 21 at time=2.4771   (estimated error 2.1e-14)
 ----
 
 The heater uses 12.9 kWh in twelve hours and switches ten times.
@@ -106,8 +106,8 @@ Download: xref:attachment$sampled.mo[sampled.mo].
 $ pdae-asymp sampled.mo --range x
 Status        : converged
 Expansions    : 42
-  min x = -0.2391776471 at time=3.05386
-  max x = 1 at time=0
+  min x = -0.2391776471 at time=3.05386   (estimated error 1.0e-15)
+  max x = 1 at time=0   (estimated error 1.0e-15)
 ----
 
 If the computer looked all the time, the cart would always come to rest.

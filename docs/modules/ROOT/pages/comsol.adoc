@@ -19,7 +19,9 @@ image::comsol-cases.webp[Six of the cases: a pulley, diffusion around a grain, h
 == Solved
 
 Every name is a link to the model. If it uses STEP files, put them in the same folder; they are {repo-url}/tree/main/docs/modules/ROOT/attachments/comsol[all together on GitHub].
-"Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.
+"Estimated error" is what the program itself reports for the xref:reference/limits.adoc#what-the-error-estimate-means[solution as a whole].
+"Its error" is the estimated error of that number alone, as a share of it; for a small deviation it can be as large as the deviation itself. It is empty where nothing can be compared, as for eigenvalues, whose error is that of the solution.
+"Time" is for a laptop with four cases running at once.
 For a deviation, the reference is 0.
 
 [.scroll]

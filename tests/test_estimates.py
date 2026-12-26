@@ -102,7 +102,7 @@ def test_series_of_known_functions_keep_the_terms_of_long_steps() -> None:
     """A step in time may be longer than one, so that no term may be dropped for being small at one."""
     t = Series(np.eye(1, 31, 1)[0], 30)
     found = FUNCTIONS["exp"](-t).c
-    assert np.allclose(found * [math.factorial(k) for k in range(31)], (-1.0) ** np.arange(31), rtol=1e-12)
+    assert np.allclose(found * [float(math.factorial(k)) for k in range(31)], (-1.0) ** np.arange(31), rtol=1e-12)
 
 
 def test_eigenvalues_of_a_beam_to_twelve_digits() -> None:

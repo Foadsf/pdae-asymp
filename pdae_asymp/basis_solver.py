@@ -22,8 +22,8 @@ import sympy as sp
 from .bases import Compiled, Expansion, Family, Interval, Point
 from .jets import Jet, NotApplicable
 from .lambdas import lambdify
-from .polynomial import _boundary, _condition_rows, _Fit, _least_squares, _Setup
-from .results import SolveFailure, TaylorConfig, relative_change
+from .polynomial import _boundary, _checked, _condition_rows, _Fit, _least_squares, _Setup
+from .results import SolveFailure, TaylorConfig, projected, reconsidered, relative_change
 from .singular import Laurent
 from .watch import Stopped, limited, note, tick, too_long
 
@@ -155,6 +155,14 @@ class SeriesFit(_Fit):
     """A solution in these series, with the interface of a Taylor polynomial."""
 
     coupled = 0  # size of the largest group of coefficients that had to be computed together
+    loose = np.zeros(0)  # what rounding errors in the equations do to the coefficients, for one example
+
+    def rounding(self, values: dict[str, np.ndarray]) -> dict[str, float]:
+        """The same for the unknowns, whose values at the probes are given."""
+        other = copy(self)
+        other.c = self.loose
+        gaps = other.at_probes()
+        return relative_change({k: v - gaps[k] for k, v in values.items()}, values)
 
     def values(self, name: str, x: np.ndarray) -> np.ndarray:
         axes = self.ansatz.s.space.field_axes(name)
@@ -684,6 +692,14 @@ class LeastSquares:
             out[columns] = sla.solve_triangular(upper, half, check_finite=False)
         return out / self.size
 
+    def shaken(self, scale: float) -> np.ndarray:
+        """What rounding errors of this size in the equations do to the coefficients, for one random example."""
+        out, chance = np.zeros(len(self.size)), np.random.default_rng(0)
+        for _, columns, upper in self.parts:
+            if upper is not None:
+                out[columns] = sla.solve_triangular(upper, scale * chance.standard_normal(len(columns)), check_finite=False)
+        return out / self.size
+
 
 def start_values(a: SeriesAnsatz, cfg: TaylorConfig) -> np.ndarray:
     """The given start values, or the guess, as series."""
@@ -708,11 +724,12 @@ def start_values(a: SeriesAnsatz, cfg: TaylorConfig) -> np.ndarray:
 def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.ndarray, deadline: float, more=()) -> SeriesFit:
     """Coefficients for one choice of functions. `more` holds additional linear equations: (matrix, right-hand side)."""
     missing = iterations = coupled = 0
+    loose = np.zeros(a.n)
     for block in s.blocks:
         own = [b for b in balances if any(b.eq is e for e in (*block.interior, *block.conditions))]
         linear = all(block.is_linear(b.eq) for b in own)
         columns = np.concatenate([a.members(f) for f in s.fields if f in block.fields])
-        misfit, step, shorter, last, solver, slow = None, np.zeros(a.n), 0, np.inf, None, False
+        misfit, step, shorter, last, solver, slow, largest = None, np.zeros(a.n), 0, np.inf, None, False, 0.0
         for iteration in range(1, 42):
             tick()
             if iteration == 41:
@@ -731,7 +748,7 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
             if misfit is not None and not now < 1.5 * misfit and shorter < 6 and last > 1e-9:
                 shorter, c = shorter + 1, c - step / 2 ** (shorter + 1)
                 continue
-            misfit, shorter = now, 0
+            misfit, shorter, largest = now, 0, max(largest, now)
             if keep:
                 solution = solver.again(rhs)
             else:
@@ -750,10 +767,11 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
                 break
             slow, last = change > 0.1 * last or change > 0.03, change
         coupled = max([coupled, *(len(columns) for _, columns, _ in solver.parts)])
+        loose[columns] = solver.shaken(np.finfo(float).eps * max(largest, float(np.linalg.norm(solver.size * c[columns]))))
         missing, iterations = missing + solver.missing, max(iterations, iteration)
     out = SeriesFit(a, Laurent(s, 0), c, np.zeros(0), 0.0, 0.0, a.n, missing, iterations, "series")
-    out.coupled = coupled
-    for b in _boundary(s, max(a.degree // 2, 6), 3) if s.conditions else ():
+    out.coupled, out.loose = coupled, loose
+    for b in _checked(s, max(a.degree // 2, 6)) if s.conditions else ():
         _, _, f = _condition_rows(b, a, out.extra, c, out.q)
         out.boundary = max(out.boundary, float(np.max(np.abs(b.project(f) if b.eq.spec.whole else f), initial=0.0)))
     return out
@@ -767,14 +785,19 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
     """Raise the number of functions where the last coefficients are still large, until two results agree.
 
     `make(sizes)` returns the families (see `basis_choice.Maker`). The result is (error, fit, errors) of the best
-    attempt, and whether the solution is unique. With `cfg.degree` there are only two attempts, the
-    second with that number everywhere.
+    attempt, and whether the solution is unique. With `cfg.degree` there are three attempts, the
+    last with that number everywhere.
     `impatient` gives up when expensive attempts bring little, since there is another way.
     """
     balances = [compare(s, e) for e in (*s.interior, *s.conditions)]
     previous = old = best = None
     failure, history, unique, dims, spent = None, [], True, len(s.names), 0.0
-    last, halved, earlier = {}, 0, {}
+    last, halved, earlier, kept = {}, 0, {}, False
+    fine, changes = [], []  # how fine every attempt was, by the coordinate that grew most, and how much it changed
+    steps: dict[str, tuple[dict, float]] = {}  # the last change with more functions, and the last coefficients before
+    own: dict[str, float] = {}  # the last coefficients of every coordinate
+    waiting: list[str] = []  # coordinates that did not grow, although most of the error may come from them
+    turns = 1 + len(sizes)  # attempts without progress before it ends; the coordinates may grow in turn
     while True:
         a = SeriesAnsatz(s, make(sizes))
         began = clock.monotonic()
@@ -799,37 +822,53 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             sizes = make.then({k: grown(v, dims) for k, v in sizes.items()})
             continue
         spent = 3.0 * (clock.monotonic() - began)
+        now.before = previous
         if previous is None:
             unique = not now.nullity
-        values, tails = now.at_probes(), a.tails(now.c)
+        values, tails, before = now.at_probes(), a.tails(now.c), own
+        own = tails
         unseen = [b.unseen(a) for b in balances]
         hidden = max((v for u in unseen for v in u.values()), default=0.0)
         tails = {k: max([v, *(u.get(k, 0.0) for u in unseen)]) for k, v in tails.items()}
+        fine.append(fine[-1] * max(1.001, *(v / last[k] for k, v in sizes.items())) if fine else 1.0)
         if old is not None:
+            changes.append(relative_change(old, values))
             size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
-            # Both results share the error of a coordinate that has as many functions as before; its last ones show it.
-            ends = a.tails(now.c, 1.0)
-            shared = max((ends[k] for k, v in sizes.items() if last.get(k) == v), default=0.0)
-            errors = {k: max(v, now.boundary / size, hidden, shared) for k, v in relative_change(old, values).items()}
+            # Both results share the error of a coordinate that has as many functions as before. Its last coefficients
+            # show it, and the last step in which it had more shows how large an error belongs to such coefficients.
+            steps |= {k: (changes[-1], max(before[k], 1e-300)) for k, v in sizes.items() if last.get(k) != v}
+            ends, same, shared = a.tails(now.c, 1.0), [k for k, v in sizes.items() if last.get(k) == v], {}
+            for k in same:
+                change, coefficient = steps.get(k, ({}, 1.0))
+                shared[k] = {n: max(ends[k], change.get(n, 0.0) * min(own[k] / coefficient, 1.0)) for n in values}
+            loose = now.rounding(values)  # it is the same in all results, so that no change between them shows it
+            errors = {
+                n: max(v, now.boundary / size, hidden, loose[n], *(e[n] for e in shared.values()))
+                for n, v in projected(fine, changes).items()
+            }
+            if best is not None:
+                best = reconsidered(best, values)
             worst = max(errors.values())
             history.append(worst)
-            if best is None or worst < best[0]:
-                best = worst, now, errors
+            asked = bool(make.fixed) and make.finished(sizes)  # a number that the user has fixed is kept, whatever it gives
+            if best is None or cfg.degree or asked and not kept or worst < best[0]:
+                best, kept = (worst, now, errors), asked
             note(error=best[0])
-            if worst <= cfg.tol and sizes == make.then(sizes) or cfg.degree:
+            if make.finished(sizes) and (worst <= cfg.tol or cfg.degree):
                 break
             if impatient and now.coupled > 800 and spent > 0.1 * cfg.max_seconds and worst > 0.3 * max(history[-3:]):
                 break
             # A wave that is not resolved yet shows no progress at all, but its last coefficients are large. The step
             # that resolves it changes the solution a lot, so both results that are compared must look settled.
             settled = worst < 1e-3 or len(history) >= 8 and max(*tails.values(), *earlier.values()) < 0.01
-            if len(history) >= 5 and settled and min(history[-2:]) > 0.8 * min(history[:-2]):
+            if len(history) >= 5 and settled and min(history[-turns:]) > 0.8 * min(history[:-turns]):
                 break
+            waiting = [k for k, e in shared.items() if max(e.values()) > max(0.3 * worst, 0.1 * cfg.tol) and k not in make.fixed]
         previous, old, last, earlier = now, values, sizes, tails
         ranks = {k: max((b.rank_of_sources(k, 0.1 * cfg.tol) for b in balances), default=0) for k in sizes}
         free = {k: v for k, v in tails.items() if k in sizes and k not in make.fixed} or tails
         growing = [k for k, v in free.items() if k in sizes and v > max(0.1 * cfg.tol, 0.02 * max(free.values()))]
-        growing = growing or [max(sizes, key=lambda k: free.get(k, -1.0))]
+        growing = [*growing, *(k for k in waiting if k not in growing)] or [max(sizes, key=lambda k: free.get(k, -1.0))]
         new = make.then({k: max(grown(v, dims), min(ranks[k], 4 * v)) if k in growing else v for k, v in sizes.items()})
         if new == sizes:  # the user has fixed all of them
             break

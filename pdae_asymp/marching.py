@@ -15,6 +15,7 @@ import time as clock
 from collections.abc import Mapping
 from copy import copy
 from dataclasses import replace
+from functools import partial
 from itertools import pairwise
 
 import numpy as np
@@ -107,7 +108,7 @@ def march(
     Each stretch is made so short that both chains agree up to a share of the tolerance that grows with time.
     `size` holds the largest value of every unknown, as far as it is known already.
     """
-    from .polynomial import _fit, _inside_points, _Setup
+    from .polynomial import _fit, _Setup, place_probes
 
     axis = problem.time
     domain = model.domains[axis]
@@ -133,8 +134,7 @@ def march(
                 raise _Useless
             s.layers, s.onset = {}, onset and before[m] is None
             s.cost[s.names.index(axis)] = COST if len(s.names) <= 3 else 1
-            points = _inside_points(s, 400)
-            s.probes = {f: points for f in s.fields}
+            place_probes(s)
             fits.append(_fit(s, degree, cfg, None if before[m] is None else fits[0] if m else None, limit, plain=True))
         low, high = fits[0].at_probes(), fits[-1].at_probes()
         for n, v in high.items():
@@ -143,7 +143,7 @@ def march(
         return fits, gap
 
     def chain(degrees: tuple[int, int], strict: float, onset: bool = False):
-        before, fits, marks, gaps = [None, None], [], [start], []
+        before, fits, rough, marks, gaps = [None, None], [], [], [start], []
         length, carried, earlier, failed = total / 64, 0.0, np.inf, set()
         if onset:  # as long as possible: the longer the first stretch, the smoother is what the next one starts from
             length = min(total, Onset(_Setup(model), degrees[0]).reach())
@@ -178,6 +178,7 @@ def march(
                 if np.isfinite(earlier):
                     shorter, earlier = not shorter, np.inf
                 fits.append(now[1])
+                rough.append(now[0])
                 note(expansions=len(fits), degree=degrees[1], error=error)
                 marks.append(hi)
                 gaps.append(gap)
@@ -194,7 +195,7 @@ def march(
             else:
                 degrees = (degrees[0] + step, degrees[1] + step)
         errors = relative({n: max(g[n] for g in gaps) for n in gaps[0]})
-        return max(errors.values()), (np.array(marks), fits), errors, degrees[1]
+        return max(errors.values()), (np.array(marks), fits, rough), errors, degrees
 
     if not size:  # a rough solution tells how large the unknowns become
         before = [None]
@@ -221,9 +222,9 @@ def march(
             break
     if best is None:
         return None
-    worst, (marks, fits), errors, degree = best
+    worst, (marks, fits, rough), errors, degrees = best
 
-    def evaluate(points: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
+    def evaluate(points: Mapping[str, np.ndarray], fits=fits) -> dict[str, np.ndarray]:
         t = np.atleast_1d(np.asarray(points[axis], dtype=float))
         width = max(np.size(v) for v in points.values())
         t = np.broadcast_to(t, (width,))
@@ -239,7 +240,10 @@ def march(
     warnings = list(problem.warnings)
     if worst > cfg.tol:
         warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the estimated relative error is {worst:.1e}.")
-    info = {"degree": degree, "expansions": len(fits), "coefficients": sum(f.ansatz.n for f in fits)}
+    info = {"degree": degrees[1], "expansions": len(fits), "coefficients": sum(f.ansatz.n for f in fits)}
     info["boundary_error"] = max(f.boundary for f in fits)
     status = "converged" if worst <= cfg.tol else "not_converged"
-    return PolynomialResult(model, problem, status, evaluate, errors, info, warnings, chain=fits)
+    coarse = PolynomialResult(model, problem, "", partial(evaluate, fits=rough), {}, chain=rough, size=0.5 * degrees[1])
+    return PolynomialResult(
+        model, problem, status, evaluate, errors, info, warnings, chain=fits, size=float(degrees[1]), earlier=[coarse]
+    )

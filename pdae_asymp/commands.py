@@ -22,6 +22,7 @@ from .geometry import GeometryError, StepGeometry, load_step_geometry
 from .jets import NotApplicable
 from .parser import parse_modelica_file
 from .problem import IllPosed, build_problem
+from .quantities import errors_of
 from .results import SolveFailure, TaylorConfig
 from .solver import SolveConfig, SolveResult
 from .step_parser import StepParseError
@@ -372,12 +373,15 @@ def _render(solution: Solution, args: argparse.Namespace, evaluations, extra: di
             shown = ", ".join(f"{k}={v:g}" for k, v in point.items())
             out += f"\n\n--- Evaluation at {shown} ---\n" + "\n".join(f"  {k} = {v}" for k, v in values.items())
     if "integrals" in extra:
-        out += "\n\n--- Integrals ---\n" + "\n".join(f"  {k} = {v:.10g}" for k, v in extra["integrals"].items())
+        out += "\n\n--- Integrals ---\n" + "\n".join(
+            f"  {k} = {v:.10g}{_about(extra['integral_errors'][k])}" for k, v in extra["integrals"].items()
+        )
     if "ranges" in extra:
         out += "\n\n--- Smallest and largest values ---"
         for k, found in extra["ranges"].items():
             for word, (v, at) in zip(("min", "max"), found):
                 out += f"\n  {word} {k} = {v:.10g} at " + ", ".join(f"{n}={p:.6g}" for n, p in at.items())
+                out += _about(extra["range_errors"][k] and extra["range_errors"][k][word])
     if "comparison" in extra:
         out += "\n\n--- Deviation from the given reference (relative) ---\n"
         out += "\n".join(f"  {k}: {v:.2e}" for k, v in extra["comparison"].items())
@@ -385,6 +389,10 @@ def _render(solution: Solution, args: argparse.Namespace, evaluations, extra: di
         out += f"\n\n--- Expansion in {args.perturb.split('=')[0]} ---\n"
         out += "\n".join(f"  {k} = {v}" for k, v in extra["perturbation_series"].items())
     return out
+
+
+def _about(error: float | None) -> str:
+    return "" if error is None else f"   (estimated error {error:.1e})"
 
 
 def _is_real(text: str) -> bool:
@@ -595,8 +603,12 @@ def _run(args: argparse.Namespace) -> int:
 
     if args.integral:
         extra["integrals"] = {e: solution.integral(e) for e in args.integral}
+        extra["integral_errors"] = {e: solution.error_of(lambda s, e=e: s.integral(e)) for e in args.integral}
     if args.range:
         extra["ranges"] = {e: solution.extremes(e) for e in args.range}
+        ends = lambda s, e: [v for v, _ in s.extremes(e)]  # noqa: E731
+        errors = {e: errors_of(solution, lambda s, e=e: ends(s, e)) for e in args.range}
+        extra["range_errors"] = {e: None if v is None else dict(zip(("min", "max"), v.tolist())) for e, v in errors.items()}
 
     rendered = _render(solution, args, _evaluate(solution, points), extra)
     if args.output:

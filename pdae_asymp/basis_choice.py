@@ -23,7 +23,7 @@ from .basis_folds import find_folds
 from .basis_solver import SeriesAnsatz, SeriesFit, refine, span
 from .coordinates import in_own_coordinates, share_coordinates
 from .jets import NotApplicable
-from .polynomial import _inside_points, _modes, _Setup
+from .polynomial import _modes, _Setup, place_probes
 from .problem import IllPosed, build_problem
 from .results import PolynomialResult, TaylorConfig
 from .systems import refuse_cuts
@@ -132,6 +132,7 @@ class Maker:
 
     def __init__(self, s: _Setup, wanted: Wanted) -> None:
         self.s, self.wanted, self.fixed = s, wanted, {}
+        self.left: dict[str, list[int]] = {}  # the steps to the numbers that the user has fixed, the next one last
         for axis in s.names:
             own = [v.terms for (_, n), v in wanted.items() if n == axis]
             if own and all(own):
@@ -146,13 +147,22 @@ class Maker:
         return out
 
     def first(self, axis: str) -> int:
-        if size := self.fixed.get(axis):  # the first attempt has fewer, for the estimate; two, as odd and even ones alternate
-            return max(1, size - max(2, size // 5))
+        if size := self.fixed.get(axis):  # the first attempts have fewer, for the estimate; two, as odd and even ones alternate
+            self.left[axis] = [size, max(1, size - max(2, size // 5))]
+            return max(1, size - 2 * max(2, size // 5))
         return 8 if any(v.kind in ("taylor", "chebyshev") for (_, n), v in self.wanted.items() if n == axis) else 4
 
     def then(self, sizes: dict[str, int]) -> dict[str, int]:
         """The next numbers of functions, where the user has not fixed them."""
-        return {n: self.fixed.get(n, v) for n, v in sizes.items()}
+        return {n: self._step(n) if n in self.fixed else v for n, v in sizes.items()}
+
+    def _step(self, axis: str) -> int:
+        left = self.left[axis]
+        return left.pop() if len(left) > 1 else left[0]
+
+    def finished(self, sizes: dict[str, int]) -> bool:
+        """Whether the numbers that the user has fixed are reached."""
+        return all(sizes[n] == v for n, v in self.fixed.items())
 
 
 def _check(model: ModelSpec, problem, wanted: Wanted) -> None:
@@ -193,7 +203,7 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
     s = _Setup(model)
     if not s.conditions and not s.eigen:
         raise IllPosed("The model has no boundary or initial conditions.", "underdetermined")
-    s.probes = {f: _inside_points(s, 400) for f in s.fields}
+    place_probes(s)
 
     make = Maker(s, wanted)
     if cfg.degree:
@@ -244,9 +254,11 @@ def _solve(model: ModelSpec, cfg: TaylorConfig, wanted: Wanted) -> PolynomialRes
         info["newton_iterations"] = fit.iterations
     sizes = {n: np.abs(fit.c[fit.ansatz.members(n)]) for n in s.fields}
     terms = {n: int(np.count_nonzero(v > 1e-15 * v.max(initial=0.0))) for n, v in sizes.items()}
-    return PolynomialResult(
+    out = PolynomialResult(
         model, problem, status, fit.evaluate, errors, info, warnings, terms=terms, to_sympy=fit.to_sympy, fit=fit
     )
+    out.size, out.earlier = float(fit.ansatz.degree), fit.earlier(model, problem)
+    return out
 
 
 def _exact_result(model: ModelSpec, problem, cfg: TaylorConfig, found: tuple, lines: list[str]) -> PolynomialResult:
@@ -256,18 +268,24 @@ def _exact_result(model: ModelSpec, problem, cfg: TaylorConfig, found: tuple, li
         warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the estimated relative error is {worst:.1e}.")
     status = "converged" if worst <= cfg.tol else "not_converged"
     info = {"series": lines, "coefficients": fit.ansatz.n, "boundary_error": fit.boundary}
-    return PolynomialResult(model, problem, status, fit.evaluate, errors, info, warnings, to_sympy=fit.to_sympy, fit=fit)
+    out = PolynomialResult(model, problem, status, fit.evaluate, errors, info, warnings, to_sympy=fit.to_sympy, fit=fit)
+    out.size, out.earlier = float(fit.ansatz.degree), fit.earlier(model, problem)
+    return out
 
 
 def _chain_result(model: ModelSpec, problem, cfg: TaylorConfig, wanted: Wanted, time: str, found: tuple, warnings: list):
-    worst, (marks, fits), errors = found
+    worst, (marks, fits, coarse), errors = found
     if worst > cfg.tol:
         warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the estimated relative error is {worst:.1e}.")
     largest = max(fits, key=lambda f: f.ansatz.n)
     info = {"series": describe(largest.ansatz, wanted), "expansions": len(fits), "coefficients": sum(f.ansatz.n for f in fits)}
     info["boundary_error"] = max(f.boundary for f in fits)
     status = "converged" if worst <= cfg.tol else "not_converged"
-    return PolynomialResult(model, problem, status, chain_values(time, marks, fits), errors, info, warnings, chain=fits)
+    out = PolynomialResult(model, problem, status, chain_values(time, marks, fits), errors, info, warnings, chain=fits)
+    out.size = float(largest.ansatz.degree)
+    out.earlier = [PolynomialResult(model, problem, "", chain_values(time, marks, coarse), {}, chain=coarse)]
+    out.earlier[0].size = 0.5 * out.size  # the difference itself is the estimate, as for the unknowns
+    return out
 
 
 def _slow(fit, wanted: Wanted, tol: float) -> list[str]:

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextvars import ContextVar
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -12,7 +14,15 @@ from .jets import Jet, JetSpace, NotApplicable
 from .lambdas import lambdify
 from .polynomial import _boundary, _Equation, _outside, solve_polynomial
 from .problem import _classify
-from .results import PolynomialResult
+from .results import PolynomialResult, projected, rate, relative_change
+
+_FINER = ContextVar("finer", default=8)  # further points per short piece of an integral next to a corner; 0 for a comparison
+_ORDERS: ContextVar[list[int] | None] = ContextVar("orders", default=None)  # derivatives in the expressions that were read
+
+
+def _note_orders(jets) -> None:
+    if (seen := _ORDERS.get()) is not None:
+        seen += [sum(j.orders) for _, j in jets]
 
 
 def _fits(solution) -> list:
@@ -70,8 +80,8 @@ def _prepare(solution, fit, text: str, sharp: bool = False):
     shared = ("geometry", "names", "clock", "lo", "hi", "centre", "half", "holes", "layers", "onset", "corners", "outline")
     place = SimpleNamespace(**{k: getattr(home, k) for k in shared})
     place.parts, place.conditions, place.poles, place.moment = [], [eq], home.poles, home.moment
-    place._holds_on, place.sharp = home._holds_on, sharp
-    pieces = _boundary(place, max(fit.ansatz.degree, 20))
+    place._holds_on, place.sharp, place.finer = home._holds_on, sharp, _FINER.get()
+    pieces = _boundary(place, max(fit.ansatz.degree, 20) - (0 if place.finer else 4))
     system = solution.model.metadata.get("system")
     for b in pieces:
         b.w = b.w * factor
@@ -84,6 +94,7 @@ def _prepare(solution, fit, text: str, sharp: bool = False):
 def _row(space: JetSpace, spec):
     """The expression with its place, also if it contains no unknown, such as the length at(x = 0): 1."""
     row, names = _classify(space, spec), {x: n for n, x in space.axes.items()}
+    _note_orders(space.jets_in(row.expr))
     for part in spec.residual.atoms(sp.Subs):
         for x, value in zip(part.variables, part.point):
             if names.get(x) not in (None, *row.free, *row.fixed):
@@ -137,6 +148,7 @@ def evaluate(solution, text: str, coordinates: Mapping[str, np.ndarray]) -> np.n
         raise NotApplicable("Values are given at points, not on faces; use `integral` or `extremes` for on(...).")
     expr = space.lower(spec.residual)
     jets, axes = space.jets_in(expr), space.axes
+    _note_orders(jets)
     needed = {n for n, x in axes.items() if x in expr.free_symbols or any(x in j.point for _, j in jets)}
     if missing := sorted(needed - set(coordinates)):
         raise ValueError(f"{text!r} also needs {', '.join(missing)}.")
@@ -288,6 +300,64 @@ def _extremes_in_time(pieces, axis: str) -> tuple[tuple[float, dict[str, float]]
             value, at = sign * float(found.fun), float(found.x)
         out.append((value, {axis: at}))
     return out[0], out[1]
+
+
+def _pace(results: list[PolynomialResult], fine: list[float]) -> tuple[float, float]:
+    """How fast the unknowns settle: their last change as a share of the one before, and the power of the degree."""
+    if any(r.fit is None or r.fit.ansatz.s is not results[0].fit.ansatz.s for r in results):
+        return 0.25, 0.0
+    values, same = [r.fit.at_probes() for r in results][::-1], results[0].fit.ansatz.s.same
+    changes = [relative_change(a, b, same) for a, b in zip(values, values[1:])]
+    last, previous = max(changes[-1].values()), max(changes[-2].values())
+    rates = [rate(fine, [c[n] for c in changes]) for n in changes[-1] if changes[-1][n] > 1e-12]
+    return min(1.0, last / previous) if previous > 0 else 1.0, min((r or 0.0 for r in rates), default=0.0)
+
+
+def error_of(solution, quantity) -> float | None:
+    """The estimated error of whatever the function `quantity` computes from a solution, in its own unit.
+
+    A stress or a flux contains derivatives, which are less accurate than the unknowns, and an integral may be more
+    accurate. The quantity is therefore taken from the results of lower degree as well, and what all higher degrees would still
+    add is projected in the same way as for the unknowns. None if there is no other result to compare with.
+    """
+    found = errors_of(solution, quantity, each=False)
+    return None if found is None else float(found)
+
+
+def errors_of(solution, quantity, each: bool = True) -> np.ndarray | None:
+    """The same for every number of `quantity` by itself, or for all of them together."""
+    if not isinstance(solution.raw, PolynomialResult):
+        return None
+    results = [solution.raw, *solution.raw.earlier]
+    if len(results) < 2:
+        return None
+    orders = _ORDERS.set([])
+    try:
+        values = [np.asarray(quantity(replace(solution, raw=r)), dtype=float) for r in results][::-1]
+        order = max(_ORDERS.get(), default=1)
+    finally:
+        _ORDERS.reset(orders)
+    size = float(np.nanmax(np.abs(values[-1]), initial=0.0)) or 1.0
+    differ = lambda a, b: gap if (gap := np.nan_to_num(np.abs(b - a)) / size).ndim and each else np.max(gap, initial=0.0)  # noqa: E731
+    changes = [dict(np.ndenumerate(differ(a, b))) for a, b in zip(values, values[1:])]
+    fine = [r.size for r in results][::-1]
+    pace, least = _pace(results, fine) if len(changes) > 1 else (1.0, 0.0)
+    # Markov's inequality: the derivative of a polynomial is at most n^2 times as large as the polynomial, so every
+    # derivative costs at most two powers of the degree.
+    found = projected(fine, changes, least - 2 * max(order, 1))
+    if len(changes) > 1:
+        # One number can agree with the last one by chance. It is not taken to settle faster than the unknowns do.
+        earlier = projected(fine[:-1], changes[:-1])
+        found = {k: max(v, pace * earlier[k]) for k, v in found.items()}
+    out = np.array(list(found.values())).reshape(np.shape(differ(values[-1], values[-1])))
+    if solution.raw.fit is not None and (solution.raw.fit.ansatz.s.corners or solution.raw.fit.ansatz.s.holes):
+        # All degrees share the error of the integral itself, next to corners and holes; fewer points show it.
+        usual = _FINER.set(0)
+        try:
+            out = np.maximum(out, differ(np.asarray(quantity(solution), dtype=float), values[-1]))
+        finally:
+            _FINER.reset(usual)
+    return size * np.maximum(out, solution.raw.estimated_error)  # nor is it taken to be more accurate than the unknowns
 
 
 def integral(solution, text: str) -> float:

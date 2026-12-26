@@ -116,7 +116,9 @@ class Series:
             sizes = np.abs(taylor) * bound ** np.arange(len(taylor), dtype=float)
             tails = np.cumsum(sizes[::-1])[::-1]
         largest = float(np.abs(taylor[0])) or float(np.max(np.abs(taylor)))
-        if np.all(np.isfinite(tails)):
+        # That bound is for variables up to 1. The time of a step is not scaled, and dropping terms there gave every
+        # run the same error, which comparing runs cannot show; with one variable all terms cost little.
+        if delta.c.ndim > 1 and np.all(np.isfinite(tails)):
             last = max(1, int(np.count_nonzero(tails > 1e-17 * largest)))
         taylor = taylor[:last]
         # A polynomial of degree m needs about 2 sqrt(m) products instead of m if some powers are kept.

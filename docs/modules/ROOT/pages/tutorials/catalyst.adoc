@@ -50,7 +50,7 @@ Download: xref:attachment$comsol/packed_bed.pmo[packed_bed.pmo].
 ----
 $ pdae-asymp packed_bed.pmo --tol 1e-5 --eval x=1,r=0 --eval x=1,r=1
 Status        : converged
-Est. rel. err : 3.5e-07
+Est. rel. err : 3.6e-07
 Degree        : 22
 Expansions    : 7
 ----

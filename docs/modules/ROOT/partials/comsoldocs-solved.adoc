@@ -9,7 +9,7 @@
 |2e-11
 |over 100 %
 |1e-07
-|5
+|6
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid velocity 0.0254 m/s]
@@ -18,7 +18,7 @@
 |2e-11
 |over 100 %
 |7e-07
-|4
+|5
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, gas to liquid 0.0005685 m/s]
@@ -54,7 +54,7 @@
 |3e-10
 |over 100 %
 |4e-07
-|4
+|5
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid to solid 0.001 m/s]
@@ -63,7 +63,7 @@
 |3e-10
 |over 100 %
 |3e-07
-|4
+|5
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid to solid 0.1 m/s]
@@ -72,7 +72,7 @@
 |3e-10
 |over 100 %
 |3e-07
-|4
+|5
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, reaction rate 0.1 1/s]
@@ -81,7 +81,7 @@
 |2e-10
 |over 100 %
 |1e-07
-|5
+|4
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, reaction rate 10.0 1/s]
@@ -90,7 +90,7 @@
 |3e-12
 |over 100 %
 |3e-07
-|5
+|6
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, reaction rate 100.0 1/s]
@@ -99,7 +99,7 @@
 |3e-15
 |over 100 %
 |1e-07
-|7
+|9
 
 |Thesis
 |xref:attachment$comsoldocs/network_bed.pmo[Reaction network in the packed bed]
@@ -108,7 +108,7 @@
 |5e-12
 |over 100 %
 |3e-07
-|22
+|32
 
 |Thesis
 |xref:attachment$comsoldocs/langmuir_bed.pmo[Langmuir-Hinshelwood kinetics in the packed bed] + 
@@ -118,7 +118,7 @@ With the constants of the thesis, which gives no value for this case.
 |4e-09
 |7e-08
 |2e-08
-|70
+|72
 
 |Thesis
 |xref:attachment$comsoldocs/bed_plane.pmo[Packed bed, axisymmetric]
@@ -127,7 +127,7 @@ With the constants of the thesis, which gives no value for this case.
 |2e-09
 |over 100 %
 |8e-07
-|23
+|25
 
 .2+|Thesis
 .2+|xref:attachment$comsoldocs/channel.pmo[Channel of a monolith with copper walls] + 
@@ -137,7 +137,7 @@ Flow between flat walls. The concentration jumps where the walls begin.
 |0.360000
 |4e-07
 .2+|4e-07
-.2+|6
+.2+|15
 |largest deviation behind a fifth of the length
 |0 (exact series)
 |2e-08
@@ -180,7 +180,7 @@ Chebyshev polynomials; with powers the error stays at 3e-2.
 |3e-10
 |over 100 %
 |2e-09
-|306
+|300
 
 .3+|Manual
 .3+|xref:attachment$comsoldocs/stabilization.pmo[Transport with little diffusion (stabilization)] + 
@@ -221,6 +221,6 @@ The space between the rings, with formulas in `z`: `--method taylor --order 12`.
 |1e-06
 |
 |none given
-|13
+|11
 
 |===

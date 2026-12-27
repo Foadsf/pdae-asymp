@@ -27,7 +27,7 @@
 |5e-16
 |3e-01
 |exact
-|0
+|1
 
 |SymPy manual, ordinary differential equations
 |xref:attachment$series/riccati.pmo[Riccati equation]
@@ -126,7 +126,7 @@
 |2e-16
 |
 |exact
-|0
+|1
 
 |SymPy manual, ordinary differential equations
 |xref:attachment$series/euler3.pmo[x² f'' - 2 x f' + 2 f = x⁴]
@@ -163,7 +163,7 @@ One of several solutions; the start values choose it.
 |3e-15
 |over 100 %
 |4e-13
-|0
+|1
 
 |SymPy manual, ordinary differential equations
 |xref:attachment$series/separable.pmo[f f' + x = 3 x f²]
@@ -181,7 +181,7 @@ One of several solutions; the start values choose it.
 |8e-16
 |over 100 %
 |exact
-|0
+|1
 
 |SymPy manual, ordinary differential equations
 |xref:attachment$series/coefficients.pmo[(x + f + 1) f' + f - 6 x + 1 = 0]
@@ -245,7 +245,7 @@ The singular point x = 0 lies inside; the polynomial passes through it.
 |4e-15
 |over 100 %
 |2e-12
-|0
+|1
 
 |Blog on power series in SymPy
 |xref:attachment$series/sine_product.pmo[f' = sin(x f) about x = 2]
@@ -340,7 +340,7 @@ The other solution has f' = -1; the start value chooses.
 |0e+00
 |
 .2+|exact
-.2+|0
+.2+|1
 |largest error of g
 |0 (exact)
 |2e-16
@@ -379,7 +379,7 @@ The other solution has f' = -1; the start value chooses.
 |5e-14
 |over 100 %
 |1e-13
-|0
+|1
 
 |Mathematica Stack Exchange
 |xref:attachment$series/catenary.pmo[x x'' - 1 - x'² = 0]
@@ -515,7 +515,7 @@ The manual computes until t = 10. The waves are about 0.05 wide on a length of 8
 |0.8440
 |3e-01
 |3e-01, tolerance not reached
-|632
+|628
 
 |Spectral method, Wikipedia
 |xref:attachment$series/poisson_periodic.pmo[Poisson equation with periodic sides] + 
@@ -545,6 +545,6 @@ The power series in time about t = 0 converges nowhere. Functions fitted over th
 |1e-07
 |over 100 %
 |3e-06
-|31
+|30
 
 |===

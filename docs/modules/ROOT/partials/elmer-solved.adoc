@@ -41,7 +41,7 @@ Elmer prints no number.
 |+0.1 %
 |2e-02
 |4e-03
-|12
+|11
 
 |GUI 9
 |xref:attachment$elmer/plate.pmo[Clamped L-shaped plate] + 
@@ -52,7 +52,7 @@ Elmer prints no number. It uses Reissner-Mindlin elements, this model is a thin 
 |
 |6e-07
 |2e-07
-|11
+|10
 
 .6+|GUI 10
 .6+|xref:attachment$elmer/pentagon.pmo[Modes of a pentagon] + 
@@ -98,7 +98,7 @@ Elmer's plate elements on one mesh; the higher the mode, the coarser that mesh.
 |-0.1 %
 |7e-04
 |7e-04
-|9
+|8
 
 .2+|GUI 12
 .2+|xref:attachment$studio/two_balls.pmo[Capacitance of two balls] + 
@@ -122,9 +122,9 @@ The values in the third column are the approximate formulas that the tutorial co
 |0.965
 |0.976
 |+1.1 %
-|1e+00
-|1e+00, tolerance not reached
-|35
+|6e-01
+|6e-01, tolerance not reached
+|29
 
 .2+|GUI 14
 .2+|xref:attachment$elmer/wire.pmo[Wire with alternating current]
@@ -134,7 +134,7 @@ The values in the third column are the approximate formulas that the tutorial co
 |+0.2 %
 |3e-12
 .2+|1e-13
-.2+|24
+.2+|20
 |largest imaginary part (mT)
 |5.22
 |5.291
@@ -150,7 +150,7 @@ Elmer prints no number.
 |
 |2e-02
 |2e-02, tolerance not reached
-|280
+|268
 
 .2+|GUI 17
 .2+|xref:attachment$elmer/cavity.pmo[Sound in a cavity]
@@ -160,7 +160,7 @@ Elmer prints no number.
 |+1.4 %
 |4e-07
 .2+|4e-07
-.2+|43
+.2+|37
 |smallest pressure
 |0.21
 |0.2111
@@ -176,7 +176,7 @@ The values differ. The power balance of this solution closes, and finite differe
 |-70.2 %
 |9e-04
 .2+|9e-04
-.2+|38
+.2+|32
 |power out / power in
 |
 |0.99996
@@ -191,7 +191,7 @@ The values differ. The power balance of this solution closes, and finite differe
 |-5.2 %
 |2e-02
 .3+|9e-03, tolerance not reached
-.3+|486
+.3+|497
 |largest velocity
 |1.5
 |1.503
@@ -212,7 +212,7 @@ Elmer compares with these values of Ghia, Ghia and Shin (1982).
 |+0.4 %
 |3e-03
 .3+|3e-03, tolerance not reached
-.3+|88
+.3+|79
 |smallest v on y = 0.5
 |-0.44993
 |-0.4535
@@ -265,7 +265,7 @@ Elmer prints no number.
 |
 |4e-02
 |4e-02, tolerance not reached
-|45
+|38
 
 |GUI 30
 |xref:attachment$elmer/crossing.pmo[Channels of a chip] + 
@@ -276,7 +276,7 @@ Potential only; Elmer prints no number. The transport of the species is not solv
 |
 |5e-05
 |5e-05
-|22
+|21
 
 .4+|non-GUI 1
 .4+|xref:attachment$elmer/beam_modes.pmo[Modes of a silicon beam] + 
@@ -287,7 +287,7 @@ With a stationary energy the lower value is the better one.
 |-2.6 %
 |
 .4+|1e-02, tolerance not reached
-.4+|375
+.4+|372
 |ω² of mode 2 (10⁶/s²)
 |48.176
 |47.73
@@ -313,7 +313,7 @@ Elmer prints no number.
 |
 |1e-07
 |1e-07
-|13
+|12
 
 |non-GUI 9
 |xref:attachment$elmer/poisson1d.pmo[Poisson equation on a line]
@@ -334,7 +334,7 @@ Elmer prints no number. The flow runs in both directions at times, as in Elmer's
 |
 |7e-04
 .2+|7e-04
-.2+|4
+.2+|6
 |largest velocity
 |
 |11.91
@@ -350,7 +350,7 @@ Elmer prints no number. The left half is drawn. The way to this state is in the 
 |
 |8e-07
 .2+|8e-07
-.2+|13
+.2+|12
 |largest temperature
 |
 |14.25862
@@ -366,7 +366,7 @@ The ends are pressed together by 1.2 cm, twice the thickness of the rod. The coo
 |-0.3 %
 |7e-03
 .2+|3e-03
-.2+|738
+.2+|922
 |movement of the axis where the bend begins (cm)
 |0.3615
 |0.3632
@@ -382,7 +382,7 @@ The ends are pressed together by 1.2 cm, twice the thickness of the rod. The coo
 |+1.2 %
 |7e-02
 .2+|7e-02, tolerance not reached
-.2+|842
+.2+|971
 |electric resistance (ohm)
 |21505
 |21240

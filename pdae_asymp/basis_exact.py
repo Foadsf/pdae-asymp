@@ -20,7 +20,7 @@ from .basis_more import _eigen
 from .basis_solver import Balance, SeriesAnsatz, SeriesFit, grown
 from .jets import Jet, JetSpace, NotApplicable
 from .polynomial import _boundary, _closed_loops, _condition_rows, _Fit, _inside_points, _least_squares, _Setup
-from .results import SolveFailure, TaylorConfig, projected, reconsidered, relative_change
+from .results import SolveFailure, TaylorConfig, projected, reconsidered, relative_change, sizes_of
 from .singular import Laurent
 
 RATE = "_rate"
@@ -43,7 +43,7 @@ def _fit_conditions(s: _Setup, a, chosen: list, degree: int, kind: type[_Fit]) -
     out = kind(a, none, c / size, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "conditions")
     for b in _boundary(s, degree, 3):
         _, _, f = _condition_rows(b, a, none, out.c, out.q)
-        out.boundary = max(out.boundary, float(np.max(np.abs(f), initial=0.0)))
+        out.breaks(b, float(np.max(np.abs(f), initial=0.0)))
     return out
 
 
@@ -68,10 +68,9 @@ def _settle(s: _Setup, attempts: Callable, cfg: TaylorConfig) -> tuple:
         previous = now
         fine.append(float(now.ansatz.n))
         if old is not None:
-            size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
-            least = max(now.boundary / size, getattr(now.ansatz, "rounding", 0.0))
+            gaps, least = now.violated(sizes_of(values)), getattr(now.ansatz, "rounding", 0.0)
             changes.append(relative_change(old, values))
-            errors = {k: max(v, least) for k, v in projected(fine, changes).items()}
+            errors = {k: max(v, gaps[k], least) for k, v in projected(fine, changes).items()}
             if best is not None:
                 best = reconsidered(best, values)
             worst = max(errors.values())

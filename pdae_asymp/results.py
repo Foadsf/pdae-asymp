@@ -140,6 +140,14 @@ def drift_of(value: complex, degrees: list[int], before: list[np.ndarray]) -> tu
     return changes[-1], _projected(degrees[-1 - len(changes) :], changes)
 
 
+def sizes_of(values: dict[str, np.ndarray], same: dict[str, set[str]] | None = None) -> dict[str, float]:
+    """The largest value of every unknown, or of all of them if it is zero. For `same` see `relative_change`."""
+    same, own = same or {}, {n: float(np.max(np.abs(v), initial=0.0)) for n, v in values.items()}
+    largest = max(own.values(), default=0.0)
+    out = {n: max(own[m] for m in same.get(n, {n}) | {n} if m in own) for n in own}
+    return {n: v if v > 1e-12 * largest else largest for n, v in out.items()}
+
+
 def relative_change(
     a: dict[str, np.ndarray], b: dict[str, np.ndarray], same: dict[str, set[str]] | None = None
 ) -> dict[str, float]:
@@ -147,13 +155,9 @@ def relative_change(
 
     `same` names the unknowns that are one quantity in several parts, such as a temperature; they share one size.
     """
-    out, same = {}, same or {}
-    largest = max((np.max(np.abs(v), initial=0.0) for v in b.values()), default=0.0)
+    out, sizes = {}, sizes_of(b, same)
     for name, fine in b.items():
-        size = max(float(np.max(np.abs(b[n]), initial=0.0)) for n in same.get(name, {name}) | {name} if n in b)
-        gap = np.max(np.abs(fine - a[name]), initial=0.0)
-        if size <= 1e-12 * largest:
-            size = largest
+        gap, size = np.max(np.abs(fine - a[name]), initial=0.0), sizes[name]
         out[name] = float(gap / size) if size > 1e-300 else float(gap)
         if not np.isfinite(out[name]):
             out[name] = float("inf")

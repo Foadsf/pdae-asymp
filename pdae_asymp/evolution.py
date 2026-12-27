@@ -25,7 +25,7 @@ from .events import Events
 from .jets import Jet, NotApplicable
 from .lambdas import lambdify
 from .problem import IllPosed, Problem, build_problem, differentiate_rows
-from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change
+from .results import PolynomialResult, SolveFailure, TaylorConfig, relative_change, sizes_of
 from .tps import NOT_ANALYTIC, Series, compile_series
 from .watch import limited, note, tick
 
@@ -67,17 +67,24 @@ class _DerivativeArray:
 
 
 def _gauss_newton(array: _DerivativeArray, t: float, v: np.ndarray, max_iter: int = 80):
-    """Minimum-change solution of a possibly rectangular consistent system."""
+    """Minimum-change solution of a possibly rectangular consistent system.
+
+    Also returns whether it satisfies every equation, and how much the last step still changed every value.
+    """
     v = v.copy()
-    f = array.residual(t, v)
+    f, before, step = array.residual(t, v), np.inf, np.full(len(v), np.inf)
     for _ in range(max_iter):
         jac = array.jacobian(t, v)
         if not (np.all(np.isfinite(f)) and np.all(np.isfinite(jac))):
-            return v, np.inf
+            return v, False, step
         step = -np.linalg.lstsq(jac, f, rcond=1e-12)[0]
         if np.max(np.abs(step), initial=0.0) <= 1e-14 * max(1.0, np.max(np.abs(v), initial=0.0)):
-            v = v + step
-            break
+            v = v + step  # small beside the largest value, but perhaps not yet beside a small one
+            now = np.max(np.abs(step) / np.maximum(np.abs(v), 1e-300), initial=0.0)
+            if now <= 1e-14 or not now < 0.5 * before:
+                break
+            f, before = array.residual(t, v), now
+            continue
         damping, base = 1.0, np.linalg.norm(f)
         while damping > 1e-6:
             trial = v + damping * step
@@ -86,8 +93,21 @@ def _gauss_newton(array: _DerivativeArray, t: float, v: np.ndarray, max_iter: in
                 break
             damping *= 0.5
         v, f = trial, g
-    f = array.residual(t, v)
-    return v, (float(np.max(np.abs(f), initial=0.0)) if np.all(np.isfinite(f)) else np.inf)
+    return v, _holds(array, t, v), np.abs(step)
+
+
+def _holds(array: _DerivativeArray, t: float, v: np.ndarray) -> bool:
+    """Whether every equation is satisfied, compared with its own terms.
+
+    The largest unknown may be a pressure of 1e9, or a high derivative, and says nothing about an equation in which it does
+    not occur; only its rounding error may reach that one.
+    """
+    f, jac = array.residual(t, v), array.jacobian(t, v)
+    if not (np.all(np.isfinite(f)) and np.all(np.isfinite(jac))):
+        return False
+    terms = np.abs(jac) @ np.abs(v) + np.abs(f - jac @ v)
+    noise = 1e-14 * np.max(np.abs(v), initial=1.0) * np.max(np.abs(jac), axis=1, initial=0.0)
+    return bool(np.all(np.abs(f) <= 1e-9 * terms + noise + 1e-15))
 
 
 def _start_value(problem: Problem, name: str, order: int = 0) -> float:
@@ -136,8 +156,8 @@ def consistent_start(
             for slot, value in (near or {}).items():
                 if slot in array.slots:
                     guess[array.slots[slot]] = value
-            v, gap = _gauss_newton(array, t0, guess)
-            if gap <= 1e-9 * max(1.0, np.max(np.abs(v))):
+            v, solved, array.unsure = _gauss_newton(array, t0, guess)
+            if solved:
                 best = (array, _as_given(problem, array, v, [*hard, *soft] if given is not hard else hard))
                 break
         if best:
@@ -462,8 +482,7 @@ def _jump(problem: Problem, hidden, t: float, low: list[np.ndarray], new: dict[s
             w[loose] -= step
             if np.max(np.abs(step), initial=0.0) <= 1e-14 * max(1.0, np.max(np.abs(w))):
                 break
-        gap = np.max(np.abs(hidden.residual(t, w)), initial=0.0)
-        if np.isfinite(gap) and gap <= 1e-9 * max(1.0, np.max(np.abs(w))):
+        if _holds(hidden, t, w):
             for (n, m), value in zip(slots, w):
                 low[problem.unknowns.index(n)][m] = value / math.factorial(m)
             return
@@ -486,16 +505,26 @@ def _evaluator(problem: Problem, pieces):
     return evaluate
 
 
+def _unsure_start(problem: Problem, array: _DerivativeArray, values: dict[str, np.ndarray]) -> dict[str, float]:
+    """How little is known of the values at the start, relative to the size of the unknowns.
+
+    Every run begins with them, so that no difference between two runs shows their error.
+    """
+    sizes = sizes_of(values)
+    return {n: float(array.unsure[array.slots[n, 0]]) / (sizes[n] or 1.0) for n in problem.unknowns}
+
+
 def solve_algebraic(problem: Problem, cfg: TaylorConfig) -> PolynomialResult:
     array, v, warnings = consistent_start(problem, cfg)
     values = {n: v[array.slots[n, 0]] for n in problem.unknowns}
+    unsure = _unsure_start(problem, array, values)
     cond = np.linalg.cond(array.jacobian(0.0, v))
     return PolynomialResult(
         problem.model,
         problem,
         "converged",
         lambda points: {n: np.full(max((np.size(p) for p in points.values()), default=1), x) for n, x in values.items()},
-        {n: float(min(1.0, 1e-16 * cond)) for n in values},
+        {n: float(max(min(1.0, 1e-16 * cond), unsure[n])) for n in values},
         {"unknowns": len(values)},
         warnings,
     )
@@ -574,7 +603,8 @@ def _solve_evolution(problem: Problem, cfg: TaylorConfig, found) -> PolynomialRe
             if max(errors.values()) <= cfg.tol:
                 break
         previous = values
-    errors = {n: max(e, 1e-15) for n, e in errors.items()}  # equal results still carry rounding errors
+    unsure = _unsure_start(problem, array, values)
+    errors = {n: max(e, 1e-15, unsure[n]) for n, e in errors.items()}  # equal results still carry rounding errors
     worst = max(errors.values())
     if worst > cfg.tol:
         warnings.append(f"Requested tolerance {cfg.tol:g} not reached; the estimated relative error is {worst:.1e}.")

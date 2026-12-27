@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from copy import copy
+from itertools import pairwise
 import time as clock
 
 import numpy as np
@@ -13,9 +14,9 @@ import scipy.linalg as sla
 from . import energy
 from .basis_solver import MAX_COUPLED, Balance, SeriesAnsatz, SeriesFit, _kron, fit, groups, grown, span, start_values
 from .bases import Family, Interval, Point
-from .jets import NotApplicable, max_orders
+from .jets import Jet, NotApplicable, max_orders
 from .polynomial import _Block, _polynomial_eigen, _Setup, place_probes
-from .results import SolveFailure, TaylorConfig, drift_of, relative_change
+from .results import SolveFailure, TaylorConfig, drift_of, relative_change, sizes_of
 
 Make = Callable[[dict[str, int]], dict[tuple[str, str], Family]]
 
@@ -264,6 +265,19 @@ def march(
             length = (hi - lo) * (1.5 if tails[axis] < 1e-3 * share else 1.15 if tails[axis] < 0.1 * share else 1.0)
         return marks, fits, now
 
+    def torn(before: SeriesFit, after: SeriesFit) -> dict[str, float]:
+        """How far values and velocities jump from one stretch to the next: its start values are conditions too."""
+        out = {}
+        for n in s.fields:
+            args = s.model.fields[n].domain_args
+            x, out[n] = after.ansatz.s.compared(n).copy(), 0.0
+            x[:, k] = after.ansatz.s.lo[k]
+            for order in range(orders.get(n, 0)):
+                jet = Jet(n, tuple(order if m == axis else 0 for m in args), s.space.field_axes(n))
+                gap = np.max(np.abs(after.derivative(jet, x) - before.derivative(jet, x)))
+                out[n] = max(out[n], float(gap) * after.ansatz.s.half[k] ** order)
+        return out
+
     best = None
     for share in (0.1 * cfg.tol, 1e-3 * cfg.tol):
         try:
@@ -278,9 +292,9 @@ def march(
         pairs = [({n: f.values(n, g.ansatz.s.compared(n)) for n in s.fields}, g.at_probes()) for f, g in zip(coarse, fine)]
         low, high = ({n: np.concatenate([p[i][n] for p in pairs]) for n in s.fields} for i in (0, 1))
         errors = relative_change(low, high)
-        size = max(float(np.max(np.abs(v))) for v in high.values()) or 1.0
-        gap = max(f.boundary for f in fine) / size
-        errors = {n: max(v, gap) for n, v in errors.items()}
+        own = sizes_of(high)
+        gaps = [f.violated(own) for f in fine] + [{n: v / own[n] for n, v in torn(f, g).items()} for f, g in pairwise(fine)]
+        errors = {n: max([v, *(g[n] for g in gaps)]) for n, v in errors.items()}
         worst = max(errors.values())
         if best is None or worst < best[0]:
             best = worst, (np.array(marks), fine, coarse), errors

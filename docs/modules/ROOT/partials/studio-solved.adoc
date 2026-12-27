@@ -40,7 +40,7 @@
 |0.40094
 |5e-03
 |8e-04
-|21
+|22
 
 |Library, Verification
 |xref:attachment$studio/cantilever_modes.pmo[Cantilever, eigenfrequencies in 3D]
@@ -49,7 +49,7 @@
 |40.81
 |
 |3e-03, tolerance not reached
-|463
+|414
 
 |NASTRAN-95
 |xref:attachment$studio/pulled_bar3d.pmo[Bar pulled with 10 kN, 3D]
@@ -86,7 +86,7 @@ Thin plate; Elmer's elements include shear.
 |0.448424
 |3e-05
 |7e-06
-|2
+|3
 
 |Verification
 |xref:attachment$studio/plate_strip.pmo[Strip of a plate, held at one end]
@@ -125,7 +125,7 @@ Thin plate; Elmer's elements include shear.
 |88.2470
 |
 |2e-07
-|3
+|2
 
 |Verification
 |xref:attachment$studio/plate_capacitor.pmo[Parallel plates]
@@ -134,7 +134,7 @@ Thin plate; Elmer's elements include shear.
 |0e+00
 |
 |exact
-|0
+|1
 
 |Verification
 |xref:attachment$studio/diffusion_strip.pmo[Diffusion through a strip]
@@ -199,7 +199,7 @@ Unbounded air.
 |9e-12
 |over 100 %
 |9e-08
-|2
+|3
 
 .5+|Electrochemistry
 .5+|xref:attachment$studio/cell_kinetics.pmo[Cell with five laws for the current]
@@ -208,7 +208,7 @@ Unbounded air.
 |10000.000000
 |exact
 .5+|exact
-.5+|1
+.5+|2
 |current density, linear law (A/m²)
 |190.893763 (root of one equation)
 |190.893763
@@ -281,7 +281,7 @@ The voltage is a coordinate.
 |215.05229
 |2e-08
 .2+|2e-08
-.2+|11
+.2+|12
 |centre after 300 s (°C)
 |21.92959 (exact series)
 |21.92959
@@ -342,7 +342,7 @@ The load is a coordinate, so one solution holds for all load steps.
 |0.414214
 |exact
 |exact
-|18
+|15
 
 .3+|Nonlinear mechanics
 .3+|xref:attachment$studio/beam_modes.pmo[Beam on two pins]
@@ -402,7 +402,7 @@ The load is a coordinate, so one solution holds for all load steps.
 |65.724
 |
 .3+|7e-06
-.3+|2
+.3+|1
 |stress of mode 3 (MPa)
 |586.3 (Elmer; 588.0 from beam theory with shear)
 |586.29
@@ -420,7 +420,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |0.2100
 |2e-06
 .3+|3e-07
-.3+|181
+.3+|164
 |equivalent stress at (19, 54) mm, 8000 rpm (MPa)
 |1.947 (Elmer)
 |1.940
@@ -437,7 +437,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |500000
 |3e-07
 .2+|3e-07
-.2+|33
+.2+|26
 |capacitance / permittivity
 |none given
 |6.642713
@@ -450,7 +450,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |2125.9
 |4e-05
 .2+|3e-09
-.2+|13
+.2+|11
 |current density in the trough (A/m²)
 |1875.0 (Elmer)
 |1874.8
@@ -472,7 +472,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |3.414
 |9e-02
 .2+|9e-04
-.2+|4
+.2+|5
 |removed metal, mean (µm)
 |34.80 (Elmer)
 |34.81
@@ -485,7 +485,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |1.50000
 |2e-05
 .2+|1e-05
-.2+|95
+.2+|81
 |velocity half a height behind the inlet, in the middle
 |none given
 |1.39827
@@ -498,7 +498,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |0.09994
 |2e-03
 |2e-03, tolerance not reached
-|11
+|12
 
 .2+|NASTRAN-95
 .2+|xref:attachment$studio/strip_modes.pmo[Cantilever, frequencies in 2D]
@@ -507,7 +507,7 @@ Elmer's largest value is an average over the elements around a point, which cuts
 |40.71
 |
 .2+|6e-05
-.2+|81
+.2+|69
 |second frequency (Hz)
 |252.3 (Elmer; 255.5 from beam theory)
 |252.2
@@ -521,7 +521,7 @@ Elmer: 1.05805 mA, 2 % too high because the current is infinite at the edge of t
 |1.035647
 |2e-05
 |1e-06, tolerance not reached
-|47
+|43
 
 |Tutorials, Electrochemistry
 |xref:attachment$studio/electrolyte_full.pmo[The same with an electrode over the whole floor]
@@ -539,7 +539,7 @@ Elmer: 1.05805 mA, 2 % too high because the current is infinite at the edge of t
 |113.85
 |7e-04
 .2+|7e-04
-.2+|131
+.2+|121
 |lowest temperature (°C)
 |110.80 (Elmer)
 |110.81
@@ -553,7 +553,7 @@ Half of the bar, drawn as seven parts. The current is infinite along the edges w
 |330.23
 |2e-01
 .3+|2e-01, tolerance not reached
-.3+|564
+.3+|560
 |mean temperature (K)
 |322.80 (Elmer)
 |322.50
@@ -571,7 +571,7 @@ The same model with another value of one parameter, which sets a dimension of th
 |318.29
 |2e-01
 |2e-01, tolerance not reached
-|594
+|799
 
 |Tutorials
 |xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 7 cm] + 
@@ -581,7 +581,7 @@ The same model with another value of one parameter, which sets a dimension of th
 |315.13
 |2e-01
 |2e-01, tolerance not reached
-|585
+|739
 
 |Tutorials
 |xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 8 cm] + 
@@ -591,7 +591,7 @@ The same model with another value of one parameter, which sets a dimension of th
 |312.67
 |2e-01
 |2e-01, tolerance not reached
-|574
+|558
 
 |Tutorials
 |xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 9 cm] + 
@@ -601,7 +601,7 @@ The same model with another value of one parameter, which sets a dimension of th
 |310.70
 |2e-01
 |2e-01, tolerance not reached
-|619
+|818
 
 |Tutorials
 |xref:attachment$studio/busbar.pmo[Busbar with titanium bolts, width 10 cm] + 
@@ -611,7 +611,7 @@ The same model with another value of one parameter, which sets a dimension of th
 |309.09
 |2e-01
 |2e-01, tolerance not reached
-|574
+|600
 
 .2+|Library
 .2+|xref:attachment$studio/busbar_library.pmo[Busbar with holes, 20 mV between its ends] + 
@@ -621,7 +621,7 @@ Half of the bar, drawn as five parts. The inward edges limit the accuracy.
 |300.42
 |2e-01
 .2+|2e-01, tolerance not reached
-.2+|705
+.2+|747
 |current (A)
 |none given
 |1389
@@ -635,7 +635,7 @@ A quarter in four parts. The piston is level with the box; in the source it stan
 |5.18
 |2e-01
 .2+|2e-01, tolerance not reached
-.2+|819
+.2+|781
 |fall of the level from 1 m to 2 m (dB)
 |3 to 9 in the check of the source, 6 far away
 |5.88
@@ -649,7 +649,7 @@ A quarter in four parts. The piston is level with the box; in the source it stan
 |9.08
 |3e-01
 .2+|3e-01, tolerance not reached
-.2+|789
+.2+|899
 |fall of the level from 1 m to 2 m (dB)
 |3 to 9 in the check of the source, 6 far away
 |5.68
@@ -663,7 +663,7 @@ The outer boundary is 10 cm away, as in the library model.
 |23.46
 |over 100 %
 |3e+00, tolerance not reached
-|528
+|908
 
 |Library, Tutorials
 |xref:attachment$studio/wrench.pmo[Ring wrench with 150 N across its end] + 
@@ -673,7 +673,7 @@ Half of the wrench, drawn as four parts. The largest stress is infinite in the c
 |3.102
 |2e-02
 |9e-03
-|276
+|254
 
 |Tutorials, Electrochemistry
 |xref:attachment$studio/plate_bath.pmo[Plate electrode in a bath, 3D] + 
@@ -683,7 +683,7 @@ Half of the bath, drawn as eleven boxes between the planes of the plate. The cur
 |14.842
 |2e-01
 |2e-01, tolerance not reached
-|234
+|224
 
 |Library, Tutorials
 |xref:attachment$studio/cylinder.pmo[Flow past a cylinder with an even inflow, Re 20]
@@ -692,7 +692,7 @@ Half of the bath, drawn as eleven boxes between the planes of the plate. The cur
 |0.662
 |6e-03
 |4e-04
-|473
+|464
 
 .2+|Check of the case above
 .2+|xref:attachment$studio/benchmark.pmo[Flow past a cylinder, benchmark 2D-1 of Schäfer and Turek]
@@ -701,7 +701,7 @@ Half of the bath, drawn as eleven boxes between the planes of the plate. The cur
 |5.5794
 |1e-04
 .2+|7e-05
-.2+|395
+.2+|392
 |length of the zone of back flow (diameters)
 |0.8470 (published range 0.842 to 0.852)
 |0.8426

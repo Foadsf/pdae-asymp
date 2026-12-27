@@ -74,7 +74,7 @@ Linear theory, as there; the document itself says that it does not hold for such
 |0.9112
 |1e-07
 |1e-07
-|28
+|25
 
 .2+|Thesis, UPS
 .2+|xref:attachment$elmer/hot_edge.pmo[Plate of 2 m with one hot edge] + 
@@ -84,7 +84,7 @@ The thesis has 504.13 and 295.39 from an exact formula, probably after few terms
 |504.5747
 |4e-08
 .2+|4e-08
-.2+|2
+.2+|3
 |temperature at (2/3, 2/3) (°C)
 |295.4253 (exact series)
 |295.4253
@@ -153,7 +153,7 @@ The manual gives no result, and temperatures in its example that mean nothing ph
 |3.38270
 |1e-06
 |1e-06
-|1
+|2
 
 |Thesis, UPS
 |xref:attachment$elmer/deep_cantilever.pmo[Deep cantilever, 4 m long and 4 m high] + 
@@ -173,7 +173,7 @@ The document compares with an infinite plate. The sides of this one are five rad
 |6.7202
 |6e-07
 .3+|5e-08
-.3+|17
+.3+|14
 |stress across the hole, 11 cm from its centre (MPa)
 |2.3347 (exact for an infinite plate)
 |2.4787
@@ -190,7 +190,7 @@ The document compares with an infinite plate. The sides of this one are five rad
 |1.0108
 |7e-03
 .4+|7e-03, tolerance not reached
-.4+|582
+.4+|451
 |speed at (-5.55, 0.5) (m/s)
 |1.2444 (Elmer; 1.2614 from Fluent)
 |1.2565

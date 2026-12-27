@@ -29,7 +29,7 @@ The long formulas are the known solution for two waves. They say what enters on 
 $ pdae-asymp soliton.pmo --tol 1e-3 --range "u(0,t)"
 Status        : converged
 Degree        : 34
-Expansions    : 17
+Expansions    : 18
 ----
 
 One polynomial for the whole time would need a very high degree.

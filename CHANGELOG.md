@@ -46,7 +46,7 @@
 
 ### Changed
 
-* **The estimated error is larger than before, and closer to what it claims to be**: the largest difference from the true solution, edges and corners included, divided by the largest value of the unknown. Before, it was the last change between two degrees at points inside the domain, which was too small at corners, layers and fronts, in the worst of 434 tested runs by a factor of 8000. Now the changes of all degrees tell what further degrees would still add; the errors that remain in the equations and conditions count with what they can do to the solution; and a later degree that disagrees raises the error of an earlier one. Some runs therefore need a higher degree for the same `--tol`, or no longer reach it.
+* **The estimated error is larger than before, and closer to what it claims to be**: the largest difference from the true solution, edges and corners included, divided by the largest value of the unknown. Before, it was the last change between two degrees at points inside the domain, which was too small at corners, layers and fronts, in the worst of 498 tested runs by a factor of a million. Now the changes of all degrees tell what further degrees would still add; the errors that remain in the equations and conditions count with what they can do to the solution; and a later degree that disagrees raises the error of an earlier one. Some runs therefore need a higher degree for the same `--tol`, or no longer reach it.
 * A fixed degree or number of terms is always the one that is returned, also if a lower one looked better.
 * Eigenvalue problems in two and three coordinates go on to higher degrees while time is left.
 * The degree is raised as long as the results still change less from step to step. Before, one estimate that was small by chance could end a run early.
@@ -63,6 +63,13 @@
 
 ### Fixed
 
+* A chain of polynomials in time could be called converged although its values were useless: its errors were compared with the size of a first attempt that had failed. They are now compared with the largest values of the chain itself.
+* The error of a condition was compared with the largest of all unknowns. A large one, such as a temperature, hid what was wrong with a small one.
+* The two chains in time whose difference is the error estimate shared errors where rounding leaves some coefficients open, or where the series of a source converges slowly.
+* The energy method did not check whether its polynomials can follow the values that are given on a face.
+* A solution whose values are all below 1e-13 in its unit was taken for an exact series, whatever its error.
+* ODEs and DAEs whose unknowns differ a lot in size could be refused for a wrong reason, because start values were compared with the largest unknown.
+* A number too large for the exponential function during Newton's method ended the run with an error of Python.
 * The energy method took rounding errors on curved edges for conditions on the values at degrees above about 16, which bent the solution near the ends of such an edge.
 * Integrals over an edge that ends in a point where the slope is infinite, such as the current of a disc electrode, were wrong by several percent at high degrees, because one point was closer to that end than rounding allows.
 * Integrals over parts with corners between a straight and a curved edge left out a sliver, about 1e-8 of the area.

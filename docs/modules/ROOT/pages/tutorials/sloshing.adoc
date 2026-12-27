@@ -22,13 +22,13 @@ Download: xref:attachment$comsol/shallow_water.pmo[shallow_water.pmo].
 ----
 $ pdae-asymp shallow_water.pmo --tol 1e-3 --range "h(1,t)"
 Status        : converged
-Est. rel. err : 2.7e-04
+Est. rel. err : 2.2e-04
 Degree        : 26
 Expansions    : 10
 
 --- Smallest and largest values ---
-  min h(1,t) = -0.1000000517 at x=1, t=0   (estimated error 3.5e-05)
-  max h(1,t) = 0.131076772 at x=1, t=1.91287   (estimated error 5.2e-05)
+  min h(1,t) = -0.1000000517 at x=1, t=0   (estimated error 2.8e-05)
+  max h(1,t) = 0.1310796206 at x=1, t=1.91287   (estimated error 2.8e-05)
 ----
 
 The water rises to 0.131 at the shallow end, although it stood only 0.1 high at the deep end.

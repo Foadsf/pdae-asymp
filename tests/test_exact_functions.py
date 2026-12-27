@@ -10,7 +10,7 @@ from scipy.special import k0
 
 from pdae_asymp import ParseError, TaylorConfig, energy, parse_modelica_file, parse_modelica_source, solve
 from pdae_asymp.jets import NotApplicable
-from pdae_asymp.polynomial import _Ansatz, _balancing, _fit, _graded_area, _Regions, _Setup
+from pdae_asymp.polynomial import _Ansatz, _balancing, _fit, _graded_area, _Regions, _Setup, place_probes
 from pdae_asymp.singular import Slit
 from pdae_asymp.watch import watching
 
@@ -173,15 +173,33 @@ def test_conductivity_that_varies_with_temperature_at_an_inward_corner() -> None
     assert s.ok and s.integral("on(P.#92): (1 + T)*pder(T,n)") == pytest.approx(1.5 * 0.3908505, rel=1e-3)
 
 
-def test_joined_parts_share_one_energy() -> None:
-    """Coil with an iron core: the projection finds the factor 1/4000 of the iron, and the energy is that of Elmer."""
+def test_core_of_a_coil_is_right_on_the_axis() -> None:
+    """Coil with an iron core, 1/4000 as stiff as the air. The equations share the factor r^2, which would hide errors near the
+    axis, and a projection finds the energy but not the field in the core. The energy is that of Elmer."""
     s = _Regions(parse_modelica_file(STUDIO / "coil.pmo"))
-    assert s.pointwise and s.linear_conditions
+    place_probes(s)
+    x = np.array([[0.5, 1.0], [2.0, 3.0]])
+    assert s.pointwise and s.interior[0].common(x) == pytest.approx([0.25, 4.0])
     with watching(TaylorConfig(max_seconds=600)):
-        fit = _fit(s, 10, TaylorConfig(), None, np.inf)
+        fit = _fit(s, 17, TaylorConfig(), None, np.inf)
         x, w = _graded_area(s.parts[1], 10)
-    assert w.sum() == pytest.approx(2.0, rel=1e-7) and fit.principle == "Galerkin"
+    assert w.sum() == pytest.approx(2.0, rel=1e-7)
     assert 4 * np.pi * (w @ (x[:, 0] ** 2 * fit.values("w", x))) == pytest.approx(0.0230, rel=0.02)
+    field = fit.values("k", np.array([[0.0, 0.0], [0.0, 1.0], [0.0, 2.0], [0.0, 2.9]]))
+    assert field == pytest.approx([9.86e-4, 9.00e-4, 6.42e-4, 2.02e-4], rel=0.05)  # at degree 32
+
+
+def test_factor_that_an_equation_has_in_all_terms() -> None:
+    text = """model M domain Real r(start=0, end=1); domain Real z(start=0, end=1); field Real u(r, z);
+    equation {}; boundary equation u(1, z) = 0; u(r, 0) = 0; u(r, 1) = 0; end M;"""
+    x = np.array([[0.5, 0.25], [0.2, 0.5]])
+    for equation, factor in (
+        ("r^2*pder(u,r,2) + r*pder(u,r) + r^2*pder(u,z,2) = -r", x[:, 0]),
+        ("r^2*pder(u,r,2) + r*pder(u,r) + r^2*pder(u,z,2) = -1", None),
+        ("r*pder(u,r,2) + r*u*pder(u,r) + r*pder(u,z,2) = 0", None),  # only for linear equations
+    ):
+        found = _Setup(parse_modelica_source(text.format(equation))).interior[0].common(x)
+        assert found is None if factor is None else found == pytest.approx(factor)
 
 
 def test_factors_that_join_parts() -> None:

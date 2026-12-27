@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from copy import copy
+from functools import reduce
 import time as clock
 
 import numpy as np
@@ -51,7 +52,7 @@ class SeriesAnsatz:
             own = [families.get((name, k)) for k in setup.names]
             shape = tuple(f.count if f else 1 for f in own)
             share = np.zeros(shape)
-            straight = [k for k, f in enumerate(own) if f and f.kind == "chebyshev"]
+            straight = [k for k, f in enumerate(own) if f and f.kind == "chebyshev" and k != setup.whole_axis]
             for k in straight if len(straight) > 1 else ():  # as for powers, high degrees of all at once are not needed
                 part = own[k].degrees / max(own[k].size, 1)
                 share = share + part.reshape([-1 if m == k else 1 for m in range(len(shape))])
@@ -137,6 +138,26 @@ class SeriesAnsatz:
                     late = family.degrees[: len(size)] > min(share * family.size, family.size - 2)
                     worst = max(worst, float(size[late].max() / max(np.abs(c[self.ranges[name]]).max(), 1e-300)))
             out[axis] = worst
+        return out
+
+    def ends(self, c: np.ndarray) -> dict[str, float]:
+        """The same, and also for high degrees in several coordinates at once.
+
+        Of these only those are kept whose shares of the highest degrees add up to one at most. A narrow wave that moves
+        needs them: the last coefficients in time are then large for high degrees in space, where the series ends early.
+        """
+        out = self.tails(c)
+        for name in self.s.fields:
+            own = [self.families.get((name, k)) for k in self.s.names]
+            straight = [k for k, f in enumerate(own) if f and f.kind == "chebyshev" and k != self.s.whole_axis]
+            if len(straight) < 2:
+                continue
+            place = np.unravel_index(self.keep[name], self.shapes[name])
+            parts = {k: own[k].degrees[place[k]] / max(own[k].size, 1) for k in straight}
+            total, size = sum(parts.values()), np.abs(c[self.ranges[name]])
+            for k, part in parts.items():
+                late = (total > 0.8) & (part >= total / len(parts))
+                out[self.s.names[k]] = max(out[self.s.names[k]], float(size[late].max(initial=0.0) / max(size.max(), 1e-300)))
         return out
 
 
@@ -408,7 +429,7 @@ class Balance:
         project = [p[i] for p, i in zip(project, chosen)]
         shape = tuple(len(i) for i in chosen)
         share = np.zeros(shape)
-        straight = [k for k, v in enumerate(space) if isinstance(v, Interval)]
+        straight = [k for k, v in enumerate(space) if isinstance(v, Interval) and k != s.whole_axis]
         for k in straight if len(straight) > 1 else ():
             share = share + (ranks[k][chosen[k]] / max(compared[k], 1)).reshape([-1 if m == k else 1 for m in range(len(shape))])
         inside = np.flatnonzero(share.ravel() <= 1 + 1e-12)
@@ -427,7 +448,7 @@ class Balance:
             scale += size / np.prod(s.half ** np.array(a.full_orders(j)))
             if size == 0:
                 continue
-            m = _matrix(g, own, times)[inside][:, a.keep[j.field]].tocoo()
+            m = _matrix(g, own, times, inside, a.keep[j.field]).tocoo()
             r = a.ranges[j.field]
             blocks.append(sparse.csr_matrix((m.data, (m.row, m.col + r.start)), shape=(len(inside), a.n)))
         self._scale = scale = (scale or 1.0) if scaled else 1.0
@@ -516,10 +537,10 @@ def _kron(parts: Sequence[np.ndarray]) -> sparse.csr_matrix:
     return out
 
 
-def _matrix(g, tables: list[np.ndarray], times: list[_Multiplier]) -> sparse.csr_matrix:
-    """The part of the equations that belongs to one derivative with the factor g."""
+def _matrix(g, tables: list[np.ndarray], times: list[_Multiplier], inside: np.ndarray, keep: np.ndarray) -> sparse.csr_matrix:
+    """The part of the equations that belongs to one derivative with the factor g, for the rows `inside` and columns `keep`."""
     if not isinstance(g, Expansion):
-        return _kron([t.project @ v for t, v in zip(times, tables)]) * float(g)
+        return _kron([t.project @ v for t, v in zip(times, tables)])[inside][:, keep] * float(g)
     size = np.abs(g.c).max()
     terms = np.argwhere(np.abs(g.c) > 1e-15 * size)
     wide = [k for k, n in enumerate(g.c.shape) if n > 1]
@@ -527,7 +548,8 @@ def _matrix(g, tables: list[np.ndarray], times: list[_Multiplier]) -> sparse.csr
     if len(moving) == 1:
         k = moving[0]
         line = g.c[tuple(slice(None) if m == k else 0 for m in range(g.c.ndim))]
-        return _kron([t.whole(v, line) if m == k else t.project @ v for m, (t, v) in enumerate(zip(times, tables))])
+        out = _kron([t.whole(v, line) if m == k else t.project @ v for m, (t, v) in enumerate(zip(times, tables))])
+        return out[inside][:, keep]
     if len(terms) <= (FEW if np.prod([v.shape for v in tables], dtype=float) > 3e7 else 6):
         cache: dict[tuple[int, int], np.ndarray] = {}
         out = 0
@@ -536,7 +558,20 @@ def _matrix(g, tables: list[np.ndarray], times: list[_Multiplier]) -> sparse.csr
                 if (k, a) not in cache:
                     cache[k, a] = times[k].one(tables[k], a)
             out = out + _kron([cache[k, a] for k, a in enumerate(i)]) * g.c[i]
-        return sparse.csr_matrix(out)
+        return sparse.csr_matrix(out)[inside][:, keep]
+    used = [np.unique(terms[:, k]) for k in range(g.c.ndim)]
+    long = int(np.argmax([len(u) for u in used]))
+    others = [k for k in range(g.c.ndim) if k != long]
+    pairs = np.unique(terms[:, others], axis=0)
+    if len(pairs) < 0.5 * len(used[long]):  # a wave of many terms in space that takes few in time: one product for each of these
+        lines = [g.c[tuple(slice(None) if k == long else i[others.index(k)] for k in range(g.c.ndim))] for i in pairs]
+        first = np.stack([times[long].whole(tables[long], line) for line in lines])
+        cache = {(k, a): times[k].one(tables[k], a) for m, k in enumerate(others) for a in np.unique(pairs[:, m])}
+        rest = np.stack([reduce(np.multiply.outer, [cache[k, a] for k, a in zip(others, i)]) for i in pairs])
+        out = np.tensordot(first, rest, axes=(0, 0))  # rows and columns of the long coordinate, then of the others
+        place = [2 * [long, *others].index(k) for k in range(g.c.ndim)]
+        rows = int(np.prod([out.shape[p] for p in place]))
+        return sparse.csr_matrix(out.transpose([*place, *(p + 1 for p in place)]).reshape(rows, -1)[np.ix_(inside, keep)])
     out = g.c
     for k in range(g.c.ndim):  # always the first remaining index of g; rows and columns gather at the end
         used = np.unique(terms[:, k])
@@ -545,7 +580,7 @@ def _matrix(g, tables: list[np.ndarray], times: list[_Multiplier]) -> sparse.csr
     dims = g.c.ndim
     order = [*range(0, 2 * dims, 2), *range(1, 2 * dims, 2)]
     rows = int(np.prod(out.shape[::2]))
-    return sparse.csr_matrix(out.transpose(order).reshape(rows, -1))
+    return sparse.csr_matrix(out.transpose(order).reshape(rows, -1)[np.ix_(inside, keep)])
 
 
 def _continued(f, s: _Setup, signs: list):
@@ -646,7 +681,7 @@ class LeastSquares:
     The factors are kept, since a nearby problem can be solved with them as well.
     """
 
-    def __init__(self, matrix: sparse.csr_matrix) -> None:
+    def __init__(self, matrix: sparse.csr_matrix, most: int = MAX_COUPLED) -> None:
         m = matrix.tocsr()
         peak = np.sqrt(np.asarray(m.multiply(m).sum(axis=0))).ravel()
         self.size = np.where(peak > 0, peak, 1.0)
@@ -655,7 +690,7 @@ class LeastSquares:
         for rows, columns in groups(self.scaled):
             if not len(rows):
                 self.missing += len(columns)
-            elif len(columns) > MAX_COUPLED:
+            elif len(columns) > most:
                 raise TooMany("too many coefficients depend on each other")
             else:
                 self.parts.append([rows, columns, None])
@@ -753,7 +788,7 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
                 solution = solver.again(rhs)
             else:
                 solver = None  # frees the memory of the last factors
-                solver = LeastSquares(sparse.csr_matrix(sparse.vstack([m for m, _ in parts]))[:, columns])
+                solver = LeastSquares(sparse.csr_matrix(sparse.vstack([m for m, _ in parts]))[:, columns], s.most or MAX_COUPLED)
                 solution = solver.solve(rhs)
             step = np.zeros(a.n)
             step[columns] = solution
@@ -826,7 +861,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
         if previous is None:
             unique = not now.nullity
         values, tails, before = now.at_probes(), a.tails(now.c), own
-        own = tails
+        own, tails = tails, a.ends(now.c)
         unseen = [b.unseen(a) for b in balances]
         hidden = max((v for u in unseen for v in u.values()), default=0.0)
         tails = {k: max([v, *(u.get(k, 0.0) for u in unseen)]) for k, v in tails.items()}
@@ -856,7 +891,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
             note(error=best[0])
             if make.finished(sizes) and (worst <= cfg.tol or cfg.degree):
                 break
-            if impatient and now.coupled > 800 and spent > 0.1 * cfg.max_seconds and worst > 0.3 * max(history[-3:]):
+            if impatient and now.coupled > 800 and spent > min(0.1 * cfg.max_seconds, 60.0) and worst > 0.3 * max(history[-3:]):
                 break
             # A wave that is not resolved yet shows no progress at all, but its last coefficients are large. The step
             # that resolves it changes the solution a lot, so both results that are compared must look settled.

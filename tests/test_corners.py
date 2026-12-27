@@ -11,7 +11,7 @@ import sympy as sp
 
 from pdae_asymp import TaylorConfig, integrate, parse_modelica_file, parse_modelica_source, solve
 from pdae_asymp.cli import main
-from pdae_asymp.polynomial import _Setup
+from pdae_asymp.polynomial import _far_from_start, _Setup, place_probes
 
 FILES = Path(__file__).parents[1] / "docs/modules/ROOT/attachments/elmer"
 
@@ -152,10 +152,24 @@ def test_prescribed_values_may_not_reach_into_the_part() -> None:
 # ------------------------------------------------------------------ several solutions, quantities
 
 
+def test_distance_from_the_start_values() -> None:
+    text = """model M domain Real x(start=2, end=3); domain Real y(start=-1, end=5); field Real u(x, y, start=sin(3*x) + y);
+    equation pder(u,x,2) + pder(u,y,2) = u^2; boundary equation u(2,y) = 0; u(3,y) = 0; u(x,-1) = 0; u(x,5) = 0; end M;"""
+    s = _Setup(parse_modelica_source(text))
+    place_probes(s)
+    x, y = s.compared("u").T
+    start = np.sin(3 * x) + y
+    assert _far_from_start(s, ["u"], {"u": start}) == pytest.approx(0, abs=1e-24)
+    assert _far_from_start(s, ["u"], {"u": 0 * start}) == pytest.approx(1)
+
+
 def test_start_values_choose_the_solution() -> None:
     """Fluid at rest solves the equations as well, but the start values describe a roll."""
     s = load("benard", degree=12)
     assert s.extremes("f")[0][0] < -5
+    # Degree 6 slips to the fluid at rest. All higher degrees would stay there and agree about it.
+    free = load("benard", tol=1e-4)
+    assert free.ok and free.raw.info["degree"] > 12 and free.extremes("f")[0][0] == pytest.approx(-7.0701, rel=1e-3)
     model = parse_modelica_file(FILES / "benard.pmo")
     model.fields = {n: replace(f, start=None) for n, f in model.fields.items()}
     rest = solve(model)

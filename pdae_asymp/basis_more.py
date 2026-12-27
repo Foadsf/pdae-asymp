@@ -18,6 +18,8 @@ from .jets import Jet, NotApplicable, max_orders
 from .polynomial import _Block, _polynomial_eigen, _Setup, place_probes
 from .results import SolveFailure, TaylorConfig, drift_of, relative_change, sizes_of
 
+MOST = 7500  # coefficients of one stretch of time that are computed together
+
 Make = Callable[[dict[str, int]], dict[tuple[str, str], Family]]
 
 
@@ -158,6 +160,8 @@ def _between(s: _Setup, k: int, lo: float, hi: float) -> _Setup:
     out.centre, out.half = 0.5 * (out.lo + out.hi), 0.5 * (out.hi - out.lo)
     place_probes(out)
     out.blocks = [_Block(set(s.fields), s.interior, s.conditions)]
+    out.most = MOST
+    out.whole_axis = k  # a wave that moves needs all degrees in space at every degree in time
     return out
 
 
@@ -231,16 +235,16 @@ def march(
         more, guess = _continue(a, before, k, orders)
         return fit(here, balances, a, cfg, guess if near is None else a.carry(near.ansatz, near.c), deadline, more)
 
-    def chain(share: float) -> tuple[list[float], list[SeriesFit], dict[str, int]]:
+    def chain(share: float) -> tuple[list[float], list[SeriesFit], list[dict[str, int]]]:
         """Stretches so short, and so many functions, that the last coefficients are small everywhere."""
         now = {n: 10 if n == axis else max(8, v) for n, v in sizes.items()}
-        marks, fits, before, length = [start], [], None, (end - start) / 8
+        marks, fits, used, before, length = [start], [], [], None, (end - start) / 8
         while marks[-1] < end - 1e-9 * (end - start):
             lo, left = marks[-1], end - marks[-1]
             hi = end if left < 1.01 * length else lo + (0.5 * left if left < 2 * length else length)
             try:
                 found = stretch(lo, hi, now, before)
-                tails = found.ansatz.tails(found.c)
+                tails = found.ansatz.ends(found.c)
             except SolveFailure:
                 if clock.monotonic() > deadline:
                     raise
@@ -253,17 +257,25 @@ def march(
                 if not slow or tails[axis] == np.inf:
                     continue
             if slow:
+                kept = dict(now)
                 for n in slow:  # if the coefficients go on falling as they do, so many are needed
                     more = np.log(share) / np.log(min(tails[n], 0.5))
                     now[n] = int(np.ceil(now[n] * min(max(more, 1.15), 2.0))) + 1
-                if SeriesAnsatz(s, make(now, s)).n > MAX_COUPLED:
-                    raise SolveFailure("too many functions are needed")
-                continue
+                count = SeriesAnsatz(_between(s, k, lo, hi), make(now, s)).n
+                if count > 2000 and now[axis] > 6:  # more and shorter stretches then cost less
+                    now[axis], length, count = 6, 0.5 * (hi - lo), count * 7 / (now[axis] + 1)
+                if count > 0.77 * MOST:  # the second chain takes about 30 % more
+                    if max(tails.values()) > 10 * share:
+                        raise SolveFailure("too many functions are needed")
+                    now = kept  # nearly enough, and the second chain shows what is missing
+                else:
+                    continue
             fits.append(found)
             marks.append(hi)
+            used.append(dict(now))
             before = found
             length = (hi - lo) * (1.5 if tails[axis] < 1e-3 * share else 1.15 if tails[axis] < 0.1 * share else 1.0)
-        return marks, fits, now
+        return marks, fits, used
 
     def torn(before: SeriesFit, after: SeriesFit) -> dict[str, float]:
         """How far values and velocities jump from one stretch to the next: its start values are conditions too."""
@@ -280,11 +292,12 @@ def march(
 
     best = None
     for share in (0.1 * cfg.tol, 1e-3 * cfg.tol):
+        began = clock.monotonic()
         try:
-            marks, coarse, now = chain(max(share, 1e-13))
-            finer = {n: v + 2 if n == axis else int(np.ceil(1.12 * v)) + 1 for n, v in now.items()}
+            marks, coarse, used = chain(max(share, 1e-13))
             fine, before = [], None
-            for lo, hi, near in zip(marks, marks[1:], coarse):
+            for lo, hi, near, now in zip(marks, marks[1:], coarse, used):
+                finer = {n: v + (2 if v > 6 else 1) if n == axis else int(np.ceil(1.12 * v)) + 1 for n, v in now.items()}
                 before = stretch(lo, hi, finer, before, near)
                 fine.append(before)
         except SolveFailure:
@@ -298,7 +311,7 @@ def march(
         worst = max(errors.values())
         if best is None or worst < best[0]:
             best = worst, (np.array(marks), fine, coarse), errors
-        if worst <= cfg.tol:
+        if worst <= cfg.tol or clock.monotonic() + 1.5 * (clock.monotonic() - began) > deadline:  # stricter chains take longer
             break
     return best
 

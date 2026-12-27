@@ -66,8 +66,12 @@ def _smooth(fit, name: str, k: int, order: int, when: float) -> sp.Expr:
     return sp.Add(*[sp.Float(v) * scaled**n for n, v in enumerate(powers) if v])
 
 
-def _stretch(model: ModelSpec, problem: Problem, orders: dict[str, int], lo: float, hi: float, before) -> ModelSpec:
-    """The same model between two moments, with the values at the end of the previous stretch as initial values."""
+def _stretch(model: ModelSpec, problem: Problem, orders: dict[str, int], lo: float, hi: float, before, level: bool) -> ModelSpec:
+    """The same model between two moments, with the values at the end of the previous stretch as initial values.
+
+    Newton's method starts from the tangent there, or from constant values if `level`. What rounding leaves open stays as it
+    was at the start, so that two chains with the same start would share that error, and their difference would not show it.
+    """
     out, axis = copy(model), problem.time
     out.domains = dict(model.domains)
     middle = sp.nsimplify(0.5 * (lo + hi), rational=True)
@@ -90,9 +94,51 @@ def _stretch(model: ModelSpec, problem: Problem, orders: dict[str, int], lo: flo
             left = sp.Subs(sp.Derivative(u, (t, m)) if m else u, [t], [moment])
             out.initial_equations.append(EquationSpec(left, value, "initial", raw_text=f"{name} continues at {axis} = {lo:g}"))
     for name, decl in model.fields.items():
-        if t in problem.space.field_axes(name):  # the tangent is a good start for Newton's method
-            tangent = _value_at(before, name, k, 0, lo) + (t - moment) * _value_at(before, name, k, 1, lo)
-            out.fields[name] = replace(decl, start=tangent)
+        if t in problem.space.field_axes(name):
+            slope = 0 if level else _value_at(before, name, k, 1, lo)
+            out.fields[name] = replace(decl, start=_value_at(before, name, k, 0, lo) + (t - moment) * slope)
+    return out
+
+
+def _left(fit) -> dict[str, float]:
+    """What a fit leaves of the equations, as the change of each unknown that it stands for within this stretch.
+
+    Above all this is the end of the series of a given source.
+    """
+    s = fit.ansatz.s
+    out = dict.fromkeys(s.fields, 0.0)
+    for eq in s.interior:
+        jets = list(eq.jets.values())
+        fields = {j.field for j in jets} & out.keys()
+        if eq.spec.whole or not fields:
+            continue
+        x = np.vstack([s.compared(n) for n in sorted(fields)])
+        f, partials = eq.at(x, np.zeros((len(x), 3)), [fit.derivative(j, x) for j in jets])
+        fine = np.isfinite(f) & np.all(np.isfinite(partials), axis=0)
+        for n in fields if fine.any() else ():
+            units = [np.prod(s.half ** np.array(fit.ansatz.full_orders(j))) for j in jets]
+            share = sum(np.max(np.abs(g[fine])) / u for g, j, u in zip(partials, jets, units) if j.field == n)
+            out[n] = max(out[n], float(np.max(np.abs(f[fine])) / share)) if share else out[n]
+    return out
+
+
+def _beyond(low, high, added: dict[str, float], lasting: dict[str, float]) -> dict[str, float]:
+    """What the difference of two fits of a stretch does not show, where it `added` that much to the one of the chains.
+
+    The difference stands for the error of the higher degree only if that is much smaller than the one of the lower degree.
+    What both leave of the equations and conditions tells the ratio. `lasting` is by how much an error of the equations
+    grows after the stretch: an error of a velocity goes on moving things.
+    """
+
+    def hidden(high: float, low: float, change: float) -> float:
+        return change * float(np.clip(high / (low - high) - 1, 0.0, 20.0)) if high < low else 20 * change
+
+    left, before, out = _left(high), _left(low), {}
+    for n, v in added.items():
+        out[n] = min(hidden(left[n], before[n], v), lasting[n] * left[n])
+        rest, least = high.rest.get(n, 0.0), low.rest.get(n, 0.0)
+        # If the higher degree leaves more of the conditions, that is rounding, for which there is no ratio.
+        out[n] = max(out[n], hidden(rest, least, v) if rest < least else min(20 * v, high.unsure.get(n, 0.0)))
     return out
 
 
@@ -106,7 +152,8 @@ def march(
     """Follow the solution in time; None if not a single chain was completed.
 
     Each stretch is made so short that both chains agree up to a share of the tolerance that grows with time.
-    `size` holds the largest value of every unknown, as far as it is known already.
+    `size` holds the largest value of every unknown, as far as it is known already. It only guides the choice of the
+    stretches: the errors in the result are relative to the largest values of the chain itself.
     """
     from .polynomial import _fit, _Setup, place_probes
 
@@ -119,9 +166,12 @@ def march(
     start, total = domain.start, domain.end - domain.start
     size = {n: v for n, v in (size or {}).items() if np.isfinite(v)}
 
-    def relative(gap: dict[str, float]) -> dict[str, float]:
-        largest = max(size.values()) or 1.0
-        return {n: g / (size[n] if size[n] > 1e-12 * largest else largest) for n, g in gap.items()}
+    def relative(gap: dict[str, float], fits: list, own: dict[str, float]) -> dict[str, float]:
+        """The difference of the chains, or the largest error of a condition in `fits` if that is larger."""
+        largest = max(own.values()) or 1.0
+        own = {n: v if v > 1e-12 * largest else largest for n, v in own.items()}
+        broken = [f.violated(own) for f in fits]
+        return {n: max([g / own[n], *(b[n] for b in broken)]) for n, g in gap.items()}
 
     diffuses = dims == 2 and bool(diffusion(_Setup(model)))
 
@@ -129,22 +179,30 @@ def march(
         """Both chains over one stretch, and the largest difference of every unknown."""
         fits = []
         for m, degree in enumerate(degrees):
-            s = _Setup(_stretch(model, problem, orders, lo, hi, before[m]))
+            s = _Setup(_stretch(model, problem, orders, lo, hi, before[m], level=m > 0))
             if s.layers and (not onset or any(jumps for _, _, _, jumps, _ in s.layers.values())):
                 raise _Useless
             s.layers, s.onset = {}, onset and before[m] is None
             s.cost[s.names.index(axis)] = COST if len(s.names) <= 3 else 1
             place_probes(s)
-            fits.append(_fit(s, degree, cfg, None if before[m] is None else fits[0] if m else None, limit, plain=True))
+            fits.append(_fit(s, degree, cfg, None, limit, plain=True))
         low, high = fits[0].at_probes(), fits[-1].at_probes()
-        for n, v in high.items():
-            size[n] = max(size.get(n, 0.0), float(np.max(np.abs(v))))
-        gap = {n: max(float(np.max(np.abs(v - low[n]))), fits[-1].boundary) for n, v in high.items()}
+        gap = {n: float(np.max(np.abs(v - low[n]))) for n, v in high.items()}
         return fits, gap
+
+    def largest_of(fits: list) -> dict[str, float]:
+        """The largest value of every unknown in these stretches."""
+        values = [f.at_probes() for f in fits]
+        return {n: max(float(np.max(np.abs(v[n]))) for v in values) for n in values[0]}
+
+    def with_size(fit) -> dict[str, float]:
+        """The expected largest values, or those of this stretch where they are larger."""
+        return {n: max(size.get(n, 0.0), v) for n, v in largest_of([fit]).items()}
 
     def chain(degrees: tuple[int, int], strict: float, onset: bool = False):
         before, fits, rough, marks, gaps = [None, None], [], [], [start], []
         length, carried, earlier, failed = total / 64, 0.0, np.inf, set()
+        gone, more = dict.fromkeys(orders, 0.0), dict.fromkeys(orders, 0.0)  # difference so far, and what it does not show
         if onset:  # as long as possible: the longer the first stretch, the smoother is what the next one starts from
             length = min(total, Onset(_Setup(model), degrees[0]).reach())
         shortest = min(total / 4000, length / 16)
@@ -154,8 +212,12 @@ def march(
             hi = domain.end if left < 1.01 * length else lo + (0.5 * left if left < 2 * length else length)
             allowed = strict * cfg.tol * max(0.1, (hi - lo) / total)
             try:
-                now, gap = stretch(lo, hi, degrees, before, onset=onset)
-                error = max(relative(gap).values())
+                now, change = stretch(lo, hi, degrees, before, onset=onset)
+                lasting = {n: (total / (hi - lo)) ** max(orders.get(n, 1) - 1, 0) for n in change}
+                added = {n: max(v - gone.get(n, 0.0), 0.0) for n, v in change.items()}
+                hidden = {n: v + more.get(n, 0.0) for n, v in _beyond(*now, added, lasting).items()}
+                gap = {n: v + hidden[n] for n, v in change.items()}
+                error = max(relative(gap, now[1:], with_size(now[1])).values())
             except SolveFailure:
                 if clock.monotonic() > deadline:
                     raise
@@ -166,6 +228,8 @@ def march(
                 length, earlier = 0.25 * (hi - lo), np.inf
                 continue
             added = error - carried
+            if error > 0.1 and earlier == np.inf:  # beyond the reach of the series in time, where more powers are no help
+                shorter = True
             if added > (0.2 if shorter else 0.5) * earlier:  # the last measure did not help much
                 failed.add(shorter)
                 shorter = not shorter
@@ -174,7 +238,8 @@ def march(
                 shorter = True
             stuck = failed == {True, False} or shorter and hi - lo < shortest
             if error <= cfg.tol and (added <= allowed or stuck):
-                before, carried, failed = now, error, set()
+                before, carried, failed, gone, more = now, error, set(), change, hidden
+                size.update(with_size(now[1]))  # only stretches that are kept can tell; a failed one may be of any size
                 if np.isfinite(earlier):
                     shorter, earlier = not shorter, np.inf
                 fits.append(now[1])
@@ -194,8 +259,8 @@ def march(
                 length = 0.5 * (hi - lo)
             else:
                 degrees = (degrees[0] + step, degrees[1] + step)
-        errors = relative({n: max(g[n] for g in gaps) for n in gaps[0]})
-        return max(errors.values()), (np.array(marks), fits, rough), errors, degrees
+        errors = relative({n: max(g[n] for g in gaps) for n in gaps[0]}, fits, largest_of(fits))
+        return max(errors.values()), (np.array(marks), fits, rough), errors, degrees, largest_of(fits)
 
     if not size:  # a rough solution tells how large the unknowns become
         before = [None]
@@ -203,6 +268,9 @@ def march(
             limit = clock.monotonic() + 0.15 * (deadline - clock.monotonic())
             for lo, hi in pairwise(np.linspace(start, domain.end, 9)):
                 before = stretch(float(lo), float(hi), DEGREES[dims][:1], before, limit)[0]
+                size.update(with_size(before[0]))
+                if max(before[0].violated(size).values()) > 0.5:  # too rough to tell anything
+                    raise SolveFailure("the rough solution is useless")
         except SolveFailure:
             size.clear()
         except _Useless:
@@ -215,14 +283,19 @@ def march(
     for degrees, strict, onset in tries if diffuses else tries[:2]:
         try:
             best = chain(degrees, strict, onset)
+            if best[0] > cfg.tol and max(v / max(best[4][n], 1e-300) for n, v in size.items()) > 1.5:
+                size.clear()  # the unknowns were expected to be larger than they are, so the stretches were too long
+                size.update(best[4])
+                best = min(best, chain(degrees, strict, onset), key=lambda b: b[0])
             break
         except _Useless:
-            continue
+            if best is not None:
+                break
         except SolveFailure:
             break
     if best is None:
         return None
-    worst, (marks, fits, rough), errors, degrees = best
+    worst, (marks, fits, rough), errors, degrees, _ = best
 
     def evaluate(points: Mapping[str, np.ndarray], fits=fits) -> dict[str, np.ndarray]:
         t = np.atleast_1d(np.asarray(points[axis], dtype=float))

@@ -707,7 +707,7 @@ def relative_domain_residual(model: ModelSpec, solutions: dict[str, sp.Expr]) ->
 
     for gdecl in model.geometries.values():
         pts = pts[gdecl.geometry.contains({n: pts[:, k] for k, n in enumerate(names)})]
-    worst = 0.0
+    found = []  # the defect and the largest term of every equation at every place
     axes = [space.axes[n] for n in names]
     for eq in model.all_equations:
         where = [(pts, None)]
@@ -738,10 +738,12 @@ def relative_domain_residual(model: ModelSpec, solutions: dict[str, sp.Expr]) ->
             with np.errstate(all="ignore"):
                 vals = [np.broadcast_to(np.asarray(v, dtype=complex), (len(p),)) for v in fn(*p.T, *extra)]
             total, size = np.abs(sum(vals)), max(np.max(np.abs(v)) for v in vals)
-            defect = float(np.max(total)) / max(float(size), 1e-300) if size > 1e-13 else 0.0
-            worst = max(worst, defect if np.isfinite(defect) else float("inf"))
+            found.append((float(np.max(total)), float(size)))
         space.normal_axes = ()
-    return worst
+    # Terms far below all others are rounding errors. Terms that are small because of their unit are not.
+    noise = 1e-13 * min(1.0, max((size for _, size in found if np.isfinite(size)), default=1.0))
+    defects = [total / size if np.isfinite(total / size) else float("inf") for total, size in found if not size <= noise]
+    return max(defects, default=0.0)
 
 
 def AsymptoticPdeSolve(

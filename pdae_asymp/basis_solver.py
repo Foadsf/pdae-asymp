@@ -23,7 +23,7 @@ from .bases import Compiled, Expansion, Family, Interval, Point
 from .jets import Jet, NotApplicable
 from .lambdas import lambdify
 from .polynomial import _boundary, _checked, _condition_rows, _Fit, _least_squares, _Setup
-from .results import SolveFailure, TaylorConfig, projected, reconsidered, relative_change
+from .results import SolveFailure, TaylorConfig, projected, reconsidered, relative_change, sizes_of
 from .singular import Laurent
 from .watch import Stopped, limited, note, tick, too_long
 
@@ -773,7 +773,7 @@ def fit(s: _Setup, balances: list, a: SeriesAnsatz, cfg: TaylorConfig, c: np.nda
     out.coupled, out.loose = coupled, loose
     for b in _checked(s, max(a.degree // 2, 6)) if s.conditions else ():
         _, _, f = _condition_rows(b, a, out.extra, c, out.q)
-        out.boundary = max(out.boundary, float(np.max(np.abs(b.project(f) if b.eq.spec.whole else f), initial=0.0)))
+        out.breaks(b, float(np.max(np.abs(b.project(f) if b.eq.spec.whole else f), initial=0.0)))
     return out
 
 
@@ -833,7 +833,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
         fine.append(fine[-1] * max(1.001, *(v / last[k] for k, v in sizes.items())) if fine else 1.0)
         if old is not None:
             changes.append(relative_change(old, values))
-            size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
+            gaps = now.violated(sizes_of(values))
             # Both results share the error of a coordinate that has as many functions as before. Its last coefficients
             # show it, and the last step in which it had more shows how large an error belongs to such coefficients.
             steps |= {k: (changes[-1], max(before[k], 1e-300)) for k, v in sizes.items() if last.get(k) != v}
@@ -843,7 +843,7 @@ def refine(s: _Setup, make, sizes: dict[str, int], cfg: TaylorConfig, deadline: 
                 shared[k] = {n: max(ends[k], change.get(n, 0.0) * min(own[k] / coefficient, 1.0)) for n in values}
             loose = now.rounding(values)  # it is the same in all results, so that no change between them shows it
             errors = {
-                n: max(v, now.boundary / size, hidden, loose[n], *(e[n] for e in shared.values()))
+                n: max(v, gaps[n], hidden, loose[n], *(e[n] for e in shared.values()))
                 for n, v in projected(fine, changes).items()
             }
             if best is not None:

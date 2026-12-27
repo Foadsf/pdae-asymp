@@ -462,14 +462,14 @@ def _step(s, a, block, c: np.ndarray) -> np.ndarray | None:
     return lift + space @ solution
 
 
-def modes(s, a) -> tuple[np.ndarray, np.ndarray] | None:
-    """Eigenvalues for which the energy is stationary, with the coefficients of the modes as columns."""
+def modes(s, a) -> tuple[np.ndarray, np.ndarray, _InLegendre] | None:
+    """Eigenvalues for which the energy is stationary, with the coefficients of the modes as columns, and their functions."""
     if any(j.field in s.eigen for e in s.conditions for j in e.jets.values()) or len(s.blocks) != 1:
         return None
 
     def at(value: float):
         s.eigenvalue = value
-        return system(s, a, s.blocks[0], np.zeros(a.n))
+        return system(s, a, s.blocks[0], np.zeros(a.n), as_powers=False)
 
     start, one = at(0.0), at(1.0)
     if start is None or one is None:
@@ -492,7 +492,7 @@ def modes(s, a) -> tuple[np.ndarray, np.ndarray] | None:
         return None  # the mean square of a mode must be positive
     unit = vectors[:, good] / np.sqrt(sizes[good])
     values, q = np.linalg.eigh(unit.T @ stiff @ unit)
-    return values, space @ (unit @ q)
+    return values, space @ (unit @ q), _InLegendre(a)
 
 
 def possible(s) -> bool:
@@ -553,8 +553,11 @@ class Product:
         return out
 
 
-def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
-    """Admissible functions (columns), one that satisfies the given values, and the matrix and load of the energy."""
+def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
+    """Admissible functions (columns), one that satisfies the given values, and the matrix and load of the energy.
+
+    The functions are given by their coefficients of powers, or else of Legendre polynomials.
+    """
     from .polynomial import Laurent, _Block, _boundary, _condition_rows
 
     a = _JointInLegendre(a) if s.parts else _InLegendre(a)
@@ -746,4 +749,5 @@ def system(s, a, block, c: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
         stiff, load = inside.T @ (stiff @ inside), inside.T @ load
     if np.linalg.norm(stiff - stiff.T) > 1e-5 * np.linalg.norm(stiff):
         return None
-    return a.to_powers(space), a.to_powers(lift), 0.5 * (stiff + stiff.T), load
+    given = a.to_powers if as_powers else np.asarray
+    return given(space), given(lift), 0.5 * (stiff + stiff.T), load

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import time
@@ -199,6 +200,76 @@ def modes_of_sector() -> list[float]:
 
 def corner(x, y):
     return np.hypot(x, y) ** (2 / 3) * np.sin(2 / 3 * np.mod(np.arctan2(y, x), 2 * PI))
+
+
+def in_time(solution: str, left: str, right: str = "0", end: float = 1.0, box: tuple = (0, 1), order: int = 1, sides: int = 2) -> tuple[str, dict]:
+    """A problem in x and t with this solution: `left` = `right` + source, and the values of the solution on all sides.
+
+    An equation with two derivatives in time (`order`) also gets the velocity at the start, and transport has only one side.
+    """
+    import sympy as sp
+
+    x, t = sp.symbols("x t")
+    names = {"x": x, "t": t}
+    u = sp.sympify(solution, locals=names)
+
+    def of(text: str) -> sp.Expr:
+        return sp.sympify(text, locals=names | {"u": u, "d": sp.diff}).doit()
+
+    plain = lambda e: str(e).replace("**", "^")  # noqa: E731
+    source = sp.simplify(of(left) - of(right))
+    said = lambda text: re.sub(r"d\(u, (.*?)\)", r"pder(u, \1)", text)  # noqa: E731
+    given = [f"u({v}, t) = {plain(u.subs(x, v))};" for v in box[:sides]] + [f"u(x, 0) = {plain(u.subs(t, 0))};"]
+    if order == 2:
+        given.append(f"pder(u, t)(x, 0) = {plain(sp.diff(u, t).subs(t, 0))};")
+    fields = f"domain Real x(start={box[0]}, end={box[1]}); domain Real t(start=0, end={end}); field Real u(x, t);"
+    return model(fields, f"{said(left)} = {said(right)} + {plain(source)};", " ".join(given)), {"u": sp.lambdify((x, t), u, "numpy")}
+
+
+def uneven() -> dict[str, Problem]:
+    """Unknowns whose sizes differ a lot; the large one must not hide what is wrong with the small one."""
+    decl = "domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real T(x, y); field Real p(x, y);"
+    text = model(decl, f"{FLAT.replace('u', 'T')} = 0; {FLAT.replace('u', 'p')} = 0;",
+                 "T(0, y) = 1e4*y; T(1, y) = 1e4*(1 + y); T(x, 0) = 1e4*x; T(x, 1) = 1e4*(1 + x); "
+                 "p(0, y) = 1; p(1, y) = 1 + 0.1*sin(60)*sinh(60*(1 - y))/sinh(60); p(x, 0) = 1 + 0.1*sin(60*x); p(x, 1) = 1;")  # fmt: skip
+    exact = {"T": lambda x, y: 1e4 * (x + y), "p": lambda x, y: 1 + 0.1 * np.sin(60 * x) * np.sinh(60 * (1 - y)) / np.sinh(60)}
+    start = "domain Real t(start=0, end=1); field Real a(t); field Real b(t); equation der(a) = -50*a; b^2 = 2e-10*exp(-2*t);"
+    return {
+        "plane:large and small": Problem(text, exact, "2D steady linear smooth", tols=(1e-1, 3e-2, 1e-2)),
+        "series:chebyshev large and small": Problem(text, exact, "2D Chebyshev smooth", options={"basis": "chebyshev"}, tols=(1e-1, 3e-2, 1e-2)),
+        "time:large and small": Problem(
+            f"model M {start} initial equation a(0) = 1e6; end M;",
+            {"a": lambda t: 1e6 * np.exp(-50 * t), "b": lambda t: np.sqrt(2e-10) * np.exp(-t)}, "DAE nonlinear", tols=(1e-2, 1e-6, 1e-10)),
+    }  # fmt: skip
+
+
+def chains() -> dict[str, Problem]:
+    """Problems over long times for powers, most of them too hard for one polynomial and some for any number of them."""
+    heat, wave = "d(u, t) - 0.1*d(u, x, 2)", "d(u, t, 2) - d(u, x, 2)"
+    linear, nonlinear, tols = "1D transient linear chain", "1D transient nonlinear chain", (1e-2, 1e-4, 1e-6)
+    given = {
+        "moving pulse": (in_time("exp(-40*(x - 1/5 - t/2)^2)", heat), linear),
+        "narrow pulse": (in_time("exp(-150*(x - 1/5 - t/2)^2)", heat), linear),
+        "swinging pulse": (in_time("exp(-12*(x - 1/2 - 3*sin(2*t)/10)^2)", heat, end=4), linear),
+        "pulse in transport": (in_time("exp(-15*(x + 1/2 - t)^2)", "d(u, t) + d(u, x)", end=2, sides=1), linear),
+        "moving pole": (in_time("1/(1 + 20*(x - 1/4 - t/2)^2)", heat), linear),
+        "source with a pole": (in_time("sin(3*t)*x/(x + 1/10)", heat, end=2), linear),
+        "root": (in_time("sqrt(x + t + 1/50)", "d(u, t) - d(u, x, 2)", end=2), linear),
+        "pole nearby": (in_time("1/(6/5 + x*cos(t))", heat, end=3), linear),
+        "growth": (in_time("exp(3*t)*sin(3*x)", "d(u, t)", "d(u, x, 2)/10 + 39*u/10", end=3), linear),
+        "growing pulse": (in_time("exp(2*t)*exp(-8*(x - 1/5 - t/4)^2)", heat, end=2), linear),
+        "small start": (in_time("(1 - cos(t))*exp(-10*(x - 1/2)^2)*cos(6*t)", heat, end=5), linear),
+        "decay": (in_time("exp(-pi^2*t)*sin(pi*x) + exp(-4*pi^2*t)*sin(2*pi*x)", "d(u, t)", "d(u, x, 2)", end=2), linear),
+        "decay to a wave": (in_time("exp(-10*t)*cos(3*x) + sin(8*t)*x/5", heat, end=4), linear),
+        "running wave": (in_time("exp(-20*(x + 1/2 - t)^2)", wave, end=2, order=2), linear),
+        "forced string": (in_time("sin(pi*x)*sin(9*t) + x*cos(5*t)", wave, end=5, order=2), linear),
+        "kink": (in_time("tanh((x - t/2)*sqrt(2/3))", "d(u, t, 2)", "d(u, x, 2) + u - u^3", end=4, box=(-2, 2), order=2), nonlinear),
+        "burgers pulse": (in_time("exp(-20*(x - 1/4 - t/4)^2)", "d(u, t) + u*d(u, x) - 0.05*d(u, x, 2)", end=2), nonlinear),
+        "travelling front": (in_time("1/(1 + exp((x - 5*t/sqrt(6))/sqrt(6)))^2", "d(u, t)", "d(u, x, 2) + u*(1 - u)", end=3, box=(-3, 3)), nonlinear),
+        "exponential reaction": (in_time("log(2 + sin(4*t)*x)", "d(u, t) - d(u, x, 2)/10 - exp(-u)", end=4), nonlinear),
+        "logistic growth": (in_time("1/(1 + (3 + x)*exp(-4*t))", "d(u, t)", "u*(1 - u)*4 + d(u, x, 2)/20", end=3), nonlinear),
+    }
+    return {f"chain:{name}": Problem(*made, tags, tols=tols) for name, (made, tags) in given.items()}
 
 
 def problems() -> dict[str, Problem]:
@@ -460,7 +531,7 @@ def problems() -> dict[str, Problem]:
             model("eigenvalue Real k; " + X + "field Real u(x);", "pder(u, x, 2) + k*u = 0;", "u(0) = 0; u(1) = 0;"),
             {"values": lambda: [(PI * n) ** 2 for n in range(1, 30)]}, "1D Chebyshev eigenvalues", options={"basis": "chebyshev"}, degrees=(12,)),
     }  # fmt: skip
-    return out
+    return out | uneven() | chains()
 
 
 def parts() -> dict[str, dict[str, str]]:
@@ -637,7 +708,7 @@ def run(name: str) -> list[dict]:
                     continue
                 start = time.perf_counter()
                 s = solve(m, "polynomial", taylor=TaylorConfig(**{"max_seconds": LIMIT, **p.options, **chosen}))
-            except (ValueError, RuntimeError, NotImplementedError) as exc:
+            except (ValueError, RuntimeError, NotImplementedError, ArithmeticError) as exc:
                 rows.append({"problem": name, "tags": p.tags, "run": label, "failed": f"{type(exc).__name__}: {exc}"[:200]})
                 continue
             info = {"status": s.status, "seconds": round(time.perf_counter() - start, 1), "degree": s.raw.info.get("degree")}
@@ -687,7 +758,7 @@ def summary(rows: list[dict]) -> None:
 
 
 GROUPS = {"line": "One coordinate", "plane": "Two coordinates, boxes", "part": "STEP parts", "space": "Three coordinates", "round": "Other coordinate systems",
-          "time": "ODEs and DAEs", "field": "PDEs in time", "series": "Fourier, Chebyshev and other series"}  # fmt: skip
+          "time": "ODEs and DAEs", "field": "PDEs in time", "chain": "Long times, chains of powers", "series": "Fourier, Chebyshev and other series"}  # fmt: skip
 
 
 def page(rows: list[dict]) -> None:

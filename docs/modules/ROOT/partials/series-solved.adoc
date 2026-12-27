@@ -512,10 +512,10 @@ The slides give no start values; these are ours.
 The manual computes until t = 10. The waves are about 0.05 wide on a length of 8, so very many functions are needed.
 |highest wave at t = 1
 |0.9385 (Fourier method, 1024 points)
-|0.8440
-|3e-01
-|3e-01, tolerance not reached
-|628
+|0.9384
+|2e-03
+|2e-03, tolerance not reached
+|1888
 
 |Spectral method, Wikipedia
 |xref:attachment$series/poisson_periodic.pmo[Poisson equation with periodic sides] + 

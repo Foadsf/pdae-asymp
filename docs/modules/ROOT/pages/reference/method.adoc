@@ -27,7 +27,7 @@ These relations are solved first. What remains is `a = a0 {plus} Z q`: all polyn
 
 If the equation has constant coefficients and keeps its form when the coordinates are scaled, as the Laplace, heat and wave equations do, every power is compared and the polynomial satisfies the equation identically. For other equations, such as `u'' {plus} u = 0`, no polynomial can do that. Then the powers cannot all cancel, and the coefficients make the mean square of what remains as small as possible, together with the error in the boundary conditions. In a box that mean square follows from the powers alone; for a STEP part it is integrated over the part.
 
-If a differential equation is nonlinear, the relations between the coefficients are nonlinear too: `u*u'` contains products such as `a++[++0++]++*a++[++1++]++`. Newton's method turns them into a sequence of linear problems. Products, quotients and elementary functions of truncated power series are again truncated power series (`tps.py`).
+If a differential equation is nonlinear, the relations between the coefficients are nonlinear too: `u*u'` contains products such as `a++[++0++]++*a++[++1++]++`. Newton's method turns them into a sequence of linear problems. It begins at the start values, such as `start=x^2`. A very low degree may be unable to follow the solution that they describe and slip to another one, such as a fluid at rest. If the next degree, begun at the start values once more, leads to a solution closer to them, the program goes on with that one. Products, quotients and elementary functions of truncated power series are again truncated power series (`tps.py`).
 
 At high degrees the coefficients of the powers are far larger than the polynomial itself, and rounding would spoil such products. With one or two coordinates, products of unknowns are therefore formed from the same polynomials written as sums of Chebyshev polynomials. The unknowns remain the coefficients of the powers.
 
@@ -60,7 +60,7 @@ With `--basis` or the annotation `series` you choose the functions of a coordina
 
 *Speed.* A derivative turns a wave into a wave of the same length. Linear equations with constant coefficients therefore fall apart into many small problems that have nothing to do with each other.
 
-*How many functions.* Their number grows in those coordinates where the last coefficients are still large, until two results agree to the tolerance. Sources that vary faster than the functions taken so far are looked for separately. Over long times the solution becomes a chain as described above, with the chosen series in space.
+*How many functions.* Their number grows in those coordinates where the last coefficients are still large, until two results agree to the tolerance. Sources that vary faster than the functions taken so far are looked for separately. Over long times the solution becomes a chain as described above, with the chosen series in space. A stretch of such a chain combines every function of time with every function of space, because a narrow wave that moves needs high degrees of both at once. Otherwise such combinations are left out, as with powers, and the coefficients next to them count among the last ones.
 
 *Functions that satisfy the equation.* `exponential` first solves an eigenvalue problem in space, which gives the rates, and takes the shares from the start values. `plane-waves` takes waves of the given length in many directions and fits the conditions on the boundary.
 
@@ -97,6 +97,8 @@ In one dimension, a jump between start and boundary values, or within the start 
 == Several parts
 
 Each part has its own polynomial. Conditions such as `on(A.face): T1 = T2` join them, for values and for fluxes, so materials may differ abruptly. Where parts meet in a corner, the powers follow from both materials.
+
+If the corner functions of linear equations leave a remainder inside, it is minimised together with the errors in all conditions. A factor that all terms of an equation share, such as `r^2` in `r^3*pder(k,r,2) + 3*r^2*pder(k,r) + r^3*pder(k,z,2) = 0`, is divided out for this. It would hide every error near the axis.
 
 == Energy
 

@@ -54,7 +54,7 @@
  "soliton": {
   "status": "converged",
   "error": 0.00032576343569880035,
-  "seconds": 45.971800565719604,
+  "seconds": 40.983518838882446,
   "degree": 34,
   "expansions": 18,
   "values": [
@@ -67,7 +67,7 @@
  "tubular_reactor": {
   "status": "converged",
   "error": 1.7607923709721626e-05,
-  "seconds": 78.74450898170471,
+  "seconds": 69.7160530090332,
   "degree": 26,
   "expansions": 8,
   "values": [
@@ -95,7 +95,7 @@
  "coax": {
   "status": "converged",
   "error": 0.00043128658255095015,
-  "seconds": 17.659634590148926,
+  "seconds": 16.46282386779785,
   "degree": 34,
   "expansions": 17,
   "values": [
@@ -147,7 +147,7 @@
  "pid_rod": {
   "status": "converged",
   "error": 2.464847035720324e-06,
-  "seconds": 5.735302448272705,
+  "seconds": 5.1541101932525635,
   "degree": 18,
   "expansions": 7,
   "values": [
@@ -173,7 +173,7 @@
  "shallow_water": {
   "status": "converged",
   "error": 0.00021697317356949664,
-  "seconds": 51.372371196746826,
+  "seconds": 50.960927963256836,
   "degree": 26,
   "expansions": 10,
   "values": [
@@ -212,7 +212,7 @@
  "packed_bed": {
   "status": "converged",
   "error": 3.566655098810224e-07,
-  "seconds": 4.38210129737854,
+  "seconds": 3.1604981422424316,
   "degree": 22,
   "expansions": 7,
   "values": [
@@ -225,7 +225,7 @@
  "packed_reversible": {
   "status": "converged",
   "error": 1.755509351540334e-07,
-  "seconds": 12.16629147529602,
+  "seconds": 9.862648487091064,
   "degree": 26,
   "expansions": 7,
   "values": [

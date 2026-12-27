@@ -9,7 +9,7 @@
 |2e-11
 |over 100 %
 |1e-07
-|6
+|5
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid velocity 0.0254 m/s]
@@ -45,7 +45,7 @@
 |4e-14
 |over 100 %
 |2e-07
-|8
+|7
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid to solid 5e-05 m/s]
@@ -54,7 +54,7 @@
 |3e-10
 |over 100 %
 |4e-07
-|5
+|4
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid to solid 0.001 m/s]
@@ -63,7 +63,7 @@
 |3e-10
 |over 100 %
 |3e-07
-|5
+|4
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, liquid to solid 0.1 m/s]
@@ -72,7 +72,7 @@
 |3e-10
 |over 100 %
 |3e-07
-|5
+|4
 
 |Thesis
 |xref:attachment$comsol/packed_bed.pmo[Packed bed, reaction rate 0.1 1/s]
@@ -99,7 +99,7 @@
 |3e-15
 |over 100 %
 |1e-07
-|9
+|7
 
 |Thesis
 |xref:attachment$comsoldocs/network_bed.pmo[Reaction network in the packed bed]
@@ -108,7 +108,7 @@
 |5e-12
 |over 100 %
 |3e-07
-|32
+|28
 
 |Thesis
 |xref:attachment$comsoldocs/langmuir_bed.pmo[Langmuir-Hinshelwood kinetics in the packed bed] + 
@@ -137,7 +137,7 @@ Flow between flat walls. The concentration jumps where the walls begin.
 |0.360000
 |4e-07
 .2+|4e-07
-.2+|15
+.2+|14
 |largest deviation behind a fifth of the length
 |0 (exact series)
 |2e-08
@@ -177,10 +177,10 @@ The blog does not give the radius; 1 m is assumed.
 Chebyshev polynomials; with powers the error stays at 3e-2.
 |largest deviation
 |0 (exact solution)
-|3e-10
+|5e-12
 |over 100 %
-|2e-09
-|300
+|6e-07
+|75
 
 .3+|Manual
 .3+|xref:attachment$comsoldocs/stabilization.pmo[Transport with little diffusion (stabilization)] + 

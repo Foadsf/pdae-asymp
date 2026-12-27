@@ -28,7 +28,7 @@
  "comsoldocs:bed_kgl_3": {
   "status": "converged",
   "error": 1.9679237073176052e-07,
-  "seconds": 8.3,
+  "seconds": 6.9,
   "degree": 34,
   "expansions": 8,
   "values": [
@@ -41,7 +41,7 @@
  "comsoldocs:bed_kls_0": {
   "status": "converged",
   "error": 3.850726035630504e-07,
-  "seconds": 4.8,
+  "seconds": 3.5,
   "degree": 22,
   "expansions": 7,
   "values": [
@@ -54,7 +54,7 @@
  "comsoldocs:bed_kls_2": {
   "status": "converged",
   "error": 3.263373376415593e-07,
-  "seconds": 5.1,
+  "seconds": 3.8,
   "degree": 22,
   "expansions": 7,
   "values": [
@@ -67,7 +67,7 @@
  "comsoldocs:bed_kls_3": {
   "status": "converged",
   "error": 3.2269722382854903e-07,
-  "seconds": 4.8,
+  "seconds": 3.6,
   "degree": 22,
   "expansions": 7,
   "values": [
@@ -80,7 +80,7 @@
  "comsoldocs:bed_kv_0": {
   "status": "converged",
   "error": 1.1446227134263258e-07,
-  "seconds": 4.4,
+  "seconds": 3.7,
   "degree": 22,
   "expansions": 7,
   "values": [
@@ -93,7 +93,7 @@
  "comsoldocs:bed_kv_2": {
   "status": "converged",
   "error": 2.583995585958805e-07,
-  "seconds": 6.3,
+  "seconds": 6.1,
   "degree": 26,
   "expansions": 7,
   "values": [
@@ -106,7 +106,7 @@
  "comsoldocs:bed_kv_3": {
   "status": "converged",
   "error": 1.0698210861777372e-07,
-  "seconds": 8.8,
+  "seconds": 7.1,
   "degree": 34,
   "expansions": 7,
   "values": [
@@ -119,7 +119,7 @@
  "comsoldocs:bed_u_0": {
   "status": "converged",
   "error": 1.359779283249739e-07,
-  "seconds": 5.6,
+  "seconds": 5.0,
   "degree": 26,
   "expansions": 7,
   "values": [
@@ -145,7 +145,7 @@
  "comsoldocs:channel": {
   "status": "converged",
   "error": 3.941423301640086e-07,
-  "seconds": 14.9,
+  "seconds": 13.6,
   "degree": 18,
   "expansions": 1,
   "values": [
@@ -186,7 +186,7 @@
  "comsoldocs:network": {
   "status": "converged",
   "error": 3.3419699446112396e-07,
-  "seconds": 32.3,
+  "seconds": 28.5,
   "degree": 26,
   "expansions": 7,
   "values": [
@@ -199,7 +199,7 @@
  "comsoldocs:plane": {
   "status": "converged",
   "error": 8.374742196335133e-07,
-  "seconds": 25.3,
+  "seconds": 25.1,
   "degree": 15,
   "expansions": 13,
   "values": [
@@ -239,15 +239,15 @@
  },
  "comsoldocs:sphere1400": {
   "status": "converged",
-  "error": 1.8625701085121781e-09,
-  "seconds": 299.9,
+  "error": 6.374445237197405e-07,
+  "seconds": 75.0,
   "degree": null,
   "expansions": 1,
   "values": [
-   2.5814214781912825e-10
+   4.587937004044355e-12
   ],
   "errors": [
-   26.124821016454973
+   2449327.905887348
   ]
  },
  "comsoldocs:sphere500": {
@@ -858,15 +858,15 @@
  },
  "series:kdv": {
   "status": "not_converged",
-  "error": 0.3483095661573616,
-  "seconds": 628.1,
+  "error": 0.0015596589209968203,
+  "seconds": 1887.5,
   "degree": null,
-  "expansions": 1,
+  "expansions": 13,
   "values": [
-   0.8439954376525124
+   0.938446321964579
   ],
   "errors": [
-   0.3483095661573616
+   0.00155965892099682
   ]
  },
  "series:kummer": {
@@ -1534,16 +1534,16 @@
   ]
  },
  "studio:coil": {
-  "status": "not_converged",
-  "error": 3.1784642371600964,
-  "seconds": 907.5,
+  "status": "converged",
+  "error": 0.0016350582161838369,
+  "seconds": 427.0,
   "degree": 32,
   "expansions": 1,
   "values": [
-   23.45513258722995
+   23.452915347396118
   ],
   "errors": [
-   3.1784642371600964
+   0.009262604405688445
   ]
  },
  "studio:compression": {
@@ -1890,7 +1890,7 @@
  "studio:quench": {
   "status": "converged",
   "error": 2.1296636620102678e-08,
-  "seconds": 12.0,
+  "seconds": 10.3,
   "degree": 34,
   "expansions": 12,
   "values": [

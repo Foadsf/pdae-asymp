@@ -211,7 +211,7 @@ CASES = [
          {"tol": 1e-9}, remark="The slides give no start values; these are ours."),
     Case("kdv", "Dedalus manual", "Korteweg-de Vries and Burgers equation until t = 1", "series/kdv_burgers.pmo",
          [Want("highest wave at t = 1", tallest_wave(), "Fourier method, 1024 points", lambda s: s.extremes("at(t=1): u")[1][0], ".4f")],
-         {"tol": 1e-3, "basis": "chebyshev"}, remark="The manual computes until t = 10. The waves are about 0.05 wide on a length of 8, so very many functions are needed."),
+         {"tol": 1e-3, "basis": "chebyshev", "max_seconds": 3600}, remark="The manual computes until t = 10. The waves are about 0.05 wide on a length of 8, so very many functions are needed."),
     Case("poissonperiodic", "Spectral method, Wikipedia", "Poisson equation with periodic sides", "series/poisson_periodic.pmo",
          [Want("largest error", 0.0, "exact", gap("f", lambda x, y: np.exp(np.sin(x)) * np.sin(y), x=np.linspace(0, 6.2, 61), y=np.linspace(0, 6.2, 61)), ".0e")],
          {"tol": 1e-9, "basis": "fourier"}, remark="Fourier series, as in the source, with a right-hand side of ours."),

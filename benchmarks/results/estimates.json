@@ -50,7 +50,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -104,7 +104,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 16,
    "principle": ""
   },
@@ -123,7 +123,7 @@
    },
    "status": "energy",
    "degree": 14,
-   "seconds": 0.0165125000057742
+   "seconds": 0.02323029999388382
   }
  ],
  "line:layer 0.05": [
@@ -141,7 +141,7 @@
     "u": 3970.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -178,7 +178,7 @@
     "u": 3970.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -289,7 +289,7 @@
     "u": 16.1
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 12,
    "principle": ""
   },
@@ -326,7 +326,7 @@
     "u": 580.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 24,
    "principle": ""
   },
@@ -365,7 +365,7 @@
     "u": 40700.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 90,
    "principle": ""
   },
@@ -419,7 +419,7 @@
     "u": 1.02
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -457,7 +457,7 @@
     "u": 1.0
    },
    "status": "not_converged",
-   "seconds": 0.8,
+   "seconds": 0.9,
    "degree": 500,
    "principle": ""
   }
@@ -477,7 +477,7 @@
     "u": 71.4
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -533,7 +533,7 @@
     "u": 1410.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 28,
    "principle": ""
   },
@@ -645,7 +645,7 @@
     "u": 6.77
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 10,
    "principle": ""
   },
@@ -701,7 +701,7 @@
     "u": 20.1
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -758,7 +758,7 @@
    },
    "status": "energy",
    "degree": 14,
-   "seconds": 0.016251199995167553
+   "seconds": 0.01688440001453273
   },
   {
    "problem": "line:screened",
@@ -775,7 +775,7 @@
    },
    "status": "energy",
    "degree": 20,
-   "seconds": 0.02108169998973608
+   "seconds": 0.034433099994203076
   },
   {
    "problem": "line:screened",
@@ -792,7 +792,7 @@
    },
    "status": "energy",
    "degree": 28,
-   "seconds": 0.030259899998782203
+   "seconds": 0.043749299977207556
   }
  ],
  "line:runge": [
@@ -882,7 +882,7 @@
     "u": 20.0
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -901,7 +901,7 @@
    },
    "status": "energy",
    "degree": 28,
-   "seconds": 0.03221890001441352
+   "seconds": 0.05094799998914823
   }
  ],
  "line:bratu": [
@@ -919,7 +919,7 @@
     "u": 11900.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 14,
    "principle": ""
   },
@@ -937,7 +937,7 @@
     "u": 11900.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 14,
    "principle": ""
   },
@@ -955,7 +955,7 @@
     "u": 11900.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 14,
    "principle": ""
   },
@@ -973,7 +973,7 @@
     "u": 495.0
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 4,
    "principle": ""
   },
@@ -991,7 +991,7 @@
     "u": 617.0
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 8,
    "principle": ""
   }
@@ -1011,7 +1011,7 @@
     "u": 1.31
    },
    "status": "not_converged",
-   "seconds": 1.9,
+   "seconds": 2.8,
    "degree": 50,
    "principle": ""
   },
@@ -1029,7 +1029,7 @@
     "u": 1.33
    },
    "status": "not_converged",
-   "seconds": 5.5,
+   "seconds": 7.3,
    "degree": 50,
    "principle": ""
   },
@@ -1047,7 +1047,7 @@
     "u": 1.15
    },
    "status": "not_converged",
-   "seconds": 12.7,
+   "seconds": 16.0,
    "degree": 50,
    "principle": ""
   },
@@ -1065,7 +1065,7 @@
     "u": 2.58
    },
    "status": "not_converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 20,
    "principle": ""
   }
@@ -1085,7 +1085,7 @@
     "w": 432000.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 14,
    "principle": ""
   },
@@ -1103,7 +1103,7 @@
     "w": 2580.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -1121,7 +1121,7 @@
     "w": 2580.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 20,
    "principle": ""
   },
@@ -1157,7 +1157,7 @@
     "w": 24.5
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 7,
    "principle": ""
   }
@@ -1534,7 +1534,7 @@
     "y": 242.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 11,
    "principle": ""
   },
@@ -1760,7 +1760,7 @@
     "y": 4.75
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.9,
    "degree": 11,
    "principle": ""
   },
@@ -1778,7 +1778,7 @@
     "y": 149.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 16,
    "principle": ""
   },
@@ -1796,7 +1796,7 @@
     "y": 1.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 21,
    "principle": ""
   }
@@ -1946,7 +1946,7 @@
     "u": 96.9
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 14,
    "principle": ""
   },
@@ -2133,7 +2133,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 10,
    "principle": ""
   },
@@ -2151,7 +2151,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 10,
    "principle": ""
   },
@@ -2169,7 +2169,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 10,
    "principle": ""
   }
@@ -2189,7 +2189,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 10,
    "principle": ""
   },
@@ -2207,7 +2207,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 10,
    "principle": ""
   }
@@ -2227,7 +2227,7 @@
     "u": 2760.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 19,
    "principle": ""
   },
@@ -2245,7 +2245,7 @@
     "u": 44400.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 25,
    "principle": ""
   },
@@ -2263,7 +2263,7 @@
     "u": 1.76
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 32,
    "principle": ""
   },
@@ -2281,7 +2281,7 @@
     "u": 26.8
    },
    "status": "not_converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 10,
    "principle": ""
   },
@@ -2319,7 +2319,7 @@
     "u": 19.8
    },
    "status": "converged",
-   "seconds": 6.3,
+   "seconds": 9.6,
    "degree": 30,
    "principle": ""
   },
@@ -2356,7 +2356,7 @@
     "u": 205.0
    },
    "status": "converged",
-   "seconds": 9.8,
+   "seconds": 14.8,
    "degree": 34,
    "principle": ""
   },
@@ -2393,7 +2393,7 @@
     "u": 270.0
    },
    "status": "converged",
-   "seconds": 18.2,
+   "seconds": 25.6,
    "degree": 34,
    "principle": ""
   },
@@ -2432,7 +2432,7 @@
     "u": 2.4
    },
    "status": "converged",
-   "seconds": 8.0,
+   "seconds": 15.0,
    "degree": 30,
    "principle": ""
   },
@@ -2450,7 +2450,7 @@
     "u": 2.94
    },
    "status": "converged",
-   "seconds": 29.9,
+   "seconds": 49.2,
    "degree": 34,
    "principle": ""
   },
@@ -2468,7 +2468,7 @@
     "u": 7.77
    },
    "status": "not_converged",
-   "seconds": 61.2,
+   "seconds": 60.3,
    "degree": 40,
    "principle": ""
   }
@@ -2488,7 +2488,7 @@
     "u": 62.2
    },
    "status": "converged",
-   "seconds": 0.8,
+   "seconds": 2.9,
    "degree": 14,
    "principle": ""
   },
@@ -2506,7 +2506,7 @@
     "u": 11.2
    },
    "status": "converged",
-   "seconds": 1.5,
+   "seconds": 2.3,
    "degree": 17,
    "principle": ""
   }
@@ -2526,7 +2526,7 @@
     "u": 479.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 14,
    "principle": ""
   },
@@ -2544,7 +2544,7 @@
     "u": 1170.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 19,
    "principle": ""
   },
@@ -2562,7 +2562,7 @@
     "u": 83.5
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.5,
    "degree": 25,
    "principle": ""
   },
@@ -2580,7 +2580,7 @@
     "u": 13.1
    },
    "status": "not_converged",
-   "seconds": 0.5,
+   "seconds": 1.3,
    "degree": 4,
    "principle": ""
   },
@@ -2598,7 +2598,7 @@
     "u": 8.13
    },
    "status": "not_converged",
-   "seconds": 0.7,
+   "seconds": 1.3,
    "degree": 7,
    "principle": ""
   },
@@ -2616,7 +2616,7 @@
     "u": 19.6
    },
    "status": "not_converged",
-   "seconds": 0.9,
+   "seconds": 1.4,
    "degree": 12,
    "principle": ""
   },
@@ -2635,7 +2635,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.04634209998766892
+   "seconds": 0.09195509998244233
   },
   {
    "problem": "plane:smooth",
@@ -2652,7 +2652,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.07399009997607209
+   "seconds": 0.14666299999225885
   },
   {
    "problem": "plane:smooth",
@@ -2669,7 +2669,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 0.12995590001810342
+   "seconds": 0.2250167999882251
   }
  ],
  "plane:pole": [
@@ -2687,7 +2687,7 @@
     "u": 5.35
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 25,
    "principle": ""
   },
@@ -2724,7 +2724,7 @@
     "u": 7.13
    },
    "status": "converged",
-   "seconds": 3.5,
+   "seconds": 4.8,
    "degree": 32,
    "principle": "stationary energy (Ritz)"
   },
@@ -2761,7 +2761,7 @@
     "u": 7.13
    },
    "status": "not_converged",
-   "seconds": 3.2,
+   "seconds": 4.7,
    "degree": 32,
    "principle": "stationary energy (Ritz)"
   },
@@ -2798,7 +2798,7 @@
     "u": 7.13
    },
    "status": "not_converged",
-   "seconds": 3.2,
+   "seconds": 4.7,
    "degree": 32,
    "principle": "stationary energy (Ritz)"
   },
@@ -2835,7 +2835,7 @@
     "u": 27.9
    },
    "status": "not_converged",
-   "seconds": 0.7,
+   "seconds": 0.9,
    "degree": 6,
    "principle": ""
   },
@@ -2872,7 +2872,7 @@
     "u": 5.25
    },
    "status": "not_converged",
-   "seconds": 0.9,
+   "seconds": 1.3,
    "degree": 14,
    "principle": ""
   },
@@ -2910,7 +2910,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.07310290000168607
+   "seconds": 0.10620900001958944
   },
   {
    "problem": "plane:pole",
@@ -2927,7 +2927,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 0.1263139999937266
+   "seconds": 0.19602000000304542
   },
   {
    "problem": "plane:pole",
@@ -2944,7 +2944,7 @@
    },
    "status": "energy",
    "degree": 24,
-   "seconds": 0.23230629999306984
+   "seconds": 0.32287850001011975
   },
   {
    "problem": "plane:pole",
@@ -2961,7 +2961,7 @@
    },
    "status": "energy",
    "degree": 32,
-   "seconds": 0.5040815999964252
+   "seconds": 0.7131176000111736
   }
  ],
  "plane:loaded": [
@@ -2979,7 +2979,7 @@
     "u": 1.89
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 14,
    "principle": ""
   },
@@ -3035,7 +3035,7 @@
     "u": 5490.0
    },
    "status": "converged",
-   "seconds": 0.7,
+   "seconds": 1.0,
    "degree": 10,
    "principle": ""
   },
@@ -3091,7 +3091,7 @@
     "u": 150.0
    },
    "status": "converged",
-   "seconds": 1.0,
+   "seconds": 1.4,
    "degree": 14,
    "principle": ""
   },
@@ -3147,7 +3147,7 @@
     "u": 1.01
    },
    "status": "not_converged",
-   "seconds": 0.7,
+   "seconds": 1.0,
    "degree": 6,
    "principle": ""
   },
@@ -3203,7 +3203,7 @@
     "u": 1.01
    },
    "status": "converged",
-   "seconds": 0.9,
+   "seconds": 1.4,
    "degree": 14,
    "principle": ""
   },
@@ -3260,7 +3260,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 1.5434769999992568
+   "seconds": 2.1575646999990568
   },
   {
    "problem": "plane:loaded",
@@ -3277,7 +3277,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 1.5873124999925494
+   "seconds": 2.2383038999978453
   },
   {
    "problem": "plane:loaded",
@@ -3294,7 +3294,7 @@
    },
    "status": "energy",
    "degree": 24,
-   "seconds": 1.751534899987746
+   "seconds": 2.544264199997997
   },
   {
    "problem": "plane:loaded",
@@ -3311,7 +3311,7 @@
    },
    "status": "energy",
    "degree": 32,
-   "seconds": 2.048022899980424
+   "seconds": 2.852487199997995
   }
  ],
  "plane:fluxes": [
@@ -3385,7 +3385,7 @@
     "u": 1670.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 14,
    "principle": ""
   },
@@ -3441,7 +3441,7 @@
     "u": 1670.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 14,
    "principle": ""
   },
@@ -3497,7 +3497,7 @@
     "u": 2120.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 19,
    "principle": ""
   },
@@ -3553,7 +3553,7 @@
     "u": 61.2
    },
    "status": "not_converged",
-   "seconds": 0.5,
+   "seconds": 0.9,
    "degree": 5,
    "principle": ""
   },
@@ -3609,7 +3609,7 @@
     "u": 5.66
    },
    "status": "not_converged",
-   "seconds": 0.7,
+   "seconds": 1.0,
    "degree": 9,
    "principle": ""
   },
@@ -3666,7 +3666,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.06097250001039356
+   "seconds": 0.07015420001698658
   },
   {
    "problem": "plane:fluxes",
@@ -3683,7 +3683,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.09562320000259206
+   "seconds": 0.12780399998882785
   },
   {
    "problem": "plane:fluxes",
@@ -3700,7 +3700,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 0.162671500002034
+   "seconds": 0.23974779999116436
   }
  ],
  "plane:mixed edge": [
@@ -3718,7 +3718,7 @@
     "u": 1.48
    },
    "status": "not_converged",
-   "seconds": 2.5,
+   "seconds": 3.7,
    "degree": 32,
    "principle": "stationary energy (Ritz)"
   },
@@ -3736,7 +3736,7 @@
     "u": 1.48
    },
    "status": "not_converged",
-   "seconds": 2.5,
+   "seconds": 3.8,
    "degree": 32,
    "principle": "stationary energy (Ritz)"
   }
@@ -3762,7 +3762,7 @@
     "p": 1760.0
    },
    "status": "converged",
-   "seconds": 0.7,
+   "seconds": 1.1,
    "degree": 14,
    "principle": ""
   },
@@ -3786,7 +3786,7 @@
     "p": 1760.0
    },
    "status": "converged",
-   "seconds": 0.9,
+   "seconds": 1.1,
    "degree": 14,
    "principle": ""
   },
@@ -3810,7 +3810,7 @@
     "p": 29700.0
    },
    "status": "converged",
-   "seconds": 1.4,
+   "seconds": 1.8,
    "degree": 19,
    "principle": ""
   },
@@ -3834,7 +3834,7 @@
     "p": 67.5
    },
    "status": "not_converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 7,
    "principle": ""
   },
@@ -3858,7 +3858,7 @@
     "p": 177.0
    },
    "status": "not_converged",
-   "seconds": 0.6,
+   "seconds": 0.8,
    "degree": 11,
    "principle": ""
   }
@@ -3878,7 +3878,7 @@
     "u": 81400.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 10,
    "principle": ""
   },
@@ -3914,7 +3914,7 @@
     "u": 164.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 14,
    "principle": ""
   },
@@ -3952,7 +3952,7 @@
     "u": 100.0
    },
    "status": "not_converged",
-   "seconds": 6.2,
+   "seconds": 8.7,
    "degree": 50,
    "principle": ""
   },
@@ -3970,7 +3970,7 @@
     "u": 100.0
    },
    "status": "not_converged",
-   "seconds": 6.0,
+   "seconds": 8.4,
    "degree": 50,
    "principle": ""
   },
@@ -3989,7 +3989,7 @@
    },
    "status": "energy",
    "degree": 32,
-   "seconds": 0.5245681999949738
+   "seconds": 0.7265771000238601
   }
  ],
  "plane:helmholtz": [
@@ -4007,7 +4007,7 @@
     "u": 77.3
    },
    "status": "converged",
-   "seconds": 4.9,
+   "seconds": 7.1,
    "degree": 32,
    "principle": ""
   },
@@ -4025,7 +4025,7 @@
     "u": 14.6
    },
    "status": "converged",
-   "seconds": 7.1,
+   "seconds": 9.7,
    "degree": 40,
    "principle": ""
   },
@@ -4043,7 +4043,7 @@
     "u": 2.45
    },
    "status": "not_converged",
-   "seconds": 11.0,
+   "seconds": 14.7,
    "degree": 50,
    "principle": ""
   },
@@ -4062,7 +4062,7 @@
    },
    "status": "energy",
    "degree": 32,
-   "seconds": 0.5388935999944806
+   "seconds": 0.7448159999912605
   }
  ],
  "plane:screened": [
@@ -4080,7 +4080,7 @@
     "u": 298.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.8,
    "degree": 14,
    "principle": ""
   },
@@ -4098,7 +4098,7 @@
     "u": 298.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 14,
    "principle": ""
   },
@@ -4116,7 +4116,7 @@
     "u": 4140.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.4,
    "degree": 19,
    "principle": ""
   },
@@ -4134,7 +4134,7 @@
     "u": 82.3
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.7,
    "degree": 25,
    "principle": ""
   },
@@ -4152,7 +4152,7 @@
     "u": 1.72
    },
    "status": "not_converged",
-   "seconds": 0.9,
+   "seconds": 1.5,
    "degree": 6,
    "principle": ""
   },
@@ -4171,7 +4171,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.04531789998873137
+   "seconds": 0.16949169998406433
   },
   {
    "problem": "plane:screened",
@@ -4188,7 +4188,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.07712919998448342
+   "seconds": 0.39891719998558983
   },
   {
    "problem": "plane:screened",
@@ -4205,7 +4205,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 0.13905359999625944
+   "seconds": 1.1558509999886155
   },
   {
    "problem": "plane:screened",
@@ -4222,7 +4222,7 @@
    },
    "status": "energy",
    "degree": 24,
-   "seconds": 0.29399939998984337
+   "seconds": 1.5459876999957487
   }
  ],
  "plane:beam": [
@@ -4243,7 +4243,7 @@
     "v": 10500.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.4,
    "degree": 10,
    "principle": ""
   },
@@ -4264,7 +4264,7 @@
     "v": 10500.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 10,
    "principle": ""
   },
@@ -4285,7 +4285,7 @@
     "v": 21100.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.5,
    "degree": 14,
    "principle": ""
   },
@@ -4306,7 +4306,7 @@
     "v": 24.9
    },
    "status": "not_converged",
-   "seconds": 1.2,
+   "seconds": 1.9,
    "degree": 4,
    "principle": ""
   },
@@ -4327,7 +4327,7 @@
     "v": 37.1
    },
    "status": "not_converged",
-   "seconds": 2.2,
+   "seconds": 3.0,
    "degree": 7,
    "principle": ""
   },
@@ -4349,7 +4349,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.13816600001882762
+   "seconds": 0.17092309999861754
   },
   {
    "problem": "plane:beam",
@@ -4369,7 +4369,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.1910310999955982
+   "seconds": 0.30992550001246855
   }
  ],
  "plane:slender beam": [
@@ -4390,7 +4390,7 @@
     "v": 11700.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 10,
    "principle": ""
   },
@@ -4430,7 +4430,7 @@
     "v": 11700.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 10,
    "principle": ""
   },
@@ -4470,7 +4470,7 @@
     "v": 33800.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "degree": 14,
    "principle": ""
   },
@@ -4511,7 +4511,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.1283668999967631
+   "seconds": 0.19954289999441244
   },
   {
    "problem": "plane:slender beam",
@@ -4531,7 +4531,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.22785819999990053
+   "seconds": 0.32662840001285076
   }
  ],
  "plane:modes": [
@@ -4564,7 +4564,7 @@
     "#6": 1720.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 13,
    "principle": ""
   },
@@ -4597,7 +4597,7 @@
     "#6": 50700.0
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.6,
    "degree": 16,
    "principle": ""
   },
@@ -4630,7 +4630,7 @@
     "#6": 1.0
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 2.5,
    "degree": 19,
    "principle": ""
   },
@@ -4648,7 +4648,7 @@
     "#1": 1070.0
    },
    "status": "not_converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 9,
    "principle": ""
   },
@@ -4672,7 +4672,7 @@
     "#3": 631.0
    },
    "status": "not_converged",
-   "seconds": 0.5,
+   "seconds": 0.8,
    "degree": 12,
    "principle": ""
   }
@@ -4692,7 +4692,7 @@
     "u": 141.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 14,
    "principle": ""
   },
@@ -4729,7 +4729,7 @@
     "u": 141.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 14,
    "principle": ""
   },
@@ -4766,7 +4766,7 @@
     "u": 1950.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 19,
    "principle": ""
   },
@@ -4803,7 +4803,7 @@
     "u": 3400.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 25,
    "principle": ""
   },
@@ -4840,7 +4840,7 @@
     "u": 21.2
    },
    "status": "not_converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 6,
    "principle": ""
   },
@@ -4877,7 +4877,7 @@
     "u": 9.37
    },
    "status": "not_converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 12,
    "principle": ""
   },
@@ -4915,7 +4915,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.7156451999908313
+   "seconds": 1.0284286999958567
   },
   {
    "problem": "part:disk",
@@ -4932,7 +4932,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 0.7597577999986243
+   "seconds": 1.0989796000067145
   },
   {
    "problem": "part:disk",
@@ -4949,7 +4949,7 @@
    },
    "status": "energy",
    "degree": 24,
-   "seconds": 1.0767619000107516
+   "seconds": 1.5686827000172343
   }
  ],
  "part:disk, hot spot": [
@@ -4967,7 +4967,7 @@
     "u": 15.6
    },
    "status": "converged",
-   "seconds": 1.9,
+   "seconds": 2.8,
    "degree": 24,
    "principle": "stationary energy (Ritz)"
   },
@@ -4985,7 +4985,7 @@
     "u": 33.5
    },
    "status": "converged",
-   "seconds": 3.7,
+   "seconds": 5.0,
    "degree": 32,
    "principle": "stationary energy (Ritz)"
   },
@@ -5003,7 +5003,7 @@
     "u": 33.5
    },
    "status": "not_converged",
-   "seconds": 3.7,
+   "seconds": 4.9,
    "degree": 32,
    "principle": "stationary energy (Ritz)"
   },
@@ -5022,7 +5022,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 1.2866588000033516
+   "seconds": 1.696709900017595
   },
   {
    "problem": "part:disk, hot spot",
@@ -5039,7 +5039,7 @@
    },
    "status": "energy",
    "degree": 24,
-   "seconds": 1.639695700025186
+   "seconds": 2.3375224999908824
   },
   {
    "problem": "part:disk, hot spot",
@@ -5056,7 +5056,7 @@
    },
    "status": "energy",
    "degree": 32,
-   "seconds": 3.2833684999786783
+   "seconds": 4.323437999992166
   }
  ],
  "part:disk, cubic law": [
@@ -5074,7 +5074,7 @@
     "u": 565000.0
    },
    "status": "converged",
-   "seconds": 1.0,
+   "seconds": 1.6,
    "degree": 9,
    "principle": "stationary energy (Ritz)"
   },
@@ -5092,7 +5092,7 @@
     "u": 565000.0
    },
    "status": "converged",
-   "seconds": 1.0,
+   "seconds": 4.1,
    "degree": 9,
    "principle": "stationary energy (Ritz)"
   },
@@ -5110,7 +5110,7 @@
     "u": 116.0
    },
    "status": "not_converged",
-   "seconds": 0.2,
+   "seconds": 1.5,
    "degree": 4,
    "principle": ""
   }
@@ -5130,7 +5130,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 10,
    "principle": ""
   },
@@ -5148,7 +5148,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 10,
    "principle": ""
   },
@@ -5166,7 +5166,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "degree": 10,
    "principle": ""
   }
@@ -5186,7 +5186,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.8,
+   "seconds": 1.2,
    "degree": 10,
    "principle": ""
   },
@@ -5223,7 +5223,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.8,
+   "seconds": 1.2,
    "degree": 10,
    "principle": ""
   },
@@ -5260,7 +5260,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.7,
+   "seconds": 1.1,
    "degree": 10,
    "principle": ""
   },
@@ -5297,7 +5297,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.8,
+   "seconds": 1.1,
    "degree": 10,
    "principle": ""
   },
@@ -5335,7 +5335,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 1.0791023999918252
+   "seconds": 1.4900819000031333
   },
   {
    "problem": "part:quarter ring",
@@ -5352,7 +5352,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 1.2636448999983259
+   "seconds": 1.977018000005046
   },
   {
    "problem": "part:quarter ring",
@@ -5369,7 +5369,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 1.7801432999840472
+   "seconds": 2.5893368999822997
   }
  ],
  "part:inward corner": [
@@ -5387,7 +5387,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.7,
+   "seconds": 1.0,
    "degree": 10,
    "principle": ""
   },
@@ -5405,7 +5405,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 1.0,
    "degree": 10,
    "principle": ""
   },
@@ -5423,7 +5423,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 1.0,
    "degree": 10,
    "principle": ""
   }
@@ -5443,7 +5443,7 @@
     "u": 6.16
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 0.9,
    "degree": 10,
    "principle": ""
   },
@@ -5480,7 +5480,7 @@
     "u": 6.16
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 0.8,
    "degree": 10,
    "principle": ""
   },
@@ -5517,7 +5517,7 @@
     "u": 6.16
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.9,
    "degree": 10,
    "principle": ""
   },
@@ -5555,7 +5555,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.706294000003254
+   "seconds": 1.0949239000037778
   },
   {
    "problem": "part:inward corner, fluxes",
@@ -5572,7 +5572,7 @@
    },
    "status": "energy",
    "degree": 32,
-   "seconds": 3.5541240999882575
+   "seconds": 4.763012300012633
   }
  ],
  "part:pipe": [
@@ -5593,7 +5593,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 10,
    "principle": ""
   },
@@ -5633,7 +5633,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.5,
    "degree": 10,
    "principle": ""
   },
@@ -5673,7 +5673,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.5,
    "degree": 10,
    "principle": ""
   },
@@ -5714,7 +5714,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.794577599997865
+   "seconds": 1.138168899982702
   },
   {
    "problem": "part:pipe",
@@ -5734,7 +5734,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.9372000000148546
+   "seconds": 1.426715299981879
   },
   {
    "problem": "part:pipe",
@@ -5754,7 +5754,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 1.5544328999822028
+   "seconds": 1.842160200001672
   },
   {
    "problem": "part:pipe",
@@ -5774,7 +5774,7 @@
    },
    "status": "energy",
    "degree": 24,
-   "seconds": 2.2922010000038426
+   "seconds": 2.878049799997825
   }
  ],
  "part:torn corner": [
@@ -5795,7 +5795,7 @@
     "v": 1.0
    },
    "status": "converged",
-   "seconds": 0.9,
+   "seconds": 1.3,
    "degree": 10,
    "principle": ""
   },
@@ -5816,7 +5816,7 @@
     "v": 1.0
    },
    "status": "converged",
-   "seconds": 0.8,
+   "seconds": 1.2,
    "degree": 10,
    "principle": ""
   },
@@ -5837,7 +5837,7 @@
     "v": 1.0
    },
    "status": "converged",
-   "seconds": 0.8,
+   "seconds": 1.2,
    "degree": 10,
    "principle": ""
   },
@@ -5859,7 +5859,7 @@
    },
    "status": "energy",
    "degree": 32,
-   "seconds": 3.9915510999853723
+   "seconds": 5.372716000012588
   }
  ],
  "part:drum": [
@@ -5898,7 +5898,7 @@
     "#8": 296000.0
    },
    "status": "converged",
-   "seconds": 1.7,
+   "seconds": 1.8,
    "degree": 13,
    "principle": ""
   },
@@ -5976,7 +5976,7 @@
     "#8": 529.0
    },
    "status": "converged",
-   "seconds": 2.4,
+   "seconds": 2.7,
    "degree": 16,
    "principle": ""
   },
@@ -5994,7 +5994,7 @@
     "#1": 2870.0
    },
    "status": "not_converged",
-   "seconds": 2.5,
+   "seconds": 2.8,
    "degree": 9,
    "principle": ""
   }
@@ -6020,7 +6020,7 @@
     "#3": 7.79
    },
    "status": "converged",
-   "seconds": 1.4,
+   "seconds": 1.6,
    "degree": 13,
    "principle": ""
   },
@@ -6044,7 +6044,7 @@
     "#3": 1.71
    },
    "status": "not_converged",
-   "seconds": 22.9,
+   "seconds": 23.5,
    "degree": 32,
    "principle": ""
   },
@@ -6068,7 +6068,7 @@
     "#3": 1.71
    },
    "status": "not_converged",
-   "seconds": 24.8,
+   "seconds": 23.3,
    "degree": 32,
    "principle": ""
   }
@@ -6088,7 +6088,7 @@
     "u": 12.0
    },
    "status": "converged",
-   "seconds": 1.0,
+   "seconds": 1.7,
    "degree": 11,
    "principle": ""
   },
@@ -6106,7 +6106,7 @@
     "u": 20.6
    },
    "status": "converged",
-   "seconds": 2.8,
+   "seconds": 4.3,
    "degree": 17,
    "principle": ""
   }
@@ -6129,7 +6129,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 1.9,
+   "seconds": 3.0,
    "degree": 10,
    "principle": ""
   },
@@ -6150,7 +6150,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 1.9,
+   "seconds": 3.0,
    "degree": 10,
    "principle": ""
   },
@@ -6171,7 +6171,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 1.9,
+   "seconds": 2.9,
    "degree": 10,
    "principle": ""
   },
@@ -6193,7 +6193,7 @@
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 1.8719364000135101
+   "seconds": 2.9634111000050325
   },
   {
    "problem": "part:two materials",
@@ -6213,7 +6213,7 @@
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 2.504253500024788
+   "seconds": 3.95587110001361
   },
   {
    "problem": "part:two materials",
@@ -6233,7 +6233,7 @@
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 3.76948459999403
+   "seconds": 5.6660516999836545
   }
  ],
  "space:smooth": [
@@ -6251,7 +6251,7 @@
     "u": 42.9
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 8,
    "principle": ""
   },
@@ -6269,7 +6269,7 @@
     "u": 552.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": 11,
    "principle": ""
   },
@@ -6287,7 +6287,7 @@
     "u": 1070.0
    },
    "status": "converged",
-   "seconds": 0.9,
+   "seconds": 1.1,
    "degree": 14,
    "principle": ""
   },
@@ -6323,7 +6323,7 @@
     "u": 20.2
    },
    "status": "not_converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 5,
    "principle": ""
   }
@@ -6343,7 +6343,7 @@
     "u": 11.2
    },
    "status": "converged",
-   "seconds": 1.8,
+   "seconds": 2.0,
    "degree": 17,
    "principle": ""
   },
@@ -6361,7 +6361,7 @@
     "u": 7.1
    },
    "status": "converged",
-   "seconds": 3.7,
+   "seconds": 4.3,
    "degree": 21,
    "principle": ""
   },
@@ -6379,7 +6379,7 @@
     "u": 13.1
    },
    "status": "converged",
-   "seconds": 28.2,
+   "seconds": 31.6,
    "degree": 32,
    "principle": ""
   }
@@ -6399,7 +6399,7 @@
     "u": 26.8
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 8,
    "principle": ""
   },
@@ -6436,7 +6436,7 @@
     "u": 26.8
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 8,
    "principle": ""
   },
@@ -6473,7 +6473,7 @@
     "u": 305.0
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.6,
    "degree": 11,
    "principle": ""
   },
@@ -6510,7 +6510,7 @@
     "u": 30.1
    },
    "status": "not_converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 4,
    "principle": ""
   },
@@ -6548,7 +6548,7 @@
    },
    "status": "energy",
    "degree": 6,
-   "seconds": 0.07814349999534898
+   "seconds": 0.14140669998596422
   },
   {
    "problem": "space:fluxes",
@@ -6565,7 +6565,7 @@
    },
    "status": "energy",
    "degree": 8,
-   "seconds": 0.15731640000012703
+   "seconds": 0.23323359998175874
   },
   {
    "problem": "space:fluxes",
@@ -6582,7 +6582,7 @@
    },
    "status": "energy",
    "degree": 10,
-   "seconds": 0.2823960000241641
+   "seconds": 0.42742819999693893
   },
   {
    "problem": "space:fluxes",
@@ -6599,7 +6599,7 @@
    },
    "status": "energy",
    "degree": 12,
-   "seconds": 0.6445810000004712
+   "seconds": 0.8836004000040703
   }
  ],
  "space:ball": [
@@ -6617,7 +6617,7 @@
     "u": 3.01
    },
    "status": "converged",
-   "seconds": 0.9,
+   "seconds": 1.1,
    "degree": 8,
    "principle": ""
   },
@@ -6635,7 +6635,7 @@
     "u": 5.74
    },
    "status": "converged",
-   "seconds": 2.1,
+   "seconds": 2.8,
    "degree": 14,
    "principle": ""
   },
@@ -6653,7 +6653,7 @@
     "u": 4.08
    },
    "status": "converged",
-   "seconds": 36.6,
+   "seconds": 48.0,
    "degree": 26,
    "principle": ""
   },
@@ -6672,7 +6672,7 @@
    },
    "status": "energy",
    "degree": 6,
-   "seconds": 1.7493455999938305
+   "seconds": 2.527361500018742
   },
   {
    "problem": "space:ball",
@@ -6689,7 +6689,7 @@
    },
    "status": "energy",
    "degree": 8,
-   "seconds": 1.8598056999908295
+   "seconds": 2.564760000008391
   },
   {
    "problem": "space:ball",
@@ -6706,7 +6706,7 @@
    },
    "status": "energy",
    "degree": 10,
-   "seconds": 2.796399900020333
+   "seconds": 3.980785799998557
   },
   {
    "problem": "space:ball",
@@ -6723,7 +6723,7 @@
    },
    "status": "energy",
    "degree": 12,
-   "seconds": 4.720615099999122
+   "seconds": 6.580279499990866
   },
   {
    "problem": "space:ball",
@@ -6740,7 +6740,7 @@
    },
    "status": "energy",
    "degree": 15,
-   "seconds": 11.318721299991012
+   "seconds": 15.394494599982863
   }
  ],
  "space:modes": [
@@ -6767,7 +6767,7 @@
     "#4": 216.0
    },
    "status": "converged",
-   "seconds": 1.7,
+   "seconds": 2.1,
    "degree": 12,
    "principle": ""
   },
@@ -6794,7 +6794,7 @@
     "#4": 333000.0
    },
    "status": "converged",
-   "seconds": 5.5,
+   "seconds": 6.2,
    "degree": 15,
    "principle": ""
   }
@@ -6814,7 +6814,7 @@
     "u": 1060.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 14,
    "principle": ""
   },
@@ -6832,7 +6832,7 @@
     "u": 7200.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 19,
    "principle": ""
   },
@@ -6850,7 +6850,7 @@
     "u": 6.03
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.6,
    "degree": 25,
    "principle": ""
   }
@@ -6864,13 +6864,13 @@
     "u": 1.48e-05
    },
    "true": {
-    "u": 2.21e-06
+    "u": 2.7e-06
    },
    "ratio": {
-    "u": 6.7
+    "u": 5.49
    },
    "status": "converged",
-   "seconds": 13.7,
+   "seconds": 16.7,
    "degree": null,
    "principle": ""
   },
@@ -6882,13 +6882,13 @@
     "u": 1.73e-05
    },
    "true": {
-    "u": 2.85e-06
+    "u": 2.98e-06
    },
    "ratio": {
-    "u": 6.08
+    "u": 5.82
    },
    "status": "converged",
-   "seconds": 11.5,
+   "seconds": 15.7,
    "degree": null,
    "principle": ""
   },
@@ -6900,13 +6900,13 @@
     "u": 4.22e-05
    },
    "true": {
-    "u": 3.86e-06
+    "u": 5.18e-06
    },
    "ratio": {
-    "u": 10.9
+    "u": 8.14
    },
    "status": "not_converged",
-   "seconds": 34.0,
+   "seconds": 39.9,
    "degree": null,
    "principle": ""
   }
@@ -6980,7 +6980,7 @@
     "u": 105.0
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 3,
    "principle": ""
   },
@@ -7018,7 +7018,7 @@
     "u": 2660.0
    },
    "status": "converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 14,
    "principle": ""
   },
@@ -7072,7 +7072,7 @@
     "u": 18.5
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 4,
    "principle": ""
   },
@@ -7090,7 +7090,7 @@
     "u": 8.76
    },
    "status": "not_converged",
-   "seconds": 0.0,
+   "seconds": 0.1,
    "degree": 8,
    "principle": ""
   }
@@ -7110,7 +7110,7 @@
     "u": 28600.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "degree": null,
    "principle": ""
   },
@@ -7128,7 +7128,7 @@
     "u": 28600.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": null,
    "principle": ""
   },
@@ -7146,7 +7146,7 @@
     "u": 31.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "degree": null,
    "principle": ""
   },
@@ -7164,7 +7164,7 @@
     "u": 39.6
    },
    "status": "not_converged",
-   "seconds": 0.3,
+   "seconds": 0.5,
    "degree": null,
    "principle": ""
   }
@@ -7184,7 +7184,7 @@
     "u": 3490.0
    },
    "status": "converged",
-   "seconds": 0.8,
+   "seconds": 1.3,
    "degree": null,
    "principle": ""
   },
@@ -7202,7 +7202,7 @@
     "u": 3490.0
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 0.9,
    "degree": null,
    "principle": ""
   },
@@ -7220,7 +7220,7 @@
     "u": 3490.0
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 0.9,
    "degree": null,
    "principle": ""
   },
@@ -7445,7 +7445,7 @@
     "u": 15.9
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.7,
    "degree": null,
    "principle": ""
   },
@@ -7454,16 +7454,16 @@
    "tags": "2D Chebyshev layer",
    "run": "tol 1e-03",
    "reported": {
-    "u": 0.00032
+    "u": 0.000261
    },
    "true": {
-    "u": 4.73e-06
+    "u": 3.34e-06
    },
    "ratio": {
-    "u": 67.7
+    "u": 78.0
    },
    "status": "converged",
-   "seconds": 1.0,
+   "seconds": 2.3,
    "degree": null,
    "principle": ""
   },
@@ -7472,16 +7472,16 @@
    "tags": "2D Chebyshev layer",
    "run": "tol 1e-06",
    "reported": {
-    "u": 2.89e-09
+    "u": 1.41e-09
    },
    "true": {
-    "u": 2.28e-13
+    "u": 5.76e-14
    },
    "ratio": {
-    "u": 963.0
+    "u": 470.0
    },
    "status": "converged",
-   "seconds": 6.7,
+   "seconds": 17.5,
    "degree": null,
    "principle": ""
   }
@@ -7492,13 +7492,13 @@
    "tags": "2D Chebyshev corners",
    "run": "tol 1e-02",
    "reported": {
-    "u": 0.00932
+    "u": 0.00383
    },
    "true": {
-    "u": 0.00923
+    "u": 0.000947
    },
    "ratio": {
-    "u": 1.01
+    "u": 4.04
    },
    "status": "converged",
    "seconds": 0.3,
@@ -7510,16 +7510,16 @@
    "tags": "2D Chebyshev corners",
    "run": "tol 1e-04",
    "reported": {
-    "u": 6.84e-05
+    "u": 5.96e-05
    },
    "true": {
-    "u": 1.4e-05
+    "u": 3.31e-05
    },
    "ratio": {
-    "u": 4.9
+    "u": 1.8
    },
    "status": "converged",
-   "seconds": 4.7,
+   "seconds": 2.2,
    "degree": null,
    "principle": ""
   },
@@ -7528,16 +7528,16 @@
    "tags": "2D Chebyshev corners",
    "run": "tol 1e-06",
    "reported": {
-    "u": 1.56e-05
+    "u": 2.25e-05
    },
    "true": {
     "u": 1.01e-05
    },
    "ratio": {
-    "u": 1.55
+    "u": 2.24
    },
    "status": "not_converged",
-   "seconds": 23.2,
+   "seconds": 24.6,
    "degree": null,
    "principle": ""
   }
@@ -7557,7 +7557,7 @@
     "u": 2.18
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": null,
    "principle": ""
   },
@@ -7575,7 +7575,7 @@
     "u": 1.95
    },
    "status": "converged",
-   "seconds": 11.2,
+   "seconds": 12.3,
    "degree": null,
    "principle": ""
   }
@@ -7595,7 +7595,7 @@
     "u": 3.68
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": null,
    "principle": ""
   },
@@ -7632,7 +7632,7 @@
     "u": 2.38
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": null,
    "principle": ""
   },
@@ -7669,7 +7669,7 @@
     "u": 1.63
    },
    "status": "converged",
-   "seconds": 1.6,
+   "seconds": 2.1,
    "degree": null,
    "principle": ""
   },
@@ -7708,7 +7708,7 @@
     "u": 858000.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": null,
    "principle": ""
   },
@@ -7764,7 +7764,7 @@
     "u": 2480.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.4,
    "degree": null,
    "principle": ""
   },
@@ -7782,7 +7782,7 @@
     "u": 709000.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": null,
    "principle": ""
   },
@@ -7820,7 +7820,7 @@
     "u": 16.2
    },
    "status": "converged",
-   "seconds": 1.3,
+   "seconds": 2.0,
    "degree": null,
    "principle": ""
   },
@@ -7838,7 +7838,7 @@
     "u": 437.0
    },
    "status": "converged",
-   "seconds": 5.6,
+   "seconds": 7.6,
    "degree": null,
    "principle": ""
   }
@@ -7858,7 +7858,7 @@
     "u": 7.51
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": null,
    "principle": ""
   },
@@ -7876,7 +7876,7 @@
     "u": 2.89
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": null,
    "principle": ""
   },
@@ -7914,7 +7914,7 @@
     "u": 121.0
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.6,
    "degree": null,
    "principle": ""
   },
@@ -7932,7 +7932,7 @@
     "u": 121.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "degree": null,
    "principle": ""
   },
@@ -7950,7 +7950,7 @@
     "u": 121.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "degree": null,
    "principle": ""
   }
@@ -7970,7 +7970,7 @@
     "u": 3.68
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": null,
    "principle": ""
   },
@@ -7988,7 +7988,7 @@
     "u": 2.44
    },
    "status": "converged",
-   "seconds": 0.7,
+   "seconds": 0.8,
    "degree": null,
    "principle": ""
   }
@@ -8008,7 +8008,7 @@
     "u": 1.6
    },
    "status": "converged",
-   "seconds": 1.4,
+   "seconds": 1.7,
    "degree": null,
    "principle": ""
   },
@@ -8026,7 +8026,7 @@
     "u": 16.6
    },
    "status": "converged",
-   "seconds": 53.6,
+   "seconds": 39.9,
    "degree": null,
    "principle": ""
   },
@@ -8044,7 +8044,7 @@
     "u": 16.6
    },
    "status": "not_converged",
-   "seconds": 46.8,
+   "seconds": 44.6,
    "degree": null,
    "principle": ""
   }
@@ -8064,7 +8064,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.9,
+   "seconds": 1.9,
    "degree": null,
    "principle": ""
   },
@@ -8082,7 +8082,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.8,
+   "seconds": 1.5,
    "degree": null,
    "principle": ""
   },
@@ -8100,7 +8100,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.9,
+   "seconds": 1.2,
    "degree": null,
    "principle": ""
   }
@@ -8120,7 +8120,7 @@
     "u": 810.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.5,
    "degree": null,
    "principle": ""
   },
@@ -8176,7 +8176,7 @@
     "u": 1270.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "degree": null,
    "principle": ""
   },
@@ -8194,7 +8194,7 @@
     "u": 1270.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "degree": null,
    "principle": ""
   },
@@ -8212,7 +8212,7 @@
     "u": 1270.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "degree": null,
    "principle": ""
   }
@@ -8232,7 +8232,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 0.7,
    "degree": null,
    "principle": ""
   },
@@ -8250,7 +8250,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.6,
    "degree": null,
    "principle": ""
   },
@@ -8268,7 +8268,7 @@
     "u": 1.0
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.6,
    "degree": null,
    "principle": ""
   }
@@ -8288,7 +8288,7 @@
     "u": 46000.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.2,
    "degree": null,
    "principle": ""
   },
@@ -8306,7 +8306,7 @@
     "u": 2310.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": null,
    "principle": ""
   },
@@ -8324,7 +8324,7 @@
     "u": 2310.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": null,
    "principle": ""
   }
@@ -8359,7 +8359,7 @@
     "#6": 485000.0
    },
    "status": "converged",
-   "seconds": 0.7,
+   "seconds": 0.4,
    "degree": null,
    "principle": ""
   },
@@ -8475,7 +8475,7 @@
     "p": 1.3
    },
    "status": "not_converged",
-   "seconds": 17.8,
+   "seconds": 23.7,
    "degree": 10,
    "principle": ""
   },
@@ -8496,7 +8496,7 @@
     "p": 1.3
    },
    "status": "not_converged",
-   "seconds": 17.0,
+   "seconds": 26.0,
    "degree": 10,
    "principle": ""
   },
@@ -8517,7 +8517,7 @@
     "p": 1.3
    },
    "status": "not_converged",
-   "seconds": 17.2,
+   "seconds": 24.0,
    "degree": 10,
    "principle": ""
   }
@@ -8528,19 +8528,19 @@
    "tags": "2D Chebyshev smooth",
    "run": "tol 1e-01",
    "reported": {
-    "T": 1.74e-06,
-    "p": 0.107
+    "T": 3.64e-06,
+    "p": 0.106
    },
    "true": {
     "T": 5.46e-16,
     "p": 0.103
    },
    "ratio": {
-    "T": 578000.0,
-    "p": 1.04
+    "T": 1210000.0,
+    "p": 1.03
    },
    "status": "not_converged",
-   "seconds": 1.9,
+   "seconds": 2.7,
    "degree": null,
    "principle": ""
   },
@@ -8549,19 +8549,19 @@
    "tags": "2D Chebyshev smooth",
    "run": "tol 3e-02",
    "reported": {
-    "T": 1.74e-06,
-    "p": 0.107
+    "T": 3.64e-06,
+    "p": 0.106
    },
    "true": {
     "T": 5.46e-16,
     "p": 0.103
    },
    "ratio": {
-    "T": 578000.0,
-    "p": 1.04
+    "T": 1210000.0,
+    "p": 1.03
    },
    "status": "not_converged",
-   "seconds": 2.0,
+   "seconds": 2.5,
    "degree": null,
    "principle": ""
   },
@@ -8570,19 +8570,19 @@
    "tags": "2D Chebyshev smooth",
    "run": "tol 1e-02",
    "reported": {
-    "T": 1.74e-06,
-    "p": 0.107
+    "T": 3.64e-06,
+    "p": 0.106
    },
    "true": {
     "T": 5.46e-16,
     "p": 0.103
    },
    "ratio": {
-    "T": 578000.0,
-    "p": 1.04
+    "T": 1210000.0,
+    "p": 1.03
    },
    "status": "not_converged",
-   "seconds": 1.8,
+   "seconds": 2.4,
    "degree": null,
    "principle": ""
   }
@@ -8605,7 +8605,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 11,
    "principle": ""
   },
@@ -8626,7 +8626,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 16,
    "principle": ""
   },
@@ -8647,7 +8647,7 @@
     "b": 1.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 21,
    "principle": ""
   }
@@ -8667,7 +8667,7 @@
     "u": 13.8
    },
    "status": "not_converged",
-   "seconds": 5.3,
+   "seconds": 6.9,
    "degree": 50,
    "principle": ""
   },
@@ -8685,7 +8685,7 @@
     "u": 13.8
    },
    "status": "not_converged",
-   "seconds": 4.9,
+   "seconds": 6.5,
    "degree": 50,
    "principle": ""
   },
@@ -8703,7 +8703,7 @@
     "u": 13.8
    },
    "status": "not_converged",
-   "seconds": 4.3,
+   "seconds": 6.5,
    "degree": 50,
    "principle": ""
   }
@@ -8723,7 +8723,7 @@
     "u": 20.0
    },
    "status": "not_converged",
-   "seconds": 4.7,
+   "seconds": 6.7,
    "degree": 19,
    "principle": ""
   },
@@ -8741,7 +8741,7 @@
     "u": 20.0
    },
    "status": "not_converged",
-   "seconds": 4.5,
+   "seconds": 6.2,
    "degree": 19,
    "principle": ""
   },
@@ -8759,7 +8759,7 @@
     "u": 20.0
    },
    "status": "not_converged",
-   "seconds": 4.2,
+   "seconds": 6.2,
    "degree": 19,
    "principle": ""
   }
@@ -8779,7 +8779,7 @@
     "u": 17.2
    },
    "status": "converged",
-   "seconds": 18.9,
+   "seconds": 42.4,
    "degree": 34,
    "principle": ""
   },
@@ -8797,7 +8797,7 @@
     "u": 35.7
    },
    "status": "converged",
-   "seconds": 30.4,
+   "seconds": 46.7,
    "degree": 34,
    "principle": ""
   },
@@ -8815,7 +8815,7 @@
     "u": 20.2
    },
    "status": "not_converged",
-   "seconds": 60.0,
+   "seconds": 60.2,
    "degree": 19,
    "principle": ""
   }
@@ -8835,7 +8835,7 @@
     "u": 9.82
    },
    "status": "converged",
-   "seconds": 2.6,
+   "seconds": 3.7,
    "degree": 22,
    "principle": ""
   },
@@ -8853,7 +8853,7 @@
     "u": 15.1
    },
    "status": "converged",
-   "seconds": 4.8,
+   "seconds": 6.6,
    "degree": 30,
    "principle": ""
   },
@@ -8871,7 +8871,7 @@
     "u": 47.2
    },
    "status": "converged",
-   "seconds": 6.6,
+   "seconds": 9.6,
    "degree": 34,
    "principle": ""
   }
@@ -8891,7 +8891,7 @@
     "u": 20.0
    },
    "status": "not_converged",
-   "seconds": 4.7,
+   "seconds": 6.9,
    "degree": 19,
    "principle": ""
   },
@@ -8909,7 +8909,7 @@
     "u": 20.0
    },
    "status": "not_converged",
-   "seconds": 4.6,
+   "seconds": 6.6,
    "degree": 19,
    "principle": ""
   },
@@ -8927,7 +8927,7 @@
     "u": 20.0
    },
    "status": "not_converged",
-   "seconds": 4.6,
+   "seconds": 6.6,
    "degree": 19,
    "principle": ""
   }
@@ -8947,7 +8947,7 @@
     "u": 1.78
    },
    "status": "converged",
-   "seconds": 9.6,
+   "seconds": 14.4,
    "degree": 30,
    "principle": ""
   },
@@ -8965,7 +8965,7 @@
     "u": 20.2
    },
    "status": "not_converged",
-   "seconds": 4.4,
+   "seconds": 6.2,
    "degree": 19,
    "principle": ""
   },
@@ -8983,7 +8983,7 @@
     "u": 20.2
    },
    "status": "not_converged",
-   "seconds": 4.2,
+   "seconds": 6.0,
    "degree": 19,
    "principle": ""
   }
@@ -9003,7 +9003,7 @@
     "u": 2.57
    },
    "status": "converged",
-   "seconds": 14.4,
+   "seconds": 21.0,
    "degree": 34,
    "principle": ""
   },
@@ -9021,7 +9021,7 @@
     "u": 23.0
    },
    "status": "not_converged",
-   "seconds": 4.2,
+   "seconds": 6.3,
    "degree": 19,
    "principle": ""
   },
@@ -9039,7 +9039,7 @@
     "u": 23.0
    },
    "status": "not_converged",
-   "seconds": 4.1,
+   "seconds": 6.2,
    "degree": 19,
    "principle": ""
   }
@@ -9059,7 +9059,7 @@
     "u": 2.8
    },
    "status": "converged",
-   "seconds": 9.7,
+   "seconds": 14.5,
    "degree": 18,
    "principle": ""
   },
@@ -9077,7 +9077,7 @@
     "u": 2.79
    },
    "status": "converged",
-   "seconds": 8.4,
+   "seconds": 13.0,
    "degree": 30,
    "principle": ""
   },
@@ -9095,7 +9095,7 @@
     "u": 26.8
    },
    "status": "not_converged",
-   "seconds": 60.1,
+   "seconds": 60.3,
    "degree": 19,
    "principle": ""
   }
@@ -9115,7 +9115,7 @@
     "u": 76900.0
    },
    "status": "converged",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "degree": 19,
    "principle": ""
   },
@@ -9133,7 +9133,7 @@
     "u": 2220.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 25,
    "principle": ""
   },
@@ -9151,7 +9151,7 @@
     "u": 2220.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 25,
    "principle": ""
   }
@@ -9171,7 +9171,7 @@
     "u": 22.0
    },
    "status": "converged",
-   "seconds": 6.3,
+   "seconds": 10.0,
    "degree": 22,
    "principle": ""
   },
@@ -9189,7 +9189,7 @@
     "u": 28.4
    },
    "status": "converged",
-   "seconds": 8.1,
+   "seconds": 12.8,
    "degree": 26,
    "principle": ""
   },
@@ -9207,7 +9207,7 @@
     "u": 36.0
    },
    "status": "converged",
-   "seconds": 12.1,
+   "seconds": 18.0,
    "degree": 34,
    "principle": ""
   }
@@ -9227,7 +9227,7 @@
     "u": 20.7
    },
    "status": "converged",
-   "seconds": 11.7,
+   "seconds": 17.2,
    "degree": 30,
    "principle": ""
   },
@@ -9245,7 +9245,7 @@
     "u": 30.1
    },
    "status": "converged",
-   "seconds": 14.9,
+   "seconds": 21.6,
    "degree": 34,
    "principle": ""
   },
@@ -9263,7 +9263,7 @@
     "u": 37.6
    },
    "status": "converged",
-   "seconds": 24.7,
+   "seconds": 38.6,
    "degree": 34,
    "principle": ""
   }
@@ -9283,7 +9283,7 @@
     "u": 85.4
    },
    "status": "converged",
-   "seconds": 7.3,
+   "seconds": 11.0,
    "degree": 18,
    "principle": ""
   },
@@ -9301,7 +9301,7 @@
     "u": 92.7
    },
    "status": "converged",
-   "seconds": 7.4,
+   "seconds": 11.3,
    "degree": 18,
    "principle": ""
   },
@@ -9319,7 +9319,7 @@
     "u": 505.0
    },
    "status": "converged",
-   "seconds": 9.3,
+   "seconds": 14.0,
    "degree": 26,
    "principle": ""
   }
@@ -9339,7 +9339,7 @@
     "u": 21.7
    },
    "status": "converged",
-   "seconds": 9.3,
+   "seconds": 14.2,
    "degree": 22,
    "principle": ""
   },
@@ -9357,7 +9357,7 @@
     "u": 42.0
    },
    "status": "converged",
-   "seconds": 10.0,
+   "seconds": 14.6,
    "degree": 26,
    "principle": ""
   },
@@ -9375,7 +9375,7 @@
     "u": 86.8
    },
    "status": "converged",
-   "seconds": 11.4,
+   "seconds": 17.1,
    "degree": 26,
    "principle": ""
   }
@@ -9395,7 +9395,7 @@
     "u": 8.71
    },
    "status": "converged",
-   "seconds": 7.0,
+   "seconds": 10.4,
    "degree": 26,
    "principle": ""
   },
@@ -9413,7 +9413,7 @@
     "u": 12.5
    },
    "status": "converged",
-   "seconds": 10.0,
+   "seconds": 14.1,
    "degree": 34,
    "principle": ""
   },
@@ -9431,7 +9431,7 @@
     "u": 24.6
    },
    "status": "converged",
-   "seconds": 14.3,
+   "seconds": 21.2,
    "degree": 34,
    "principle": ""
   }
@@ -9451,7 +9451,7 @@
     "u": 55.9
    },
    "status": "converged",
-   "seconds": 6.2,
+   "seconds": 9.4,
    "degree": 26,
    "principle": ""
   },
@@ -9469,7 +9469,7 @@
     "u": 91.6
    },
    "status": "converged",
-   "seconds": 7.4,
+   "seconds": 11.4,
    "degree": 30,
    "principle": ""
   },
@@ -9487,7 +9487,7 @@
     "u": 93.4
    },
    "status": "converged",
-   "seconds": 12.3,
+   "seconds": 18.0,
    "degree": 34,
    "principle": ""
   }
@@ -9507,7 +9507,7 @@
     "u": 4.66
    },
    "status": "converged",
-   "seconds": 1.5,
+   "seconds": 2.1,
    "degree": 19,
    "principle": ""
   },
@@ -9559,7 +9559,7 @@
     "u": 22.4
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 10,
    "principle": ""
   },
@@ -9577,7 +9577,7 @@
     "u": 116.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "degree": 19,
    "principle": ""
   },
@@ -9595,7 +9595,7 @@
     "u": 481.0
    },
    "status": "converged",
-   "seconds": 0.7,
+   "seconds": 1.0,
    "degree": 25,
    "principle": ""
   }
@@ -9615,7 +9615,7 @@
     "u": 7.8
    },
    "status": "converged",
-   "seconds": 25.4,
+   "seconds": 26.1,
    "degree": 22,
    "principle": ""
   },
@@ -9633,7 +9633,7 @@
     "u": 19.3
    },
    "status": "converged",
-   "seconds": 50.4,
+   "seconds": 49.3,
    "degree": 30,
    "principle": ""
   },
@@ -9651,7 +9651,7 @@
     "u": 18.1
    },
    "status": "converged",
-   "seconds": 52.6,
+   "seconds": 53.8,
    "degree": 30,
    "principle": ""
   }
@@ -9671,7 +9671,7 @@
     "u": 19.7
    },
    "status": "converged",
-   "seconds": 15.3,
+   "seconds": 25.7,
    "degree": 18,
    "principle": ""
   },
@@ -9680,17 +9680,17 @@
    "tags": "1D transient nonlinear chain",
    "run": "tol 1e-04",
    "reported": {
-    "u": 7.86e-06
+    "u": 8.35
    },
    "true": {
-    "u": 5.31e-06
+    "u": 0.994
    },
    "ratio": {
-    "u": 1.48
+    "u": 8.4
    },
-   "status": "converged",
-   "seconds": 56.8,
-   "degree": 34,
+   "status": "not_converged",
+   "seconds": 60.2,
+   "degree": 10,
    "principle": ""
   },
   {

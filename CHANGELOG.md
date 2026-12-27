@@ -97,6 +97,9 @@
 * Extreme values name only the coordinates on which the expression depends.
 * Outward normals of thin slots could point inwards.
 * A gap in a list of eigenvalues was not always reported at coarse tolerances.
+* Nonlinear problems with several solutions could take the wrong one if the degree was not prescribed: a very low degree slipped from the start values to another solution, such as a fluid at rest, and all higher degrees stayed there.
+* Linear problems in several flat parts with coefficients that vary, such as a coil with an iron core around its axis, gave wrong values inside a part that is much stiffer or softer than the others, however high the degree. A factor that all terms of an equation share, such as `r^2`, no longer hides errors near the axis.
+* Chebyshev polynomials for a narrow wave that moves: the stretches of time were too long for it, and the last coefficients did not show that. The matrices for such waves are also built two to four times as fast.
 * Results that depended on the rounding of the processor: frequencies of beams lost digits at high degrees, a list of eigenvalues could miss a mode that the energy had found, and Newton's method could fail although it had reached the rounding errors.
 * Nonlinear problems at high degrees lost their digits in products of unknowns, and nonlinear conditions at corners between two parts gave results that changed by 1e-3 with the number of processor threads.
 * Given start values of ODEs and DAEs could change by up to 3e-13 when the derivatives at the start are very large; they are now kept exactly.

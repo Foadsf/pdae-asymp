@@ -46,6 +46,10 @@ The solution is the subject. It decides shape and colour, and nothing else on th
 
 System fonts, one family. Big, tight titles, text at 16 px and at most about 75 letters per line. The home page shows a result before anything else, then a few large and small tiles, then a model with its answer. The first picture may be the only one that fills the width.
 
+## All cases in pictures
+
+`../tools/gallery.py` solves the cases of the five lists and draws one small picture of each, `../tools/gallery.json` says what they show, and `--page` writes the cards. After a change of the solver or of a model, name the case or the list to draw it again: `python docs/tools/gallery.py elmer:angle`. All of them take several hours; `--below 60` draws the 167 that are solved within a minute. The numbers on the cards come from the result files of the lists, so run `--page` when these change.
+
 ## Try it
 
 ```console

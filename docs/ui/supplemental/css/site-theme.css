@@ -186,8 +186,9 @@ body.home .doc .sect1 { margin-top: clamp(3.5rem, 7vw, 6rem); padding: 0; }
 .doc .tile .film, .doc .tile .imageblock .content { position: relative; aspect-ratio: 16 / 10; }
 .doc .tile .film img, .doc .tile .imageblock img { width: 100%; height: 100%; object-fit: cover; }
 .doc .tile .imageblock .content { background: var(--mbx-fafafa); border-radius: 12px; overflow: hidden; }
+.doc .tile .imageblock .content:has(img[src*='-still.']) { background: #0e121a; }  /* as dark as the edge of these pictures */
 .doc .tile .imageblock img { object-fit: contain; border-radius: 0; }
-.doc .tile.wide .imageblock .content { flex: 1; aspect-ratio: auto; min-height: 0; background: #0e121a; }  /* as dark as the edge of these pictures */
+.doc .tile.wide .imageblock .content { flex: 1; aspect-ratio: auto; min-height: 0; }
 .doc .tile.wide.right .imageblock img { object-fit: cover; }
 .doc .tile .legends { display: none; }
 .doc .tile .paragraph { margin: .8rem 0 0; }

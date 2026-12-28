@@ -63,6 +63,7 @@
 
 ### Fixed
 
+* Two coupled unknowns in time, of which one is found first and drives the other, stopped with `ValueError: NumPy boolean array indexing assignment`. The first one has fewer powers than was assumed, because a power of the time counts twice in heat equations.
 * A chain of polynomials in time could be called converged although its values were useless: its errors were compared with the size of a first attempt that had failed. They are now compared with the largest values of the chain itself.
 * The error of a condition was compared with the largest of all unknowns. A large one, such as a temperature, hid what was wrong with a small one.
 * The two chains in time whose difference is the error estimate shared errors where rounding leaves some coefficients open, or where the series of a source converges slowly.

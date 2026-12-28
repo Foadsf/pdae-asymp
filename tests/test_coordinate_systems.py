@@ -411,3 +411,55 @@ def test_hollow_ball(tmp_path):
     assert error(s, lambda r: 2 - 2 / r) < 1e-7 and s.integral("on(P.outer): pder(T, n)") == pytest.approx(8 * PI)
     whole = parse(text.format("", "P"), base_dir=tmp_path)
     assert list(whole.domains) == ["r", "th", "phi"] and whole.fields["T"].domain_args == ("r", "th", "phi")
+
+
+LOBES = {
+    "keeps angles": ("r*cos(phi) + 0.19*cos(4*phi)/r^4", "r*sin(phi) - 0.19*sin(4*phi)/r^4"),
+    "does not": ("r*cos(phi) + 0.1*cos(4*phi)/r^4", "r*sin(phi) + 0.1*sin(4*phi)/r^4"),
+    "hyperbolic": ("cosh(r/2)*cos(phi) + 0.01*cosh(3*r/2)*cos(3*phi)", "sinh(r/2)*sin(phi) + 0.01*sinh(3*r/2)*sin(3*phi)"),
+}
+
+
+def own_map(name: str, inner: str, outer: str) -> str:
+    return f"""model Q domain Real r(start=1, end=3); domain Real phi(start=0, end=2*pi); coordinates (x, y) = ({LOBES[name][0]},
+    {LOBES[name][1]}); field Real V(r, phi); equation laplacian(V) = 0; boundary equation V(1, phi) = {inner};
+    V(3, phi) = {outer}; end Q;"""
+
+
+@pytest.mark.parametrize("name", LOBES)
+def test_operators_of_maps_with_several_angles(name: str) -> None:
+    """sin(phi) and sin(4 phi) were taken for unrelated functions, so that no fraction was reduced."""
+    system = parse(own_map(name, "0", "1")).metadata["system"]
+    x, y = system.place
+    found = system.laplacian(sp.exp(x / 3) * sp.sin(y / 2) + x * y**2)
+    wanted = sp.exp(x / 3) * sp.sin(y / 2) * (sp.Rational(1, 9) - sp.Rational(1, 4)) + 2 * x
+    for place in ((1.0, 0.3), (1.7, 2.9), (3.0, 5.0)):
+        here = dict(zip(system.symbols, place))
+        assert float(found.subs(here)) == pytest.approx(float(wanted.subs(here)), rel=1e-9)
+
+
+def test_a_map_that_keeps_angles_leaves_no_factor() -> None:
+    """The Laplace equation is that of polar coordinates. It had r^42 in it, so that errors on the inner side did not count:
+    not_converged after two minutes, with an estimated error of 1e-2."""
+    model = parse(own_map("keeps angles", "0", "1"))
+    r, phi = model.metadata["system"].symbols
+    v = model.fields["V"].symbol_or_func(r, phi)
+    polar = r**2 * v.diff(r, 2) + r * v.diff(r) + v.diff(phi, 2)
+    assert sp.simplify(model.equations[0].residual / polar).is_number
+    s = solve(model, taylor=TaylorConfig(tol=1e-4, basis={"phi": "fourier"}))
+    assert s.status == "converged"
+    places = np.array([1.0, 1.2, 2.0, 2.9])
+    assert s(r=places, phi=places)["V"] == pytest.approx(np.log(places) / np.log(3), abs=1e-4)
+    assert s.integral("at(r=3): pder(V, n)") == pytest.approx(2 * np.pi / np.log(3), rel=1e-3)
+    assert s.integral("at(r=1): pder(V, n)") == pytest.approx(-2 * np.pi / np.log(3), rel=1e-3)
+
+
+def test_a_map_that_bends_angles() -> None:
+    x, y = LOBES["does not"]
+    at = [tuple(e.replace("r^4", f"{r}^4").replace("r*", f"{r}*") for e in (x, y)) for r in (1, 3)]
+    model = parse(own_map("does not", *(f"({a})*({b}) + {a}" for a, b in at)))
+    s = solve(model, taylor=TaylorConfig(tol=1e-3, basis={"phi": "fourier"}))
+    r, phi = np.array([1.0, 1.3, 2.2, 3.0]), np.array([0.1, 2.0, 4.0, 6.0])
+    u = [r * np.cos(phi) + 0.1 * np.cos(4 * phi) / r**4, r * np.sin(phi) + 0.1 * np.sin(4 * phi) / r**4]
+    assert s.status == "converged"
+    assert s(r=r, phi=phi)["V"] == pytest.approx(u[0] * u[1] + u[0], abs=1e-3 * 6)

@@ -67,6 +67,7 @@
 * A chain of polynomials in time could be called converged although its values were useless: its errors were compared with the size of a first attempt that had failed. They are now compared with the largest values of the chain itself.
 * The error of a condition was compared with the largest of all unknowns. A large one, such as a temperature, hid what was wrong with a small one.
 * The two chains in time whose difference is the error estimate shared errors where rounding leaves some coefficients open, or where the series of a source converges slowly.
+* Own coordinates with several angles, such as `cos(phi)` and `cos(4*phi)`: common factors of the equations were not found. They stayed in them as high powers of the radius, which took minutes, and errors on the inner side hardly counted.
 * The energy method did not check whether its polynomials can follow the values that are given on a face.
 * A solution whose values are all below 1e-13 in its unit was taken for an exact series, whatever its error.
 * ODEs and DAEs whose unknowns differ a lot in size could be refused for a wrong reason, because start values were compared with the largest unknown.

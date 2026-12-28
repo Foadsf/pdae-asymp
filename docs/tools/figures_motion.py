@@ -128,7 +128,8 @@ def transmission() -> None:
     """How much of the vibration reaches the table."""
     import matplotlib.pyplot as plt
 
-    f = np.concatenate([np.linspace(0.03, 0.11, 17), np.geomspace(0.12, 3.6, 70)])
+    near = np.geomspace(0.003, 0.12, 9)  # more points where the curve turns sharply
+    f = np.unique(np.concatenate([np.geomspace(0.03, 3.6, 36), *(top * (1 + np.r_[-near[::-1], 0, near]) for top in (0.0712, 1.004, 2.002, 3.001))]))
     t = np.array([abs(along(q, np.array([0.0, 1.0]))[-1]) for q in f])
     from studio import OUT
 

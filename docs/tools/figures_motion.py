@@ -15,6 +15,7 @@ from figures_flexure import disk
 from figures_language import solved
 import numpy as np
 from pdae_asymp import TaylorConfig, parse_modelica_file, solve
+from scipy.interpolate import CubicSpline
 from studio import LOAD, Lamp, Stage, film, kept, legend, ramp, relief, tube
 
 INNER, OUTER, PLATES, LONG = 20.0, 30.0, 60, 96.0  # radii, number of diaphragms and length of the bellows: mm
@@ -130,13 +131,15 @@ def transmission() -> None:
 
     near = np.geomspace(0.003, 0.12, 9)  # more points where the curve turns sharply
     f = np.unique(np.concatenate([np.geomspace(0.03, 3.6, 36), *(top * (1 + np.r_[-near[::-1], 0, near]) for top in (0.0712, 1.004, 2.002, 3.001))]))
-    t = np.array([abs(along(q, np.array([0.0, 1.0]))[-1]) for q in f])
+    t = kept("bellows_transmission", lambda: {"t": np.array([abs(along(q, np.array([0.0, 1.0]))[-1]) for q in f])})["t"]
+    fine = np.geomspace(f[0], f[-1], 3000)  # a smooth line through the computed points
+    smooth = np.exp(CubicSpline(np.log(f), np.log(t))(np.log(fine)))
     from studio import OUT
 
     for dark in (False, True):
         ink, soft, line = ("#e8ecf2", "#39424f", "#338ced") if dark else ("#1d2530", "#dfe4ea", "#257de0")
         fig, ax = plt.subplots(figsize=(8, 3.9), dpi=200)
-        ax.loglog(FIRST * f, t, color=line, lw=2)
+        ax.loglog(FIRST * fine, smooth, color=line, lw=2)
         ax.axhline(1, color=ink, lw=1, alpha=0.5)
         ax.set(xlim=(2, 230), ylim=(1e-3, 80), xlabel="frequency of the pump in Hz", ylabel="table / pump")
         ax.set_xticks([2, 5, 10, 20, 50, 100, 200], ["2", "5", "10", "20", "50", "100", "200"])

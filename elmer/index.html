@@ -315,7 +315,7 @@ Every one of them is on this page, also those that fail.</p>
 <li>
 <p>29 of the 42 are solved, some of them in part.
 The remarks say which part.
-In eight cases the program did not reach the tolerance set for it; the table marks them.</p>
+In seven cases the program did not reach the tolerance set for it; the table marks them, and another page says <a href="../collections/#why-tolerances-are-missed" class="xref page">why</a>.</p>
 </li>
 <li>
 <p>13 are not. The second table gives the reason for each, and what an attempt showed.</p>
@@ -505,11 +505,11 @@ The values in the third column are the approximate formulas that the tutorial co
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/elmer/perforated.pmo" class="xref attachment">Perforated capacitor plate</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">capacitance / that of a full plate</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.965</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.976</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">+1.1 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6e-01</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6e-01, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">29</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.977</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+1.2 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-01</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-01, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">278</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 14</p></td>
@@ -609,25 +609,25 @@ The values differ. The power balance of this solution closes, and finite differe
 Elmer compares with these values of Ghia, Ghia and Shin (1982).</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">smallest u on x = 0.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.32726</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">-0.3285</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">+0.4 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-03</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">3e-03, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">79</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.3284</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">+0.3 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-03</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">2e-03, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">256</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">smallest v on y = 0.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.44993</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.4535</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.8 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-03</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest v on y = 0.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.30203</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.3039</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.3038</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.6 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-03</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 26</p></td>
@@ -637,9 +637,9 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.516</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.354</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-31.5 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-03</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-03, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">13</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 27</p></td>
@@ -670,11 +670,11 @@ Temperature only; the ice flow follows a power law and is not solved.</p></td>
 Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest value</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.957</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.960</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-02</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-02, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">38</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">92</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 30</p></td>
@@ -754,7 +754,7 @@ Elmer prints no number. The flow runs in both directions at times, as in Elmer&#
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">7e-04</p></td>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">7e-04</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">5</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest velocity</p></td>

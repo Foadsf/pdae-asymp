@@ -349,8 +349,8 @@ This is the count for all five lists:</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../elmer/" class="xref page">Tutorials of Elmer</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">40</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">19</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">20</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">13</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
 </tr>
@@ -373,8 +373,8 @@ This is the count for all five lists:</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#elmerstudio">ElmerStudio</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">63</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">46</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">47</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
 </tr>
@@ -397,8 +397,8 @@ This is the count for all five lists:</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Together</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>241</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>175</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>26</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>177</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>24</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>29</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>11</strong></p></td>
 </tr>
@@ -414,6 +414,30 @@ Their numbers are in the tables, with that estimate.
 "Estimated error" is what the program itself reports for its <a href="../reference/limits/#what-the-error-estimate-means" class="xref page">solution as a whole</a>, and it says so where the tolerance was not reached.
 "Its error" is the estimated error of that number alone, as a share of it; for a small deviation it can be as large as the deviation itself. It is empty where nothing can be compared, as for eigenvalues, whose error is that of the solution.
 The name of a case is a link to its model. Models with a STEP file need that file in the same folder; they are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/modules/ROOT/attachments">all together on GitHub</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="why-tolerances-are-missed"><a class="anchor" href="#why-tolerances-are-missed"></a>Why tolerances are missed</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The 24 cases in which the tolerance was not reached have four causes:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Edges of bodies in 3D</strong>, 16 cases: the <a href="../tutorials/busbar/" class="xref page">busbars</a>, the bath, the loudspeaker, the bodies that are clamped at one end, the thermal actuator, the perforated plate and the joined cubes. At an edge where the outline turns inwards, or where the condition or the material changes, the slope is infinite. In the plane there are <a href="../reference/method/#corners" class="xref page">functions for such corners</a>, along edges there are none yet, and the error falls only like a small power of the degree. The estimates lie between 0.003 and 0.34.</p>
+</li>
+<li>
+<p><strong>Corners in the plane</strong>, 5 cases. For flow over a step and in a cavity the corner functions describe only the leading behaviour, without the inertia of the fluid. The bar that is pulled in 2D is solved by its energy, which works without corner functions. In the horseshoe magnet, whose iron is 5000 times as permeable as the air, successive results still differ by 0.1 to 0.3 %, and why is not known yet.</p>
+</li>
+<li>
+<p><strong>Rounding</strong>, 2 cases: the flow in a cone and the disc electrode. Their estimates are 2.2 and 1.2 times the tolerance and do not get smaller with more terms.</p>
+</li>
+<li>
+<p><strong>Narrow waves</strong>, 1 case: the Korteweg-de Vries equation. Its estimate is 1.6 times the tolerance. Narrower limits would take longer than the 50 minutes it needs now.</p>
+</li>
+</ul>
 </div>
 </div>
 </div>
@@ -779,7 +803,7 @@ The voltage is a coordinate.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">215.05229</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-08</p></td>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">2e-08</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">12</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">10</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">centre after 300 s (°C)</p></td>
@@ -1236,10 +1260,10 @@ A quarter in four parts. The piston is level with the box; in the source it stan
 The outer boundary is 10 cm away, as in the library model.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">magnetic energy (mJ)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">23.00 (Elmer, coarse net; 22.8 to 23.4 with finer ones)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">23.46</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e+00, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">908</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">23.45</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">427</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Library, Tutorials</p></td>
@@ -1991,10 +2015,10 @@ The slides give no start values; these are ours.</p></td>
 The manual computes until t = 10. The waves are about 0.05 wide on a length of 8, so very many functions are needed.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">highest wave at t = 1</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.9385 (Fourier method, 1024 points)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.8440</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-01</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-01, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">628</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.9384</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-03, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1888</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Spectral method, Wikipedia</p></td>

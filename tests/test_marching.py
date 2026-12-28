@@ -220,3 +220,18 @@ end Wave;""")
     s.probes = {f: polynomial._inside_points(s, 400) for f in s.fields}
     fit = polynomial._fit(s, marching.HIGHEST[2], TaylorConfig(tol=1e-3), None, math.inf, plain=True)
     assert fit.iterations <= 6 and fit.boundary < 2e-5
+
+def test_an_unknown_that_another_one_drives_in_time() -> None:
+    """In the heat equation a power of t counts twice, so that the known unknown has fewer powers than a full degree."""
+    text = """model Pair domain Real x(start=0, end=1); domain Real t(start=0, end=1); field Real u(x, t); field Real c(x, t);
+    equation pder(u, t) - pder(u, x, 2) = 3*exp(-t)*cos(2*x);
+    pder(c, t) - 0.1*pder(c, x, 2) - 0.01*u = exp(-6*(x - 0.5)^2 - t)*(0.2 - 14.4*(x - 0.5)^2) - 0.01*(3 + exp(-t)*cos(2*x));
+    boundary equation u(0, t) = 3 + exp(-t); u(1, t) = 3 + exp(-t)*cos(2); u(x, 0) = 3 + cos(2*x);
+    c(0, t) = exp(-1.5 - t); c(1, t) = exp(-1.5 - t); c(x, 0) = exp(-6*(x - 0.5)^2);
+    end Pair;"""
+    s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=1e-2))
+    x, t = (a.ravel() for a in np.meshgrid(np.linspace(0, 1, 41), np.linspace(0, 1, 21)))
+    found = s(x=x, t=t)
+    assert s.status == "converged"
+    assert np.max(np.abs(found["u"] - 3 - np.exp(-t) * np.cos(2 * x))) < 1e-2
+    assert np.max(np.abs(found["c"] - np.exp(-6 * (x - 0.5) ** 2 - t))) < 1e-2

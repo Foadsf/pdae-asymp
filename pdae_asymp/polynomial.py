@@ -322,6 +322,7 @@ class _Setup:
         symbols = {self.model.domains[n].symbol for n in across}
         degenerate = any(sp.sympify(e.partials[s]).free_symbols & symbols for s, k in order.items() if k == top)
         return top if len(ends) == 1 and not degenerate else (top + 1) // 2
+
     def element(self, eq: _Equation, x: np.ndarray) -> np.ndarray | None:
         """How large a step of the free coordinates is in space, compared with the mean; None if it is always the same."""
         system = self.model.metadata.get("system")
@@ -3292,6 +3293,7 @@ def _loose_corners(s: _Setup) -> bool:
                     return True
     return False
 
+
 def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bool = False) -> PolynomialResult:
     """One polynomial per unknown for the whole domain. `impatient` gives up as soon as the last degree looks too low."""
     s = _Regions(model) if len(model.geometries) > 1 else _Setup(model)
@@ -3436,8 +3438,10 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                 ask_energy()
                 if best[0] <= cfg.tol:
                     break
-            if rival and best[1].principle == "energy" and len(history) >= 2:
-                if pace * (pace / history[-2]) ** len(steps) > best[0]:  # further degrees would not do better
+            if rival and best[1].principle == "energy" and len(history) >= 3 and steps:
+                # The error falls by about the same factor with every degree. The first two results do not show it yet.
+                factor = (pace / history[-3]) ** (1 / (degree - degrees[-2]))
+                if pace * factor ** (steps[-1] - degree) > best[0]:  # further degrees would not do better
                     break
 
         previous, old = fit, values

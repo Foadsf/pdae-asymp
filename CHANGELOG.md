@@ -121,3 +121,4 @@
 ## 0.1.0
 
 * Power-series solver for PDE-Modelica models with STEP transclusion.
+* A sum or product of several hundred terms in one line ended in Python's `RecursionError`. Its length no longer matters.

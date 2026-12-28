@@ -147,6 +147,18 @@ def dotted(ref: Ref | tuple) -> str:
     return ("." if ref.root else "") + ".".join(p for p, _ in ref.parts)
 
 
+def operations(e: Any) -> tuple[Any, list[Tree]]:
+    """The first operand of `a + b - c * d ...`, and the operations that follow it in the order in which they are done.
+
+    In a long sum every operation holds all those before it as its left side, so the tree is as deep as the sum has terms.
+    """
+    steps = []
+    while isinstance(e, Binary):
+        steps.append(e)
+        e = e.left
+    return e, steps[::-1]
+
+
 def show(e: Any) -> str:
     """An expression as Modelica text, for messages."""
     if e is None:
@@ -164,7 +176,11 @@ def show(e: Any) -> str:
     if isinstance(e, Unary):
         return f"{e.op} {show(e.arg)}" if e.op == "not" else f"{e.op}{_group(e.arg)}"
     if isinstance(e, Binary):
-        return f"{_group(e.left)} {e.op} {_group(e.right)}"
+        first, steps = operations(e)
+        text = _group(first)
+        for k, step in enumerate(steps):
+            text = f"{f'({text})' if k else text} {step.op} {_group(step.right)}"
+        return text
     if isinstance(e, If):
         text = " elseif ".join(f"{show(c)} then {show(v)}" for c, v in e.branches)
         return f"if {text} else {show(e.other)}"

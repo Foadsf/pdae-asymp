@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from pdae_asymp import GeometryError, ParseError, parse_expression, parse_modelica_source, solve_polynomial
+from pdae_asymp import GeometryError, ParseError, parse_expression, parse_modelica_source, solve, solve_polynomial
 from pdae_asymp.geometry import StepGeometryBuilder
 from pdae_asymp.step_parser import parse_step_source
 
@@ -169,3 +169,60 @@ def test_reentrant_solid_is_refused(tmp_path) -> None:
     )
     with pytest.raises(NotApplicable, match="re-entrant"):
         solve_polynomial(model)
+
+
+def _long(join: str, count: int = 1200) -> tuple[str, sp.Expr]:
+    """A sum of many terms in one line, and its value."""
+    x = sp.Symbol("x", real=True)
+    terms = [(k % 7 + 1, k % 5) for k in range(count)]
+    text = f" {join} ".join(f"{c}*x^{p}" for c, p in terms)
+    signs = [1 if k == 0 or join == "+" else -1 for k in range(count)]
+    return text, sp.Add(*(s * c * x**p for s, (c, p) in zip(signs, terms)))
+
+
+@pytest.mark.parametrize("join", ["+", "-"])
+def test_long_sums_need_no_deep_recursion(join: str) -> None:
+    text, value = _long(join)
+    assert sp.expand(parse_expression(text, allow_free=True) - value) == 0
+    source = f"""model Long
+      {{extra}}
+      domain Real x(start=0, end=1);
+      field Real u(x);
+    equation
+      pder(u, x, 2) = {text};
+    boundary equation
+      u(0) = 0;  u(1) = 0;
+    end Long;"""
+    for extra in ("", "import Modelica.Constants.pi;"):  # the second one is read by the other front end
+        for units in (False, True):
+            model = parse_modelica_source(source.format(extra=extra), check_units=units)
+            assert sp.expand(model.equations[0].rhs - value) == 0
+    x = sp.Symbol("x", real=True)
+    twice = sp.integrate(sp.integrate(sp.expand(value), x), x)
+    exact = twice - twice.subs(x, 1) * x
+    assert float(solve(model)(x=0.3)["u"]) == pytest.approx(float(exact.subs(x, 0.3)), rel=1e-10)
+
+
+def test_long_products_and_mixed_chains() -> None:
+    x = sp.Symbol("x", real=True)
+    assert parse_expression("*".join(["x"] * 1200), allow_free=True) == x**1200
+    assert parse_expression("10 - 3 - 2 + x*2/4*3 - x/3/2", allow_free=True) == 5 + sp.Rational(3, 2) * x - x / 6
+    text = "2*(x + 1)*3 - " + " - ".join(["1/2/2"] * 1000)
+    assert sp.expand(parse_expression(text, allow_free=True)) == 6 * x + 6 - 250
+
+
+def test_chains_keep_their_order_in_the_other_front_end() -> None:
+    model = parse_modelica_source(
+        """model M
+          import Modelica.Constants.pi;
+          domain Real x(start=0, end=1);
+          parameter Real a[2] = {1, 2};
+          field Real u(x);
+        equation
+          pder(u, x) = 10 - 3 - (2 - x) + 12/3/2*x - 2^3 + a[1]*3 - x*(1 + 2)*2;
+        boundary equation
+          u(0) = 0;
+        end M;"""
+    )
+    x = sp.Symbol("x", real=True)
+    assert sp.expand(model.equations[0].rhs) == sp.expand(10 - 3 - (2 - x) + 2 * x - 8 + 3 - 6 * x)

@@ -430,7 +430,13 @@ class Checker:
         return NUMBER if e.op == "not" else found
 
     def _binary(self, e: s.Binary, env: Any) -> Found:
-        a, b = self.infer(e.left, env), self.infer(e.right, env)
+        first, steps = s.operations(e)
+        found = self.infer(first, env)
+        for step in steps:
+            found = self._combined(step, found, self.infer(step.right, env), env)
+        return found
+
+    def _combined(self, e: s.Binary, a: Found, b: Found, env: Any) -> Found:
         op = e.op.lstrip(".")
         if op in ("*", "/"):
             if a is None or b is None:
@@ -443,7 +449,7 @@ class Checker:
             return self._power(e, a, b, env)
         if op in ("and", "or"):
             return NUMBER
-        found = self._compare(a, b, s.show(e.left), s.show(e.right), e, env)
+        found = self._compare(a, b, e.left, e.right, e, env)
         return found if op in ("+", "-") else NUMBER
 
     def _power(self, e: s.Binary, a: Found, b: Found, env: Any) -> Found:
@@ -589,10 +595,11 @@ class Checker:
 
     # -------------------------------------------------------------------------------------- reports
 
-    def _compare(self, a: Found, b: Found, left: str, right: str, at: Any, env: Any) -> Found:
-        """The unit of both, or a conflict."""
+    def _compare(self, a: Found, b: Found, left: Any, right: Any, at: Any, env: Any) -> Found:
+        """The unit of both, or a conflict. `left` and `right` are the two sides, as text or as they were read."""
         if isinstance(a, Unit) and isinstance(b, Unit):
             if not a.fits(b):
+                left, right = (x if isinstance(x, str) else s.show(x) for x in (left, right))
                 where = self.f.place(at, env.scope)
                 text = f"The units of {_cut(left)} and {_cut(right)} differ: {a} and {b}{where}."
                 self._report(text, (str(a), str(b), where or left))

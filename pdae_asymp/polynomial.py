@@ -2803,10 +2803,10 @@ def _lowered(a: _Ansatz, c: np.ndarray, block: _Block) -> np.ndarray:
     if s.parts:
         return np.concatenate([_lowered(p, c[place], block.within(p.s)) for p, place in zip(a.parts, a.ranges)])
     for e in block.interior:
-        order = max(sum(j.orders) for j in e.jets.values() if j.field in block.fields)
+        order = max(a.full_orders(j) @ s.cost for j in e.jets.values() if j.field in block.fields)
         for j in e.jets.values():
-            if j.field not in block.fields:
-                drop[j.field] = max(drop.get(j.field, 0), order - sum(j.orders))
+            if j.field not in block.fields and j.field not in s.eigen:
+                drop[j.field] = max(drop.get(j.field, 0), order - a.full_orders(j) @ s.cost)
     out = c.copy()
     for name, k in drop.items():
         rows = a.members(name)
@@ -2815,14 +2815,15 @@ def _lowered(a: _Ansatz, c: np.ndarray, block: _Block) -> np.ndarray:
         powers = a.exps[rows]
         inside = total_degree(len(s.names), a.degree) <= a.degree
         place = np.full(inside.shape, -1)
-        place[inside] = np.arange(len(rows))
-        spread = sparse.csr_matrix((np.ones(len(rows)), (place[tuple(powers.T)], np.arange(len(rows)))))
+        count = np.count_nonzero(inside)  # more than the unknown has if a power of one coordinate counts twice
+        place[inside] = np.arange(count)
+        spread = sparse.csr_matrix((np.ones(len(rows)), (place[tuple(powers.T)], np.arange(len(rows)))), shape=(count, len(rows)))
         for change in _to_legendre(len(s.names), a.degree):
             spread = change @ spread
         spread = spread.toarray()
         if s.on_part:
             spread = s.part_weight(a.degree) @ spread
-        low = powers.sum(axis=1) <= a.degree - k
+        low = powers @ s.cost <= a.degree - k
         out[rows] = 0.0
         out[rows[low]] = _least_squares(spread[:, low], spread @ c[rows])[0]
     return out

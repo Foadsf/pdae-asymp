@@ -53,4 +53,4 @@ $ python docs/tools/figures_3d.py laser          # draws the film again
 $ cd docs && npm ci && npm run build             # the site is in docs/build/site
 ```
 
-`STUDIO_CACHE=folder` keeps the values of the solutions between runs, `STUDIO_DRAFT=0` draws one small picture into that folder, `STUDIO_DRAFT=10` every tenth frame, `STUDIO_THREADS` limits the load of the processor. Drawing needs `numba`, `shapely`, `scipy`, `Pillow` and `ffmpeg`; the guitar also needs `pyvista`.
+`STUDIO_CACHE=folder` keeps the values of the solutions between runs, `STUDIO_DRAFT=0` draws one small picture into that folder, `STUDIO_DRAFT=10` every tenth frame, `STUDIO_STILL=1` only the still picture of a film in its final quality, `STUDIO_THREADS` limits the load of the processor. Drawing needs `numba`, `shapely`, `scipy`, `Pillow` and `ffmpeg`; the guitar also needs `pyvista`.

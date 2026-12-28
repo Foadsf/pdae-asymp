@@ -4,7 +4,7 @@
 A mirror of glass ceramic, 400 mm wide and 16 mm thick, lies on three supports at its rim.
 It looks rigid. For light it is not.
 
-video::mirror-sag.mp4[poster=mirror-sag-still.webp,opts="autoplay,loop,muted",title="The sag as an interferometer shows it, with red light of 633 nm. From one bright line to the next the height changes by 316 nm. The lines move because the path of the reference light is changed. The bending is drawn 11 000 times larger. Supports and base are scenery."]
+image::mirror-sag-still.webp[Interference lines on a mirror that bends on three supports,title="The sag as an interferometer shows it, with red light of 633 nm. From one bright line to the next the height changes by 316 nm. The bending is drawn 11 000 times larger. Supports and base are scenery."]
 
 From the lowest to the highest place it is 2.1 micrometres, almost seven lines.
 A good mirror may deviate by a small part of one line.

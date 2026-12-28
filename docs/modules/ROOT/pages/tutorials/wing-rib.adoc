@@ -7,7 +7,7 @@ Is that also a good web for a wing rib?
 The rib here is held by a tube, the spar, and the air lifts it.
 All designs weigh the same. The question is which one moves least.
 
-video::wing-rib.mp4[poster=wing-rib-still.webp,opts="autoplay,loop,muted",title="From struts of one width to the best widths, at constant weight. The colour is the stress. The movement is drawn many times larger. The spar tube is scenery."]
+image::wing-rib-still.webp[A wing rib with a web of Voronoi cells, coloured by its stress,title="The Voronoi web with the best widths under the lift. The colour is the stress. The movement is drawn many times larger. The spar tube is scenery."]
 
 == The answer
 

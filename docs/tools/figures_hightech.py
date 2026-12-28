@@ -186,9 +186,10 @@ def bearing() -> None:
         steel = np.array([0.80, 0.83, 0.88]) * marks[..., None]
         stage.clear().add(relief(a, np.cos(b), np.sin(b), steel), "polished", rough=0.17)
         for x in (-1.9, 1.9):
-            r = np.linspace(0, 1, 40)[:, None]
-            grooves = 0.8 + 0.05 * np.cos(2 * np.pi * 14 * r)
-            stage.add(relief(0 * r * turn + x, r * np.cos(turn), r * np.sin(turn), np.repeat((grooves * np.array([0.92, 0.95, 1.0]))[:, None], len(turn), 1)), "metal", rough=0.2)
+            r = np.array([[0.0], [1.0]])
+            face = relief(0 * r * turn + x, r * np.cos(turn), r * np.sin(turn), "#c3c9d2")
+            face.normals = np.tile([np.sign(x), 0.0, 0.0], (len(face.points), 1))
+            stage.add(face, "metal", rough=0.3)
         stage.add(shell, "gloss", rough=0.14)
         done[k] = stage.on_stage(1280, 800, samples=4, over=2)
         return done[k]

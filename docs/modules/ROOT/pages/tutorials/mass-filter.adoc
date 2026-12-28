@@ -5,7 +5,7 @@ A quadrupole mass filter sorts molecules by mass.
 Four rods carry a direct and an alternating voltage.
 For the right mass the ion wobbles and passes; every other ion swings wider and wider until it hits a rod.
 
-video::mass-filter.mp4[poster=mass-filter-still.webp,opts="autoplay,loop,muted",title="Blue ions pass, orange ones are 12 % heavier and hit a rod. Of the two rods in front only the ends are drawn. The ions enter at two moments of the alternating voltage and at different distances from the axis."]
+image::mass-filter-still.webp[Paths of ions between four rods,title="Blue ions pass, orange ones are 12 % heavier and hit a rod. Of the two rods in front only the ends are drawn. The ions enter at two moments of the alternating voltage and at different distances from the axis."]
 
 == The model
 

@@ -5,7 +5,7 @@ The shaft of a precision machine should not touch its bearing.
 It pulls oil into the narrowing gap, and the pressure there carries it.
 How high is that pressure, and where?
 
-video::journal-bearing.mp4[poster=journal-bearing-still.webp,opts="autoplay,loop,muted",title="The pressure around the shaft, drawn as distance from it. The bearing itself is left out."]
+image::journal-bearing-still.webp[Pressure of the oil around a shaft,title="The pressure around the shaft, drawn as distance from it. The bearing itself is left out."]
 
 == The model
 

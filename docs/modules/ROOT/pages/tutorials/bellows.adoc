@@ -5,7 +5,7 @@ A vacuum pump hangs on a chamber with an instrument.
 A bellows between them lets the pump shake without shaking the instrument.
 How well does this work, and how long does the bellows last?
 
-video::bellows.mp4[poster=bellows-still.webp,opts="autoplay,loop,muted",title="The pump on the left runs at 50 Hz. It moves by 3 mm here, far more than a real pump, so that you can see it. The table on the right moves by 0.09 mm. The colour is the stress. Flanges, pump and table are scenery."]
+image::bellows-still.webp[A bellows between a pump and a table, coloured by its stress,title="The pump on the left runs at 50 Hz, here at the end of its stroke. It moves by 3 mm, far more than a real pump. The table on the right moves by 0.09 mm. The colour is the stress. Flanges, pump and table are scenery."]
 
 == How much reaches the table
 

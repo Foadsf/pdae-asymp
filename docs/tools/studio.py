@@ -457,6 +457,8 @@ class Stage:
         elif size := float(os.environ.get("STUDIO_SIZE", 0)):  # smaller films, for a busy computer
             wide, high = (2 * round(size * n / 2) for n in (wide, high))
             samples = min(samples, 3)
+        if os.environ.get("STUDIO_STILL"):
+            samples = max(samples, 12)
         p = self.picture(wide, high, samples, over, clean=clean)
         y, x = np.mgrid[0:high, 0:wide]
         r = np.hypot((x / wide - 0.5) * 1.15, (y / high - 0.46) * 1.0)
@@ -563,7 +565,8 @@ def lines(values: np.ndarray, levels, width: float = 1.6) -> np.ndarray:
 
 def film(name: str, draw: Callable[[int], np.ndarray], frames: int, still: int = 0, **options) -> None:
     """Draw and encode all frames, and keep one as the poster `name-still.webp`.
-    STUDIO_DRAFT=n draws every n-th only; 0 draws one small picture into the folder STUDIO_CACHE, to try out a view."""
+    STUDIO_DRAFT=n draws every n-th only; 0 draws one small picture into the folder STUDIO_CACHE, to try out a view.
+    STUDIO_STILL=1 draws only the poster."""
     step = int(os.environ.get("STUDIO_DRAFT", "1"))
     first = draw(still)
     if not step:
@@ -572,6 +575,9 @@ def film(name: str, draw: Callable[[int], np.ndarray], frames: int, still: int =
     folder = options.get("folder") or OUT
     folder.mkdir(parents=True, exist_ok=True)
     Image.fromarray(first).save(folder / f"{name}-still.webp", quality=88, method=6)
+    if os.environ.get("STUDIO_STILL"):
+        print(f"  {name}-still.webp {(folder / f'{name}-still.webp').stat().st_size / 1024:.0f} kB", flush=True)
+        return
     with Film(name, first.shape[1], first.shape[0], fps=max(options.pop("fps", 30) // step, 1), **options) as out:
         for k in range(0, frames, step):
             out.add(draw(k))

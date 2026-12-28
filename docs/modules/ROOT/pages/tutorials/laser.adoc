@@ -6,7 +6,7 @@ A moving heat source is hard for a grid: the hot spot is small, and it moves.
 Here you travel with the laser, and the plate runs past below you.
 The picture then stands still.
 
-video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted",title="The plate is cut open along the track. Inside the white line the steel is molten."]
+image::laser-still.webp[Temperature in a steel plate under a laser beam,title="The plate is cut open along the track. Inside the white line the steel is molten."]
 
 == The model
 

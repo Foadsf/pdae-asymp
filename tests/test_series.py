@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from pdae_asymp import TaylorConfig, parse_modelica_source, solve
+from pdae_asymp import TaylorConfig, api, parse_modelica_source, solve
+from pdae_asymp.lambdas import with_plain_constants
 
 
 def test_missing_terms_do_not_hide_the_radius() -> None:
@@ -66,3 +67,25 @@ def test_layer_of_an_airy_operator() -> None:
     assert s.ok and np.abs(s(x=x)["u"] - exact).max() < 1e-8
     u = s.raw.to_sympy()["u"]
     assert float(u.subs(u.free_symbols.pop(), sp.Rational(-13, 4))) == pytest.approx(float(s(x=-3.25)["u"]), abs=1e-9)
+
+
+def test_whether_a_model_is_linear_is_seen_without_multiplying_out(monkeypatch) -> None:
+    """For a stiffness with 300 terms this took longer than to solve the model."""
+    text = """model M domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real k(x,y) = (1 + x*y)^3 + x;
+      field Real u(x,y); equation pder(k*pder(u,x),x) + pder(k*pder(u,y),y) = SOURCE;
+      boundary equation u(0,y) = 0; u(1,y) = 0; u(x,0) = 0; u(x,1) = 0; end M;"""
+    assert api._shape(parse_modelica_source(text.replace("SOURCE", "u^2"))) == (True, False)
+    assert api._shape(parse_modelica_source(text.replace("SOURCE", "(u + 1)^2 - u^2"))) == (True, True)
+    assert api._shape(parse_modelica_source(text.replace("SOURCE", "exp(x)"))) == (False, False)
+    monkeypatch.setattr(api.sp, "Poly", None)
+    assert api._shape(parse_modelica_source(text.replace("SOURCE", "x*u"))) == (True, True)
+
+
+def test_constants_are_rounded_before_a_series_is_checked() -> None:
+    x = sp.Symbol("x", real=True)
+    long = sp.Add(*(sp.Rational(k + 1, 3**k) * sp.pi**k for k in range(30))) / (1 + sp.pi**20)
+    exact = long * (x - sp.pi / 7) ** 5 + sp.sin(long * x) - sp.Rational(1, 3) * x ** sp.Rational(3, 2)
+    plain = with_plain_constants(exact)
+    assert sp.count_ops(plain) < 0.2 * sp.count_ops(exact)
+    assert plain.has(sp.Rational(3, 2)) and not plain.has(sp.pi)
+    assert abs((plain - exact).subs(x, sp.Rational(4, 5)).evalf(30)) < 1e-20

@@ -389,6 +389,11 @@ class Stage:
             guide = rest[..., :3].mean(axis=2) if k else gaussian_filter(rest[..., :3].mean(axis=2), 1.5)
             rest = tracer.smooth(rest, shape, solid, 2**k, 6, guide, 0.6 if k else 1.2)
         light, dark = rest[..., :3], np.clip(rest[..., 3], 0, 1)
+        floor = (solid < 0.01) & (shape[..., 3] < 9e3)
+        if glows and floor.any():  # what glowing things throw on the ground has no sharp edges, but few rays find them
+            part = np.repeat(floor[..., None], 3, axis=2).astype(np.float32)
+            soft = _soft(light * part, 0.008 * wide * over) / np.maximum(_soft(part, 0.008 * wide * over), 1e-3)
+            light = np.where(floor[..., None], soft, light)
         for k in range(min(clean, 2)):
             shine = tracer.smooth(shine, shape, solid, 2**k, 8, gaussian_filter(shine.mean(axis=2), 1.0), 0.35)
         out = colour * light + shine
@@ -458,7 +463,7 @@ class Stage:
             wide, high = (2 * round(size * n / 2) for n in (wide, high))
             samples = min(samples, 3)
         if os.environ.get("STUDIO_STILL"):
-            samples, clean = max(samples, 12), clean + 1
+            samples = max(samples, 12)
         p = self.picture(wide, high, samples, over, clean=clean)
         y, x = np.mgrid[0:high, 0:wide]
         r = np.hypot((x / wide - 0.5) * 1.15, (y / high - 0.46) * 1.0)

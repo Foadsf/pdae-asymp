@@ -18,6 +18,7 @@
 * Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped and supported plates, for plane elasticity and for flow along walls (Stokes and Navier-Stokes in stream-function form). On STEP parts and on boxes; on STEP parts also for second-order equations with first derivatives and variable coefficients, and around holes.
 * Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`. A piece of a face can be named if its outline is in the STEP file. The energy also serves for waves that leave through the boundary, and for loads that follow any function of an unknown found before.
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly or takes long, as for slender beams; also for eigenvalues.
+* Ritz's method also for equations of fourth order, such as plates and leaf springs in bending: on boxes and on drawn parts in two coordinates, also in several parts, with clamped, supported and free edges, elastic coupling between several unknowns, forces in corners, and for frequencies. A corner between two free edges carries no force unless the model gives one.
 * Start values that jump or contradict the boundary values (linear diffusion in one coordinate, also with variable coefficients, and in a flow that is at rest at the wall, as where a pipe begins to be cooled).
 * Conditions with integrals, `on(Wire.skin): integral(pder(V, n)) = Q;`, also with a chosen series.
 * `--method taylor` starts from an axis, where the equation needs one condition less.
@@ -71,6 +72,8 @@
 * A solution whose values are all below 1e-13 in its unit was taken for an exact series, whatever its error.
 * ODEs and DAEs whose unknowns differ a lot in size could be refused for a wrong reason, because start values were compared with the largest unknown.
 * A number too large for the exponential function during Newton's method ended the run with an error of Python.
+* Two plates that share an edge: the first one was computed alone, although it had only one condition of its own there and a plate needs two. It then stayed flat, and the result never converged.
+* Plates with a corner that is not held could be called converged although all fits agreed on a wrong deflection: no condition said that no force acts in that corner. Such results are now compared with the smallest energy.
 * The energy method took rounding errors on curved edges for conditions on the values at degrees above about 16, which bent the solution near the ends of such an edge.
 * Integrals over an edge that ends in a point where the slope is infinite, such as the current of a disc electrode, were wrong by several percent at high degrees, because one point was closer to that end than rounding allows.
 * Integrals over parts with corners between a straight and a curved edge left out a sliver, about 1e-8 of the area.

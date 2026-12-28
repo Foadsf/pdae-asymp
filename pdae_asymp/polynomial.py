@@ -286,12 +286,15 @@ class _Setup:
             """Whether the group has its own conditions wherever another condition links it to later unknowns."""
             if sum(not fields(e) - known - group and bool(fields(e) & group) for e in self.interior) != len(group):
                 return False
+            mine = [e for e in self.interior if fields(e) & group and not fields(e) - known - group]
             own = [p for e in self.conditions if fields(e) & group and not fields(e) - known - group for p in places(e)]
             for e in self.conditions:
                 fixed = set(e.row.fixed) if e.spec.manifold_ref is None else set(self.geometry.coord_names)
                 here = {n for n in group & fields(e) if fixed & set(self.model.fields[n].domain_args)}
-                if here and fields(e) - known - group and any(own.count(p) < len(group) for p in places(e)):
-                    return False
+                if here and fields(e) - known - group:
+                    needed = max(len(group), sum(self._conditions_needed(q, group, fixed) for q in mine))
+                    if any(own.count(p) < needed for p in places(e)):
+                        return False
             return True
 
         together = self.eigen or self.holes or self.arcs or self.corners or self.layers or self.whole or self.clock is not None
@@ -306,6 +309,19 @@ class _Setup:
                 out = []
         return out or [_Block(set(self.fields), self.interior, self.conditions)]
 
+    def _conditions_needed(self, e: _Equation, group: set[str], across: set[str]) -> int:
+        """How many conditions an equation for the unknowns of `group` asks for where the coordinates `across` are fixed.
+
+        That is half its order in these coordinates. A plate needs two on every edge: with one of its own, and another that it
+        shares with a second plate, it cannot be computed first. All are needed in one place if none can be given at the other
+        end, as for time.
+        """
+        order = {s: sum(self.space.order_along(j, n) for n in across) for s, j in e.jets.items() if j.field in group}
+        top = max(order.values(), default=0)
+        ends = {str(v) for c in self.conditions for n in across for v in c.row.fixed.get(n, ())}
+        symbols = {self.model.domains[n].symbol for n in across}
+        degenerate = any(sp.sympify(e.partials[s]).free_symbols & symbols for s, k in order.items() if k == top)
+        return top if len(ends) == 1 and not degenerate else (top + 1) // 2
     def element(self, eq: _Equation, x: np.ndarray) -> np.ndarray | None:
         """How large a step of the free coordinates is in space, compared with the mean; None if it is always the same."""
         system = self.model.metadata.get("system")
@@ -3257,6 +3273,25 @@ def _mismatch(s: _Setup, fit: _Fit, degree: int) -> float:
     return max(errors) / max(sizes) if max(sizes) else 0.0
 
 
+def _loose_corners(s: _Setup) -> bool:
+    """Whether a plate has a corner that is not held, where a single force could act without breaking any condition.
+
+    The integrals over the edges do not notice such a force, and fits of all degrees may agree on a plate that is bent by it.
+    The energy of the plate leaves no place for it.
+    """
+    for p in s.parts or [s]:
+        names = {j.field for e in p.interior if e.order == 4 for j in e.jets.values() if sum(j.orders) == 4}
+        if not names or len(p.names) != 2:
+            continue
+        if not p.outline:
+            return True
+        for v in p._vertices():
+            for name in names:
+                on = [e for _, _, patch in v.sides for e in p._conditions_on(name, patch)]
+                if abs(v.angle - np.pi) > 1e-6 and not any(e.order == 0 and len(e.jets) == 1 for e in on):
+                    return True
+    return False
+
 def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bool = False) -> PolynomialResult:
     """One polynomial per unknown for the whole domain. `impatient` gives up as soon as the last degree looks too low."""
     s = _Regions(model) if len(model.geometries) > 1 else _Setup(model)
@@ -3278,6 +3313,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
     degrees, changes = [], []  # of the results since the functions were chosen, and how much each differs from the last
     failure: SolveFailure | None = None
     unique, history, balanced, rival = True, [], False, None
+    loose = energy.possible(s) and _loose_corners(s)
     spent, known = 0.0, 1  # seconds that the last degree took, and its number of coefficients
     steps = list(ladder)
 
@@ -3370,7 +3406,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             if best is None or cfg.degree or useless or worst < best[0] and not (rival and _refuted(s, values, rival)):
                 best = (worst, fit, errors)
             note(error=best[0])
-            if worst <= cfg.tol and not balanced and fit.mismatch > max(10 * cfg.tol, 1e-3):
+            if worst <= cfg.tol and not balanced and (loose or fit.mismatch > max(10 * cfg.tol, 1e-3)):
                 balanced = True
                 found = _by_energy(s, cfg, deadline, fit)
                 rival = found if s.minimum else None
@@ -3515,7 +3551,7 @@ def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float, start: 
         for f in {j.field for j in b.eq.jets.values()} & set(s.fields):
             faces[f].append(b.x[:: max(1, len(b.x) // 200)])
     points = {f: np.vstack(x) for f, x in faces.items()}
-    nonlinear = not all(b.linear for b in s.blocks)
+    nonlinear, given = not all(b.linear for b in s.blocks), energy.restricting(s)
     if nonlinear:
         if start is None or start.extra.n:
             return None
@@ -3539,13 +3575,15 @@ def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float, start: 
                 if found is None:
                     return best
                 c = c + found
+        except energy.DegreeTooLow:
+            continue
         except (Stopped, SolveFailure):
             break
         spent, known = clock.monotonic() - began, a.n
         fit = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
         try:
             for b in _checked(s, degree):  # values that are given may be out of reach for this degree and for the one before
-                if not b.eq.order and not b.eq.spec.whole:
+                if any(b.eq is e for e in given):
                     fit.breaks(b, float(np.max(np.abs(_condition_rows(b, a, extra, c, fit.q)[2]), initial=0.0)))
                     b.basis = None
         except Stopped:

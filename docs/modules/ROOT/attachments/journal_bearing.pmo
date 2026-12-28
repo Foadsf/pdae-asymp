@@ -1,0 +1,14 @@
+model JournalBearing "Pressure of the oil in a journal bearing (Reynolds), full film, eccentricity 0.6"
+  parameter Real e = 0.6 "distance of the centres / clearance";
+  parameter Real w = 0.5 "width / diameter";
+  domain Real phi(start=0, end=2*pi) "from the widest gap";
+  domain Real z(start=0, end=1) "from the middle to the open end, in half widths";
+  field Real p(phi, z) "pressure * clearance^2/(6 * viscosity * speed * radius)";
+equation
+  (1 + e*cos(phi))^3*(pder(p, phi, 2) + pder(p, z, 2)/w^2) - 3*e*sin(phi)*(1 + e*cos(phi))^2*pder(p, phi) = -e*sin(phi);
+boundary equation
+  p(phi, 1) = 0;
+  at(z=0): pder(p, z) = 0;
+  p(0, z) = p(2*pi, z);
+  pder(p, phi)(0, z) = pder(p, phi)(2*pi, z);
+end JournalBearing;

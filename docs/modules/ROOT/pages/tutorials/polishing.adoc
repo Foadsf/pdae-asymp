@@ -1,0 +1,51 @@
+= Polishing a rotor with electric current
+:description: Current density on a lobed rotor in a bath: electropolishing against plasma electrolytic polishing.
+
+A rotor with five lobes hangs in a round tank. Current flows from the rotor through the bath to the wall and takes metal with it.
+More current means more metal removed.
+At the tips the current is highest, in the recesses it is lowest. How different are they?
+
+video::polishing.mp4[poster=polishing-still.webp,opts="autoplay,loop,muted",title="Cut through bath and rotor. Between two lines flows the same current. The film goes from electropolishing to a surface with a high resistance, and back. The colour is the current, divided by its mean on the rotor."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$polishing.pmo[]
+----
+
+Download: xref:attachment$polishing.pmo[polishing.pmo].
+
+[source,console]
+----
+$ pdae-asymp polishing.pmo --basis s=fourier --tol 1e-5 -p Wa=0.05 --eval l=0,s=0
+Status        : converged
+Est. rel. err : 8.1e-06
+----
+
+One number decides: the resistance of the surface divided by the resistance of the bath, called the number of Wagner, `Wa`.
+
+[cols="3,1,1,1",options="header"]
+|===
+|Surface |Tip |Recess |Ratio
+
+|no resistance, `Wa = 0` |3.79 |0.52 |7.33
+|thin film, as in electropolishing, `Wa = 0.05` |1.88 |0.53 |3.52
+|thick film of vapour, as in plasma polishing, `Wa = 2` |0.331 |0.291 |1.14
+|===
+
+The current is given in units of conductivity times voltage divided by the radius.
+
+In plasma electrolytic polishing a film of vapour covers the part. Almost the whole voltage is lost in it, so the shape of the part matters little.
+That is why the method suits parts with recesses. On the other hand, less current flows: 40 % of it here.
+
+== Is it right?
+
+* The current that leaves the rotor equals the current that reaches the tank, 5.4448 in both places for `Wa = 0.05`.
+* The current from the slope of the potential agrees with the current from the loss at the surface to 0.1 % at the tip and to 7 digits in the recess.
+
+== What is left out
+
+* The film of vapour is an even layer with one resistance. In reality it moves, glows and bursts.
+* Without a film, or with a thin one, the current also depends on how the bath flows and how much metal it already holds.
+* The rotor keeps its shape. The removal over time is not followed.

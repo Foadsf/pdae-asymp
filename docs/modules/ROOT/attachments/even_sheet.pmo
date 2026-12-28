@@ -1,0 +1,18 @@
+model EvenSheet "A sheet held on the left and loaded on the right; displacement * Young's modulus * largest thickness / load"
+  parameter Real nu = 0.3;
+  domain geometry P = transclude("sheet.step", coords=(x, y));
+  field Real u(P), v(P);
+  field Real h(P) = 0.38 "thickness / largest thickness";
+  // forces per length in the plane of the sheet
+  field Real nx(P) = h*(pder(u,x) + nu*pder(v,y))/(1 - nu^2);
+  field Real ny(P) = h*(pder(v,y) + nu*pder(u,x))/(1 - nu^2);
+  field Real nxy(P) = h*(pder(u,y) + pder(v,x))/(2*(1 + nu));
+equation
+  pder(nx,x) + pder(nxy,y) = 0;
+  pder(nxy,x) + pder(ny,y) = 0;
+boundary equation
+  on(P.held): u = 0;     on(P.held): v = 0;
+  on(P.loaded): nx = 0;  on(P.loaded): nxy = -exp(-80*y^2)/0.19816636;  // the total load is 1
+  on(P.bottom): ny = 0;  on(P.bottom): nxy = 0;
+  on(P.top): ny = 0;     on(P.top): nxy = 0;
+end EvenSheet;

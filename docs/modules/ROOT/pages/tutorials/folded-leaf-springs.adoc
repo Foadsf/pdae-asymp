@@ -1,0 +1,91 @@
+= A stage on folded leaf springs
+:description: Stiffness and stress of folded leaf springs, the usual guide of a stage that moves in a plane without play or friction.
+
+A leaf spring that is folded once holds a stage in one direction only: along the fold.
+Three of them carry a table that can move in the plane and turn, but cannot rise or tilt.
+There is no play and no friction, so such stages repeat their movements very well.
+
+How stiff is this guide, how much stiffer is it along the fold, and what stress does the stroke cost?
+
+video::folded-leaf-springs.mp4[poster=folded-leaf-springs-still.webp,opts="autoplay,loop,muted",title="The table moves on a circle of 4 mm. Leaves of steel, 60 mm long, 36 mm high and 0.4 mm thick. The movement has its true size."]
+
+== Moving in the plane
+
+[source,modelica]
+----
+include::attachment$folded_leaf_spring.pmo[]
+----
+
+Download: xref:attachment$folded_leaf_spring.pmo[folded_leaf_spring.pmo].
+
+[source,console]
+----
+$ pdae-asymp folded_leaf_spring.pmo --tol 1e-3
+Status        : converged
+Est. rel. err : 6.1e-04
+Degree        : 40
+Coefficients  : 1722
+----
+
+The two leaves are thin plates.
+At the fold their slopes are equal and their moments cancel.
+For the sum and the difference of the two deflections these conditions separate, so the model solves for `p` and `q`.
+
+The force follows from the third derivatives of the solution.
+For leaves of length `L`, height `h` and thickness `t`, moved along the first leaf, the stage feels
+
+----
+F = 7.285 * D * h / L^3 * movement        with  D = E t^3 / (12 (1 - nu^2))
+----
+
+Beam theory gives 7.5 for a narrow strip and 7.5 (1 - nu^2) = 6.825 for a very high one.
+The leaf lies between them, as it should, and the force is the same at every section to four digits.
+
+== Pulling along the fold
+
+Along the fold the sheet is stretched and sheared instead of bent.
+That is plane stress, a second small model:
+
+[source,modelica]
+----
+include::attachment$folded_leaf_lift.pmo[]
+----
+
+Download: xref:attachment$folded_leaf_lift.pmo[folded_leaf_lift.pmo].
+
+[source,console]
+----
+$ pdae-asymp folded_leaf_lift.pmo --tol 1e-3 --integral "at(s=0): pder(a2,z) + pder(c2,s)"
+Status        : converged
+--- Integrals ---
+  at(s=0): pder(a2,z) + pder(c2,s) = -0.0555361498
+----
+
+Multiplied by the shear modulus and the thickness, this (the sign is that of the side) is the stiffness along the fold.
+
+== The stage in numbers
+
+For the stage in the film, steel with E = 200 GPa and nu = 0.3:
+
+[cols="3,2,2",options="header"]
+|===
+|Three folded leaf springs |In the plane |Along the fold lines
+|stiffness |4.3 N/mm |5100 N/mm
+|===
+
+The guide is 1200 times stiffer in the direction that it holds than in those that it leaves free.
+This ratio grows with the square of `L/t`.
+
+At a stroke of 4 mm the highest stress is about 210 MPa, next to the clamps and the fold.
+The table goes round and round, so this stress comes back with every turn: compare it with the fatigue strength of the steel, not with its yield strength.
+
+== What to try
+
+* `-p b=1.2` in the second model makes the leaves twice as high: the stiffness along the fold rises by a factor of 4.9.
+* `-p X=0 -p Y=1` in the first model moves the stage along the other leaf. The answer is the mirror image.
+
+== What is left out
+
+* The movement is small compared with the leaf. At larger strokes the leaves also pull the stage inwards.
+* The fold is sharp. A real one has a radius of a few thicknesses.
+* In the exact corners of the clamps the stress of an ideal plate has no limit. The number above leaves out the last few hundredths of a millimetre there.

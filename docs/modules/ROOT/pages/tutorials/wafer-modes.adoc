@@ -1,0 +1,51 @@
+= How a silicon wafer vibrates
+:description: The free vibration of a round 300 mm wafer in polar coordinates, compared with the exact frequencies.
+
+A 300 mm wafer is less than a millimetre thick.
+Between two process steps it lies on a few pins or on a robot arm, and it swings.
+Which frequencies must a stage or a robot avoid?
+
+video::wafer-modes.mp4[poster=wafer-modes-still.webp,opts="autoplay,loop,muted",title="Three modes of a free wafer, with the reflections of four lamps. The movement is enlarged and slowed down; the three tones have nearly the true ratios."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$wafer_modes.pmo[]
+----
+
+Download: xref:attachment$wafer_modes.pmo[wafer_modes.pmo].
+
+A thin plate has an equation of fourth order.
+It is written as two of second order, with `M` between them.
+The two conditions say that no moment and no force acts on the edge.
+
+[source,console]
+----
+$ pdae-asymp wafer_modes.pmo --eigenvalues 9 --basis phi=fourier
+Status        : converged
+Est. rel. err : 2.2e-07
+----
+
+The angle gets a Fourier series, because the way around the wafer is closed.
+
+== In hertz
+
+The root of `lam` is the frequency without units.
+A wafer of 775 µm, with a modulus of 130 GPa and a density of 2329 kg/m³, has these tones.
+Silicon is not equally stiff in all directions; this model takes one value for all.
+
+[cols="3,1,1,1",options="header"]
+|===
+|Mode |root of `lam` |exact |Hz
+|saddle, two lines at rest |5.42058 |5.42058 |67
+|bowl, one circle at rest |8.95840 |8.95840 |110
+|three lines at rest |12.56401 |12.56401 |155
+|===
+
+The exact values are the roots of an equation with Bessel functions, from Kirchhoff's theory of plates.
+The first three eigenvalues are 0: a free wafer can also move up and tilt without bending.
+
+== What to try
+
+* `-p nu=0.33` is a round plate of aluminium. The saddle gets slower, 5.262, and the bowl faster, 9.069.

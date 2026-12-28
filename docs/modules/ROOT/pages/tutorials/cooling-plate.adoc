@@ -1,0 +1,50 @@
+= A cooling plate with channels
+:description: Temperature of a cooling plate with four water channels under two chips, on the exact outline with its holes.
+
+Two power chips sit on an aluminium plate.
+Water flows through four channels, one after the other, and gets warmer on its way.
+How hot does the plate get under the chips?
+
+image::cooling-plate.webp[A plate with two chips on top and four channels in its front face. The colours show the heat spreading from the chips to the channels,title="Temperature of the plate. The section in front is computed, and it is drawn as a plate of 46 mm. The two chips are scenery."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$cooling_plate.pmo[]
+----
+
+Download: xref:attachment$cooling_plate.pmo[cooling_plate.pmo], xref:attachment$cooling_plate.step[cooling_plate.step].
+
+The holes come from the STEP file.
+Each one gets a few extra functions that belong to a hole, such as `log(r)`, so 120 numbers describe the whole field.
+
+[source,console]
+----
+$ pdae-asymp cooling_plate.pmo --tol 1e-3 --range T
+Status        : converged
+Est. rel. err : 4.2e-04
+Degree        : 14
+Coefficients  : 120
+  min T = 10.98493004 at x=69.1692, y=3.75331
+  max T = 33.52364159 at x=21.9629, y=15
+----
+
+The hottest place lies under the left chip, 33.5 K above the incoming water.
+
+== Is it right?
+
+All heat from the chips must arrive in the water: 54.491 goes in, 54.491 comes out.
+The four channels take 31, 28, 22 and 19 % of it.
+
+== What to try
+
+* `-p k=390` is copper: the highest temperature falls from 33.5 to 23.1 K.
+* `-p h=16000`, twice the heat transfer to the water, gives 25.7 K.
+
+So here the metal matters more than the water.
+
+== What is left out
+
+* The temperature does not change along the channels. The rise of the water from channel to channel is given, not computed.
+* The heat transfer coefficient is given. xref:tutorials/coiled-tube.adoc[Why cooling tubes are coiled] shows how to compute one.

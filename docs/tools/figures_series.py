@@ -1,7 +1,7 @@
 """Figures and the table of the tutorial about the choice of a series.
 
     python docs/tools/figures_series.py        # everything
-    python docs/tools/figures_series.py pool   # only this
+    python docs/tools/figures_series.py choice   # only this
 
 The same conventions as figures.py. The table shows the results of series_cases.py, which has to run before.
 """
@@ -11,8 +11,7 @@ from __future__ import annotations
 import json
 import sys
 
-from figures import AQUA, BLUE, DOCS, ORANGE, PAPER, ROOT, SIGNED, bar, field_on, paint, plt, save
-from figures_language import solved
+from figures import AQUA, BLUE, ORANGE, PAPER, ROOT, plt, save
 import numpy as np
 from series_cases import CASES, RESULTS
 
@@ -59,19 +58,6 @@ def choice() -> None:
     save(fig, "choose-series")
 
 
-def pool() -> None:
-    s = solved(DOCS / "shaken_pool.pmo", basis="plane-waves")
-    part = s.model.geometries["Pool"].geometry
-    dx, dy = (s.model.domains[n] for n in ("x", "y"))
-    data = field_on(part, lambda x, y: s(x=np.clip(x, dx.start, dx.end), y=np.clip(y, dy.start, dy.end))["u"], n=1400)
-    top = np.max(np.abs(data[2][data[3]]))
-    print(f"  largest height {top:.3f}")
-    fig, ax = plt.subplots(figsize=(7.6, 5.2), layout="constrained")
-    image = paint(ax, data, SIGNED, -top, top)
-    bar(fig, image, ax, "height of the water, rim = 1")
-    save(fig, "shaken-pool")
-
-
 NAMES = {"powers": "powers", "fourier": "Fourier", "fourier+powers": "Fourier and powers", "sine": "sine"}
 NAMES |= {"chebyshev": "Chebyshev", "exponential": "exponential", "plane-waves": "plane waves"}
 
@@ -104,7 +90,7 @@ def table() -> None:
     print(f"  {path.name}: {len(lines)} lines")
 
 
-ALL = {f.__name__: f for f in (choice, pool, table)}
+ALL = {f.__name__: f for f in (choice, table)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

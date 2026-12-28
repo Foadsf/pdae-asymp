@@ -1,0 +1,52 @@
+= Optics: a mirror bends under its own weight
+:description: Sag of a round mirror on three supports, shown as an interferometer sees it, solved with a Fourier series around the axis.
+
+A mirror of glass ceramic, 400 mm wide and 16 mm thick, lies on three supports at its rim.
+It looks rigid. For light it is not.
+
+video::mirror-sag.mp4[poster=mirror-sag-still.webp,opts="autoplay,loop,muted",title="The sag as an interferometer shows it, with red light of 633 nm. From one bright line to the next the height changes by 316 nm. The lines move because the path of the reference light is changed. The bending is drawn 11 000 times larger. Supports and base are scenery."]
+
+From the lowest to the highest place it is 2.1 micrometres, almost seven lines.
+A good mirror may deviate by a small part of one line.
+
+== The model
+
+[source,modelica]
+----
+include::attachment$mirror.pmo[]
+----
+
+Download: xref:attachment$mirror.pmo[mirror.pmo].
+
+[source,console]
+----
+$ pdae-asymp mirror.pmo --basis phi=fourier --tol 1e-3 --eval r=0,phi=0
+Status        : converged
+Est. rel. err : 4.2e-04
+Series        : r: powers, degree 21 (default)
+                phi: Fourier series, 46 waves (chosen as an option)
+--- Evaluation at r=0, phi=0 ---
+  w = 0.116787055775
+----
+
+The result has no unit. Multiply it by `q R^4 / D`, which is 19.4 micrometres here: `q` is the weight per area, `R` the radius and `D` the stiffness of the plate against bending.
+The centre sinks by 2.3 micrometres, the rim above the supports by 0.2 and the rim between them by 1.7.
+
+== What helps
+
+The factor `q R^4 / D` contains the square of the thickness, below the line.
+Twice the thickness means a quarter of the sag. Half the diameter means a sixteenth.
+
+A ring under the whole rim would bring the centre from 0.117 to 0.066.
+Real mounts put the supports farther inside.
+
+== Is it right?
+
+* For a support all around, an exact formula exists: 0.0660282. The model gives the same digits.
+* The supports together carry the weight of the mirror. The computed force is 3.1415924, the weight in the same units is pi.
+
+== What is left out
+
+* Every support is about 13 degrees wide and slightly soft. On a point the sag would be larger.
+* The mirror is flat. A curved one is stiffer.
+* Thin-plate theory. At this thickness, shear adds a percent or two.

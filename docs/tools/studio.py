@@ -458,7 +458,7 @@ class Stage:
             wide, high = (2 * round(size * n / 2) for n in (wide, high))
             samples = min(samples, 3)
         if os.environ.get("STUDIO_STILL"):
-            samples = max(samples, 12)
+            samples, clean = max(samples, 12), clean + 1
         p = self.picture(wide, high, samples, over, clean=clean)
         y, x = np.mgrid[0:high, 0:wide]
         r = np.hypot((x / wide - 0.5) * 1.15, (y / high - 0.46) * 1.0)

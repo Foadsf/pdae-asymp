@@ -135,7 +135,7 @@ def model(points, struts, width, held, load) -> str:
     for i in free:
         fx, fy = load.get(i, (0.0, 0.0))
         out += [f"  {' + '.join(sums[i][0])} = {-fx:.12g};", f"  {' + '.join(sums[i][1])} = {-fy:.12g};", f"  {' + '.join(sums[i][2])} = 0;"]
-    return "\n".join([*out, "end Rib;"]) + "\n"
+    return "\n".join([*out, "end Rib;"]).replace("+ -", "- ") + "\n"
 
 
 def ends(points, struts, move) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:

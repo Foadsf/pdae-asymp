@@ -710,7 +710,7 @@ class Simulation:
         k.live(True)
         k.hint[self.momentary] = math.nan  # they have no side from which the moment is reached
         # initial() holds in the first round only; the rounds after it belong to an ordinary event.
-        flags = np.append(self.flags, self.program.initial).astype(np.int32) if first else self.flags
+        flags = np.append(self.flags, np.int32(self.program.initial)) if first else self.flags
         endless = 0
         for _ in range(60):
             bad = k.event(self.event_plan, *self.pre, self.reinits, flags)

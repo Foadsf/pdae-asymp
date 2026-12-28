@@ -47,7 +47,7 @@ Every layer is a part of its own.
 |2e-05
 |over 100 %
 |3e-04
-|46
+|41
 
 .2+|Manual
 .2+|xref:attachment$comsol/tubular_reactor.pmo[Tubular reactor with a cooled wall] + 
@@ -57,7 +57,7 @@ Plug flow. With no flow at the wall itself, as in a parabolic profile, the solut
 |6e-09
 |over 100 %
 .2+|2e-05
-.2+|79
+.2+|70
 |highest temperature / inlet
 |
 |1.2931
@@ -79,7 +79,7 @@ Plug flow. With no flow at the wall itself, as in a parabolic profile, the solut
 |9e-05
 |over 100 %
 |4e-04
-|18
+|16
 
 |Manual
 |xref:attachment$comsol/glass_plate.pmo[Fresnel equations] + 
@@ -119,7 +119,7 @@ Proportional and integral part.
 |1.0497
 |2e-06
 |2e-06
-|6
+|5
 
 |Handbook
 |xref:attachment$comsol/pulley.pmo[Stresses in a pulley] + 
@@ -168,7 +168,7 @@ The modulus is a coordinate: one solution for all values.
 |3e-10
 |over 100 %
 |4e-07
-|4
+|3
 
 |Thesis
 |xref:attachment$comsol/packed_reversible.pmo[Packed bed, reversible reaction]
@@ -177,7 +177,7 @@ The modulus is a coordinate: one solution for all values.
 |1e-11
 |over 100 %
 |2e-07
-|12
+|10
 
 |Thesis
 |xref:attachment$comsol/network.pmo[Reaction network] + 

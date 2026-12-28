@@ -281,7 +281,7 @@ The voltage is a coordinate.
 |215.05229
 |2e-08
 .2+|2e-08
-.2+|12
+.2+|10
 |centre after 300 s (°C)
 |21.92959 (exact series)
 |21.92959
@@ -660,10 +660,10 @@ A quarter in four parts. The piston is level with the box; in the source it stan
 The outer boundary is 10 cm away, as in the library model.
 |magnetic energy (mJ)
 |23.00 (Elmer, coarse net; 22.8 to 23.4 with finer ones)
-|23.46
-|over 100 %
-|3e+00, tolerance not reached
-|908
+|23.45
+|9e-03
+|2e-03
+|427
 
 |Library, Tutorials
 |xref:attachment$studio/wrench.pmo[Ring wrench with 150 N across its end] + 

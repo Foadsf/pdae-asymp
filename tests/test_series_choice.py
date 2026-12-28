@@ -10,10 +10,10 @@ import pytest
 from scipy import special
 import sympy as sp
 
-from pdae_asymp import basis_choice, commands
+from pdae_asymp import basis_choice, basis_solver, commands
 from pdae_asymp.api import solve
 from pdae_asymp.bases import Circle, Expansion, Family, Interval
-from pdae_asymp.basis_solver import _Multiplier
+from pdae_asymp.basis_solver import _matrix, _Multiplier
 from pdae_asymp.cli import main
 from pdae_asymp.expressions import ParseError
 from pdae_asymp.jets import NotApplicable
@@ -82,6 +82,37 @@ def test_factors_give_the_same_rows_in_every_way(space):
     assert np.allclose(whole, sum(g.c[a] * times.one(table, a) for a in range(space.size)), atol=1e-12)
     single = [(g * Expansion(table[:, k], [space])).c for k in range(table.shape[1])]
     assert np.allclose(whole, np.stack(single, axis=1), atol=1e-12)
+
+
+def test_product_with_a_wave_of_many_terms_in_space_and_few_in_time():
+    """One product per term in time gives the same matrix as one per term in space, also for chosen rows and columns."""
+    spaces, families = [Interval(0, 1, 40), Interval(0, 2, 9)], [Family("chebyshev", 0, 1, 12), Family("chebyshev", 0, 2, 3)]
+    wave = Expansion.of(lambda x, t: np.exp(-60 * (x - 0.5) ** 2) * (1 + 0.3 * t), spaces)
+    tables, times = [f.table(s, 0) for f, s in zip(families, spaces)], [_Multiplier(s, np.eye(s.size)) for s in spaces]
+    inside, keep = np.arange(0, 40 * 9, 7), np.arange(1, families[0].count * families[1].count, 3)
+    pairs = np.ndindex(*wave.c.shape)
+    direct = sum(np.kron(times[0].one(tables[0], a), times[1].one(tables[1], b)) * wave.c[a, b] for a, b in pairs)
+    found = _matrix(wave, tables, times, inside, keep).toarray()
+    assert found.shape == (len(inside), len(keep)) and np.allclose(found, direct[np.ix_(inside, keep)], atol=1e-12)
+
+
+def test_front_that_runs_through_the_domain(monkeypatch):
+    """Exact solution of Burgers' equation, a front of width 0.08 that moves with speed 1.
+
+    High degrees in space are needed at every degree in time. Without them the stretches of time were too long for the
+    front, and the last coefficients in time did not show it.
+    """
+    text = """model M domain Real x(start=0, end=1.5); domain Real t(start=0, end=0.15); field Real u(x, t);
+      equation pder(u, t) + u*pder(u, x) = 0.02*pder(u, x, 2);
+      initial equation u(x, 0) = 1 - tanh((x - 0.4)/0.04);
+      boundary equation u(0, t) = 1 - tanh((-0.4 - t)/0.04); u(1.5, t) = 1 - tanh((1.1 - t)/0.04); end M;"""
+    monkeypatch.setattr(basis_solver, "MAX_TOTAL", 160)  # one series for all the time ends early, and the chain begins
+    s = solve(parse(text), taylor=TaylorConfig(tol=1e-3, basis="chebyshev", max_seconds=900))
+    x, t = np.meshgrid(np.linspace(0, 1.5, 151), np.linspace(0, 0.15, 16))
+    wrong = np.abs(s(x=x.ravel(), t=t.ravel())["u"] - 1 + np.tanh((x - t - 0.4).ravel() / 0.04)).max() / 2
+    assert s.ok and len(s.raw.chain) > 1 and wrong < s.estimated_error < 1e-3
+    a = s.raw.chain[0].ansatz
+    assert a.n == np.prod(a.shapes["u"])  # all degrees in space at every degree in time
 
 
 @pytest.mark.parametrize("kind", ["chebyshev", "fourier", "sine", "cosine", "sine-cosine", "cosine-sine"])

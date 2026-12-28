@@ -2,11 +2,11 @@
 |===
 |Collection |Rows |Solved |Tolerance not reached |Without a solution |Repeated, or nothing to solve
 
-|xref:elmer.adoc[Tutorials of Elmer] |40 |19 |8 |13 |0
+|xref:elmer.adoc[Tutorials of Elmer] |40 |20 |7 |13 |0
 |xref:comsol.adoc[COMSOL documents, first list] |28 |21 |0 |7 |0
 |xref:comsol.adoc[COMSOL documents, second list] |27 |22 |0 |1 |4
-|<<elmerstudio,ElmerStudio>> |63 |46 |15 |0 |2
+|<<elmerstudio,ElmerStudio>> |63 |47 |14 |0 |2
 |<<series-solutions,Documents about series solutions>> |61 |52 |2 |2 |5
 |<<documents-about-elmer,Documents about Elmer>> |22 |15 |1 |6 |0
-|*Together* |*241* |*175* |*26* |*29* |*11*
+|*Together* |*241* |*177* |*24* |*29* |*11*
 |===

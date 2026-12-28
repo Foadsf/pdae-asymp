@@ -196,6 +196,8 @@ class _Setup:
         self.interior = [_Equation(self, r) for r in rows if self._is_interior(r)]
         self.conditions = [_Equation(self, r) for r in rows if not self._is_interior(r)]
         self.linear = all(e.linear for e in (*self.interior, *self.conditions))
+        self.whole_axis: int | None = None  # a coordinate whose degree does not limit that of the others
+        self.most: int | None = None  # coefficients that may be computed together, if not the usual number
         self.cost = np.ones(len(self.names))  # a power of coordinate k counts cost[k] times towards the degree
         self.outline = self.geometry or self._rectangle()
         self.elastic = elastic.constants(self) if self.linear else None
@@ -1160,6 +1162,21 @@ class _Equation:
         self._points = lambdify(self.args, self.exprs, modules=["numpy", "scipy"], cse=True)
         self._series = self._terms = None
 
+    def common(self, x: np.ndarray) -> np.ndarray | None:
+        """The value of a factor in the coordinates that all terms share, or None.
+
+        In r^3 u_rr + 3 r^2 u_r + r^3 u_zz = 0 it is r^2. As a weight it would hide all errors near the axis.
+        """
+        coordinates = self.args[: -len(self.jets) - 3]
+        parts = [*self.partials.values(), self.row.expr.subs(dict.fromkeys(self.jets, 0))]
+        if not self.linear or not all(p.is_polynomial(*coordinates) for p in parts):
+            return None
+        shared = sp.gcd_list([sp.nsimplify(sp.expand(p), rational=True) for p in parts])
+        if not shared.free_symbols & set(coordinates) or not shared.free_symbols <= set(coordinates):
+            return None
+        value = np.abs(np.broadcast_to(np.asarray(lambdify(coordinates, shared, modules="numpy")(*x.T), dtype=float), (len(x),)))
+        return value if np.min(value) > 0 else None
+
     def fits(self, a: _Ansatz, n: int) -> bool:
         """Whether the residual is a polynomial of degree n at most for unknowns of the degree of the ansatz."""
         if self._terms is None:
@@ -1665,6 +1682,7 @@ class _Boundary:
     w: np.ndarray
     modes: np.ndarray | None = None  # orthonormal polynomials at the points, on the side of a box
     inside: bool = False  # residual of an equation in the interior
+    shared: np.ndarray | None = None  # a factor of the whole equation, by which it is divided
     basis: tuple | None = dataclasses.field(default=None, repr=False)  # derivatives of all functions at the points
     weights: dict[str, float] = dataclasses.field(default_factory=dict)  # share of every unknown in the unit of the residual
 
@@ -2327,7 +2345,7 @@ def _boundary(s: _Setup, degree: int, more: int = 0) -> list[_Boundary]:
 def _residual_points(s: _Setup, degree: int) -> list[_Boundary]:
     """Points and weights for the residual of the equations themselves."""
     x, w = _graded_area(s, degree)
-    return [_Boundary(e, x, np.zeros((len(x), 3)), w, inside=True) for e in s.interior]
+    return [_Boundary(e, x, np.zeros((len(x), 3)), w, inside=True, shared=e.common(x)) for e in s.interior]
 
 
 def _between_sides(geometry, corner: Corner, r: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -2565,6 +2583,8 @@ def _linearised(b: _Boundary, a: _Ansatz, extra, c, q, normalise: bool = True, f
         values = [about.ansatz.jet_matrix(j, b.x) @ about.c + about.extra.matrix(j, b.x) @ about.q for j in jets]
     values = [np.full(len(b.x), s.eigenvalue) if j.field in s.eigen else v for j, v in zip(jets, values)]
     f, partials = b.eq.at(b.x, b.normals, values)
+    if b.shared is not None:
+        f, partials = f / b.shared, [g / b.shared for g in partials]
     if not (np.all(np.isfinite(f)) and all(np.all(np.isfinite(g)) for g in partials)):
         raise SolveFailure(f"The condition {b.eq.spec.raw_text!r} cannot be evaluated.")
     scale = 1.0
@@ -2717,6 +2737,35 @@ def _initial_coefficients(a: _Ansatz, cfg: TaylorConfig) -> np.ndarray:
         if not isinstance(value, Series):
             c[a.start[name]] = float(value)
     return c
+
+
+def _from_start(s: _Setup, fit: _Fit, cfg: TaylorConfig, deadline: float) -> _Fit | None:
+    """Another solution of the same degree that is closer to the start values of the user, if they lead to one.
+
+    A very low degree may be unable to follow the solution that the start values describe. It then slips to another one,
+    such as a fluid at rest, and all higher degrees would stay with it.
+    """
+    given = [f for f in s.fields if s.model.fields[f].start is not None]
+    if s.linear or s.parts or not given:
+        return None
+    try:
+        other = _fit(s, fit.ansatz.degree, cfg, None, deadline)
+    except (SolveFailure, Stopped):
+        return None
+    here, there = fit.at_probes(), other.at_probes()
+    if max(relative_change(here, there, s.same).values()) < 0.1:
+        return None
+    return other if _far_from_start(s, given, there) < _far_from_start(s, given, here) else None
+
+
+def _far_from_start(s: _Setup, names: list[str], values: dict[str, np.ndarray]) -> float:
+    """Mean squares of the difference between values at the points of `compared` and the start values, added up."""
+    out = 0.0
+    for f in names:
+        start = lambdify(s.symbols, sp.sympify(s.model.fields[f].start), modules="numpy")
+        wanted = np.broadcast_to(np.asarray(start(*s.compared(f).T), dtype=float), values[f].shape)
+        out += float(np.mean((values[f] - wanted) ** 2) / max(np.mean(wanted**2), 1e-300))
+    return out
 
 
 def _least_squares(matrix: np.ndarray, rhs: np.ndarray) -> tuple[np.ndarray, int]:
@@ -3113,7 +3162,8 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
                 known = dict(zip(previous.extra.keys(), previous.q))
                 q = np.array([known.get(k, 0.0) for k in extra.keys()])
     everything = _boundary(s, degree)
-    if s.pointwise and s.linear_conditions and not plain:
+    # In several parts that share values and fluxes the projection is not stable: it may settle nowhere.
+    if s.pointwise and s.linear_conditions and not plain and not (s.linear and s.parts):
         numbers = _project_block(s, a, extra, everything, c, q, cfg, deadline)
         return _finish(s, _Fit(a, extra, *numbers[:2], 0.0, numbers[5], numbers[2], 0, numbers[4], "Galerkin"), degree)
     inside = [b for p in s.parts or [s] if p.pointwise for b in _residual_points(p, degree)]
@@ -3276,6 +3326,8 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             failure = exc
             continue
         spent, known = clock.monotonic() - began, size
+        if len(degrees) == 1 and (other := _from_start(s, fit, cfg, deadline)):
+            fit, previous, old, degrees = other, None, None, []
         fit.before = previous
         if previous is None and fit.nullity and len(s.blocks) > 1:  # some condition links the groups after all
             s.blocks = [_Block(set(s.fields), s.interior, s.conditions)]

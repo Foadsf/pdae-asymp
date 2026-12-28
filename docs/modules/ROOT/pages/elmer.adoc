@@ -8,7 +8,7 @@ Every one of them is on this page, also those that fail.
 
 * 29 of the 42 are solved, some of them in part.
 The remarks say which part.
-In eight cases the program did not reach the tolerance set for it; the table marks them.
+In seven cases the program did not reach the tolerance set for it; the table marks them, and another page says xref:collections.adoc#why-tolerances-are-missed[why].
 * 13 are not. The second table gives the reason for each, and what an attempt showed.
 
 image::elmer-cases.webp[Six of the cases: a heated plate, a mode of a pentagon, the field of a capacitor, sound in a cavity, the driven cavity and a glacier on rock]

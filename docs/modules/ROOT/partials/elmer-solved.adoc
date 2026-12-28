@@ -120,11 +120,11 @@ The values in the third column are the approximate formulas that the tutorial co
 |xref:attachment$elmer/perforated.pmo[Perforated capacitor plate]
 |capacitance / that of a full plate
 |0.965
-|0.976
-|+1.1 %
-|6e-01
-|6e-01, tolerance not reached
-|29
+|0.977
+|+1.2 %
+|1e-01
+|1e-01, tolerance not reached
+|278
 
 .2+|GUI 14
 .2+|xref:attachment$elmer/wire.pmo[Wire with alternating current]
@@ -208,21 +208,21 @@ The values differ. The power balance of this solution closes, and finite differe
 Elmer compares with these values of Ghia, Ghia and Shin (1982).
 |smallest u on x = 0.5
 |-0.32726
-|-0.3285
-|+0.4 %
-|3e-03
-.3+|3e-03, tolerance not reached
-.3+|79
+|-0.3284
+|+0.3 %
+|6e-03
+.3+|2e-03, tolerance not reached
+.3+|256
 |smallest v on y = 0.5
 |-0.44993
 |-0.4535
 |+0.8 %
-|7e-03
+|6e-03
 |largest v on y = 0.5
 |0.30203
-|0.3039
+|0.3038
 |+0.6 %
-|2e-02
+|4e-03
 
 |GUI 26
 |xref:attachment$elmer/benard.pmo[Rayleigh-Bénard cells] + 
@@ -231,9 +231,9 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 |0.516
 |0.354
 |-31.5 %
-|4e-03
-|3e-03, tolerance not reached
-|4
+|5e-06
+|8e-07
+|13
 
 |GUI 27
 |xref:attachment$elmer/glacier.pmo[Temperature of a glacier]
@@ -261,11 +261,11 @@ Temperature only; the ice flow follows a power law and is not solved.
 Elmer prints no number.
 |largest value
 |
-|1.957
+|1.960
 |
-|4e-02
-|4e-02, tolerance not reached
-|38
+|2e-02
+|2e-02, tolerance not reached
+|92
 
 |GUI 30
 |xref:attachment$elmer/crossing.pmo[Channels of a chip] + 
@@ -334,7 +334,7 @@ Elmer prints no number. The flow runs in both directions at times, as in Elmer's
 |
 |7e-04
 .2+|7e-04
-.2+|6
+.2+|5
 |largest velocity
 |
 |11.91

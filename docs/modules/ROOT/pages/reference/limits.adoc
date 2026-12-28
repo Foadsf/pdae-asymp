@@ -45,8 +45,8 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Refused. A bent rod or pipe can be straightened: in coordinates that follow its axis it is a cylinder, and the equations contain the bend, as in the xref:elmer.adoc[bent rod]
 |Finite elements
 
-|Edges in 3D between different conditions or materials
-|Slow convergence, errors of 1e-2 to 1e-3
+|Edges in 3D between different conditions or materials, and edges that turn inwards
+|Slow convergence, errors of 1e-2 to 1e-3, and estimates of up to 0.34: xref:collections.adoc#why-tolerances-are-missed[the reason for most missed tolerances]
 |Finite elements with local refinement
 
 |Corners between two elastic materials; in boxes also corners in equations with variable coefficients or transport (first derivatives)

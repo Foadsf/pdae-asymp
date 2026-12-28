@@ -369,7 +369,7 @@ The same holds at the poles, where <code>1 - m^2</code> is zero.</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp sphere_scatter.pmo --eval s=0,m=-1
 Status        : converged
-Est. rel. err : 2.5e-07
+Est. rel. err : 8.9e-07
 Degree        : 19
 Coefficients  : 420
 
@@ -410,7 +410,7 @@ The largest difference, on 3660 points between the ball and 20 times its radius,
 <p><code>-p ka=5</code> makes the wave shorter. This is the animation above.</p>
 </li>
 <li>
-<p><code>-p ka=15</code> still works, with an estimated error of 1e-7. Shorter waves need higher degrees, until rounding errors take over.</p>
+<p><code>-p ka=15 --tol 1e-5</code> still works, with degree 50 and an estimated error of 5e-6. Shorter waves need higher degrees, until rounding errors take over.</p>
 </li>
 </ul>
 </div>

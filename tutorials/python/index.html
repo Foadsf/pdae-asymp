@@ -351,12 +351,28 @@ print(float(integrate(u.subs(y, 0), (x, 1, 2))))       # 0.5573... = 2 - 1/log 2
 print(slope.round(4))                                  # [0.7213 0.7095]</code></pre>
 </div>
 </div>
+<div class="sect2">
+<h3 id="errors-of-fluxes-and-stresses"><a class="anchor" href="#errors-of-fluxes-and-stresses"></a>Errors of fluxes and stresses</h3>
+<div class="paragraph">
+<p><code>estimated_error</code> is about the unknowns. Whatever contains a derivative is less accurate, often by a factor of ten and more. <code>error_of</code> estimates the error of such a value from the results of the lower degrees, in the unit of the value:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python"># the largest error at the points given
+print(solution.error_of("pder(u, x)", x=[1.0, 1.2], y=1.0))
+print(solution.error_of(lambda s: s.integral("on(Omega.inner): pder(u, n)")))</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The second form takes any function that computes numbers from a solution. The command line prints this error next to the results of <code>--integral</code> and <code>--range</code>.</p>
+</div>
 <div class="paragraph">
 <p><code>integrate</code> does the same as SymPy&#8217;s function of that name, but knows the form of these polynomials and is much faster for high degrees.</p>
 </div>
 <div class="paragraph">
 <p>A solution over a long time can consist of several polynomials, for ODEs and also for PDEs in boxes.
 Then <code>polynomials()</code> stops with an error. Evaluate the solution by calling it, for example <code>solution(time=&#8230;&#8203;)</code>.</p>
+</div>
 </div>
 </div>
 </div>

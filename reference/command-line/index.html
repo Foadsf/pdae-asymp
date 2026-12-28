@@ -519,11 +519,11 @@ These are the ones you will need most.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--integral "on(Part.hot): pder(T,n)"</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Integral over a face, here the heat flow. Without <code>on(&#8230;&#8203;)</code>, over the whole domain: <code>--integral "u^2"</code>, or over time for ODEs and DAEs. In <a href="../../tutorials/choose-coordinates/" class="xref page">other coordinates</a> it uses the true lengths, areas and volumes, <code>--integral "at(r=2): pder(T, n)"</code>. Repeat for more.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Integral over a face, here the heat flow. Without <code>on(&#8230;&#8203;)</code>, over the whole domain: <code>--integral "u^2"</code>, or over time for ODEs and DAEs. In <a href="../../tutorials/choose-coordinates/" class="xref page">other coordinates</a> it uses the true lengths, areas and volumes, <code>--integral "at(r=2): pder(T, n)"</code>. Its own estimated error is printed with it. Repeat for more.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--range "sqrt(u^2+v^2)"</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Smallest and largest value, and where. If the expression starts with a minus sign, write <code>--range=-T</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Smallest and largest value, and where, with the estimated error of the values. If the expression starts with a minus sign, write <code>--range=-T</code>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>--compare "u=sin(x)"</code></p></td>

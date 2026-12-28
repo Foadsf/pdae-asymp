@@ -364,10 +364,9 @@ The walls absorb a part of the sound; <code>b</code> says how much.</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp room.pmo --tol 1e-1 --eval x=2,y=1.2,z=1.2
 Status        : converged
-Est. rel. err : 8.2e-02
-Principle     : stationary energy (Ritz)
-Degree        : 12
-Coefficients  : 910</code></pre>
+Est. rel. err : 3.4e-02
+Degree        : 21
+Coefficients  : 4048</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -397,18 +396,17 @@ Both are integrals of the polynomials over the walls:</p>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">sent out by the loudspeaker</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4.63896</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.64528</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">absorbed by the six walls</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4.63896</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.64524</p></td>
 </tr>
 </tbody>
 </table>
 <div class="paragraph">
-<p>The balance is exact, because the energy contains it. It says nothing about the pressure itself.
-With <code>--tol 4e-2</code> the program goes on to degree 21, where the power is 4.6453. That takes one to three minutes.
-Right at the loudspeaker the pressure of degree 12 differs from this by 7 % of the largest pressure, within the estimated 8.2 %. Beyond 0.3 m from that wall the two results differ by at most 2 %.</p>
+<p>They agree to five digits. This was not prescribed.
+The estimated error of 3.4 % is that of the pressure at its worst place, right at the loudspeaker. The run takes one to three minutes.</p>
 </div>
 </div>
 </div>

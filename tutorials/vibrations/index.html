@@ -332,18 +332,18 @@ end GuitarModes;</code></pre>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp guitar_modes.pmo --tol 0.02
-Status        : converged
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp guitar_modes.pmo --degree 22 --tol 0.02
+Status        : not_converged
 Degree        : 22
 Coefficients  : 276
 
 --- Eigenvalues (k2) ---
-   1  6.64664620979   (change 5.4e-04)
-   2  12.181826207   (change 1.6e-02)
-   3  18.0168130181   (change 4.7e-03)
-   4  21.6094806649   (change 8.3e-03)
-   5  29.1713826312   (change 4.9e-03)
-   6  33.4473138477   (change 3.6e-03)</code></pre>
+   1  6.64664620979   (error 5.4e-04)
+   2  12.181826207   (error 3.2e-01)
+   3  18.0168130181   (error 4.7e-03)
+   4  21.6094806649   (error 1.2e-02)
+   5  29.1713826312   (error 3.9e-02)
+   6  33.4473138476   (error 4.5e-03)</code></pre>
 </div>
 </div>
 <div class="imageblock">
@@ -361,12 +361,13 @@ Your browser does not support the video tag.
 </div>
 <div class="paragraph">
 <p>The frequencies are the square roots of these values.
-The numbers in brackets show how much each value changed with the last increase of the degree.
+The numbers in brackets are the estimated relative errors.
 Only values that settle are listed.
 If others lie between them, a warning tells you.</p>
 </div>
 <div class="paragraph">
-<p>This outline converges slowly, to about 1 %, because a CAD spline is smooth only up to its second derivative.
+<p>This outline converges slowly, because a CAD spline is smooth only up to its second derivative. Up to degree 28 the values still go up and down by about 1 %, and the tolerance of 2 % is not reached for all six.
+The estimates go up and down as well: the 32 % of the second value are far too much, and the 0.05 % of the first are too little, since degree 25 gives 6.617. Without <code>--degree</code> the program takes degree 19: its largest estimate is smaller, but its shapes are less symmetric.
 Lines and circles are far more accurate: <code>examples/drum.pmo</code>, a round membrane, gives its first six eigenvalues to 3e-7.</p>
 </div>
 </div>

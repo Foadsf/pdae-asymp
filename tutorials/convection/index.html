@@ -363,8 +363,8 @@ Status        : converged
 Est. rel. err : 8.1e-04
 Degree        : 19
 Coefficients  : 420
-psi = -1.17464960041
-T = 0.5</code></pre>
+  psi = -1.17464960041
+  T = 0.5</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -461,7 +461,7 @@ Coefficients  : 2275</code></pre>
 </div>
 <div class="paragraph">
 <p>This is the edge of what the method can do in a few minutes, and the program says so.
-It estimates an error of 6 %, measured by the largest velocity. The sideways velocity <code>v</code> is small, and between the degrees 10 and 12 it still changes by 19 % of its own largest value.
+It estimates errors of 14 % for the temperature, 45 % for the velocity and 62 % for the pressure. In places the walls are still missed by 5 %, and what such a gap could do to the solution in the worst case counts. Between the degrees 10 and 12 the temperature changes by 1 % and the velocity by 5 %.
 The large quantities are much better.
 The heat through the cube is between 1.062 and 1.078, depending on where you measure it; <a href="https://arxiv.org/pdf/1809.02502">published values</a> are 1.070 and 1.085.</p>
 </div>
@@ -473,8 +473,7 @@ The heat through the cube is between 1.062 and 1.078, depending on where you mea
 </td>
 <td class="content">
 Stronger convection has thin layers of air at the walls.
-At <code>Ra = 10000</code> the 2D model still converges, with degree 32 and an estimated error of 1e-4.
-At <code>Ra = 100000</code> it stops at 5 %.
+At <code>Ra = 10000</code> the 2D model needs degree 32. At <code>Ra = 100000</code> it needs degree 50 and about three minutes; the largest velocities are then 34.74 and 68.64 and the Nusselt number is 4.523, where de Vahl Davis has 34.73, 68.59 and 4.519.
 For more, use a flow program.
 </td>
 </tr>

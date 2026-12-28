@@ -414,12 +414,12 @@ Most of them are algebraic, and it solves them together with the two differentia
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/circuit.mo --range c.v
 Status        : converged
-Est. rel. err : 7.1e-11
+Est. rel. err : 6.1e-11
 Degree        : 16
 Expansions    : 15
 DAE index     : 1
-  min c.v = 0 at time=0
-  max c.v = 1.729247614 at time=1.57871</code></pre>
+  min c.v = 0 at time=0   (estimated error 1.1e-10)
+  max c.v = 1.729247614 at time=1.57871   (estimated error 1.1e-10)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -446,8 +446,8 @@ Its peak is 1.7292476143 V, and the voltage from the program differs from the fo
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp examples/circuit.mo --integral "source.V*r.i" --integral "r.R*r.i^2"
-  source.V*r.i = 0.2302209941
-  r.R*r.i^2 = 0.122477158</code></pre>
+  source.V*r.i = 0.2302209941   (estimated error 1.4e-11)
+  r.R*r.i^2 = 0.122477158   (estimated error 7.5e-12)</code></pre>
 </div>
 </div>
 <div class="paragraph">

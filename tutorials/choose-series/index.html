@@ -423,7 +423,7 @@ A small swing takes 6.283, so this one takes a third longer.</p>
 </div>
 <div class="paragraph">
 <p>An option on the command line counts more than the annotation.
-<code>--basis s=taylor</code> goes back to powers, and they do not find this period: the estimated error stays near 20 %.</p>
+<code>--basis s=taylor</code> goes back to powers, and they do not find this period: the estimated error stays near 30 %.</p>
 </div>
 </div>
 </div>
@@ -438,12 +438,12 @@ That is a Fourier series in time:</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp house_wall.pmo --model WoolInside --basis t=fourier --range room.p.T
 Status        : converged
-Est. rel. err : 1.9e-09
+Est. rel. err : 6.6e-09
 Series        : t: Fourier series, 4 waves (chosen as an option)
                 wool.x, concrete.x: powers, degree 13 (default)
 Coefficients  : 468
-  min room.p.T = 7.045900119 at t=3.90792
-  max room.p.T = 29.19514223 at t=15.9079</code></pre>
+  min room.p.T = 7.045900119 at t=3.90792   (estimated error 1.9e-07)
+  max room.p.T = 29.19514223 at t=15.9079   (estimated error 1.9e-07)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -479,18 +479,18 @@ end ShakenPool;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp shaken_pool.pmo --basis plane-waves --range u
 Status        : converged
-Est. rel. err : 1.3e-07
-Series        : x, y: plane waves, 106 directions
-Coefficients  : 212
-  min u = -12.67912674 at x=0.12351, y=-2.24204e-10
-  max u = 14.68018269 at x=-0.153269, y=0.0556314</code></pre>
+Est. rel. err : 7.2e-13
+Series        : x, y: plane waves, 132 directions
+Coefficients  : 264
+  min u = -12.67912674 at x=0.12351, y=-6.91402e-11   (estimated error 1.1e-11)
+  max u = 14.68018269 at x=-0.153269, y=-0.0556314   (estimated error 1.1e-11)</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>Without the name of a coordinate, the choice holds for the whole model.
 A plane wave runs in one direction, and it satisfies this equation whatever the direction is.
-Only the rim has to be fitted, with waves in 106 directions.
-Powers fail: they stop with an estimated error of 93 %.</p>
+Only the rim has to be fitted, with waves in 132 directions.
+Powers fail: they stop with an estimated error above 100 %.</p>
 </div>
 <div class="paragraph">
 <p>This is the picture at the top.</p>

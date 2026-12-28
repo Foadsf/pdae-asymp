@@ -364,7 +364,7 @@ Everything else is derived from it: <code>laplacian</code> is the right operator
 Status        : unique
 
 --- Integrals ---
-  at(tau = asinh(a/ri)): pder(T, n) = 10.41665269</code></pre>
+  at(tau = asinh(a/ri)): pder(T, n) = 10.41665269   (estimated error 6.6e-15)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -402,12 +402,12 @@ What remains is one coordinate, but integrals still go over the whole ball:</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp hollow_ball.pmo --integral "at(r=2): pder(T, n)" --compare "T=2-2/r"
 Status        : converged
-Est. rel. err : 3.2e-11
+Est. rel. err : 3.1e-11
 Degree        : 20
 Coefficients  : 21
 
 --- Integrals ---
-  at(r=2): pder(T, n) = 25.13274123
+  at(r=2): pder(T, n) = 25.13274123   (estimated error 7.9e-10)
 
 --- Deviation from the given reference (relative) ---
   T: 1.11e-15</code></pre>
@@ -450,7 +450,7 @@ end Corner;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp corner_map.pmo --eval s=0.5,phi=0.75*pi
 Status        : converged
-Est. rel. err : 9.9e-08
+Est. rel. err : 1.0e-07
 Degree        : 14
 Coefficients  : 120
 
@@ -500,12 +500,12 @@ Series        : mu: powers, degree 33 (default)
 Coefficients  : 663
 
 --- Eigenvalues (k) ---
-   1  1.46729342053   (change 6.3e-14)
-   2  3.22600363602   (change 6.4e-14)
-   3  4.21661353024   (change 3.3e-14)
-   4  5.7791368213   (change 2.4e-14)
-   5  6.66799850301   (change 2.3e-14)
-   6  8.62982163724   (change 1.1e-14)</code></pre>
+   1  1.46729342053   (error 1.2e-15)
+   2  3.22600363602   (error 2.2e-13)
+   3  4.21661353024   (error 3.1e-14)
+   4  5.7791368213   (error 8.8e-15)
+   5  6.66799850301   (error 5.0e-14)
+   6  8.62982163724   (error 9.3e-15)</code></pre>
 </div>
 </div>
 <div class="imageblock">

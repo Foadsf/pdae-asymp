@@ -315,7 +315,7 @@ Every one of them is on this page, also those that fail.</p>
 <li>
 <p>29 of the 42 are solved, some of them in part.
 The remarks say which part.
-In six cases the program did not reach the tolerance set for it; the table marks them.</p>
+In eight cases the program did not reach the tolerance set for it; the table marks them.</p>
 </li>
 <li>
 <p>13 are not. The second table gives the reason for each, and what an attempt showed.</p>
@@ -334,20 +334,23 @@ In six cases the program did not reach the tolerance set for it; the table marks
 <div class="sectionbody">
 <div class="paragraph">
 <p>Every name is a link to the model. If it uses STEP files, put them in the same folder; they are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/modules/ROOT/attachments/elmer">all together on GitHub</a>.
-"Estimated error" is what the program itself reports, and the table says where it did not reach the tolerance set for the case; "time" is for a laptop with four cases running at once.</p>
+"Estimated error" is what the program itself reports for the <a href="../reference/limits/#what-the-error-estimate-means" class="xref page">solution as a whole</a>, and the table says where it did not reach the tolerance set for the case.
+"Its error" is the estimated error of that number alone, as a share of it; for a small deviation it can be as large as the deviation itself. It is empty where nothing can be compared, as for eigenvalues, whose error is that of the solution.
+"Time" is for a laptop with four cases running at once.</p>
 </div>
 <div class="openblock scroll">
 <div class="content">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
-<col style="width: 13.3333%;">
-<col style="width: 20%;">
-<col style="width: 20%;">
-<col style="width: 13.3333%;">
-<col style="width: 13.3333%;">
-<col style="width: 6.6666%;">
-<col style="width: 6.6666%;">
-<col style="width: 6.6669%;">
+<col style="width: 12.5%;">
+<col style="width: 18.75%;">
+<col style="width: 18.75%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 6.25%;">
+<col style="width: 6.25%;">
+<col style="width: 6.25%;">
+<col style="width: 6.25%;">
 </colgroup>
 <thead>
 <tr>
@@ -357,6 +360,7 @@ In six cases the program did not reach the tolerance set for it; the table marks
 <th class="tableblock halign-left valign-top">Elmer&#8217;s value</th>
 <th class="tableblock halign-left valign-top">Here</th>
 <th class="tableblock halign-left valign-top">Difference</th>
+<th class="tableblock halign-left valign-top">Its error</th>
 <th class="tableblock halign-left valign-top">Estimated error</th>
 <th class="tableblock halign-left valign-top">Time (s)</th>
 </tr>
@@ -369,8 +373,9 @@ In six cases the program did not reach the tolerance set for it; the table marks
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.14925</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.14941</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.1 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 3</p></td>
@@ -381,6 +386,7 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">6e-13</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 </tr>
 <tr>
@@ -390,7 +396,8 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">57.55</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">57.58</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.0 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-06</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
 </tr>
 <tr>
@@ -400,8 +407,9 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">63.6</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">63.6</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.1 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4e-03</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 9</p></td>
@@ -411,8 +419,9 @@ Elmer prints no number. It uses Reissner-Mindlin elements, this model is a thin 
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">9.927</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">9e-08</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="6"><p class="tableblock">GUI 10</p></td>
@@ -422,38 +431,44 @@ Elmer&#8217;s plate elements on one mesh; the higher the mode, the coarser that 
 <td class="tableblock halign-left valign-top"><p class="tableblock">18.9</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">18.77</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.7 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top" rowspan="6"><p class="tableblock">3e-05</p></td>
-<td class="tableblock halign-left valign-top" rowspan="6"><p class="tableblock">10</p></td>
+<td class="tableblock halign-left valign-top" rowspan="6"><p class="tableblock">8</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 2 (1/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">81.3</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">80.07</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-1.5 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 4 (1/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">214.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">209.25</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-2.4 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 6 (1/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">281.1</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">273.87</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-2.6 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 7 (1/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">472.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">456.12</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-3.5 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 9 (1/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">621</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">598.40</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-3.6 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 11</p></td>
@@ -462,8 +477,9 @@ Elmer&#8217;s plate elements on one mesh; the higher the mode, the coarser that 
 <td class="tableblock halign-left valign-top"><p class="tableblock">13.697</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">13.684</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.1 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-04</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 12</p></td>
@@ -473,14 +489,16 @@ The values in the third column are the approximate formulas that the tutorial co
 <td class="tableblock halign-left valign-top"><p class="tableblock">5.019</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5.0428</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.5 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3e-12</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-11</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3e-11</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">mutual capacitance / ε₀ (m)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.691</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.6917</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.0 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-11</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 13, non-GUI 3</p></td>
@@ -489,8 +507,9 @@ The values in the third column are the approximate formulas that the tutorial co
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.965</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.976</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+1.1 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">38</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-01</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-01, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">29</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 14</p></td>
@@ -499,14 +518,16 @@ The values in the third column are the approximate formulas that the tutorial co
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.11</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.112</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.2 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">exact</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">29</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-12</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1e-13</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">20</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest imaginary part (mT)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5.22</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5.291</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+1.4 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-06</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 15</p></td>
@@ -514,10 +535,11 @@ The values in the third column are the approximate formulas that the tutorial co
 Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">flux density in the middle between the arms (T)</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.9133</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.9135</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-04</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">68</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">268</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 17</p></td>
@@ -526,14 +548,16 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.32</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.3244</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+1.4 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">6e-08</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">57</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">37</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">smallest pressure</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.21</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.2111</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.5 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 18</p></td>
@@ -543,14 +567,16 @@ The values differ. The power balance of this solution closes, and finite differe
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.0326</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.0097</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-70.2 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1e-04</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">26</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">9e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">32</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">power out / power in</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.99997</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.99996</p></td>
 <td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-04</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">GUI 19, non-GUI 11</p></td>
@@ -559,20 +585,23 @@ The values differ. The power balance of this solution closes, and finite differe
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.1666</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.1579</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-5.2 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">2e-03</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">272</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">9e-03, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">497</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest velocity</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.503</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.2 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-03</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">reattachment behind the step</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4.94</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-1.3 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-01</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">GUI 20</p></td>
@@ -582,20 +611,23 @@ Elmer compares with these values of Ghia, Ghia and Shin (1982).</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.32726</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.3285</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.4 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">4e-04, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">126</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-03</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">3e-03, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">79</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">smallest v on y = 0.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.44993</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.4535</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.8 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-03</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest v on y = 0.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.30203</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.3039</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.6 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 26</p></td>
@@ -605,7 +637,8 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.516</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.354</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-31.5 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-04, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-03, tolerance not reached</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
 </tr>
 <tr>
@@ -615,8 +648,9 @@ Not the same quantity: one steady roll here, the unsteady start of a whole tank 
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.11166</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.11153</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-0.1 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-08</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 28</p></td>
@@ -626,8 +660,9 @@ Temperature only; the ice flow follows a power law and is not solved.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">12.955</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">12.973</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.1 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-04</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 29</p></td>
@@ -637,8 +672,9 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.957</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">59</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-02</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-02, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">38</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 30</p></td>
@@ -649,7 +685,8 @@ Potential only; Elmer prints no number. The transport of the species is not solv
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.08116</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5e-05</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">19</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">21</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">non-GUI 1</p></td>
@@ -657,28 +694,32 @@ Potential only; Elmer prints no number. The transport of the species is not solv
 With a stationary energy the lower value is the better one.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 1 (10⁶/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">16.738</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">16.34</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">-2.4 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">7e-03, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">136</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16.30</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-2.6 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">1e-02, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top" rowspan="4"><p class="tableblock">372</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 2 (10⁶/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">48.176</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">47.83</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">-0.7 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">47.73</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.9 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 3 (10⁶/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">99.675</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">98.23</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">-1.5 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">97.85</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-1.8 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ω² of mode 4 (10⁶/s²)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">110.393</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">107.49</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">-2.6 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">106.99</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-3.1 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">non-GUI 8</p></td>
@@ -688,8 +729,9 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.69656</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">non-GUI 9</p></td>
@@ -698,8 +740,9 @@ Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.125</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.125000</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.0 %</p></td>
+<td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">non-GUI 10</p></td>
@@ -709,14 +752,16 @@ Elmer prints no number. The flow runs in both directions at times, as in Elmer&#
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-11.96</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4e-04</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">7e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest velocity</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">11.91</p></td>
 <td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-04</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 5, last state</p></td>
@@ -726,14 +771,16 @@ Elmer prints no number. The left half is drawn. The way to this state is in the 
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">8.00000</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-06</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">12</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest temperature</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">14.25862</p></td>
 <td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-07</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 8</p></td>
@@ -741,16 +788,18 @@ Elmer prints no number. The left half is drawn. The way to this state is in the 
 The ends are pressed together by 1.2 cm, twice the thickness of the rod. The coordinates follow the axis of the rod, so a quarter of it is two straight half cylinders. Elmer prints no number; its values come from our run of the tutorial with 44 496 elements.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">rise of the top (cm)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.1322</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.1320</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">-0.2 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.1318</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-0.3 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-03</p></td>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3e-03</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">345</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">922</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">movement of the axis where the bend begins (cm)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.3615</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0.3635</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.3632</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+0.5 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-03</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">non-GUI 5</p></td>
@@ -760,14 +809,16 @@ The ends are pressed together by 1.2 cm, twice the thickness of the rod. The coo
 <td class="tableblock halign-left valign-top"><p class="tableblock">3.335</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3.375</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+1.2 %</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">2e-02, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">966</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">7e-02, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">971</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">electric resistance (ohm)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">21505</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">21240</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">-1.2 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-02</p></td>
 </tr>
 </tbody>
 </table>

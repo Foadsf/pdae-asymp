@@ -347,17 +347,17 @@ end Pellet;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp pellet.pmo --tol 1e-8 --eval r=0,P=3
 Status        : converged
-Est. rel. err : 7.3e-09
-Degree        : 32
-Coefficients  : 561
+Est. rel. err : 2.5e-10
+Degree        : 40
+Coefficients  : 861
 
 --- Evaluation at r=0, P=3 ---
-  c = 0.299464708988</code></pre>
+  c = 0.299464709006</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>The exact value is <code>3/sinh(3) = 0.299464709&#8230;&#8203;</code>.
-Over all radii and moduli the largest error is 9e-11.</p>
+Over all radii and moduli the largest error is 5e-13.</p>
 </div>
 </div>
 </div>
@@ -403,7 +403,7 @@ end PackedBed;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp packed_bed.pmo --tol 1e-5 --eval x=1,r=0 --eval x=1,r=1
 Status        : converged
-Est. rel. err : 1.8e-07
+Est. rel. err : 3.6e-07
 Degree        : 22
 Expansions    : 7</code></pre>
 </div>

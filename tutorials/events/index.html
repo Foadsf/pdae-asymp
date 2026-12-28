@@ -357,7 +357,7 @@ Expansions    : 7
   h = 0.0687074609658
   v = -0.0153541333847
   bounces = 6
-  abs(v) = 4.242512177</code></pre>
+  abs(v) = 4.242512177   (estimated error 4.2e-15)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -421,9 +421,9 @@ end Thermostat;</code></pre>
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp thermostat.mo --integral "if heating then power else 0" --range T
 Status        : converged
 Expansions    : 11
-  if heating then power else 0 = 12.87238395
-  min T = 15 at time=0
-  max T = 21 at time=2.4771</code></pre>
+  if heating then power else 0 = 12.87238395   (estimated error 1.3e-14)
+  min T = 15 at time=0   (estimated error 2.1e-14)
+  max T = 21 at time=2.4771   (estimated error 2.1e-14)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -472,8 +472,8 @@ end Sampled;</code></pre>
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp sampled.mo --range x
 Status        : converged
 Expansions    : 42
-  min x = -0.2391776471 at time=3.05386
-  max x = 1 at time=0</code></pre>
+  min x = -0.2391776471 at time=3.05386   (estimated error 1.0e-15)
+  max x = 1 at time=0   (estimated error 1.0e-15)</code></pre>
 </div>
 </div>
 <div class="paragraph">

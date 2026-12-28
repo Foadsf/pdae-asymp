@@ -374,7 +374,7 @@
 <p>A wave that runs to and fro for a long time needs a very high degree. If one polynomial does not reach the tolerance, the program follows the solution with a chain of them, for problems in boxes: the values at the end of one stretch of time are the start of the next polynomial. This is the same idea as for ordinary differential equations below. The report shows the number of <code>Expansions</code>.</p>
 </div>
 <div class="paragraph">
-<p>Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered. If Newton&#8217;s method finds no solution on a stretch, the program tries a quarter of its length.</p>
+<p>Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. This is the error of the finer chain as long as each degree is much better than the one before. Where it is not, both chains have much of their error in common; what each leaves of the equations, such as the end of the series of a given source, shows how much, and the estimate is raised by that. All errors are relative to the largest values in the chain itself. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered. If Newton&#8217;s method finds no solution on a stretch, the program tries a quarter of its length.</p>
 </div>
 </div>
 </div>
@@ -500,7 +500,7 @@
 <p><strong>Weights</strong> of the equations come from the largest of nine values per coordinate of each factor.</p>
 </li>
 <li>
-<p><strong>Error estimates</strong> compare values at 400 points inside the domain, and for energies also at points on the faces.</p>
+<p><strong>Error estimates</strong> compare values at 400 points inside the domain and at up to 600 points on its edges and faces, corners included.</p>
 </li>
 </ul>
 </div>
@@ -513,7 +513,32 @@
 <h2 id="choice-of-the-degree"><a class="anchor" href="#choice-of-the-degree"></a>Choice of the degree</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The degree grows until two successive results differ by less than <code>--tol</code> at 400 points inside the domain and the boundary error is below it too (with corners, its mean square). The larger of both numbers is reported as the estimated error. Where an energy is made stationary, the results are also compared at points on the faces, because the largest errors are often there: next to a small loudspeaker or a small heated spot, for example. The difference is compared with the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.</p>
+<p>The degree grows until the estimated error is below <code>--tol</code>. The estimate is the largest of several numbers, all relative to the largest value of the unknown. The components of a vector, such as a displacement, have one largest value together, and so do unknowns that continue each other from one part into the next.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>What further degrees would still change.</strong> Successive results are compared inside the domain, on its edges and in its corners. Where a corner or a layer limits the smoothness, the error falls like a power of the degree, C / n<sup>p</sup>. The changes so far tell p, and with it the sum of all changes that are still to come. The slowest rate seen so far counts, less a third, because the rates of single changes scatter that much. After only two results p = 1/2 is assumed.</p>
+</li>
+<li>
+<p><strong>The error in the boundary conditions</strong>, at points that were not used to compute the coefficients. For conditions on values it is the largest one, for conditions on slopes next to corners the mean square. Each condition is compared with the largest values of the unknowns that it determines, so that a temperature of 1000 K does not hide an error in a displacement of 1 mm. The values at the start are conditions too, also those with which a stretch of time takes over from the one before. The energy method satisfies conditions on fluxes only on average, so that for it only given values are checked in this way.</p>
+</li>
+<li>
+<p><strong>What the remaining errors in the equations and conditions do to the unknowns.</strong> The last step shows how much the solution changed while these errors became smaller, and thus what the rest of them stands for. If the conditions are violated by more than 5 % of the solution, or hardly fix the solution, the worst case counts instead: the matrix of the fit tells how large a function can be that violates them by no more than the solution does. This finds layers and fronts that the polynomials do not resolve at all, where all degrees agree on the same wrong result.</p>
+</li>
+<li>
+<p><strong>The distance from a later degree</strong>, or from the result of an energy, if that is larger.</p>
+</li>
+<li>
+<p><strong>With series that you choose</strong>, every coordinate has its own number of functions. If only one of them got more, the change says nothing about the others. Their share is then the change of the last step in which they grew, times how much smaller their last coefficients have become since. The coordinate with the largest share grows next.</p>
+</li>
+<li>
+<p><strong>Rounding</strong>, for such series: one example of rounding errors in the equations is solved with the same matrix. In polar coordinates with many functions it can be larger than all other errors, and all results share it.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A slope, a stress or an integral is computed from the results of all degrees in the same way, and its own changes are projected. A derivative converges more slowly than the function itself, but by Markov&#8217;s inequality for polynomials it loses at most two powers of the degree. Where the unknowns fall like 1 / n<sup>p</sup>, a first derivative is therefore taken to fall at least like 1 / n<sup>p-2</sup>, even if its few values so far look worse by chance.</p>
 </div>
 </div>
 </div>
@@ -521,7 +546,7 @@
 <h2 id="eigenvalues"><a class="anchor" href="#eigenvalues"></a>Eigenvalues</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>With an unknown eigenvalue the relations between the coefficients and the boundary conditions form a matrix polynomial in that eigenvalue. Values that stay the same when the degree changes are reported, together with the change.</p>
+<p>With an unknown eigenvalue the relations between the coefficients and the boundary conditions form a matrix polynomial in that eigenvalue. Values that stay the same when the degree changes are reported, together with their estimated error.</p>
 </div>
 </div>
 </div>

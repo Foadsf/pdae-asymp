@@ -354,13 +354,13 @@ end ShallowWater;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp shallow_water.pmo --tol 1e-3 --range "h(1,t)"
 Status        : converged
-Est. rel. err : 4.5e-04
-Degree        : 22
-Expansions    : 13
+Est. rel. err : 2.2e-04
+Degree        : 26
+Expansions    : 10
 
 --- Smallest and largest values ---
-  min h(1,t) = -0.1000000517 at x=1, t=0
-  max h(1,t) = 0.1310739707 at x=1, t=1.9128</code></pre>
+  min h(1,t) = -0.1000000517 at x=1, t=0   (estimated error 2.8e-05)
+  max h(1,t) = 0.1310796206 at x=1, t=1.91287   (estimated error 2.8e-05)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -384,7 +384,7 @@ This was not prescribed: only the differential equations and the walls were.</p>
 <div class="ulist">
 <ul>
 <li>
-<p>A higher first wave, such as 0.2, gets steeper on the slope. The program then needs degree 34 and 22 stretches of time instead of 13, and takes a few minutes. Breaking waves are out of reach.</p>
+<p>A higher first wave, such as 0.2, gets steeper on the slope. The program then needs degree 34 and 18 stretches of time instead of 10, and takes a few minutes. Breaking waves are out of reach.</p>
 </li>
 <li>
 <p>The walls need start values that fit. Here the slope of the surface is zero at both walls at the start, as it must be where the water stands still.</p>

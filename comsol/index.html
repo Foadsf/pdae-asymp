@@ -341,20 +341,23 @@ So these are not copies. Each model here has the same physics with my own dimens
 <div class="sectionbody">
 <div class="paragraph">
 <p>Every name is a link to the model. If it uses STEP files, put them in the same folder; they are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/modules/ROOT/attachments/comsol">all together on GitHub</a>.
-"Estimated error" is what the program itself reports; "time" is for a laptop with four cases running at once.
+"Estimated error" is what the program itself reports for the <a href="../reference/limits/#what-the-error-estimate-means" class="xref page">solution as a whole</a>.
+"Its error" is the estimated error of that number alone, as a share of it; for a small deviation it can be as large as the deviation itself. It is empty where nothing can be compared, as for eigenvalues, whose error is that of the solution.
+"Time" is for a laptop with four cases running at once.
 For a deviation, the reference is 0.</p>
 </div>
 <div class="openblock scroll">
 <div class="content">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
-<col style="width: 7.6923%;">
-<col style="width: 23.0769%;">
-<col style="width: 23.0769%;">
-<col style="width: 15.3846%;">
-<col style="width: 15.3846%;">
-<col style="width: 7.6923%;">
-<col style="width: 7.6924%;">
+<col style="width: 7.1428%;">
+<col style="width: 21.4285%;">
+<col style="width: 21.4285%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 7.1428%;">
+<col style="width: 7.1428%;">
+<col style="width: 7.1432%;">
 </colgroup>
 <thead>
 <tr>
@@ -363,6 +366,7 @@ For a deviation, the reference is 0.</p>
 <th class="tableblock halign-left valign-top">Quantity</th>
 <th class="tableblock halign-left valign-top">Reference</th>
 <th class="tableblock halign-left valign-top">Here</th>
+<th class="tableblock halign-left valign-top">Its error</th>
 <th class="tableblock halign-left valign-top">Estimated error</th>
 <th class="tableblock halign-left valign-top">Time (s)</th>
 </tr>
@@ -375,7 +379,8 @@ One wavelength is 3.1 times the radius.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-07</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 </tr>
 <tr>
@@ -385,8 +390,9 @@ Every layer is a part of its own.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">temperature under the layers at x = 0</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.47300</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-05</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Blog</p></td>
@@ -394,8 +400,9 @@ Every layer is a part of its own.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">temperature under the layers at x = 0</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.47337</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7e-09</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
@@ -403,7 +410,8 @@ Every layer is a part of its own.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">heat that leaves (W/m)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1 (exact; 0.986 in the manual without its remedy)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.0000000</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-09</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
 </tr>
 <tr>
@@ -412,8 +420,9 @@ Every layer is a part of its own.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-04</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">42</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">46</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Manual</p></td>
@@ -421,14 +430,16 @@ Every layer is a part of its own.</p></td>
 Plug flow. With no flow at the wall itself, as in a parabolic profile, the solution is singular there.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">error of the heat balance</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact balance)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">2e-05</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">52</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">79</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">highest temperature / inlet</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.2931</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-05</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
@@ -436,17 +447,19 @@ Plug flow. With no flow at the wall itself, as in a parabolic profile, the solut
 <td class="tableblock halign-left valign-top"><p class="tableblock">diffusivity / that of the fluid</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.558485 (formula of Rayleigh and Perrins)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.558485</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-08</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">21</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">15</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/coax.pmo" class="xref attachment">Coaxial cable, transient</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-05</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-04</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">23</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">18</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
@@ -455,8 +468,9 @@ The angle is a coordinate: one solution holds for all angles up to 87 degrees.</
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation of the transmission</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact, Fresnel and Airy)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6e-08</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
@@ -465,8 +479,9 @@ Room of 5 x 4 x 2.6 m.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest error of ten frequencies (Hz)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact formula)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">6e-06</p></td>
+<td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">7e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
@@ -475,8 +490,9 @@ Plane model, one expansion chamber.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">transmission loss (dB)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.406424 (separate calculation with modes)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.406</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-05</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">19</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">13</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Manual</p></td>
@@ -486,7 +502,8 @@ Proportional and integral part.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.0497</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-06</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
@@ -495,6 +512,7 @@ A plain ring; belt pressure and rotation.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">force on the hub / that of the belt</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1 (balance of forces)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.0000000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-06</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-06</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
 </tr>
@@ -504,9 +522,10 @@ A plain ring; belt pressure and rotation.</p></td>
 One horizontal dimension, small viscosity.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">water lost</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact balance)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-04</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">46</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-04</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">51</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
@@ -514,9 +533,10 @@ One horizontal dimension, small viscosity.</p></td>
 One shaft with gyroscopic moments, no gears.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest error of four frequencies</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact formula)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-13</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-09</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9e-13</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -524,9 +544,10 @@ One shaft with gyroscopic moments, no gears.</p></td>
 The modulus is a coordinate: one solution for all values.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">9e-11</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7e-09</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -534,7 +555,8 @@ The modulus is a coordinate: one solution for all values.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
 </tr>
 <tr>
@@ -542,9 +564,10 @@ The modulus is a coordinate: one solution for all values.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/packed_reversible.pmo" class="xref attachment">Packed bed, reversible reaction</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -552,9 +575,10 @@ The modulus is a coordinate: one solution for all values.</p></td>
 Inside a sphere; the modulus is a coordinate.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation, substance A and sum</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-08</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -563,6 +587,7 @@ Constants chosen for this page.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">height that belongs to the final value</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1 (separate integration)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.0000000000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-14</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 </tr>
@@ -573,6 +598,7 @@ Axial dispersion with a Peclet number of 20, not the real packing.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">mean time</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1 (exact, closed vessel)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.0000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-06</p></td>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-06</p></td>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8</p></td>
 </tr>
@@ -580,6 +606,7 @@ Axial dispersion with a Peclet number of 20, not the real packing.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">variance</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.095 (exact, closed vessel)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.09500</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-06</p></td>
 </tr>
 </tbody>
 </table>
@@ -598,13 +625,14 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <div class="content">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
-<col style="width: 14.2857%;">
-<col style="width: 21.4285%;">
-<col style="width: 21.4285%;">
-<col style="width: 14.2857%;">
-<col style="width: 14.2857%;">
-<col style="width: 7.1428%;">
-<col style="width: 7.1431%;">
+<col style="width: 13.3333%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 13.3333%;">
+<col style="width: 13.3333%;">
+<col style="width: 6.6666%;">
+<col style="width: 6.6666%;">
+<col style="width: 6.6669%;">
 </colgroup>
 <thead>
 <tr>
@@ -613,6 +641,7 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <th class="tableblock halign-left valign-top">Quantity</th>
 <th class="tableblock halign-left valign-top">Reference</th>
 <th class="tableblock halign-left valign-top">Here</th>
+<th class="tableblock halign-left valign-top">Its error</th>
 <th class="tableblock halign-left valign-top">Estimated error</th>
 <th class="tableblock halign-left valign-top">Time (s)</th>
 </tr>
@@ -624,17 +653,19 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-11</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5e-08</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/packed_bed.pmo" class="xref attachment">Packed bed, liquid velocity 0.0254 m/s</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5e-11</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -642,8 +673,9 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">7e-16</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -651,7 +683,8 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-08</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
 </tr>
 <tr>
@@ -660,8 +693,9 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4e-14</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5e-08</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -669,8 +703,9 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -678,7 +713,8 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
 </tr>
 <tr>
@@ -687,16 +723,18 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/packed_bed.pmo" class="xref attachment">Packed bed, reaction rate 0.1 1/s</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-07</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
 </tr>
 <tr>
@@ -704,27 +742,30 @@ Their models are <a href="https://github.com/Foadsf/pdae-asymp/tree/main/docs/mo
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/packed_bed.pmo" class="xref attachment">Packed bed, reaction rate 10.0 1/s</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-12</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsol/packed_bed.pmo" class="xref attachment">Packed bed, reaction rate 100.0 1/s</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-15</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsoldocs/network_bed.pmo" class="xref attachment">Reaction network in the packed bed</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation in the liquid</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-06</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">17</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">32</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -733,17 +774,19 @@ With the constants of the thesis, which gives no value for this case.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation in the liquid</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (separate integration)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">4e-09</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">9e-09</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">76</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">72</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../_attachments/comsoldocs/bed_plane.pmo" class="xref attachment">Packed bed, axisymmetric</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest difference from the 1D bed</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-08</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-06</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">21</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-07</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">25</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Thesis</p></td>
@@ -752,13 +795,15 @@ Flow between flat walls. The concentration jumps where the walls begin.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">concentration in the middle of the outlet (mM)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.360000 (exact series; the thesis finds 0.1290 or 0.1504, and expects 0.36)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.360000</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">3e-07</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">4e-07</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">15</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation behind a fifth of the length</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact series)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Thesis</p></td>
@@ -767,7 +812,8 @@ Flow and dispersion of the monolith at 5 mL/min. The transfer coefficient is a c
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">8e-12</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8e-09</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 </tr>
 <tr>
@@ -777,7 +823,8 @@ Flow and dispersion of the monolith at 5 mL/min. The transfer coefficient is a c
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.9999996 (thesis)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.9999996</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">exact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Blog</p></td>
@@ -785,9 +832,10 @@ Flow and dispersion of the monolith at 5 mL/min. The transfer coefficient is a c
 The blog does not give the radius; 1 m is assumed.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8e-09</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-06</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-08</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Blog</p></td>
@@ -796,8 +844,9 @@ Chebyshev polynomials; with powers the error stays at 3e-2.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4e-10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">366</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">over 100 %</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-09</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">300</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">Manual</p></td>
@@ -806,18 +855,21 @@ With 100 times the diffusion of the manual. The boundary values jump in two corn
 <td class="tableblock halign-left valign-top"><p class="tableblock">value at x = 0.5, y = 0.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.570885 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.570860</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">5e-04</p></td>
-<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">77</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-03</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">7e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="3"><p class="tableblock">67</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">value at x = 0.3, y = 0.8</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.580250 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.580162</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-03</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">value at x = 0.9, y = 0.8</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.911467 (exact solution)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.911433</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-04</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">Manual</p></td>
@@ -825,13 +877,15 @@ With 100 times the diffusion of the manual. The boundary values jump in two corn
 <td class="tableblock halign-left valign-top"><p class="tableblock">integral at y = 0.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.00302193 (exact series)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.00302193</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">8e-05</p></td>
-<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">1e-04</p></td>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">10</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">integral at y = 0.25</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.00186453 (exact series)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.00186453</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1e-04</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Handbook</p></td>
@@ -840,8 +894,9 @@ The space between the rings, with formulas in <code>z</code>: <code>--method tay
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest deviation / field in the centre</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0 (exact, elliptic integrals)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1e-06</p></td>
+<td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">none given</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">15</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11</p></td>
 </tr>
 </tbody>
 </table>

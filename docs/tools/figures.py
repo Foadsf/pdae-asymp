@@ -1,6 +1,6 @@
-"""Solve the first tutorial models and draw their charts and animations.
+"""Solve the first tutorial models and draw their charts; the films are in figures_films.py.
 
-    pip install -e ".[plot]"          # animations also need ffmpeg on the PATH
+    pip install -e ".[plot]"
     python docs/tools/figures.py              # everything
     python docs/tools/figures.py flow beam    # only these
 
@@ -10,10 +10,7 @@ with the true error where an exact solution is known.
 
 from __future__ import annotations
 
-import io
-import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -21,13 +18,10 @@ import checkout  # noqa: F401
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
 from charts import chart, narrow, panels
-from matplotlib.patches import PathPatch
 from matplotlib.path import Path as Outline
-from PIL import Image
 from scipy.ndimage import binary_dilation
 from studio import HEAT, SIGNED, WATER, legend  # noqa: F401
 
@@ -35,48 +29,6 @@ from pdae_asymp import TaylorConfig, parse_modelica_file, solve
 
 ROOT = Path(__file__).parents[2]
 DOCS, EXAMPLES = ROOT / "docs/modules/ROOT/attachments", ROOT / "examples"
-OUT = ROOT / "docs/modules/ROOT/images"
-
-PAPER, INK, MUTED, GRID = "#fffefb", "#1d1c1a", "#6b675f", "#e4e0d7"
-BLUE, ORANGE, AQUA, VIOLET = "#257de0", "#f47230", "#00b894", "#6a4ce2"
-plt.rcParams.update({
-    "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "font.size": 11,
-    "text.color": INK, "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
-    "axes.edgecolor": GRID, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
-    "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True, "lines.linewidth": 2,
-    "axes.titlesize": 12, "axes.titleweight": "bold", "axes.titlelocation": "left", "legend.frameon": False,
-})  # fmt: skip
-
-
-def save(fig, name: str) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    with io.BytesIO() as big:  # drawn twice as large and scaled down, so that no edge shows steps
-        fig.savefig(big, dpi=440, format="png")
-        picture = Image.open(big).convert("RGB")
-        picture = picture.resize((picture.width // 2, picture.height // 2), Image.Resampling.LANCZOS)
-    picture.save(OUT / f"{name}.webp", quality=92, method=6)
-    plt.close(fig)
-    print(f"  {name}.webp {(OUT / f'{name}.webp').stat().st_size / 1024:.0f} kB")
-
-
-def animate(fig, draw, frames: int, name: str, fps: int = 30, gif: bool = False) -> None:
-    """Render frames and encode them as MP4 (and GIF for the README), with the first frame as poster."""
-    OUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        for k in range(frames):
-            draw(k)
-            fig.savefig(f"{tmp}/{k:04d}.png", dpi=300)
-        source = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", f"{tmp}/%04d.png"]
-        even = "scale=trunc(iw/4)*2:trunc(ih/4)*2:flags=lanczos"  # half the size, so that edges are smooth
-        quality = ["-c:v", "libx264", "-crf", "24", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
-        subprocess.run([*source, "-vf", even, *quality, "-map_metadata", "-1", str(OUT / f"{name}.mp4")], check=True)
-        if gif:
-            palette = "fps=20,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p]"
-            palette += ";[b][p]paletteuse=dither=none"
-            subprocess.run([*source, "-vf", palette, str(OUT / f"{name}.gif")], check=True)
-    draw(frames // 3)
-    save(fig, f"{name}-still")
-    print(f"  {name}.mp4 {(OUT / f'{name}.mp4').stat().st_size / 1024:.0f} kB")
 
 
 def load(path: Path, **options):
@@ -92,6 +44,20 @@ def at(solution, x, y, **rest):
     dx, dy = (solution.model.domains[n] for n in ("x", "y"))
     fixed = {k: np.full(np.shape(x), v) for k, v in rest.items()}
     return solution(x=np.clip(x, dx.start, dx.end), y=np.clip(y, dy.start, dy.end), **fixed)
+
+
+def part(solution, name: str):
+    return solution.model.geometries[name].geometry
+
+
+def field(solution, expression):
+    """A function of x and y from a function of the values of all unknowns."""
+    return lambda x, y: expression(solution(x=clip(solution, "x", x), y=clip(solution, "y", y)))
+
+
+def clip(solution, name: str, values):
+    d = solution.model.domains[name]
+    return np.clip(values, d.start, d.end)
 
 
 def beside_hole(solution, expr: str, radius: float):
@@ -176,31 +142,6 @@ def field_on_all(parts, n: int = 420, pad: float = 0.02):
     return x, y, z, np.any(own, axis=0), Outline.make_compound_path(*paths)
 
 
-def paint(ax, data, cmap, vmin=None, vmax=None, levels=None, line=1.4, contour_color="#ffffff90"):
-    x, y, z, inside, path = data
-    vmin = np.min(z[inside]) if vmin is None else vmin
-    vmax = np.max(z[inside]) if vmax is None else vmax
-    patch = PathPatch(path, facecolor="none", edgecolor=INK if line else "none", linewidth=line, zorder=5)
-    ax.add_patch(patch)
-    half = 0.5 * (x[0, 1] - x[0, 0])  # the values belong to the centres of the pixels
-    extent = (x[0, 0] - half, x[0, -1] + half, y[0, 0] - half, y[-1, 0] + half)
-    image = ax.imshow(np.ma.masked_invalid(z), extent=extent, origin="lower", cmap=cmap, vmin=vmin, vmax=vmax,
-                      interpolation="bilinear", zorder=2)  # fmt: skip
-    image.set_clip_path(patch)
-    if levels is not None:
-        lines = ax.contour(x, y, z, levels=levels, colors=contour_color, linewidths=0.9, linestyles="solid", zorder=3)
-        lines.set_clip_path(patch)
-    ax.set(xlim=extent[:2], ylim=extent[2:], aspect="equal")
-    ax.axis("off")
-    return image
-
-
-def bar(fig, image, ax, label: str) -> None:
-    c = fig.colorbar(image, ax=ax, shrink=0.75, pad=0.03, aspect=24)
-    c.outline.set_visible(False)
-    c.set_label(label, color=MUTED)
-
-
 # ---------------------------------------------------------------------------------------------
 
 
@@ -238,40 +179,6 @@ def guitar_modes(tol: float = 0.02):
     for v, c in zip(values, s.raw.eigen_errors):
         print(f"  k2 = {v:.4f}, error {c:.1e}")
     return s, s.model.geometries["Top"].geometry, [f"w#{k + 1}" for k in range(6)], values
-
-
-def breathing() -> None:
-    s = load(EXAMPLES / "breathing_disk.pmo")
-    part = s.model.geometries["Disk"].geometry
-    rng = np.random.default_rng(2)
-    t, r, a = rng.random(5000), np.sqrt(rng.random(5000)), rng.random(5000) * 2 * np.pi
-    r = r * (1 + 0.3 * np.sin(2 * t))
-    x, y = r * np.cos(a), r * np.sin(a)
-    print(f"  true error {np.max(np.abs(s(x=x, y=y, t=t)['u'] - np.exp(-2 * t) * np.cos(x) * np.cos(y))):.1e}")
-    fig = plt.figure(figsize=(8, 4.5))
-    left, right = fig.add_axes((0.02, 0.05, 0.5, 0.82)), fig.add_axes((0.62, 0.16, 0.34, 0.66))
-    times = np.concatenate([np.linspace(0, 1, 90), np.linspace(1, 0, 60)[1:-1]])
-    line = np.linspace(-1.3, 1.3, 201)
-
-    def u(x, y, now):
-        return at(s, x, y, t=now)["u"]
-
-    title = fig.text(0.03, 0.92, "", fontsize=13, fontweight="bold")
-
-    def draw(k: int) -> None:
-        now = float(times[k])
-        left.clear()
-        paint(left, field_on(part, lambda a, b: u(a, b, now), n=170, t=now), HEAT, 0, 1, levels=np.arange(0.1, 1, 0.1))
-        left.set(xlim=(-1.36, 1.36), ylim=(-1.36, 1.36))
-        radius = 1 + 0.3 * np.sin(2 * now)
-        right.clear()
-        inner = line[np.abs(line) <= radius]
-        right.plot(inner, u(inner, 0 * inner, now), color=ORANGE)
-        right.plot([-radius, radius], u(np.array([-radius, radius]), np.zeros(2), now), "o", color=INK, markersize=7)
-        right.set(xlim=(-1.36, 1.36), ylim=(0, 1.05), xlabel="x", title="u along the diameter")
-        title.set_text(f"One polynomial in x, y and t:  t = {now:.2f},  R = {radius:.2f}")
-
-    animate(fig, draw, len(times), "breathing-disk")
 
 
 def flow() -> None:
@@ -314,43 +221,6 @@ def flow() -> None:
 
     chart("kovasznay", draw, 8 / 1.5, 3.6 / 1.5)
     legend("kovasznay", ("vorticity ∂v/∂x − ∂u/∂y", SIGNED, {0.5 + 0.5 * v / m: f"{v:g}" for v in (-8, -4, 0, 4, 8)}))
-
-
-def pendulum() -> None:
-    start = time.time()
-    s = solve(parse_modelica_file(DOCS / "triple_pendulum.mo"))
-    print(f"triple_pendulum: {s.status}, est. {s.estimated_error:.1e}, {time.time() - start:.1f} s, {s.raw.info}")
-    t = np.linspace(0, 8, 2001)
-    v = s(time=t)
-    px = np.stack([0 * t, *(v[f"x[{k}]"] for k in (1, 2, 3))])
-    py = np.stack([0 * t, *(v[f"y[{k}]"] for k in (1, 2, 3))])
-    rods = np.max(np.abs(np.hypot(np.diff(px, axis=0), np.diff(py, axis=0)) - 1))
-    energy = sum(0.5 * (v[f"vx[{k}]"] ** 2 + v[f"vy[{k}]"] ** 2) + 9.81 * v[f"y[{k}]"] for k in (1, 2, 3))
-    print(f"  largest change of a rod length {rods:.1e}, of the energy {np.max(np.abs(energy)):.1e}")
-    fig = plt.figure(figsize=(8, 4.5))
-    ax, side = fig.add_axes((0.0, 0.0, 0.56, 1)), fig.add_axes((0.64, 0.17, 0.33, 0.66))
-    fig.text(0.6, 0.91, "Triple pendulum, index-3 DAE", fontsize=13, fontweight="bold")
-    frames, tail = 240, 260
-
-    def draw(k: int) -> None:
-        i = int(k * 2000 / (frames - 1))
-        ax.clear()
-        lo = max(0, i - tail)
-        n = max(i - lo, 1)
-        for j in range(lo, i, 4):
-            fade = ((j - lo) / n) ** 1.5
-            ax.plot(px[3, j : j + 5], py[3, j : j + 5], color=ORANGE, alpha=fade, linewidth=2.2, solid_capstyle="butt")
-        ax.plot(px[:, i], py[:, i], color=INK, linewidth=2.4)
-        ax.plot(px[1:, i], py[1:, i], "o", color=BLUE, markersize=13, markeredgecolor=PAPER, markeredgewidth=2)
-        ax.plot(0, 0, "s", color=INK, markersize=7)
-        ax.set(xlim=(-3.3, 3.3), ylim=(-3.3, 3.3), aspect="equal")
-        ax.axis("off")
-        side.clear()
-        side.plot(t, v["f[1]"], color=GRID, linewidth=1.4)
-        side.plot(t[: i + 1], v["f[1]"][: i + 1], color=BLUE)
-        side.set(xlim=(0, 8), xlabel="time", title="Force in the first rod")
-
-    animate(fig, draw, frames, "triple-pendulum")
 
 
 def layers() -> None:
@@ -416,7 +286,7 @@ def beam() -> None:
     chart("cantilever", draw, 3.6, 3.8)
 
 
-ALL = {f.__name__: f for f in (annulus, breathing, flow, pendulum, layers, beam)}
+ALL = {f.__name__: f for f in (annulus, flow, layers, beam)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

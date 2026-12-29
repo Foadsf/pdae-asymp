@@ -1,7 +1,6 @@
 {
  "air-pad": [
   {
-   "label": "pressure in bar",
    "colours": [
     "#03102b",
     "#052758",
@@ -13,6 +12,7 @@
     "#b3efd8",
     "#fffdf0"
    ],
+   "label": "pressure in bar",
    "ticks": [
     [
      0.12,
@@ -43,7 +43,6 @@
  ],
  "annulus": [
   {
-   "label": "u",
    "colours": [
     "#071a3d",
     "#0b3569",
@@ -55,6 +54,7 @@
     "#dcef7e",
     "#fffbd0"
    ],
+   "label": "u",
    "ticks": [
     [
      0,
@@ -83,9 +83,46 @@
    ]
   }
  ],
+ "artery": [
+  {
+   "colours": [
+    "#04285e",
+    "#0058a6",
+    "#458fd7",
+    "#8ec7ea",
+    "#f1f1ed",
+    "#feb18b",
+    "#ef614b",
+    "#b7141a",
+    "#6a0217"
+   ],
+   "label": "velocity along the vessel",
+   "ticks": [
+    [
+     0.16666666666666669,
+     "-2"
+    ],
+    [
+     0.33333333333333337,
+     "-1"
+    ],
+    [
+     0.5,
+     "0"
+    ],
+    [
+     0.6666666666666666,
+     "1"
+    ],
+    [
+     0.8333333333333333,
+     "2"
+    ]
+   ]
+  }
+ ],
  "bellows": [
   {
-   "label": "stress from the movement",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -97,6 +134,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "stress from the movement",
    "ticks": [
     [
      0,
@@ -111,7 +149,6 @@
  ],
  "bent-rod": [
   {
-   "label": "axial stress / Young's modulus",
    "colours": [
     "#04285e",
     "#0058a6",
@@ -123,6 +160,7 @@
     "#b7141a",
     "#6a0217"
    ],
+   "label": "axial stress / Young's modulus",
    "ticks": [
     [
      0.03125,
@@ -157,7 +195,6 @@
  ],
  "blade": [
   {
-   "label": "temperature: 0 is the cooling air, 1 the hot gas",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -169,6 +206,7 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "temperature: 0 is the cooling air, 1 the hot gas",
    "ticks": [
     [
      0.11111111111111112,
@@ -193,9 +231,8 @@
    ]
   }
  ],
- "busbar": [
+ "breathing-disk": [
   {
-   "label": "warmer than the terminals, K",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -207,17 +244,56 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "u",
    "ticks": [
     [
      0.04,
      "0"
     ],
     [
-     0.37146728358279374,
+     0.265,
+     "0.25"
+    ],
+    [
+     0.49,
+     "0.5"
+    ],
+    [
+     0.7150000000000001,
+     "0.75"
+    ],
+    [
+     0.9400000000000001,
+     "1"
+    ]
+   ]
+  }
+ ],
+ "busbar": [
+  {
+   "colours": [
+    "#1a0b33",
+    "#3a0c67",
+    "#691981",
+    "#9c2472",
+    "#c53e58",
+    "#ec5e34",
+    "#f99011",
+    "#ffc356",
+    "#fff3a0"
+   ],
+   "label": "warmer than the terminals, K",
+   "ticks": [
+    [
+     0.04,
+     "0"
+    ],
+    [
+     0.3300338731349445,
      "50"
     ],
     [
-     0.7029345671655876,
+     0.620067746269889,
      "100"
     ]
    ]
@@ -225,7 +301,6 @@
  ],
  "catalyst": [
   {
-   "label": "concentration / concentration at the surface",
    "colours": [
     "#071a3d",
     "#0b3569",
@@ -237,6 +312,7 @@
     "#dcef7e",
     "#fffbd0"
    ],
+   "label": "concentration / concentration at the surface",
    "ticks": [
     [
      0,
@@ -263,7 +339,6 @@
  ],
  "coiled-tube": [
   {
-   "label": "temperature",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -275,6 +350,7 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "temperature",
    "ticks": [
     [
      0.04,
@@ -287,9 +363,46 @@
    ]
   }
  ],
+ "convection": [
+  {
+   "colours": [
+    "#04285e",
+    "#0058a6",
+    "#458fd7",
+    "#8ec7ea",
+    "#f1f1ed",
+    "#feb18b",
+    "#ef614b",
+    "#b7141a",
+    "#6a0217"
+   ],
+   "label": "temperature",
+   "ticks": [
+    [
+     0.06896551724137932,
+     "0"
+    ],
+    [
+     0.28448275862068967,
+     "0.25"
+    ],
+    [
+     0.5,
+     "0.5"
+    ],
+    [
+     0.7155172413793104,
+     "0.75"
+    ],
+    [
+     0.9310344827586208,
+     "1"
+    ]
+   ]
+  }
+ ],
  "cooling-plate": [
   {
-   "label": "K above the incoming water",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -301,6 +414,7 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "K above the incoming water",
    "ticks": [
     [
      0.04,
@@ -325,9 +439,8 @@
    ]
   }
  ],
- "elliptic-drum": [
+ "cube-convection": [
   {
-   "label": "deflection",
    "colours": [
     "#04285e",
     "#0058a6",
@@ -339,6 +452,37 @@
     "#b7141a",
     "#6a0217"
    ],
+   "label": "temperature",
+   "ticks": [
+    [
+     0.12,
+     "0"
+    ],
+    [
+     0.5,
+     "0.5"
+    ],
+    [
+     0.88,
+     "1"
+    ]
+   ]
+  }
+ ],
+ "elliptic-drum": [
+  {
+   "colours": [
+    "#04285e",
+    "#0058a6",
+    "#458fd7",
+    "#8ec7ea",
+    "#f1f1ed",
+    "#feb18b",
+    "#ef614b",
+    "#b7141a",
+    "#6a0217"
+   ],
+   "label": "deflection",
    "ticks": [
     [
      0,
@@ -357,7 +501,6 @@
  ],
  "flexure-hinge": [
   {
-   "label": "stress in MPa (von Mises)",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -369,6 +512,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "stress in MPa (von Mises)",
    "ticks": [
     [
      0,
@@ -387,7 +531,6 @@
  ],
  "folded-leaf-springs": [
   {
-   "label": "stress in MPa (von Mises, at the surface)",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -399,6 +542,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "stress in MPa (von Mises, at the surface)",
    "ticks": [
     [
      0,
@@ -417,7 +561,6 @@
  ],
  "folded-leaf-springs-tall": [
   {
-   "label": "stress in MPa (von Mises, at the surface)",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -429,6 +572,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "stress in MPa (von Mises, at the surface)",
    "ticks": [
     [
      0,
@@ -447,7 +591,6 @@
  ],
  "glass-plate": [
   {
-   "label": "strength of the field / strength of the light that comes in",
    "colours": [
     "#071a3d",
     "#0b3569",
@@ -459,6 +602,7 @@
     "#dcef7e",
     "#fffbd0"
    ],
+   "label": "strength of the field / strength of the light that comes in",
    "ticks": [
     [
      0.18942165869958724,
@@ -481,7 +625,6 @@
  ],
  "guitar-modes": [
   {
-   "label": "deflection",
    "colours": [
     "#04285e",
     "#0058a6",
@@ -493,6 +636,7 @@
     "#b7141a",
     "#6a0217"
    ],
+   "label": "deflection",
    "ticks": [
     [
      0,
@@ -511,7 +655,6 @@
  ],
  "heat-shield": [
   {
-   "label": "temperature in K",
    "colours": [
     "#14161c",
     "#431c31",
@@ -523,6 +666,7 @@
     "#ffdf83",
     "#fffbe8"
    ],
+   "label": "temperature in K",
    "ticks": [
     [
      0.1,
@@ -545,7 +689,6 @@
  ],
  "heat-spreader": [
   {
-   "label": "temperature under the chip, for all designs",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -557,6 +700,7 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "temperature under the chip, for all designs",
    "ticks": [
     [
      0.06797594519768814,
@@ -579,7 +723,6 @@
  ],
  "journal-bearing": [
   {
-   "label": "pressure / highest pressure",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -591,6 +734,7 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "pressure / highest pressure",
    "ticks": [
     [
      0.12,
@@ -609,7 +753,6 @@
  ],
  "kovasznay": [
   {
-   "label": "vorticity ∂v/∂x − ∂u/∂y",
    "colours": [
     "#04285e",
     "#0058a6",
@@ -621,6 +764,7 @@
     "#b7141a",
     "#6a0217"
    ],
+   "label": "vorticity ∂v/∂x − ∂u/∂y",
    "ticks": [
     [
      0.09733290807859157,
@@ -645,9 +789,76 @@
    ]
   }
  ],
+ "moon-orbit": [
+  {
+   "colours": [
+    "#3d6bd6",
+    "#4a91dc",
+    "#57b7e2",
+    "#74d3de",
+    "#b0ddc7",
+    "#ece6af",
+    "#ffd594",
+    "#ffb778",
+    "#ff9a5c"
+   ],
+   "label": "speed in this turning view, km/s",
+   "ticks": [
+    [
+     0.12738056038900433,
+     "0.5"
+    ],
+    [
+     0.44284362899238233,
+     "1"
+    ],
+    [
+     0.7583066975957603,
+     "2"
+    ]
+   ]
+  }
+ ],
+ "muffler": [
+  {
+   "colours": [
+    "#04285e",
+    "#0058a6",
+    "#458fd7",
+    "#8ec7ea",
+    "#f1f1ed",
+    "#feb18b",
+    "#ef614b",
+    "#b7141a",
+    "#6a0217"
+   ],
+   "label": "sound pressure / pressure of the wave that comes in",
+   "ticks": [
+    [
+     0.03125,
+     "-1.5"
+    ],
+    [
+     0.1875,
+     "-1"
+    ],
+    [
+     0.5,
+     "0"
+    ],
+    [
+     0.8125,
+     "1"
+    ],
+    [
+     0.96875,
+     "1.5"
+    ]
+   ]
+  }
+ ],
  "off-centre": [
   {
-   "label": "temperature: 1 at the pipe, 0 outside",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -659,6 +870,7 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "temperature: 1 at the pipe, 0 outside",
    "ticks": [
     [
      0,
@@ -689,7 +901,6 @@
  ],
  "onset-rolls": [
   {
-   "label": "temperature",
    "colours": [
     "#04285e",
     "#0058a6",
@@ -701,6 +912,7 @@
     "#b7141a",
     "#6a0217"
    ],
+   "label": "temperature",
    "ticks": [
     [
      0,
@@ -715,7 +927,6 @@
  ],
  "plate-sizes": [
   {
-   "label": "stress in the direction of the pull / pull; pale grey is 0 or compression",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -727,6 +938,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "stress in the direction of the pull / pull; pale grey is 0 or compression",
    "ticks": [
     [
      0.0,
@@ -749,7 +961,6 @@
  ],
  "plate-with-hole": [
   {
-   "label": "von Mises stress / applied stress",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -761,6 +972,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "von Mises stress / applied stress",
    "ticks": [
     [
      0.0,
@@ -787,7 +999,6 @@
  ],
  "polishing": [
   {
-   "label": "current / its mean on the rotor",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -799,6 +1010,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "current / its mean on the rotor",
    "ticks": [
     [
      0,
@@ -815,9 +1027,42 @@
    ]
   }
  ],
- "slot-convection": [
+ "pool": [
   {
-   "label": "temperature",
+   "colours": [
+    "#03102b",
+    "#052758",
+    "#0c467d",
+    "#0c689f",
+    "#008eb6",
+    "#26b2be",
+    "#73d2c6",
+    "#b3efd8",
+    "#fffdf0"
+   ],
+   "label": "height of the water",
+   "ticks": [
+    [
+     0.05154639175257731,
+     "-0.3"
+    ],
+    [
+     0.36082474226804123,
+     "0"
+    ],
+    [
+     0.6701030927835051,
+     "0.3"
+    ],
+    [
+     0.979381443298969,
+     "0.6"
+    ]
+   ]
+  }
+ ],
+ "room": [
+  {
    "colours": [
     "#04285e",
     "#0058a6",
@@ -829,6 +1074,45 @@
     "#b7141a",
     "#6a0217"
    ],
+   "label": "sound pressure",
+   "ticks": [
+    [
+     0.06521739130434778,
+     "-1"
+    ],
+    [
+     0.2826086956521739,
+     "-0.5"
+    ],
+    [
+     0.5,
+     "0"
+    ],
+    [
+     0.7173913043478262,
+     "0.5"
+    ],
+    [
+     0.9347826086956522,
+     "1"
+    ]
+   ]
+  }
+ ],
+ "slot-convection": [
+  {
+   "colours": [
+    "#04285e",
+    "#0058a6",
+    "#458fd7",
+    "#8ec7ea",
+    "#f1f1ed",
+    "#feb18b",
+    "#ef614b",
+    "#b7141a",
+    "#6a0217"
+   ],
+   "label": "temperature",
    "ticks": [
     [
      0,
@@ -841,9 +1125,46 @@
    ]
   }
  ],
+ "solitons": [
+  {
+   "colours": [
+    "#071a3d",
+    "#0b3569",
+    "#0a578d",
+    "#047c9b",
+    "#1ba19d",
+    "#45c390",
+    "#94db75",
+    "#dcef7e",
+    "#fffbd0"
+   ],
+   "label": "height of the wave",
+   "ticks": [
+    [
+     0.06,
+     "0"
+    ],
+    [
+     0.28500000000000003,
+     "2"
+    ],
+    [
+     0.51,
+     "4"
+    ],
+    [
+     0.7350000000000001,
+     "6"
+    ],
+    [
+     0.96,
+     "8"
+    ]
+   ]
+  }
+ ],
  "sphere-scatter": [
   {
-   "label": "pressure / pressure of the wave",
    "colours": [
     "#04285e",
     "#0058a6",
@@ -855,13 +1176,14 @@
     "#b7141a",
     "#6a0217"
    ],
+   "label": "pressure / pressure of the wave",
    "ticks": [
     [
-     0.05882352941176472,
+     0.10526315789473684,
      "-1.5"
     ],
     [
-     0.20588235294117646,
+     0.2368421052631579,
      "-1"
     ],
     [
@@ -869,11 +1191,45 @@
      "0"
     ],
     [
-     0.7941176470588236,
+     0.763157894736842,
      "1"
     ],
     [
-     0.9411764705882353,
+     0.8947368421052632,
+     "1.5"
+    ]
+   ]
+  }
+ ],
+ "step-flow": [
+  {
+   "colours": [
+    "#071a3d",
+    "#0b3569",
+    "#0a578d",
+    "#047c9b",
+    "#1ba19d",
+    "#45c390",
+    "#94db75",
+    "#dcef7e",
+    "#fffbd0"
+   ],
+   "label": "speed / mean speed at the inlet",
+   "ticks": [
+    [
+     0.0,
+     "0"
+    ],
+    [
+     0.2631578947368421,
+     "0.5"
+    ],
+    [
+     0.5263157894736842,
+     "1"
+    ],
+    [
+     0.7894736842105263,
      "1.5"
     ]
    ]
@@ -881,7 +1237,6 @@
  ],
  "thin-layers-heated": [
   {
-   "label": "temperature",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -893,6 +1248,7 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "temperature",
    "ticks": [
     [
      0.0,
@@ -927,7 +1283,6 @@
  ],
  "topology": [
   {
-   "label": "stress (von Mises)",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -939,6 +1294,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "stress (von Mises)",
    "ticks": [
     [
      0,
@@ -953,7 +1309,6 @@
  ],
  "wafer-modes": [
   {
-   "label": "up or down",
    "colours": [
     "#04285e",
     "#0058a6",
@@ -965,6 +1320,7 @@
     "#b7141a",
     "#6a0217"
    ],
+   "label": "up or down",
    "ticks": [
     [
      0,
@@ -983,7 +1339,6 @@
  ],
  "warm-edge": [
   {
-   "label": "temperature in °C",
    "colours": [
     "#1a0b33",
     "#3a0c67",
@@ -995,6 +1350,7 @@
     "#ffc356",
     "#fff3a0"
    ],
+   "label": "temperature in °C",
    "ticks": [
     [
      0.0,
@@ -1019,9 +1375,46 @@
    ]
   }
  ],
+ "waveguide": [
+  {
+   "colours": [
+    "#04285e",
+    "#0058a6",
+    "#458fd7",
+    "#8ec7ea",
+    "#f1f1ed",
+    "#feb18b",
+    "#ef614b",
+    "#b7141a",
+    "#6a0217"
+   ],
+   "label": "electric field / field of the wave that comes in",
+   "ticks": [
+    [
+     0.04545454545454547,
+     "-1"
+    ],
+    [
+     0.2727272727272727,
+     "-0.5"
+    ],
+    [
+     0.5,
+     "0"
+    ],
+    [
+     0.7272727272727273,
+     "0.5"
+    ],
+    [
+     0.9545454545454546,
+     "1"
+    ]
+   ]
+  }
+ ],
  "wing-rib": [
   {
-   "label": "stress",
    "colours": [
     "#dde3ea",
     "#f9e0a6",
@@ -1033,6 +1426,7 @@
     "#a50c3b",
     "#7c0d3e"
    ],
+   "label": "stress",
    "ticks": [
     [
      0,

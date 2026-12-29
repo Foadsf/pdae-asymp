@@ -10,8 +10,7 @@ import sys
 
 from comsol_cases import MODELS as COMSOL
 from elmer_cases import MODELS as ELMER
-from figures import DOCS, EXAMPLES, at, beside_hole, load, outline
-from figures_elmer import field
+from figures import DOCS, EXAMPLES, at, beside_hole, field, load, outline
 from figures_language import solved, stress
 from matplotlib.path import Path as Outline
 import numpy as np

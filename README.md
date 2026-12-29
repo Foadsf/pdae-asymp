@@ -6,7 +6,7 @@ You write the equations in an extension of the Modelica language, or in SymPy: w
 
 **[Tutorials and documentation](https://foadsf.github.io/pdae-asymp/)** · [Compared with Elmer on all 42 of its tutorials](https://foadsf.github.io/pdae-asymp/elmer/) · [Examples from COMSOL documents](https://foadsf.github.io/pdae-asymp/comsol/)
 
-![Vibration modes of a guitar-shaped membrane, computed on the outline in its STEP file](docs/modules/ROOT/images/guitar.gif)
+![A stage that moves on three folded leaf springs, coloured by the stress in the leaves](docs/modules/ROOT/images/readme.webp)
 
 ```bash
 pip install "pdae-asymp[plot] @ git+https://github.com/Foadsf/pdae-asymp"

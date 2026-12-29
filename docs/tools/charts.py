@@ -10,13 +10,14 @@
 
 Every chart is written four times: `name.webp` for the light page, `name-dark.webp` for the dark one, and both again
 as `name-tall.webp` and `name-tall-dark.webp` for phones, where the letters would be too small otherwise. One without
-letters needs no dark version. The background is that of the page. docs/lib/media.js chooses. The solution is computed once, before `chart`.
+letters needs no dark version. `moving` makes films in the same way, always on the dark stage. The background is that of the page. docs/lib/media.js chooses. The solution is computed once, before `chart`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 import io
 import os
 from pathlib import Path
@@ -28,6 +29,7 @@ from matplotlib import font_manager
 import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
+from studio import film
 
 OUT = Path(__file__).parents[2] / "docs/modules/ROOT/images"
 FONTS = [f for f in ("Segoe UI", "Helvetica Neue", "Roboto", "Arial", "DejaVu Sans") if f in {k.name for k in font_manager.fontManager.ttflist}]
@@ -104,3 +106,32 @@ def chart(name: str, draw: Callable, high: float = 3.7, tall: float = 3.2, folde
             picture.save(path, lossless=False, quality=90, method=6, alpha_quality=100)
             size += path.stat().st_size
     print(f"  {name}: {size / 1024:.0f} kB", flush=True)
+
+STAGE = Colours(True, "#0d1017", "#e8ecf2", "#a4aebc", "#252b36", "#1a2029", "#3f97f2", "#f0803c", "#10b896", "#a58bfa")
+
+
+def _shot(fig, draw: Callable[[int], None], k: int) -> np.ndarray:
+    """Picture number k, drawn twice as large and scaled down, so that no edge shows steps."""
+    draw(k)
+    fig.canvas.draw()
+    fig.set_layout_engine("none")  # the axes keep their places from the first picture on
+    picture = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
+    return np.asarray(picture.resize(tuple(n // 4 * 2 for n in picture.size), Image.Resampling.BOX))
+
+
+def moving(name: str, build: Callable, frames: int, high: float = 4.4, tall: float = 4.6, still: int = 0, **options) -> None:
+    """A chart that moves, on the dark stage of the films, for wide pages (`name.mp4`) and for phones (`name-tall.mp4`).
+    `build(fig, c)` draws what stays and returns a function that puts the picture with number k into the figure.
+    STUDIO_DRAFT=0 writes one picture of each into the folder STUDIO_CACHE."""
+    draft = os.environ.get("STUDIO_DRAFT") == "0"
+    for end, box, fine in (("", (8, high), 160), ("-tall", (3.6, tall), 200)):
+        with plt.rc_context({**_style(STAGE), "figure.facecolor": STAGE.paper, "savefig.facecolor": STAGE.paper}):
+            fig = plt.figure(figsize=box, dpi=2 * fine, layout="constrained")
+            fig.get_layout_engine().set(w_pad=0.16, h_pad=0.14)
+            draw = build(fig, STAGE)
+
+            if draft:
+                Image.fromarray(_shot(fig, draw, still)).save(Path(os.environ["STUDIO_CACHE"]) / f"{name}{end}.png")
+            else:
+                film(f"{name}{end}", partial(_shot, fig, draw), frames, still=still, **options)
+            plt.close(fig)

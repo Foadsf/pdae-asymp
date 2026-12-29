@@ -5,7 +5,7 @@ A crane has to lift a load over an obstacle and put it down without swinging.
 You know the path you want.
 You look for the force on the trolley and the torque of the winch.
 
-video::crane.mp4[poster=crane-still.webp,opts="autoplay,loop,muted",title="The path is given, the forces are the result."]
+video::crane.mp4[poster=crane-still.webp,opts="autoplay,loop,muted",title="The load follows the given path over the obstacle. The force on the trolley and the torque of the winch are the result."]
 
 == The model
 

@@ -10,10 +10,8 @@ import sys
 
 from charts import chart, narrow, panels
 from comsol_cases import MODELS
-from figures import BLUE, INK, SIGNED, WATER, animate, field_on_all, load, plt, save
-from figures_elmer import field, part
+from figures import SIGNED, WATER, load
 from studio import Stage, ball, film, kept, legend, relief, tube
-from matplotlib.patches import Polygon
 import numpy as np
 from scipy.interpolate import CubicSpline
 
@@ -51,9 +49,9 @@ def sphere() -> None:
         return {"total": wave + echo}
 
     total = kept("sphere", values)["total"]
-    frames, top = 60, 1.7
+    frames, top = 48, 1.9
     print(f"  largest pressure {np.abs(total).max():.3f} times that of the wave")
-    stage = Stage(eye=(-5.2, -10.8, 7.6), at=(0.1, -0.35, 0), view=30, ground=-0.62, mirror=0.4)
+    stage = Stage(eye=(-5.2, -10.8, 7.6), at=(0, -0.55, 0), view=39.5, ground=-0.62, mirror=0.4)
     rim = np.linspace(0, 2 * np.pi, 901)[:-1]
     ring = tube(np.column_stack([6.06 * np.cos(rim), 6.06 * np.sin(rim), 0 * rim - 0.42]), 0.13, "#e2b27c", closed=True)
 
@@ -66,7 +64,7 @@ def sphere() -> None:
         stage.add(ball((0, 0, 0), 1.0, "#f3d9b0"), "polished").add(ring, "metal")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("sphere-scatter", frame, frames)
+    film("sphere-scatter", frame, frames, fps=24)
     legend("sphere-scatter", ("pressure / pressure of the wave", SIGNED, {0.5 + 0.5 * v / top: f"{v:g}" for v in (-1.5, -1, 0, 1, 1.5)}))
 
 
@@ -98,60 +96,6 @@ def direction() -> None:
     chart("sphere-direction", draw, 4.6, 4.7)
 
 
-def soliton() -> None:
-    s = load(MODELS / "soliton.pmo", tol=1e-3)
-    x = np.linspace(-2, 2, 500)
-    times = np.linspace(-0.12, 0.12, 150)
-    u = np.array([s(x=x, t=np.full_like(x, t))["u"] for t in times])
-    fig, (top, low) = plt.subplots(2, 1, figsize=(7.4, 6.2), layout="constrained", height_ratios=(1.25, 1))
-    fill = [top.fill_between(x, 0, u[0], color=BLUE, alpha=0.25, linewidth=0)]
-    (line,) = top.plot(x, u[0], color=BLUE)
-    top.set(xlim=(-2, 2), ylim=(0, 8.6), ylabel="height of the wave")
-    low.imshow(u, extent=(-2, 2, -0.12, 0.12), origin="lower", aspect="auto", cmap=WATER, interpolation="bilinear")
-    now = low.axhline(times[0], color="white", linewidth=1.5)
-    low.set(xlabel="x", ylabel="time")
-    low.grid(False)
-    for b in s.raw.chain[1:]:
-        start = b.ansatz.s.lo[b.ansatz.s.names.index("t")]
-        low.plot([-2, -1.94], [start, start], color="white", linewidth=1)
-
-    def draw(k: int) -> None:
-        line.set_ydata(u[k])
-        fill.pop().remove()
-        fill.append(top.fill_between(x, 0, u[k], color=BLUE, alpha=0.25, linewidth=0))
-        now.set_ydata([times[k]] * 2)
-
-    animate(fig, draw, len(times), "solitons")
-
-
-def muffler() -> None:
-    s = load(MODELS / "muffler.pmo", tol=1e-3)
-    parts = [
-        (part(s, name), field(s, lambda v, a=a, b=b: v[a] + 1j * v[b]))
-        for name, a, b in (("In", "a1", "b1"), ("Box", "a2", "b2"), ("Out", "a3", "b3"))
-    ]
-    x, y, z, inside, path = field_on_all(parts, n=700)
-    y_all = np.arange(-y[-1, 0], y[-1, 0], y[1, 0] - y[0, 0])  # the lower half mirrors the upper one
-    rows = np.abs(np.abs(y_all)[:, None] - y[:, 0]).argmin(axis=1)
-    z = z[rows]
-    fig, ax = plt.subplots(figsize=(9, 3.3), layout="constrained")
-    box = (x[0, 0], x[0, -1], y_all[0], y_all[-1])
-    image = ax.imshow(np.real(z), extent=box, origin="lower", cmap=SIGNED, vmin=-1.6, vmax=1.6, interpolation="bilinear")
-    wall = np.array([(-2, 0.4), (0, 0.4), (0, 1), (3, 1), (3, 0.4), (5, 0.4)])
-    shape = Polygon(np.vstack([wall, wall[::-1] * [1, -1]]), transform=ax.transData, facecolor="none", edgecolor="none")
-    ax.add_patch(shape)
-    image.set_clip_path(shape)
-    for sign in (1, -1):
-        ax.plot(wall[:, 0], sign * wall[:, 1], color=INK, linewidth=2)
-    ax.set(xlim=(-2.05, 5.05), ylim=(-1.08, 1.08), aspect="equal")
-    ax.axis("off")
-
-    def draw(k: int) -> None:
-        image.set_data(np.ma.masked_invalid(np.real(z * np.exp(-2j * np.pi * k / 60))))
-
-    animate(fig, draw, 60, "muffler")
-
-
 def losses() -> None:
     """Transmission loss for several wave numbers, and what one-dimensional theory says."""
     from comsol_cases import loss, plane_waves
@@ -176,36 +120,6 @@ def losses() -> None:
         ax.legend(loc="upper left")
 
     chart("muffler-loss", draw, 3.6, 3.4)
-
-
-def sloshing() -> None:
-    s = load(MODELS / "shallow_water.pmo", tol=1e-3)
-    x = np.linspace(-1, 1, 400)
-    times = np.linspace(0, 3, 150)
-    h = np.array([s(x=x, t=np.full_like(x, t))["h"] for t in times])
-    fig, ax = plt.subplots(figsize=(8, 4.2), layout="constrained")
-    bed = -(1 - 0.6 * x)
-    ax.fill_between(x, -1.75, bed, color="#c9b793", linewidth=0)
-    ax.plot(x, bed, color="#7d6b45")
-    fill = [ax.fill_between(x, bed, h[0], color="#5ba3d0", linewidth=0)]
-    (line,) = ax.plot(x, h[0], color="#08306b")
-    label = ax.text(0.02, 0.94, "", transform=ax.transAxes, color=INK)
-    ax.set(xlim=(-1, 1), ylim=(-0.75, 0.2), xlabel="x", ylabel="height")
-
-    def draw(k: int) -> None:
-        fill.pop().remove()
-        fill.append(ax.fill_between(x, bed, h[k], color="#5ba3d0", linewidth=0))
-        line.set_ydata(h[k])
-        label.set_text(f"t = {times[k]:.2f}")
-
-    animate(fig, draw, len(times), "sloshing")
-    fig, ax = plt.subplots(figsize=(8, 4.2), layout="constrained")
-    ax.fill_between(x, -1.75, bed, color="#c9b793", linewidth=0)
-    ax.fill_between(x, bed, h[95], color="#5ba3d0", linewidth=0)
-    ax.plot(x, h[95], color="#08306b")
-    ax.plot(x, h[0], color=INK, linestyle="--", linewidth=1.2)
-    ax.set(xlim=(-1, 1), ylim=(-0.75, 0.2), xlabel="x", ylabel="height")
-    save(fig, "sloshing-still")
 
 
 def catalyst() -> None:
@@ -290,7 +204,7 @@ def glass() -> None:
     legend("glass-plate", ("strength of the field / strength of the light that comes in", WATER, {(v - lo) / (hi - lo): f"{v:g}" for v in (0.2, 0.4, 0.6, 0.8, 1) if lo < v < hi}))
 
 
-ALL = [sphere, direction, soliton, muffler, losses, sloshing, catalyst, layers, glass]
+ALL = [sphere, direction, losses, catalyst, layers, glass]
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

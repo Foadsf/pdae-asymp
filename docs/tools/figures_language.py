@@ -13,8 +13,8 @@ import sys
 import time
 
 from charts import chart, panels
-from figures import BLUE, DOCS, EXAMPLES, HEAT, INK, MUTED, ORANGE, PAPER, animate, beside_hole, plt
-from matplotlib.patches import Circle, Rectangle
+from figures import DOCS, EXAMPLES, HEAT, beside_hole
+from matplotlib.patches import Rectangle
 import numpy as np
 from scipy.interpolate import CubicSpline
 
@@ -81,44 +81,6 @@ def circuit() -> None:
 
 
 # ----------------------------------------------------------------------------------------- events
-
-
-def bounce() -> None:
-    s = solved(EXAMPLES / "bouncing_ball.mo")
-    g, e, first = 9.81, 0.8, np.sqrt(2 / 9.81)
-    hits = first + 2 * first * np.concatenate([[0], np.cumsum(e ** np.arange(1, 30))])
-    t = np.linspace(0, 3, 3001)
-    k = np.searchsorted(hits, t)
-    since, speed = t - np.append([0], hits)[k], g * first * e**k
-    exact = np.where(k == 0, 1 - g * t**2 / 2, speed * since - g * since**2 / 2)
-    height_at = s(time=t)["h"]
-    print(f"  bounces at {np.round(hits[:6], 5)}, none after {first * (1 + e) / (1 - e):.4f}; largest error {np.abs(height_at - exact).max():.1e}")
-    print(f"  way {s.integral('abs(v)'):.6f}")
-    fig = plt.figure(figsize=(9, 4.4))
-    room, graph = fig.add_axes((0.03, 0.1, 0.24, 0.76)), fig.add_axes((0.37, 0.16, 0.6, 0.7))
-    fig.text(0.03, 0.92, "Every bounce is a root of a polynomial", fontsize=13, fontweight="bold")
-    room.add_patch(Rectangle((-1, -0.09), 2, 0.03, color=INK))
-    room.set(xlim=(-0.6, 0.6), ylim=(-0.1, 1.12), aspect="equal")
-    room.axis("off")
-    ball = Circle((0, 1), 0.06, facecolor=ORANGE, edgecolor=INK, linewidth=1.2, zorder=4)
-    room.add_patch(ball)
-    frames = 180
-    clock = np.linspace(0, 3, frames)
-    height = s(time=clock)["h"]
-    graph.set(xlim=(0, 3), ylim=(0, 1.08), xlabel="time in s", ylabel="height in m")
-    graph.grid(False)
-    now = hits[hits < 3]
-    graph.plot(now, 0 * now, "^", color=MUTED, markersize=6, clip_on=False, zorder=5)
-    (path,) = graph.plot([], [], color=ORANGE)
-    (dot,) = graph.plot([], [], "o", color=ORANGE, markeredgecolor=PAPER, markersize=10)
-
-    def draw(i: int) -> None:
-        ball.center = (0, height[i])
-        now = t <= clock[i]
-        path.set_data(t[now], height_at[now])
-        dot.set_data([clock[i]], [height[i]])
-
-    animate(fig, draw, frames, "bouncing-ball", fps=45)
 
 
 def thermostat_exact(t: np.ndarray) -> tuple[np.ndarray, list[float]]:
@@ -197,67 +159,6 @@ def room_exact(order: str) -> tuple[float, complex]:
     return float(np.real(out[0])), out[1]
 
 
-def house() -> None:
-    t = np.linspace(0, 24, 481)
-    clock = np.linspace(0, 24, 144, endpoint=False)
-    wool, concrete = np.linspace(0, 0.1, 40), np.linspace(0, 0.2, 60)
-    data = {}
-    for order in ("WoolInside", "WoolOutside"):
-        s = solved(DOCS / "house_wall.pmo", model=order)
-        v = s(t=t, **{"wool.x": 0 * t, "concrete.x": 0 * t})
-        mean, swing = room_exact(order)
-        exact = mean + np.real(swing * np.exp(2j * np.pi * t / 24))
-        room = v["room.p.T"]
-        print(f"  room {room.min():.3f} at {t[room.argmin()]:.2f} h to {room.max():.3f} at {t[room.argmax()]:.2f} h; exact {mean:.3f} +- {abs(swing):.3f}")
-        print(f"  largest error {np.abs(room - exact).max():.1e}")
-        grid = {n: np.meshgrid(clock, x, indexing="ij") for n, x in (("wool", wool), ("concrete", concrete))}
-        size = (len(clock), -1)
-        a = s(t=grid["wool"][0].ravel(), **{"wool.x": grid["wool"][1].ravel(), "concrete.x": 0 * grid["wool"][0].ravel()})
-        b = s(t=grid["concrete"][0].ravel(), **{"wool.x": 0 * grid["concrete"][0].ravel(), "concrete.x": grid["concrete"][1].ravel()})
-        data[order] = (room, a["wool.u"].reshape(size), b["concrete.u"].reshape(size), v["weather.p.T"])
-    fig = plt.figure(figsize=(9.6, 5.4))
-    fig.text(0.035, 0.94, "The same wall twice: only the order of the layers differs", fontsize=13, fontweight="bold")
-    graph = fig.add_axes((0.6, 0.13, 0.38, 0.72))
-    walls = [fig.add_axes((0.07, y, 0.44, 0.33)) for y in (0.53, 0.13)]
-    graph.plot(t, data["WoolInside"][3], color=MUTED, linewidth=1.5, linestyle=(0, (4, 3)))
-    graph.text(18.6, 14.2, "outside", color=MUTED)
-    names = {"WoolInside": ("wool inside", ORANGE), "WoolOutside": ("wool outside", BLUE)}
-    dots = {}
-    for order, (label, color) in names.items():
-        graph.plot(t, data[order][0], color=color, label=f"room, {label}")
-        (dots[order],) = graph.plot([], [], "o", color=color, markeredgecolor=PAPER, markersize=9)
-    graph.set(xlim=(0, 24), ylim=(0, 34), xticks=range(0, 25, 6), xlabel="hour of the day", ylabel="temperature in °C")
-    graph.legend(loc="upper left")
-    lines = {}
-    for ax, order in zip(walls, names):
-        first, second = (("concrete", 0.2), ("wool", 0.1)) if order == "WoolInside" else (("wool", 0.1), ("concrete", 0.2))
-        at = 0.0
-        for name, width in (first, second):
-            ax.add_patch(Rectangle((at, 0), width, 34, color="#f3dfa8" if name == "wool" else "#d5d1c8", linewidth=0, zorder=0.5))
-            ax.text(at + width / 2, 1.2, name, ha="center", color=INK, fontsize=9)
-            at += width
-        ax.text(-0.004, 1.2, "outside", ha="right", color=MUTED, fontsize=9)
-        ax.text(0.304, 1.2, "room", color=MUTED, fontsize=9)
-        ax.set(xlim=(-0.06, 0.36), ylim=(0, 34), xticks=[])
-        ax.set_title(names[order][0].capitalize(), fontsize=11)
-        ax.grid(False, axis="x")
-        (lines[order],) = ax.plot([], [], color=names[order][1], zorder=3)
-
-    def draw(k: int) -> None:
-        for order in names:
-            room, a, b, weather = data[order]
-            now = float(np.interp(clock[k], t, room))
-            dots[order].set_data([clock[k]], [now])
-            if order == "WoolInside":
-                x, y = np.concatenate([concrete, 0.2 + wool]), np.concatenate([b[k], a[k]])
-            else:
-                x, y = np.concatenate([wool, 0.1 + concrete]), np.concatenate([a[k], b[k]])
-            out = float(np.interp(clock[k], t, weather))
-            lines[order].set_data([-0.06, -0.015, *x, 0.315, 0.36], [out, out, *y, now, now])
-
-    animate(fig, draw, len(clock), "house-wall")
-
-
 # ------------------------------------------------------------------------- dimensions of a drawing
 
 
@@ -310,7 +211,7 @@ def assignments() -> None:
     chart("assignments", draw, 3.6, 3.4)
 
 
-ALL = {f.__name__: f for f in (circuit, bounce, events, house, sizes, assignments)}
+ALL = {f.__name__: f for f in (circuit, events, sizes, assignments)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

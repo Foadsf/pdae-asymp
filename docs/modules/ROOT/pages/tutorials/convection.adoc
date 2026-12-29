@@ -6,7 +6,7 @@ This happens in double glazing, in walls and in electronics housings.
 Flow and temperature drive each other, so both have to be found together.
 The case is a well-known test, with published numbers to compare with.
 
-video::convection.mp4[poster=convection-still.webp,opts="autoplay,loop,muted",title="Dots move with the air. Right: heat flux along the two walls."]
+video::convection.mp4[poster=convection-still.webp,opts="autoplay,loop,muted",title="Dots drift with the air between a warm wall, red, and a cold one, blue. The curves show how much heat passes each wall at every height."]
 
 == In two dimensions
 
@@ -47,7 +47,7 @@ Coefficients  : 420
 In a cube there is no stream function.
 The model has five unknowns: three velocities, the pressure and the temperature.
 
-video::cube-convection.mp4[poster=cube-convection-still.webp,opts="autoplay,loop,muted",title="Air in a cube. The transparent surfaces have the temperatures 0.25, 0.5 and 0.75."]
+video::cube-convection.mp4[poster=cube-convection-still.webp,opts="autoplay,loop,muted",title="Drops drift with the air in a cube. They rise at the warm wall, red, and sink at the cold one, blue."]
 
 [source,modelica]
 ----

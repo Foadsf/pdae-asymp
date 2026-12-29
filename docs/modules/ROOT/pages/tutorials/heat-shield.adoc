@@ -7,7 +7,7 @@ Three cooled clamps hold the sheet, and a window in the middle lets a beam pass.
 
 How hot does the sheet get, and how far do the clamps cool it?
 
-image::heat-shield-still.webp[A glowing heat shield with a hole, held by three clamps,title="A sheet of molybdenum, 200 mm wide and 0.5 mm thick, above a heater at 1400 K. Clamps and heater are scenery, and the sheet is drawn thicker."]
+video::heat-shield.mp4[poster=heat-shield-still.webp,opts="autoplay,loop,muted",title="A sheet of molybdenum, 200 mm wide and 0.5 mm thick. The heater below goes from 400 to 1400 K and back, slowly enough for the sheet to follow. Clamps and heater are scenery, and the sheet is drawn thicker."]
 
 == The model
 

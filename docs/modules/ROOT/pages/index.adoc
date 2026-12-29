@@ -26,10 +26,10 @@ xref:tutorials/folded-leaf-springs.adoc[A stage on three folded leaf springs.] I
 --
 [.tile.wide]
 ====
-image::wing-rib-still.webp[A wing rib with a web of Voronoi cells, coloured by its stress]
+video::wing-rib.mp4[poster=wing-rib-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/wing-rib.adoc[Lightweight design: a wing rib with Voronoi cells]
-At the same weight it moves half as much as the best web of zigzag struts. The colour is the stress; the movement is enlarged.
+The struts find their best widths. At the same weight the rib moves half as much as the best web of zigzag struts. The movement is enlarged.
 ====
 
 [.tile]
@@ -42,15 +42,15 @@ Stiffness, peak stress, and how far it may turn millions of times. The movement 
 
 [.tile]
 ====
-image::air-pad-still.webp[Pressure of the air under the pad of an air bearing]
+video::air-pad.mp4[poster=air-pad-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/air-bearing.adoc[Precision stages: an air bearing]
-The pressure under the pad at a gap of 4 micrometres. It is stiffest at 6.5 micrometres.
+The pressure under the pad while the gap opens and closes. It is stiffest at 6.5 micrometres.
 ====
 
 [.tile.half]
 ====
-image::bellows-still.webp[A bellows between a pump and a table, coloured by its stress]
+video::bellows.mp4[poster=bellows-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/bellows.adoc[Dynamic decoupling: a bellows]
 The pump shakes at 50 Hz, 3 % of it reaches the table. Modes, stress and fatigue.
@@ -58,7 +58,7 @@ The pump shakes at 50 Hz, 3 % of it reaches the table. Modes, stress and fatigue
 
 [.tile.half]
 ====
-image::mirror-sag-still.webp[Interference lines on a mirror that bends on three supports]
+video::mirror-sag.mp4[poster=mirror-sag-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/mirror.adoc[Optics: a mirror under its own weight]
 From one bright line to the next it sags by 316 nm. The bending is enlarged.
@@ -66,7 +66,7 @@ From one bright line to the next it sags by 316 nm. The bending is enlarged.
 
 [.tile.wide.right]
 ====
-image::heat-shield-still.webp[A glowing heat shield with a hole, held by three clamps]
+video::heat-shield.mp4[poster=heat-shield-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/heat-shield.adoc[Vacuum: a heat shield above a heater]
 Radiation and conduction in a thin sheet that three cooled clamps hold. The heater goes up to 1400 K.
@@ -74,7 +74,7 @@ Radiation and conduction in a thin sheet that three cooled clamps hold. The heat
 
 [.tile]
 ====
-image::wafer-modes-still.webp[Three modes of a round wafer]
+video::wafer-modes.mp4[poster=wafer-modes-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/wafer-modes.adoc[Modal analysis: a 300 mm wafer]
 Modes at 67, 110 and 155 Hz, equal to the exact ones to six digits. The movement is enlarged.
@@ -82,7 +82,7 @@ Modes at 67, 110 and 155 Hz, equal to the exact ones to six digits. The movement
 
 [.tile]
 ====
-image::coiled-tube-still.webp[Speed and temperature in a cut through a coiled tube]
+video::coiled-tube.mp4[poster=coiled-tube-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/coiled-tube.adoc[Flow and heat: a coiled cooling tube]
 Two vortices carry the heat from the wall: 66 % better than a straight tube.
@@ -106,7 +106,7 @@ Heat from two chips flows into four channels, on the exact outline with its hole
 
 [.tile]
 ====
-image::laser-still.webp[Temperature in a steel plate under a laser beam]
+video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/laser.adoc[Laser processing: melting steel]
 One polynomial in x, y and z is the temperature of the whole block. Inside the white line the steel is liquid.
@@ -114,15 +114,15 @@ One polynomial in x, y and z is the temperature of the whole block. Inside the w
 
 [.tile]
 ====
-image::polishing-still.webp[Lines of current from a lobed rotor to the wall of a tank]
+video::polishing.mp4[poster=polishing-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/polishing.adoc[Electropolishing: current on a rotor]
-Between two lines flows the same current. A film of vapour makes it even.
+Between two lines flows the same current. With a film of vapour it becomes even on the rotor.
 ====
 
 [.tile]
 ====
-image::journal-bearing-still.webp[Pressure of the oil around a shaft]
+video::journal-bearing.mp4[poster=journal-bearing-still.webp,opts="autoplay,loop,muted"]
 
 .xref:tutorials/journal-bearing.adoc[Lubrication: a spindle in oil]
 The pressure that carries the shaft, drawn as distance from it.

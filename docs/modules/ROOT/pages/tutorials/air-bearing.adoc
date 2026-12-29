@@ -7,7 +7,7 @@ If the gap closes, less air can leave, the pressure rises and pushes the pad bac
 
 What load does a pad carry, and at which gap is it stiffest?
 
-image::air-pad-still.webp[Pressure of the air under the pad of an air bearing,title="Pressure under a pad of 80 x 60 mm, drawn as height, at a gap of 4 micrometres. The pad is lifted so that the pressure can be seen, and drawn as glass."]
+video::air-pad.mp4[poster=air-pad-still.webp,opts="autoplay,loop,muted",title="Pressure under a pad of 80 x 60 mm, drawn as height, while the gap opens from 4 to 10 micrometres and closes again. The pad is lifted so that the pressure can be seen, and drawn as glass. Its way up and down is enlarged."]
 
 == The model
 

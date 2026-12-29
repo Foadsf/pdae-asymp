@@ -1,0 +1,18 @@
+model Polishing "Current on a rotor with five lobes in a round tank, electropolishing; lengths / mean radius of the rotor"
+  // With q = exp(l) the curves l = const are x = q cos(phi) + a cos(4 phi)/q^4, y = q sin(phi) - a sin(4 phi)/q^4:
+  // at l = 0 the rotor, farther out less and less lobed, at the tank almost a circle. This map keeps all angles, so
+  // the Laplace equation stays what it is; only lengths are stretched, by g on the rotor.
+  // One lobe is enough: s = 5 phi. The potential is divided by the voltage. The rotor is the anode, the tank the cathode.
+  parameter Real a = 0.19 "depth of the lobes; at 0.25 the recesses would become cusps";
+  parameter Real Wa = 0.05 "resistance of the surface / resistance of the bath (number of Wagner)";
+  domain Real l(start=0, end=1.1) "the tank is three times as large as the rotor";
+  domain Real s(start=0, end=2*pi);
+  field Real V(l, s) "potential in the bath";
+  field Real g(s) = sqrt(1 + 16*a^2 - 8*a*cos(s)) "length on the rotor / length on the circle";
+equation
+  pder(V,l,2) + 25*pder(V,s,2) = 0;
+boundary equation
+  at(l=0): g*(V - 1) = Wa*pder(V,l);  // the current through the surface costs a part of the voltage
+  V(1.1, s) = 0;
+  V(l, 0) = V(l, 2*pi);  pder(V,s)(l, 0) = pder(V,s)(l, 2*pi);
+end Polishing;

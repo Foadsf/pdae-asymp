@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="../../_/css/site.css">
     <link rel="stylesheet" href="../../_/css/tabs.css">
     <link rel="stylesheet" href="../../_/css/site-theme.css">
-    <meta name="theme-color" content="#1d1c1a">
+    <meta name="theme-color" content="#0d1017">
     <meta property="og:site_name" content="pdae-asymp">
     <meta property="og:title" content="Mechanisms as they are written">
     <meta property="og:description" content="Index-3 differential-algebraic equations without index reduction: a pendulum and a triple pendulum.">
@@ -78,6 +78,9 @@
     <a class="nav-link" href="../../install/">Install</a>
   </li>
   <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../cases/">All cases in pictures</a>
+  </li>
+  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
   </li>
   <li class="nav-item" data-depth="1">
@@ -111,6 +114,63 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
+    <span class="nav-text">Structures, vibrations, cooling</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../folded-leaf-springs/">A stage on folded leaf springs</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../flexure-hinge/">A flexure hinge: stiffness, stress and fatigue</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../topology-optimization/">Topology optimization: a bracket that carries more with the same weight</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../wing-rib/">A wing rib with Voronoi cells: weight against deformation</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../air-bearing/">An air bearing pad: load and stiffness</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../wafer-modes/">How a silicon wafer vibrates</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../bellows/">A bellows that keeps vibration away</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../mirror/">Optics: a mirror bends under its own weight</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cooling-plate/">A cooling plate with channels</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-shield/">A heat shield in vacuum</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../coiled-tube/">Why cooling tubes are coiled</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../journal-bearing/">A spindle that floats on oil</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
     <span class="nav-text">Heat, flow and stress in 3D</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
@@ -130,6 +190,12 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../pulsating-flow/">The pulse in an artery</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../mass-filter/">Ions in a quadrupole mass filter</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../polishing/">Polishing a rotor with electric current</a>
   </li>
 </ul>
   </li>
@@ -159,25 +225,10 @@
     <span class="nav-text">Plane problems</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../heat-spreader/">Every design at once</a>
-  </li>
-  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../heated-layers/">Two thin layers, one of them hot</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../plate-sizes/">One drawing, many sizes</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
-  </li>
-  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
@@ -400,9 +451,7 @@ end TriplePendulum;</code></pre>
 <div class="videoblock">
 <div class="title">Triple pendulum released from the horizontal</div>
 <div class="content">
-<video src="../../_images/triple-pendulum.mp4" poster="../../_images/triple-pendulum-still.webp" autoplay muted controls loop>
-Your browser does not support the video tag.
-</video>
+<div class="film"><img src="../../_images/triple-pendulum-still.webp" alt="" width="1760" height="990" fetchpriority="high" decoding="async"><video src="../../_images/triple-pendulum.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><noscript><a href="../../_images/triple-pendulum.mp4">Play the film</a></noscript></div>
 </div>
 </div>
 <div class="paragraph">
@@ -460,6 +509,8 @@ Good conservation does not mean that the path would be the same with slightly di
 <script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
 <script async src="../../_/js/vendor/highlight.js"></script>
 <script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/site-media.js"></script>
+<script src="../../_/js/cases.js"></script>
 <script src="../../_/js/vendor/lunr.js"></script>
 <script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
 <script async src="../../search-index.js"></script>

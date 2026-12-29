@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Why cooling tubes are coiled :: pdae-asymp</title>
+    <link rel="canonical" href="https://foadsf.github.io/pdae-asymp/tutorials/coiled-tube/">
+    <link rel="prev" href="../heat-shield/">
+    <link rel="next" href="../turbine-blade/">
+    <meta name="description" content="Laminar flow and heat transfer in a coiled tube: two vortices across the tube carry the heat away from the wall.">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/tabs.css">
+    <link rel="stylesheet" href="../../_/css/site-theme.css">
+    <meta name="theme-color" content="#0d1017">
+    <meta property="og:site_name" content="pdae-asymp">
+    <meta property="og:title" content="Why cooling tubes are coiled">
+    <meta property="og:description" content="Laminar flow and heat transfer in a coiled tube: two vortices across the tube carry the heat away from the wall.">
+    <script>try { var t = localStorage.getItem('pdae-asymp-docs-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <link rel="icon" href="../../_/img/logo.svg" type="image/svg+xml">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar" aria-label="Site">
+    <div class="navbar-brand">
+      <a class="navbar-item mbx-brand" href="https://foadsf.github.io/pdae-asymp/">
+        <img src="../../_/img/logo.svg" alt="" width="28" height="28">
+        <span>pdae-asymp</span>
+      </a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs" aria-label="Search the documentation">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="../../install/">Install</a>
+        <a class="navbar-item" href="../first-model/">Tutorials</a>
+        <a class="navbar-item" href="https://github.com/Foadsf/pdae-asymp">GitHub</a>
+        <div class="navbar-item">
+          <button class="mbx-theme" type="button" aria-label="Switch between light and dark" title="Light / dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <script>
+    document.querySelector('.mbx-theme').addEventListener('click', function () {
+      var root = document.documentElement
+      var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      root.dataset.theme = dark ? 'light' : 'dark'
+      try { localStorage.setItem('pdae-asymp-docs-theme', root.dataset.theme) } catch (e) {}
+    })
+  </script>
+</header>
+<div class="body">
+<div class="nav-container" data-component="ROOT" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../../">pdae-asymp</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../install/">Install</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../cases/">All cases in pictures</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../elmer/">Compared with Elmer, 42 cases</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../comsol/">Examples from COMSOL documents</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../collections/">Examples from three more collections</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">First steps</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../first-model/">Your first model</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cad-shape/">A CAD shape without a mesh</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../python/">Working in Python</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-series/">Choose a series</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../choose-coordinates/">Choose coordinates</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Structures, vibrations, cooling</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../folded-leaf-springs/">A stage on folded leaf springs</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../flexure-hinge/">A flexure hinge: stiffness, stress and fatigue</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../topology-optimization/">Topology optimization: a bracket that carries more with the same weight</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../wing-rib/">A wing rib with Voronoi cells: weight against deformation</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../air-bearing/">An air bearing pad: load and stiffness</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../stress-concentration/">Stress around a hole</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../plate-sizes/">One drawing, many sizes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../wafer-modes/">How a silicon wafer vibrates</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../vibrations/">Vibration modes from a STEP file</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../bellows/">A bellows that keeps vibration away</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../mirror/">Optics: a mirror bends under its own weight</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../cooling-plate/">A cooling plate with channels</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-shield/">A heat shield in vacuum</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="./">Why cooling tubes are coiled</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../turbine-blade/">Cooling a turbine blade</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heat-spreader/">Every design at once</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../journal-bearing/">A spindle that floats on oil</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Heat, flow and stress in 3D</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../laser/">A laser moves over steel</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../busbar/">Current, heat and expansion of a busbar</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../convection/">Warm air rises, in 2D and in 3D</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../room/">Where the bass is loud</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../elliptical-pool/">A drop in an elliptical pool</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pulsating-flow/">The pulse in an artery</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../mass-filter/">Ions in a quadrupole mass filter</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../polishing/">Polishing a rotor with electric current</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Waves</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sphere-scatter/">Sound that hits a ball, out to infinity</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../muffler/">How much does a muffler muffle?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../solitons/">One wave overtakes another</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../sloshing/">Water on a sloping bed</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../glass-plate/">Light on glass, at every angle</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Plane problems</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../heated-layers/">Two thin layers, one of them hot</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moving-boundary/">A part that changes size</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../navier-stokes/">Navier-Stokes to 14 digits</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../onset/">When does a pan of water start to move?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../slot-convection/">How much heat passes a slot in a wall?</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Components, events and assignments</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../circuit/">A circuit from components</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../events/">Bounces, a thermostat and a computer</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../house-wall/">Insulation: inside or outside?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../assignments/">Conditions as assignments</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Mechanics and one dimension</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../crane/">Which forces move this load?</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pendulum/">Mechanisms as they are written</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../moon-orbit/">A periodic orbit around the Moon</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../tunnelling/">Through the wall</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../thin-layers/">Thin layers, singular points, small parameters</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../catalyst/">From one grain to a reactor</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Formulas and other languages</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../symbolic-radius/">A formula in the CAD dimension</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../one-family/">Solve once, reuse for any boundary</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../pde-modelica/">PDEs in OpenModelica&#8217;s syntax</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Reference</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/method/">How it works</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/language/">Language</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/modelica/">Modelica models of time only</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/command-line/">Command line</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../../reference/limits/">Limits, and when to use something else</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">pdae-asymp</span>
+    <span class="version"></span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../../">pdae-asymp</a></div>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../../">pdae-asymp</a></li>
+    <li>Structures, vibrations, cooling</li>
+    <li><a href="./">Why cooling tubes are coiled</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/Foadsf/pdae-asymp/edit/main/docs/modules/ROOT/pages/tutorials/coiled-tube.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">Why cooling tubes are coiled</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>In a straight tube with laminar flow, the water at the wall stays at the wall.
+Heat has to creep through layer after layer, and cooling is poor.</p>
+</div>
+<div class="paragraph">
+<p>In a coil the fast water in the middle is thrown outwards.
+Slower water flows back along the wall, and two vortices appear.
+They carry the heat into the middle of the tube.
+How much does that help?</p>
+</div>
+<div class="videoblock">
+<div class="title">Cut through the tube at a Dean number of 500. The surface stands out where the water is fast. Its colour is the temperature. The dots drift with the flow across the tube.</div>
+<div class="content">
+<div class="film"><img src="../../_images/coiled-tube-still.webp" alt="Speed and temperature in a cut through a coiled tube" width="1024" height="640" fetchpriority="high" decoding="async"><video src="../../_images/coiled-tube.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><noscript><a href="../../_images/coiled-tube.mp4">Play the film</a></noscript></div><div class="legends"><div class="legend"><b>temperature</b><div><i style="background:linear-gradient(90deg,#1a0b33,#3a0c67,#691981,#9c2472,#c53e58,#ec5e34,#f99011,#ffc356,#fff3a0)"></i><div class="ticks"><span style="left:4.0%">coldest water</span><span style="left:96.0%">wall</span></div></div></div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-model"><a class="anchor" href="#the-model"></a>The model</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Four equations for the cross-section: the flow along the tube, the flow across it (as a stream function and its rotation) and the temperature.
+They all depend on each other.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">model CoiledTube "Laminar flow and heat in a coiled cooling tube, far from its ends; lengths / radius a of the tube"
+  // The angle phi starts on the outside of the coil. Velocities across the tube / (viscosity nu / a), the velocity w
+  // along it / (nu/a * sqrt(R/(2 a))), where R is the radius of the coil, much larger than a.
+  parameter Real D = 500 "Dean number: pressure drop per length * a^3 / (density * nu^2) * sqrt(2 a/R)";
+  parameter Real Pr = 1 "Prandtl number: viscosity nu / thermal diffusivity";
+  domain Real r(start=0, end=1);
+  domain Real phi(start=0, end=2*pi);
+  coordinates (x, y) = polar(r, phi);
+  field Real w(r, phi) "velocity along the tube";
+  field Real psi(r, phi) "stream function of the flow across it";
+  field Real om(r, phi) "rotation of the flow across it";
+  field Real T(r, phi) "colder than the wall; the wall warms evenly along the tube";
+equation
+  (pder(psi,phi)*pder(w,r) - pder(psi,r)*pder(w,phi))/r = laplacian(w) + D;
+  (pder(psi,phi)*pder(om,r) - pder(psi,r)*pder(om,phi))/r = laplacian(om) - w*(sin(phi)*pder(w,r) + cos(phi)*pder(w,phi)/r);
+  laplacian(psi) = -om;
+  Pr*(pder(psi,phi)*pder(T,r) - pder(psi,r)*pder(T,phi))/r = laplacian(T) + w;
+boundary equation
+  w(1,phi) = 0;  psi(1,phi) = 0;  at(r=1): pder(psi,r) = 0;  T(1,phi) = 0;
+end CoiledTube;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Download: <a href="../../_attachments/coiled_tube.pmo" class="xref attachment">coiled_tube.pmo</a>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ pdae-asymp coiled_tube.pmo --basis phi=fourier --tol 1e-3 --integral w --integral "w*T"
+Status        : converged
+Est. rel. err : 4.4e-07
+Coefficients  : 2652
+--- Integrals ---
+  w = 147.1398429
+  w*T = 950.0464427</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The heat transfer is usually given as the Nusselt number.
+With the two integrals it is <code>147.14^2 / (pi * 950.05) = 7.254</code>.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Same pressure drop per length</th>
+<th class="tableblock halign-left valign-top">Straight tube</th>
+<th class="tableblock halign-left valign-top">Coil, D = 500</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">water per second</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.749</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Nusselt number</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4.364</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7.254</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The coil lets a quarter less water through and transfers heat 66 % better.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="is-it-right"><a class="anchor" href="#is-it-right"></a>Is it right?</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>For a nearly straight tube (<code>-p D=1</code>) the Nusselt number is 4.363636, the exact 48/11.</p>
+</li>
+<li>
+<p>For weak curvature Dean found a series for the flow rate in 1928. At <code>-p D=1</code> it agrees with the result to 13 digits. At <code>-p D=80</code> the series gives 0.98803 and the model 0.98746; the terms that Dean left out are of this size.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-to-try"><a class="anchor" href="#what-to-try"></a>What to try</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><code>-p D=1000</code> doubles the pressure drop: the Nusselt number rises to 8.99.</p>
+</li>
+<li>
+<p><code>-p D=250 -p Pr=7</code> is water at room temperature with half the pressure drop: 8.47.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-is-left-out"><a class="anchor" href="#what-is-left-out"></a>What is left out</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>The coil is wide compared with the tube, and the flow no longer changes along it.</p>
+</li>
+<li>
+<p>The flow is laminar. In a coil it stays so up to higher speeds than in a straight tube.</p>
+</li>
+<li>
+<p>The wall is a good conductor that receives the same heat everywhere along the tube.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="../heat-shield/">A heat shield in vacuum</a></span>
+  <span class="next"><a href="../turbine-blade/">Cooling a turbine blade</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>pdae-asymp is free software under the <a href="https://github.com/Foadsf/pdae-asymp/blob/main/LICENSE">MIT licence</a>.</p>
+  <p>This site is built with <a href="https://antora.org/">Antora</a> and its default UI (MPL-2.0), with its colours changed.</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script src="../../_/js/tabs.js"></script>
+<script src="../../_/js/site-media.js"></script>
+<script src="../../_/js/cases.js"></script>
+<script src="../../_/js/vendor/lunr.js"></script>
+<script src="../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../.." data-snippet-length="100" data-stylesheet="../../_/css/search.css"></script>
+<script async src="../../search-index.js"></script>
+  </body>
+</html>

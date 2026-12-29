@@ -1,0 +1,17 @@
+model Bellows "A bellows between a vibrating pump and a table: movement along the bellows / movement of the pump"
+  // x runs from the pump (0) to the table (1). u is in phase with the pump, v a quarter of a period behind.
+  // Frequencies are divided by the first own frequency of the bellows when both ends are held.
+  parameter Real f = 0.5 "frequency of the pump";
+  parameter Real mu = 20 "mass of the table / mass of the bellows";
+  parameter Real eta = 0.02 "loss factor of the bellows";
+  constant Real k2 = (pi*f)^2;
+  domain Real x(start=0, end=1);
+  field Real u(x), v(x);
+equation
+  pder(u,x,2) - eta*pder(v,x,2) = -k2*u;
+  pder(v,x,2) + eta*pder(u,x,2) = -k2*v;
+boundary equation
+  u(0) = 1;  v(0) = 0;
+  at(x=1): pder(u,x) - eta*pder(v,x) = mu*k2*u;  // the table is only held by the bellows
+  at(x=1): pder(v,x) + eta*pder(u,x) = mu*k2*v;
+end Bellows;

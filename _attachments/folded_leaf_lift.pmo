@@ -1,0 +1,23 @@
+model FoldedLeafLift "The same folded sheet, pulled along its fold line; lengths / length of a leaf"
+  // a, c: displacements in the plane of a leaf, along s and z. The fold can bend sideways almost without force.
+  parameter Real b = 0.6 "height of the leaves";
+  parameter Real nu = 0.3 "Poisson's ratio";
+  domain Real s(start=0, end=1);
+  domain Real z(start=0, end=b);
+  field Real a1(s,z), c1(s,z);
+  field Real a2(s,z), c2(s,z);
+equation
+  pder(a1,s,2) + (1-nu)/2*pder(a1,z,2) + (1+nu)/2*pder(c1,s,1,z,1) = 0;
+  pder(c1,z,2) + (1-nu)/2*pder(c1,s,2) + (1+nu)/2*pder(a1,s,1,z,1) = 0;
+  pder(a2,s,2) + (1-nu)/2*pder(a2,z,2) + (1+nu)/2*pder(c2,s,1,z,1) = 0;
+  pder(c2,z,2) + (1-nu)/2*pder(c2,s,2) + (1+nu)/2*pder(a2,s,1,z,1) = 0;
+boundary equation
+  a1(0,z) = 0;  c1(0,z) = 0;  // held by the base
+  a2(0,z) = 0;  c2(0,z) = 1;  // held by the stage
+  at(s=1): c1 = c2;  at(s=1): pder(a1,z) + pder(c1,s) + pder(a2,z) + pder(c2,s) = 0;
+  at(s=1): pder(a1,s) + nu*pder(c1,z) = 0;  at(s=1): pder(a2,s) + nu*pder(c2,z) = 0;
+  at(z=0): pder(c1,z) + nu*pder(a1,s) = 0;  at(z=0): pder(a1,z) + pder(c1,s) = 0;
+  at(z=b): pder(c1,z) + nu*pder(a1,s) = 0;  at(z=b): pder(a1,z) + pder(c1,s) = 0;
+  at(z=0): pder(c2,z) + nu*pder(a2,s) = 0;  at(z=0): pder(a2,z) + pder(c2,s) = 0;
+  at(z=b): pder(c2,z) + nu*pder(a2,s) = 0;  at(z=b): pder(a2,z) + pder(c2,s) = 0;
+end FoldedLeafLift;

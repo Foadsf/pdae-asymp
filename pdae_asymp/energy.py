@@ -193,7 +193,7 @@ class Line(_InLegendre):
             and degree >= 38
             and s.linear
             and not s.eigen
-            and not any(b.homogeneous for b in s.blocks)
+            and not any(b.homogeneous and all(e.load is None for e in b.interior) for b in s.blocks)
             and all(e.growth <= 20 and max(max(j.orders) for j in e.jets.values()) <= 4 for e in s.interior)
         )
 
@@ -228,7 +228,8 @@ class Line(_InLegendre):
                 matrix[:, self.members(jet.field)] += out[:, self.exps[self.members(jet.field), 0]]
                 scale += np.abs(np.polynomial.polynomial.polyval(np.linspace(-1, 1, 21), g)).max() / s.half[0] ** o
             rows.append(matrix / scale)
-            given.append(-(_to_legendre(1, n)[0] @ series[0]) / scale)
+            load = e.closest_load(s, n) if e.load is not None else None
+            given.append(-(_to_legendre(1, n)[0] @ series[0] if load is None else load) / scale)
         return np.vstack(rows), np.concatenate(given)
 
     def powers(self, c: np.ndarray, digits: int) -> list:

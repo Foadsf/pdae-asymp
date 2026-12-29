@@ -357,6 +357,71 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
+<p>There are two ways: one file that needs no Python, for the command line, or an installation with pip, which you also need to use the program from Python.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="one-file-without-python"><a class="anchor" href="#one-file-without-python"></a>One file, without Python</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Download the file for your system from the <a href="https://github.com/Foadsf/pdae-asymp/releases/latest">latest release</a>:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 40%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">System</th>
+<th class="tableblock halign-left valign-top">Intel or AMD processor</th>
+<th class="tableblock halign-left valign-top">ARM processor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Windows 10 or newer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>windows-x86_64.exe</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>windows-arm64.exe</code> (Windows 11)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">macOS 12 or newer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>macos-x86_64</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>macos-arm64</code> (Apple M1 and later)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Linux with glibc 2.28 or newer, such as Debian 10, Ubuntu 20.04, RHEL 8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>linux-x86_64</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>linux-arm64</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>It contains Python, all libraries, the compiled core and matplotlib.
+It needs no graphics card, and it makes no use of one.
+On Linux and macOS, allow it to run first:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">$ chmod +x pdae-asymp-0.2.0-linux-x86_64
+$ ./pdae-asymp-0.2.0-linux-x86_64 model.pmo</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The files are not signed, so Windows and macOS warn when you open them for the first time.
+On macOS, <code>xattr -d com.apple.quarantine FILE</code> removes the mark that a browser adds; on Windows choose "More info" and "Run anyway".
+<code>SHA256SUMS.txt</code> lets you check the download.
+The program unpacks itself at every start, which takes a few seconds.
+Alpine Linux needs the installation with pip.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="with-pip"><a class="anchor" href="#with-pip"></a>With pip</h2>
+<div class="sectionbody">
+<div class="paragraph">
 <p>You need Python 3.10 or newer.</p>
 </div>
 <div class="listingblock">

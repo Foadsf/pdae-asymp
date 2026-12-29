@@ -198,4 +198,5 @@ xref:reference/modelica.adoc[Models of the Modelica Standard Library] run too, 5
 == Examples that others chose
 
 The pictures above are examples that suit the method.
-To see where it stops, look at 241 cases from five lists that somebody else made, with every result and every failure: xref:elmer.adoc[the tutorials of Elmer], xref:comsol.adoc[the examples in a collection of COMSOL documents] and xref:collections.adoc[three more collections].
+To see where it stops, look at xref:cases.adoc[241 cases in pictures], with every result and every failure.
+They come from five lists that somebody else made: xref:elmer.adoc[the tutorials of Elmer], xref:comsol.adoc[the examples in a collection of COMSOL documents] and xref:collections.adoc[three more collections].

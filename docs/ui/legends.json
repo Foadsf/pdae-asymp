@@ -545,7 +545,7 @@
  ],
  "heat-spreader": [
   {
-   "label": "right: temperature under the chip",
+   "label": "temperature under the chip, for all designs",
    "colours": [
     "#1a0b33",
     "#3a0c67",

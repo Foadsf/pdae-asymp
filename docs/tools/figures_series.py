@@ -1,7 +1,7 @@
 """Figures and the table of the tutorial about the choice of a series.
 
     python docs/tools/figures_series.py        # everything
-    python docs/tools/figures_series.py pool   # only this
+    python docs/tools/figures_series.py choice   # only this
 
 The same conventions as figures.py. The table shows the results of series_cases.py, which has to run before.
 """
@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 import sys
 
-from figures import AQUA, BLUE, DOCS, ORANGE, PAPER, ROOT, SIGNED, bar, field_on, paint, plt, save
-from figures_language import solved
+from charts import chart, narrow, panels
+from figures import ROOT
 import numpy as np
 from series_cases import CASES, RESULTS
 
@@ -37,39 +37,28 @@ def errors(case: dict, choice: dict | None, steps: list[dict]) -> tuple[list[int
 
 
 def choice() -> None:
-    fig, (a, b) = plt.subplots(1, 2, figsize=(10.4, 4.3), layout="constrained", sharey=True)
     # The program divides the functions between two coordinates itself, so the wall is solved for one tolerance after another.
     few = [{"degree": n} for n in (4, 6, 8, 10, 12, 14, 17, 20, 24, 28, 32, 36, 40)]
     finer = [{"tol": 10.0**-n} for n in range(1, 13)]
-    many = [{"degree": n} for n in (2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20)]
-    lines = (
-        (a, "wall", None, few, BLUE, "powers"),
-        (a, "wall", {"t": "fourier"}, finer, ORANGE, "Fourier in time, powers in space"),
-        (b, "plain", None, many[2:], BLUE, "powers"),
-        (b, "plain", {"x": "fourier"}, many, ORANGE, "Fourier"),
-        (b, "plain", {"x": "fourier+powers"}, many, AQUA, "Fourier and a few powers"),
+    many = [{"degree": n} for n in (4, 5, 6, 8, 10, 12, 14, 16, 18, 20)]
+    wanted = (
+        (0, "wall", None, few, 0, "powers"),
+        (0, "wall", {"t": "fourier"}, finer, 1, "Fourier in time, powers in space"),
+        (1, "plain", None, many, 0, "powers"),
+        (1, "plain", {"x": "fourier"}, many, 1, "Fourier"),
+        (1, "plain", {"x": "fourier+powers"}, many, 2, "Fourier and a few powers"),
     )
-    for ax, name, series, degrees, color, label in lines:
-        ax.semilogy(*errors(CASES[name], series, degrees), "o-", color=color, markersize=6, markeredgecolor=PAPER, label=label)
-    a.set_title("A day that repeats: true error")
-    b.set_title("Nothing repeats: true error")
-    for ax in (a, b):
-        ax.set(xlabel="number of coefficients", ylim=(1e-17, 1e6), xlim=(0, None), yticks=10.0 ** np.arange(-16, 1, 4))
-        ax.legend(loc="upper right")
-    save(fig, "choose-series")
+    lines = [(panel, errors(CASES[name], series, degrees), color, label) for panel, name, series, degrees, color, label in wanted]
 
+    def draw(fig, c) -> None:
+        axes = panels(fig)
+        for panel, values, color, label in lines:
+            axes[panel].semilogy(*values, "o-", color=c.series[color], markersize=5.5, label=label)
+        for ax, title in zip(axes, ("A day that repeats: true error", "Nothing repeats: true error")):
+            ax.set(xlabel="number of coefficients", ylim=(1e-17, 1e10 if narrow(fig) else 1e7), xlim=(0, None), yticks=10.0 ** np.arange(-16, 1, 4), title=title)
+            ax.legend(loc="upper right")
 
-def pool() -> None:
-    s = solved(DOCS / "shaken_pool.pmo", basis="plane-waves")
-    part = s.model.geometries["Pool"].geometry
-    dx, dy = (s.model.domains[n] for n in ("x", "y"))
-    data = field_on(part, lambda x, y: s(x=np.clip(x, dx.start, dx.end), y=np.clip(y, dy.start, dy.end))["u"], n=1400)
-    top = np.max(np.abs(data[2][data[3]]))
-    print(f"  largest height {top:.3f}")
-    fig, ax = plt.subplots(figsize=(7.6, 5.2), layout="constrained")
-    image = paint(ax, data, SIGNED, -top, top)
-    bar(fig, image, ax, "height of the water, rim = 1")
-    save(fig, "shaken-pool")
+    chart("choose-series", draw, 3.9, 6.6)
 
 
 NAMES = {"powers": "powers", "fourier": "Fourier", "fourier+powers": "Fourier and powers", "sine": "sine"}
@@ -104,7 +93,7 @@ def table() -> None:
     print(f"  {path.name}: {len(lines)} lines")
 
 
-ALL = {f.__name__: f for f in (choice, pool, table)}
+ALL = {f.__name__: f for f in (choice, table)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

@@ -1,0 +1,1614 @@
+{
+ "comsol:coax": {
+  "shows": "V, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "comsol:diffusivity": {
+  "shows": "c",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "comsol:flux": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "comsol:glass_plate": {
+  "shows": "a",
+  "coordinates": [
+   "z",
+   "C"
+  ],
+  "status": "converged"
+ },
+ "comsol:layers": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "comsol:layers_jump": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "comsol:muffler": {
+  "shows": "sound pressure",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "comsol:network": {
+  "shows": "a",
+  "coordinates": [
+   "r",
+   "P"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "comsol:packed_bed": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsol:packed_reversible": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsol:pellet": {
+  "shows": "concentration / concentration at the surface",
+  "coordinates": [
+   "r",
+   "P"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "comsol:pid_rod": {
+  "shows": "T, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "comsol:pulley": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "r",
+   "f"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "comsol:residence": {
+  "shows": "c, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "comsol:room_modes": {
+  "shows": "the fourth of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "converged"
+ },
+ "comsol:rotor": {
+  "shows": "modes with w = −9.24 and 9.6, w = −32.9 and 34, w = −63.7 and 65.6. Two values with one line have the same shape",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "comsol:shallow_water": {
+  "shows": "height of the surface above rest, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "comsol:soliton": {
+  "shows": "u, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "comsol:sphere_scatter": {
+  "shows": "scattered sound pressure",
+  "coordinates": [
+   "s",
+   "m"
+  ],
+  "status": "converged"
+ },
+ "comsol:surface_kinetics": {
+  "shows": "l, s",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "comsol:tubular_reactor": {
+  "shows": "c",
+  "coordinates": [
+   "z",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kgl_0": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kgl_1": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kgl_3": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kls_0": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kls_2": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kls_3": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kv_0": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kv_2": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_kv_3": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_u_0": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:bed_u_2": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:channel": {
+  "shows": "concentration in mM, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:helmholtz": {
+  "shows": "component along the axis / (mu0 I / radius)",
+  "coordinates": [
+   "r",
+   "z"
+  ],
+  "status": "unique"
+ },
+ "comsoldocs:langmuir": {
+  "shows": "concentration in the spheres / sat",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:network": {
+  "shows": "a",
+  "coordinates": [
+   "x",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:plane": {
+  "shows": "concentration in the spheres / saturation",
+  "coordinates": [
+   "x",
+   "R",
+   "r"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:projection": {
+  "shows": "u",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:reactor": {
+  "shows": "concentration / inlet",
+  "coordinates": [
+   "z",
+   "N"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "comsoldocs:sphere1400": {
+  "shows": "scattered sound pressure",
+  "coordinates": [
+   "s",
+   "m"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:sphere500": {
+  "shows": "scattered sound pressure",
+  "coordinates": [
+   "s",
+   "m"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:transport": {
+  "shows": "u",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "comsoldocs:washcoat": {
+  "shows": "c",
+  "coordinates": [
+   "x"
+  ],
+  "status": "unique"
+ },
+ "elmer:actuator": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "elmer:angle": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:angle3d": {
+  "shows": "a",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "elmer:beam2d": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "elmer:beam3d": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "converged"
+ },
+ "elmer:beam_modes": {
+  "shows": "the fourth of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "elmer:bedrock": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:benard": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:cavity": {
+  "shows": "sound pressure",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:crossing": {
+  "shows": "V",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:driven_cavity": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "not_converged"
+ },
+ "elmer:fringe": {
+  "shows": "V",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:glacier": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:heater": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:hook": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "a",
+   "b",
+   "s"
+  ],
+  "whole": "quarter",
+  "status": "converged"
+ },
+ "elmer:horseshoe": {
+  "shows": "potential",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "not_converged"
+ },
+ "elmer:intrusion": {
+  "shows": "T, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "elmer:pentagon": {
+  "shows": "the fourth of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:perforated": {
+  "shows": "potential of the air under, in and above a quarter of a hole. The grey slab is the plate",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "elmer:plate": {
+  "shows": "w",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:poisson1d": {
+  "shows": "u",
+  "coordinates": [
+   "x"
+  ],
+  "status": "unique"
+ },
+ "elmer:step": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "not_converged"
+ },
+ "elmer:switched_steady": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:two_balls": {
+  "shows": "potential, one ball at 1 V and the other at -1 V",
+  "coordinates": [
+   "h",
+   "m"
+  ],
+  "status": "converged"
+ },
+ "elmer:volume_flow": {
+  "shows": "f, over y (to the right) and time (to the back)",
+  "coordinates": [
+   "y",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "elmer:waveguide": {
+  "shows": "electric field",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmer:wire": {
+  "shows": "potential",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:beam8": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "elmerdocs:beam9": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "elmerdocs:beam_along": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:both_ends": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "elmerdocs:deep_cantilever": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:hot_edge": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:poisson_line": {
+  "shows": "c, a",
+  "coordinates": [
+   "x"
+  ],
+  "status": "unique"
+ },
+ "elmerdocs:poisson_square": {
+  "shows": "u",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:pulled_plate": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:ring_fin": {
+  "shows": "T",
+  "coordinates": [
+   "r"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:ring_fin3d": {
+  "shows": "T",
+  "coordinates": [
+   "r",
+   "z"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "elmerdocs:rosenbrock": {
+  "shows": "",
+  "coordinates": [],
+  "status": "converged"
+ },
+ "elmerdocs:simple_radiation": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:step20": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "not_converged"
+ },
+ "elmerdocs:water_air": {
+  "shows": "water",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "elmerdocs:wave_source": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "series:airy": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:airy_layer": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:algebraic": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:almost": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:arccosine": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:bernoulli": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:bessel": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:burgersperiodic": {
+  "shows": "u, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "series:catenary": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:coefficients": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:cone": {
+  "shows": "g",
+  "coordinates": [
+   "p",
+   "r"
+  ],
+  "status": "not_converged"
+ },
+ "series:euler": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:euler2": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "unique"
+ },
+ "series:euler3": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "unique"
+ },
+ "series:euler4": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:exact": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:fifth": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:first_series": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:fourth": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:frobenius": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:groove": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:heatpole": {
+  "shows": "u, over s (to the right) and time (to the back)",
+  "coordinates": [
+   "s",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "series:hermite": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:homogeneous": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:hypergeometric": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:kdv": {
+  "shows": "u, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "not_converged"
+ },
+ "series:kummer": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:lie": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:linear": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:liouville": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:log_potential": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair": {
+  "shows": "f, g",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair_apart": {
+  "shows": "f, g",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair_constant": {
+  "shows": "f, g",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair_fast": {
+  "shows": "f and g. They differ by less than the width of the line",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair_mixed": {
+  "shows": "f, g",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair_nonlinear": {
+  "shows": "f, g",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair_roots": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair_squares": {
+  "shows": "f and g. They differ by less than the width of the line",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:pair_turning": {
+  "shows": "f, g",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:poissonperiodic": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "series:reduced": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:reducible": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:regular_point": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:riccati": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:second_series": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:separable": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:series15": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:sine_product": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:taylorcouette": {
+  "shows": "modes with s = 0.00538, s = −0.544, s = −0.693, s = −1.16",
+  "coordinates": [
+   "r"
+  ],
+  "status": "converged"
+ },
+ "series:undetermined": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:variation": {
+  "shows": "f",
+  "coordinates": [
+   "x"
+  ],
+  "status": "converged"
+ },
+ "series:wave_powers": {
+  "shows": "u, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "unique"
+ },
+ "series:wavesystem": {
+  "shows": "u, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "studio:balls": {
+  "shows": "potential, one ball at 1 V and the other at -1 V",
+  "coordinates": [
+   "h",
+   "m"
+  ],
+  "status": "converged"
+ },
+ "studio:bar": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "unique"
+ },
+ "studio:bar2d": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "not_converged"
+ },
+ "studio:bar3d": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:barperfect": {
+  "shows": "displacement, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "unique"
+ },
+ "studio:barplastic": {
+  "shows": "displacement, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "unique"
+ },
+ "studio:barwave": {
+  "shows": "displacement, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "studio:bath": {
+  "shows": "potential",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:benchmark": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:block": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "unique"
+ },
+ "studio:buckling": {
+  "shows": "the third of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:busbar": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar10": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar6": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar7": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar8": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar9": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:capacitor": {
+  "shows": "V",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:channel": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:clampedmodes": {
+  "shows": "the second of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:coil": {
+  "shows": "potential",
+  "coordinates": [
+   "r",
+   "z"
+  ],
+  "status": "converged"
+ },
+ "studio:compression": {
+  "shows": "the third of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:cylinder": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:diffusion": {
+  "shows": "c",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "unique"
+ },
+ "studio:disc": {
+  "shows": "potential in V",
+  "coordinates": [
+   "w",
+   "n"
+  ],
+  "status": "converged"
+ },
+ "studio:duct": {
+  "shows": "p",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:elastica": {
+  "shows": "q, X, Y",
+  "coordinates": [
+   "s"
+  ],
+  "status": "converged"
+ },
+ "studio:electrolyte": {
+  "shows": "potential in V",
+  "coordinates": [
+   "r",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:flatanode": {
+  "shows": "potential / voltage of the cell",
+  "coordinates": [
+   "x",
+   "s",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "studio:foundation": {
+  "shows": "w",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:free": {
+  "shows": "the third of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:fullelectrode": {
+  "shows": "potential in V",
+  "coordinates": [
+   "r",
+   "z"
+  ],
+  "status": "unique"
+ },
+ "studio:inflated": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:kinetics": {
+  "shows": "ideal electrode",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:library": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:loudspeaker300": {
+  "shows": "sound pressure in a quarter of the air around the box",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:loudspeaker800": {
+  "shows": "sound pressure in a quarter of the air around the box",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:modes": {
+  "shows": "the fourth of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:plate": {
+  "shows": "w",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:platemodes": {
+  "shows": "the fourth of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:platescap": {
+  "shows": "V",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "unique"
+ },
+ "studio:polarization": {
+  "shows": "p",
+  "coordinates": [
+   "y",
+   "V"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:pulley": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:pulsating": {
+  "shows": "a",
+  "coordinates": [
+   "s",
+   "F"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:quench": {
+  "shows": "T, over r (to the right) and time (to the back)",
+  "coordinates": [
+   "r",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "studio:ring": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "r",
+   "f"
+  ],
+  "status": "converged"
+ },
+ "studio:roughanode": {
+  "shows": "potential / voltage of the cell",
+  "coordinates": [
+   "x",
+   "s",
+   "t"
+  ],
+  "status": "converged"
+ },
+ "studio:scatter1400": {
+  "shows": "scattered sound pressure",
+  "coordinates": [
+   "s",
+   "m"
+  ],
+  "status": "converged"
+ },
+ "studio:scatter500": {
+  "shows": "scattered sound pressure",
+  "coordinates": [
+   "s",
+   "m"
+  ],
+  "status": "converged"
+ },
+ "studio:sink": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "quarter",
+  "status": "converged"
+ },
+ "studio:slab": {
+  "shows": "T",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "unique"
+ },
+ "studio:stretch": {
+  "shows": "u",
+  "coordinates": [
+   "x",
+   "P"
+  ],
+  "status": "converged"
+ },
+ "studio:strip": {
+  "shows": "w",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "unique"
+ },
+ "studio:strip2d": {
+  "shows": "the second of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:supported": {
+  "shows": "w",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:tabulated": {
+  "shows": "p",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:tension": {
+  "shows": "the third of the modes that the model computes",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:tertiary": {
+  "shows": "potential",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "stretched": true,
+  "status": "converged"
+ },
+ "studio:tip": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "converged"
+ },
+ "studio:wavy": {
+  "shows": "potential / voltage of the cell",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
+ "studio:wrench": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "converged"
+ }
+}

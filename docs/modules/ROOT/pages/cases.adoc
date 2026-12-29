@@ -1,0 +1,10 @@
+= All cases in pictures
+:description: Every case of five lists that other people made, with a picture from the computed solution, the measured error, and the cases that were not solved.
+:page-role: wide
+
+Five lists of examples, all made by somebody else: xref:elmer.adoc[the tutorials of Elmer], xref:comsol.adoc[two lists from COMSOL documents], xref:collections.adoc[ElmerStudio, documents about Elmer and documents about series solutions].
+Every picture is drawn from the solution of this program. Cases without a solution are here too, with the reason.
+
+The titles lead to the models. The pages of the lists have all numbers, references and error estimates.
+
+include::partial$gallery.adoc[]

@@ -1,0 +1,18 @@
+model MassFilter "Two ions of different mass between the rods of a quadrupole mass filter"
+  // x and y belong to the first ion, X and Y to the second.
+  // Lengths are divided by the free radius between the rods, time by 2/omega: Mathieu's equations.
+  parameter Real q = 0.70 "alternating voltage / mass";
+  parameter Real a = 0.2333 "direct voltage / mass";
+  parameter Real heavy = 1.12 "mass of the second ion / mass of the first";
+  parameter Real s = 0 "phase of the voltage when the ions enter";
+  Real x(start=0.08, fixed=true), y(start=0.08, fixed=true);
+  Real vx(start=0, fixed=true), vy(start=0, fixed=true);
+  Real X(start=0.08, fixed=true), Y(start=0.08, fixed=true);
+  Real Vx(start=0, fixed=true), Vy(start=0, fixed=true);
+equation
+  der(x) = vx;  der(vx) = -(a - 2*q*cos(2*time + s))*x;
+  der(y) = vy;  der(vy) = (a - 2*q*cos(2*time + s))*y;
+  der(X) = Vx;  der(Vx) = -(a - 2*q*cos(2*time + s))/heavy*X;
+  der(Y) = Vy;  der(Vy) = (a - 2*q*cos(2*time + s))/heavy*Y;
+  annotation(experiment(StopTime=120, Tolerance=1e-10));
+end MassFilter;

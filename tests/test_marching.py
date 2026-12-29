@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -235,3 +236,16 @@ def test_an_unknown_that_another_one_drives_in_time() -> None:
     assert s.status == "converged"
     assert np.max(np.abs(found["u"] - 3 - np.exp(-t) * np.cos(2 * x))) < 1e-2
     assert np.max(np.abs(found["c"] - np.exp(-6 * (x - 0.5) ** 2 - t))) < 1e-2
+
+
+def test_a_ratio_of_rounding_errors_says_nothing(monkeypatch) -> None:
+    """Two fits that satisfy all conditions but for rounding: how much each leaves differs between processors."""
+    monkeypatch.setattr(marching, "_left", lambda fit: {"u": fit.left})
+    fit = lambda rest, unsure, left: SimpleNamespace(rest={"u": rest}, unsure={"u": unsure}, left=left)  # noqa: E731
+
+    def beyond(rests, unsure):
+        return marching._beyond(fit(rests[0], 0, 1e-3), fit(rests[1], unsure, 1e-9), {"u": 5e-7}, {"u": 1.0})["u"]
+
+    assert max(beyond(rests, 1e-12) for rests in ((1.5e-15, 1.2e-15), (1.6e-15, 1.2e-15), (1.2e-15, 1.5e-15))) <= 1e-12
+    # Where the conditions are really violated the ratio counts: the higher degree is hardly better than the lower one.
+    assert beyond((1.1e-6, 1e-6), 1e-3) == pytest.approx(9 * 5e-7)

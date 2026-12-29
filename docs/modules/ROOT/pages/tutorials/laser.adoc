@@ -4,9 +4,9 @@
 In laser welding and 3D printing of metal, the question is how large the molten pool is.
 A moving heat source is hard for a grid: the hot spot is small, and it moves.
 Here you travel with the laser, and the plate runs past below you.
-The picture then stands still.
+The temperature then stands still.
 
-video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted",title="The plate is cut open along the track. Inside the white line the steel is molten."]
+video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted",title="The plate runs past below the laser and is cut open along the track. Inside the white line the steel is molten."]
 
 == The model
 

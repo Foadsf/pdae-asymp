@@ -5,7 +5,9 @@ A chemical reactor is full of small porous spheres.
 The liquid flows past them, the substance creeps in, and it reacts inside.
 If the reaction is fast, it is used up before it reaches the centre, and most of the expensive catalyst does nothing.
 
-image::catalyst.webp[Concentration in three spheres, share of the catalyst that works, and concentration along the reactor,title="Left: three spheres, cut open. Yellow is full, dark is empty. Middle: the share of the sphere that works. Right: the first 1.2 mm of the reactor."]
+image::catalyst.webp[Three spheres with a quarter cut out: the slow reaction leaves the first one full, the fast one leaves the last one empty inside,title="Three spheres, a quarter cut out, for the Thiele moduli 1, 3 and 9. Yellow is full, dark is empty."]
+
+image::catalyst-curves.webp[Share of the catalyst that works, and concentration along the reactor,title="How much of a sphere works, with a dot for each of the three, and the first 1.2 mm of the reactor"]
 
 == One sphere, every reaction rate
 

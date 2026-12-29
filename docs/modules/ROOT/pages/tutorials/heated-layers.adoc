@@ -7,7 +7,9 @@ The layers are fifty times thinner than the blocks and conduct heat fifty times 
 There are two ways to compute this: give each layer its own part, or leave the layers out and say how much the temperature jumps from one block to the other.
 Let us do both.
 
-image::thin-layers-heated.webp[Temperature in the sandwich and along its left side,title="Left: the temperature, with both layers as parts. Right: along the left side. The dotted curve comes from the model without layers."]
+image::thin-layers-heated.webp[A block with a glowing line across it, where the foil lies between two layers,title="The sandwich lies on its side, both layers are parts of their own. The thickness is only for the picture."]
+
+image::thin-layers-line.webp[Temperature along one side of the sandwich: a sharp peak in the hot layer; without the layers the curve is the same in the blocks,title="The temperature along the left side. The dotted curve comes from the model without layers."]
 
 == Four parts
 

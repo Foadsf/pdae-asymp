@@ -77,6 +77,7 @@
 * Integrals over an edge that ends in a point where the slope is infinite, such as the current of a disc electrode, were wrong by several percent at high degrees, because one point was closer to that end than rounding allows.
 * Integrals over parts with corners between a straight and a curved edge left out a sliver, about 1e-8 of the area.
 * In models of time only, known functions such as `exp(-time)` lost their last terms in steps longer than one time unit, the same in every run, so that the error estimate did not show it.
+* The search for an exact series took longer than the solution itself if a coefficient has hundreds of terms, or if the coefficients of the series are long fractions with powers of pi.
 * Eigenvalues of equations of higher order, as for beams, lost up to five digits when the matrices were taken apart.
 * A singular value decomposition that did not converge ended the run.
 * STEP parts with a face whose plane is described by a point far away from the part could not be solved.

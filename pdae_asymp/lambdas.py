@@ -34,5 +34,22 @@ def rounded(expressions: Any) -> Any:
     return expressions.func(*(rounded(a) for a in expressions.args))
 
 
+def with_plain_constants(expression: sp.Expr) -> sp.Expr:
+    """The same expression, in which every constant part except a small number is one number with 25 digits.
+
+    Exact coefficients can be fractions of long polynomials in pi. To derive and to print them again and again takes far
+    longer than all the rest of a check that computes with doubles in the end.
+    """
+    if expression.is_Atom and not expression.is_NumberSymbol and not _has_large(expression):
+        return expression
+    if not expression.free_symbols and isinstance(expression, sp.Expr):
+        value = expression.evalf(25, maxn=400)
+        if all(part.is_Float or part.is_Rational and not _has_large(part) for part in value.as_real_imag()):
+            return value
+    if isinstance(expression, sp.Pow) and expression.exp.is_Rational:
+        return with_plain_constants(expression.base) ** expression.exp
+    return expression.func(*(with_plain_constants(a) for a in expression.args)) if expression.args else expression
+
+
 def _has_large(expression: sp.Basic) -> bool:
     return any(max(abs(r.p), r.q) > LARGE for r in expression.atoms(sp.Rational))

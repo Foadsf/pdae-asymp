@@ -91,6 +91,7 @@
 * On slow computers the boundary fits could use up the time before Ritz's method was tried.
 * High degrees in one coordinate lost their digits; they are now computed with Legendre polynomials.
 * Integrals over round 3D bodies are exact, and large whole numbers in exact expressions and in coordinate maps no longer stop the evaluation.
+* A sum or product of several hundred terms in one line ended in Python's `RecursionError`. Its length no longer matters.
 * Exponentials, sines and cosines in Taylor series of a degree above 170 stopped with an overflow.
 * `--plot` stopped with an error for vibration modes.
 * The result `unique` was reported for nonlinear problems with several solutions, and `start=` was ignored when an exact series existed.
@@ -122,4 +123,3 @@
 ## 0.1.0
 
 * Power-series solver for PDE-Modelica models with STEP transclusion.
-* A sum or product of several hundred terms in one line ended in Python's `RecursionError`. Its length no longer matters.

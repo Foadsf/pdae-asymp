@@ -106,6 +106,13 @@ SPECIAL = {  # and where words are not enough: keys, or the beginning of a title
 }
 
 
+WHY = {  # why a solved case is far from its reference, where the remark on the page of the list does not say it
+    "elmer:waveguide": "Here the power balance closes, and finite differences on a fine grid give 0.0099.",
+    "studio:coil": "The reference is from a coarse mesh; Elmer gives 22.8 to 23.4 with finer ones.",
+    "elmerdocs:deep_cantilever": "Beam theory gives 562245, close to the value here. Why Elmer's is higher is not known.",
+}
+
+
 def cases() -> dict[str, dict]:
     """All rows of the five lists, solved or not."""
     sys.path.insert(0, str(HERE))
@@ -120,14 +127,14 @@ def cases() -> dict[str, dict]:
         listed = replicate.load(source)
         for c in listed.CASES:
             r = known.get(f"{source}:{c.key}", {})
-            out[f"{source}:{c.key}"] = {"title": c.title, "where": c.where, "model": c.model, "options": c.options, "params": c.params, "method": c.method, "order": c.order,
+            out[f"{source}:{c.key}"] = {"title": c.title, "where": c.where, "model": c.model, "options": c.options, "params": c.params, "method": c.method, "order": c.order, "remark": c.remark,
                                         "wanted": [[w.name, w.reference, w.origin] for w in c.wanted], "result": r}  # fmt: skip
         for k, o in enumerate(listed.OPEN):
             out[f"{source}:open{k}"] = {"title": o.title, "where": o.where, "reason": o.reason, "open": o.status}
     for source, script in (("elmer", elmer_cases), ("comsol", comsol_cases)):
         known_here = json.loads(script.RESULTS.read_text(encoding="utf-8"))
-        for where, title, model, options, wanted, _ in script.CASES:
-            out[f"{source}:{model.split('/')[-1]}"] = {"title": title, "where": where, "model": f"{'comsol' if source == 'comsol' else 'elmer'}/{model}.pmo", "options": options, "params": {}, "method": "auto", "order": None,
+        for where, title, model, options, wanted, remark in script.CASES:
+            out[f"{source}:{model.split('/')[-1]}"] = {"title": title, "where": where, "model": f"{'comsol' if source == 'comsol' else 'elmer'}/{model}.pmo", "options": options, "params": {}, "method": "auto", "order": None, "remark": remark,
                                                        "wanted": [[w[0], w[1], ""] for w in wanted], "result": known_here.get(model, {})}  # fmt: skip
         for k, (where, title, reason) in enumerate(script.OPEN):
             out[f"{source}:open{k}"] = {"title": title, "where": where, "reason": reason, "open": "open"}
@@ -596,6 +603,8 @@ def page(every: dict, found: dict) -> None:
         else:
             state = "solved" if r["status"] in ("converged", "exact", "unique") else "missed"
             note = measured(c, r)
+            if state == "solved" and far(c, r) >= 0.015:  # shown as 2 % or more
+                note += f". {WHY.get(key) or c['remark'] or 'The cause is not known.'}"
         count[state] += 1
         dims = len(f.get("coordinates", ()))
         picture = f'<img src="{{img}}/cases/{key.replace(":", "-")}.webp" alt="{html.escape(c["title"])}: {html.escape(f.get("shows", ""))}">' if f.get("shows") else ""
@@ -622,20 +631,31 @@ def shown(f: dict, field: str) -> str:
     return f"Picture: {symbol}{',' if rest else ''}{rest}" + (". Drawn shorter than it is" if f.get("stretched") else "") + (f". A {f['whole']} is computed, the rest is mirrored" if f.get("whole") else "")
 
 
+def far(case: dict, r: dict) -> float:
+    """The relative distance of the first number from its reference."""
+    reference = case["wanted"][0][1]
+    return abs(r["values"][0] / reference - 1) if reference else 0.0
+
+
+def written(v: float) -> str:
+    """Five digits; whole numbers up to ten million without a power of ten."""
+    return f"{v:.0f}" if 1e5 <= abs(v) < 1e7 else f"{v:.5g}"
+
+
 def measured(case: dict, r: dict) -> str:
     """How far the result is from its reference, in words."""
     name, reference, _ = case["wanted"][0]
     value = r["values"][0]
     if reference is None:
-        return f"{name}: {value:.5g}"
+        return f"{name}: {written(value)}"
     if reference == 0:
         return f"{name}: {abs(value):.0e}"
     gap = abs(value / reference - 1)
     if gap < 1e-9:
-        return f"{name}: {value:.5g}, equal to the reference"
+        return f"{name}: {written(value)}, equal to the reference"
     if gap < 1e-5:
-        return f"{name}: {value:.5g}, less than 0.001\u00a0% from the reference"
-    return f"{name}: {value:.5g}, {float(f'{100 * gap:.1g}'):g}\u00a0% from the reference {reference:.5g}"
+        return f"{name}: {written(value)}, less than 0.001\u00a0% from the reference"
+    return f"{name}: {written(value)}, {float(f'{100 * gap:.{2 if gap >= 0.1 else 1}g}'):g}\u00a0% from the reference {written(reference)}"
 
 
 def main() -> None:

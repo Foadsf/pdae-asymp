@@ -54,7 +54,7 @@ The polynomial of degree 13 in the page differs from it by at most 6e-5, over al
 
 == The best design
 
-image::heat-spreader.webp[Left: temperature under the chip against the thickness for three coolers, dots at the best thickness. Right: the same over all designs]
+image::heat-spreader.webp[Temperature under the chip against the thickness for three coolers, dots at the best thickness, and the same over all designs]
 
 The best thickness is where the derivative with respect to `H` is zero.
 You have that derivative too:

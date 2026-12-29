@@ -5,7 +5,7 @@ A 300 mm wafer is less than a millimetre thick.
 Between two process steps it lies on a few pins or on a robot arm, and it swings.
 Which frequencies must a stage or a robot avoid?
 
-video::wafer-modes.mp4[poster=wafer-modes-still.webp,opts="autoplay,loop,muted",title="Three modes of a free wafer, with the reflections of four lamps. The movement is enlarged and slowed down. The speeds are nearly in the true ratio."]
+video::wafer-modes.mp4[poster=wafer-modes-still.webp,opts="autoplay,loop,muted",title="Three modes of a free wafer, with the reflections of six long lamps. The movement is enlarged and slowed down. The speeds are nearly in the true ratio."]
 
 == The model
 

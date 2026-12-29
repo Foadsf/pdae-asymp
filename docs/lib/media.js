@@ -3,7 +3,8 @@
 /* Makes pictures and films of all pages behave the same, without any markup in the pages:
  *
  * - every picture gets its size (the page does not jump while it loads) and loads when it comes into view;
- * - `name-dark.webp` next to `name.webp` is shown on the dark page, `name-tall.mp4` instead of `name.mp4` on phones;
+ * - `name-dark.webp` next to `name.webp` is shown on the dark page, `name-tall.webp` (and `name-tall-dark.webp`) or
+ *   `name-tall.mp4` instead of `name.webp` or `name.mp4` on phones;
  * - a film shows its still picture, and js/site-media.js plays it while it is in view, unless the reader prefers no motion;
  * - the colours of a picture are explained below it, from docs/ui/legends.json, which the figure scripts write;
  * - what a film shows is described for readers who cannot see it, from docs/ui/films.json.
@@ -34,9 +35,15 @@ module.exports.register = function () {
         const base = name.replace(/\.\w+$/, '')
         const dark = pictures.has(`${base}-dark.webp`) ? src.replace(name, `${base}-dark.webp`) : null
         const load = loading()
-        if (!dark) return `<img src="${src}" alt="${alt}"${box} ${load}${extra}>`
+        const forPhones = (img, end) => {
+          const tall = pictures.get(`${base}-tall${end}.webp`)
+          if (!tall) return img
+          const [w, h] = size(tall.contents)
+          return `<picture><source media="(max-width: 700px)" srcset="${src.replace(name, tall.src.relative)}" width="${w}" height="${h}">${img}</picture>`
+        }
+        if (!dark) return forPhones(`<img src="${src}" alt="${alt}"${box} ${load}${extra}>`, '')
         // a hidden picture that loads lazily is never fetched
-        return ['light', 'dark'].map((theme) => `<img class="only-${theme}" src="${theme === 'dark' ? dark : src}" alt="${alt}"${box} loading="lazy" decoding="async"${extra}>`).join('')
+        return ['light', 'dark'].map((theme) => forPhones(`<img class="only-${theme}" src="${theme === 'dark' ? dark : src}" alt="${alt}"${box} loading="lazy" decoding="async"${extra}>`, theme === 'dark' ? '-dark' : '')).join('')
       }
       const legend = (src) => {
         const entry = legends[src.slice(src.lastIndexOf('/') + 1).replace(/(-still)?\.\w+$/, '')]

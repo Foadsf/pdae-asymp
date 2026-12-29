@@ -6,7 +6,7 @@ How much passes depends on the angle, and in a thin plate also on the interferen
 
 Instead of one calculation per angle, make the angle a coordinate.
 
-image::glass-plate.webp[Field in the glass and transmitted light over the angle,title="One solution for all angles from 0 to 87 degrees. The plate is 0.4 wavelengths thick."]
+image::glass-plate.webp[The strength of the field in the glass and the share of the light that passes over the angle,title="One solution for all angles from 0 to 87 degrees. The plate is 0.4 wavelengths thick."]
 
 == The model
 

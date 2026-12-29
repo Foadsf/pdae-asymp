@@ -4,6 +4,7 @@
 
 ### Added
 
+* Standalone programs, one file each, for Windows, macOS and Linux on x86-64 and ARM64 processors. They need no Python.
 * Series other than powers for the coordinates, unknowns or models that you name: Fourier, sine, cosine and quarter waves (also with a few powers added), Chebyshev polynomials, exponentials in time, and plane waves for the Helmholtz equation. `--basis t=fourier`, `annotation(__pdae(series(t = "Fourier")))` or `TaylorConfig(basis={"t": "fourier"})`. Their number can be fixed, `fourier(terms=12)`. Nothing is chosen automatically: without a choice the program uses powers as before, and the report says who chose each series. A comparison on 13 problems is in `docs/tools/series_cases.py`.
 * Coordinate systems: `coordinates (x, y) = polar(r, phi);`, also cylindrical, spherical, elliptic, parabolic, bipolar, toroidal and your own map, with `grad`, `div`, `curl`, `laplacian`, normals and true lengths, areas and volumes in integrals. Coordinates on which nothing depends may be left out. STEP parts whose faces are coordinate surfaces can be solved in these coordinates.
 * Assignments with `:=`: `algorithm`, `boundary algorithm` and `initial algorithm` sections, and between equations. On a STEP part a later assignment replaces an earlier one on the faces that both name.

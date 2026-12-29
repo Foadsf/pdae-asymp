@@ -12,6 +12,8 @@ You write the equations in an extension of the Modelica language, or in SymPy: w
 pip install "pdae-asymp[plot] @ git+https://github.com/Foadsf/pdae-asymp"
 ```
 
+Or download [one file for Windows, macOS or Linux](https://github.com/Foadsf/pdae-asymp/releases/latest) that runs without Python ([which one](https://foadsf.github.io/pdae-asymp/install/)).
+
 Python 3.10 or newer; depends on NumPy, SciPy and SymPy only. With a C compiler, the engine for large Modelica models is compiled during the installation; without one it runs in Python, much slower. The optional `[plot]` part adds matplotlib.
 
 ## Quick start

@@ -26,7 +26,8 @@ def run(command: list[str], *arguments: str, code: int = 0) -> str:
     done = subprocess.run([*command, *arguments], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     print(f"  {time.monotonic() - began:5.1f} s  {' '.join(arguments)[:110]}", flush=True)
     if done.returncode != code:
-        failures.append(f"{' '.join(arguments)}: exit status {done.returncode} instead of {code}\n{done.stdout[-1500:]}{done.stderr[-1500:]}")
+        text = done.stdout[-1500:] + done.stderr[-1500:]
+        failures.append(f"{' '.join(arguments)}: exit status {done.returncode} instead of {code}\n{text}")
     return done.stdout
 
 
@@ -45,16 +46,18 @@ def beside(command: list[str], work: Path) -> None:
     installed = [sys.executable, "-m", "pdae_asymp"]
     for file in sorted([*EXAMPLES.glob("*.pmo"), *EXAMPLES.glob("*.mo")]):
         reports = []
-        for one in (installed, command):  # not in the checkout, where Python would find the package without its kernel
-            words = [*one, str(file), "--format", "json"]
+        for start in (installed, command):  # not in the checkout, where Python would find the package without its kernel
+            words = [*start, str(file), "--format", "json"]
             done = subprocess.run(words, capture_output=True, text=True, encoding="utf-8", timeout=600, cwd=work)
             reports.append((done.returncode, done.stdout, done.stderr))
         (code, a, _), (other, b, error) = reports
-        same = code == other and len(numbers(a)) == len(numbers(b))
+        one, two = numbers(a), numbers(b)
+        same = code == other and len(one) == len(two)
         # Last digits may differ from run to run; numbers that are only rounding are not compared.
-        size = max(map(abs, numbers(a)), default=0.0)
-        same = same and all(abs(x - y) <= 1e-6 * max(abs(x), abs(y)) + 1e-9 * max(size, 1) for x, y in zip(numbers(a), numbers(b)))
-        expect(f"{file.name} as installed (exit status {code})", same, f"{a[:700]}\n--- standalone ({other})\n{b[:700]}{error[-700:]}")
+        size = max(map(abs, one), default=0.0)
+        same = same and all(abs(x - y) <= 1e-6 * max(abs(x), abs(y)) + 1e-9 * max(size, 1) for x, y in zip(one, two))
+        text = f"{a[:700]}\n--- standalone ({other})\n{b[:700]}{error[-700:]}"
+        expect(f"{file.name} as installed (exit status {code})", same, text)
 
 
 def main() -> int:
@@ -72,7 +75,8 @@ def main() -> int:
     expect("the kernel is compiled", "kernel: compiled" in info, info)
     expect("the version is that of the file", re.search(r"-(\d+\.\d+\.\d+)-", args.program.name)[1] in run(command, "--version"))
 
-    text = run(command, str(EXAMPLES / "boundary_layer.pmo"), "--eval", "x=0.05", "--compare", "u=(1-exp(-x/eps))/(1-exp(-1/eps))")
+    exact = "u=(1-exp(-x/eps))/(1-exp(-1/eps))"
+    text = run(command, str(EXAMPLES / "boundary_layer.pmo"), "--eval", "x=0.05", "--compare", exact)
     expect("a boundary layer: u(0.05) = 0.632121", "0.63212" in text, text)
 
     picture = args.work / "disk.png"

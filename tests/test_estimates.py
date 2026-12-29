@@ -6,6 +6,7 @@ runs many more of them.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import importlib.util
 import math
 from pathlib import Path
@@ -14,6 +15,7 @@ import time
 
 import numpy as np
 import pytest
+import sympy as sp
 
 from pdae_asymp import IllPosed, TaylorConfig, basis_more, basis_solver, energy, parse_modelica_file
 from pdae_asymp import parse_modelica_source, polynomial, solve
@@ -173,23 +175,126 @@ def test_smallest_and_largest_value_have_their_own_errors() -> None:
     assert s.error_of(slopes) == pytest.approx(wall)
 
 
-def test_a_chain_is_judged_by_its_own_size() -> None:
-    """The first attempt at this pulse reaches 2e8, beside which a violated boundary value of 5000 looked like 2e-5.
-
-    The powers of the source reach 2755 before they fall, so that no degree that rounding allows can follow it.
-    """
-    text = """model Pulse domain Real x(start=0, end=1); domain Real t(start=0, end=1); field Real u(x, t);
-    equation pder(u, t) - 0.1*pder(u, x, 2) = exp(-40*(x - 0.2 - 0.5*t)^2)*(40*(x - 0.2 - 0.5*t) + 8 - 640*(x - 0.2 - 0.5*t)^2);
-    boundary equation u(0, t) = exp(-40*(0.2 + 0.5*t)^2); u(1, t) = exp(-40*(0.8 - 0.5*t)^2); u(x, 0) = exp(-40*(x - 0.2)^2);
+@pytest.mark.parametrize("k, tol, reached", [(40, 1e-2, True), (40, 1e-4, True), (640, 1e-2, False)])
+def test_a_pulse_that_moves_through_its_source(k, tol, reached) -> None:
+    """The powers in the source of the first pulse reach 2755 before they fall. The second one is too narrow for a few seconds."""
+    text = f"""model Pulse domain Real x(start=0, end=1); domain Real t(start=0, end=1); field Real u(x, t);
+    equation pder(u, t) - 0.1*pder(u, x, 2) =
+      exp(-{k}*(x - 0.2 - 0.5*t)^2)*({k}*(x - 0.2 - 0.5*t) + {0.2 * k} - {0.4 * k * k}*(x - 0.2 - 0.5*t)^2);
+    boundary equation u(0, t) = exp(-{k}*(0.2 + 0.5*t)^2); u(1, t) = exp(-{k}*(0.8 - 0.5*t)^2); u(x, 0) = exp(-{k}*(x - 0.2)^2);
     end Pulse;"""
-    for tol in (1e-2, 1e-4):
-        s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=tol, max_seconds=25))
-        t = np.linspace(0, 1, 41)
-        true = max(np.max(np.abs(s(x=x, t=t)["u"] - np.exp(-40 * (x - 0.2 - t / 2) ** 2))) for x in (0.0, 0.3, 1.0))
-        assert s.status == "not_converged"
-        assert s.estimated_error > min(true, 1.0)
-    s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=1e-4, basis="chebyshev"))
-    assert s.status == "converged" and s.estimated_error < 1e-4
+    s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=tol, max_seconds=60 if reached else 15))
+    x, t = (v.ravel() for v in np.meshgrid(np.linspace(0, 1, 101), np.linspace(0, 1, 101)))
+    true = np.max(np.abs(s(x=x, t=t)["u"] - np.exp(-k * (x - 0.2 - t / 2) ** 2)))
+    assert (s.status == "converged") == reached
+    assert true <= s.estimated_error
+    if tol == 1e-4:
+        s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=tol, basis="chebyshev"))
+        assert s.status == "converged" and s.estimated_error < tol
+
+
+def _box(exact: dict, axes: dict, equations: list, conditions: list) -> tuple[str, Callable]:
+    """A model with the given left-hand sides, whose loads follow from the exact solution, and its largest relative error."""
+    names = sp.symbols(list(axes))
+    write = lambda e: str(sp.sympify(e)).replace("**", "^")  # noqa: E731
+    text = "".join(f"domain Real {n}(start={lo}, end={hi}); " for n, (lo, hi) in axes.items())
+    text += "".join(f"field Real {f}({', '.join(axes)}); " for f in exact)
+    text += "equation " + " ".join(f"{left} = {write(right)};" for left, right in equations)
+    text += " boundary equation " + " ".join(f"at({n}={at}): {f} = {write(exact[f].subs(n, at))};" for f, n, at in conditions)
+
+    def error(s) -> float:
+        points = [v.ravel() for v in np.meshgrid(*[np.linspace(lo, hi, 101) for lo, hi in axes.values()])]
+        found = s(**dict(zip(axes, points)))
+        wanted = {f: sp.lambdify(names, e, "numpy")(*points) for f, e in exact.items()}
+        return max(np.max(np.abs(found[f] - w)) / np.max(np.abs(w)) for f, w in wanted.items())
+
+    return f"model Box {text} end Box;", error
+
+
+def _sides(field: str, axes: dict, without: tuple = ()) -> list:
+    return [(field, n, at) for n, ends in axes.items() for at in ends if (n, at) not in without]
+
+
+SQUARE = {"x": (-1, 1), "y": (-1, 1)}
+X, Y, T = sp.symbols("x y t")
+RUNGE = 1 / (1 + 25 * X**2)
+HUMP = sp.exp(-20 * ((X - sp.Rational(2, 5)) ** 2 + Y**2))
+SOURCE = 1 / (1 + 6 * (X - sp.Rational(3, 10)) ** 2 + T)
+HEAD = 1 / (1 + 3 * (X - sp.Rational(1, 5)) ** 2 + 2 * Y**2)
+POTENTIAL = {"p": HEAD, "q": -HEAD.diff(X), "r": -HEAD.diff(Y)}
+LAPLACE = "pder(u, x, 2) + pder(u, y, 2)"
+
+
+@pytest.mark.parametrize(
+    "exact, axes, equations, conditions, tol",
+    [
+        ({"u": RUNGE}, {"x": (-1, 1)}, [("pder(u, x, 2)", RUNGE.diff(X, 2))], [("u", "x", -1), ("u", "x", 1)], 1e-5),
+        ({"u": RUNGE}, {"x": (-1, 1)}, [("pder(u, x, 2) - u", RUNGE.diff(X, 2) - RUNGE)], [("u", "x", -1), ("u", "x", 1)], 1e-5),
+        ({"u": HUMP}, SQUARE, [(LAPLACE, HUMP.diff(X, 2) + HUMP.diff(Y, 2))], _sides("u", SQUARE), 1e-2),
+        ({"u": HEAD}, SQUARE, [(f"{LAPLACE} - u^2", HEAD.diff(X, 2) + HEAD.diff(Y, 2) - HEAD**2)], _sides("u", SQUARE), 1e-2),
+        (
+            {"u": SOURCE},
+            {"x": (0, 1), "t": (0, 1)},
+            [("pder(u, t) - pder(u, x, 2)", SOURCE.diff(T) - SOURCE.diff(X, 2))],
+            _sides("u", {"x": (0, 1), "t": (0, 1)}, (("t", 1),)),
+            1e-5,
+        ),
+        (
+            POTENTIAL,
+            SQUARE,
+            [("q + pder(p, x)", 0), ("r + pder(p, y)", 0), ("pder(q, x) + pder(r, y)", -HEAD.diff(X, 2) - HEAD.diff(Y, 2))],
+            _sides("p", SQUARE),
+            1e-2,
+        ),
+    ],
+    ids=["line", "line with u", "hump", "nonlinear", "heat", "three unknowns"],
+)
+def test_loads_whose_taylor_series_ends_inside_the_box(exact, axes, equations, conditions, tol) -> None:
+    """The load has a pole or grows so fast beside the box that its Taylor series is useless at the ends."""
+    text, error = _box(exact, axes, equations, conditions)
+    s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=tol, max_seconds=60))
+    assert s.status == "converged"
+    assert error(s) <= s.estimated_error <= tol
+
+
+def test_a_plate_whose_load_has_a_pole_near_its_edge() -> None:
+    """Supported at x = 0 and y = 0, clamped at x = 1 and y = 1. The report said 1.8e-3 where 2.1e-3 was true."""
+    w = 1 / (1 + 2 * (X - sp.Rational(3, 10)) ** 2 + sp.Rational(4, 3) * Y**2)
+    axes = {"x": (0, 1), "y": (0, 1)}
+    load = w.diff(X, 4) + 2 * w.diff(X, 2, Y, 2) + w.diff(Y, 4)
+    text, error = _box({"w": w}, axes, [("pder(w,x,4) + 2*pder(w,x,2,y,2) + pder(w,y,4)", load)], _sides("w", axes))
+    held = [
+        ("x=0", "pder(w,x,2) + 3/10*pder(w,y,2)", (w.diff(X, 2) + sp.Rational(3, 10) * w.diff(Y, 2)).subs(X, 0)),
+        ("y=0", "pder(w,y,2) + 3/10*pder(w,x,2)", (w.diff(Y, 2) + sp.Rational(3, 10) * w.diff(X, 2)).subs(Y, 0)),
+        ("x=1", "pder(w,x)", w.diff(X).subs(X, 1)),
+        ("y=1", "pder(w,y)", w.diff(Y).subs(Y, 1)),
+    ]
+    more = " ".join(f"at({at}): {left} = {right};" for at, left, right in held).replace("**", "^")
+    text = text.replace(" end Box;", f" {more} end Box;")
+    s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=1e-2))
+    assert s.status == "converged"
+    assert error(s) <= s.estimated_error
+
+
+@pytest.mark.parametrize("more", ["", " - u"])
+@pytest.mark.parametrize("tol", [1e-2, 1e-3])
+def test_a_source_too_narrow_for_the_degree(more, tol) -> None:
+    """All low degrees miss the spot and agree with each other, so their difference says nothing about it."""
+    u = X + Y + sp.exp(-1000 * ((X - sp.Rational(3, 5)) ** 2 + (Y - sp.Rational(2, 5)) ** 2)) / 50
+    axes = {"x": (0, 1), "y": (0, 1)}
+    load = u.diff(X, 2) + u.diff(Y, 2) - (u if more else 0)
+    text, error = _box({"u": u}, axes, [(LAPLACE + more, load)], _sides("u", axes))
+    s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=tol, max_seconds=10))
+    assert error(s) <= s.estimated_error
+
+
+def test_the_search_goes_on_until_a_short_wave_is_seen() -> None:
+    text = """model Wave domain Real x(start=0, end=1); field Real u(x); equation pder(u, x, 2) = 2 - sin(80*x);
+    boundary equation u(0) = 0; u(1) = 1 + sin(80)/6400; end Wave;"""
+    s = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=1e-5))
+    x = np.linspace(0, 1, 2001)
+    assert s.status == "converged"
+    assert np.max(np.abs(s(x=x)["u"] - x**2 - np.sin(80 * x) / 6400)) <= s.estimated_error
 
 
 def test_every_condition_counts_for_the_unknowns_in_it() -> None:

@@ -1165,6 +1165,10 @@ class _Equation:
         self.row, self.spec = row, row.spec
         self.jets: dict[sp.Symbol, Jet] = dict(space.jets_in(row.expr))
         self.partials = {s: sp.diff(row.expr, s) for s in self.jets}
+        self.along = []  # every unknown with the order of its derivative in each coordinate, also in those it does not have
+        for j in self.jets.values():
+            own = dict(zip(setup.model.fields[j.field].domain_args, j.orders))
+            self.along.append((j.field, np.array([own.get(n, 0) for n in setup.names])))
         inner = {s for s, j in self.jets.items() if j.field in setup.eigen}
         self.linear = not any(p.free_symbols & (set(self.jets) - inner) for s, p in self.partials.items() if s not in inner)
         self.args = [*setup.symbols, *space.normals, *self.jets]
@@ -1177,8 +1181,74 @@ class _Equation:
             if all(p.is_polynomial(*setup.symbols) for p in parts):
                 self.growth = max(sp.Poly(p, *setup.symbols).total_degree() for p in parts)
         self._points = lambdify(self.args, self.exprs, modules=["numpy", "scipy"], cse=True)
-        self._series = self._terms = None
+        self._series = self._terms = self._apart = None
+        self.load = None if setup.eigen else self._given(setup.symbols)
+        self._loads: dict[tuple, np.ndarray | None] = {}
 
+    def _given(self, coordinates: tuple) -> sp.Expr | None:
+        """The terms without unknowns, such as a source, unless they are polynomials and need no approximation."""
+        if self.linear:
+            given = self.row.expr.subs(dict.fromkeys(self.jets, 0))
+        else:
+            given = sp.Add(*[t for t in sp.Add.make_args(self.row.expr) if not t.free_symbols & set(self.jets)])
+        known = given.free_symbols <= set(coordinates) and given.is_finite is not False
+        return None if not known or given.is_polynomial(*coordinates) else given
+
+    def closest_load(self, s: _Setup, n: int) -> np.ndarray | None:
+        """The polynomial of degree n that is closest to the given terms in the mean square over the box.
+
+        It is returned in orthonormal Legendre polynomials. Its coefficients are integrals over the box, computed with
+        Gauss quadrature. A Taylor series cut at the same degree is good near the centre and may be useless at the ends.
+        """
+        found = self.spectrum(s, n)
+        return None if found is None else found[(slice(n + 1),) * found.ndim]
+
+    def spectrum(self, s: _Setup, n: int) -> np.ndarray | None:
+        """The given terms in Legendre polynomials far beyond the degree n; None if they are infinite somewhere."""
+        dims = len(s.names)
+        many = max(n + 20, {1: 400, 2: 160, 3: 60}.get(dims, 40))
+        key = many, *s.lo, *s.hi
+        if key not in self._loads:
+            nodes, _, change = _nodes(many)
+            x = [
+                (centre + half * nodes).reshape([-1 if m == k else 1 for m in range(dims)])
+                for k, (centre, half) in enumerate(zip(s.centre, s.half))
+            ]
+            with np.errstate(all="ignore"):
+                values = lambdify(s.symbols, self.load, modules=["numpy", "scipy"])(*x)
+            values = found = np.broadcast_to(np.asarray(values, dtype=float), (many,) * dims)
+            for _ in range(dims):
+                found = np.tensordot(found, change, axes=(0, 0))
+            self._loads.clear()  # a chain in time never comes back to an earlier stretch
+            self._loads[key], self.samples = None, (nodes, values)
+            if np.all(np.isfinite(found)):  # what is only rounding would become large in powers
+                self._loads[key] = np.where(np.abs(found) > 1e-16 * np.max(np.abs(values)), found, 0.0)
+        return self._loads[key]
+
+    def unseen(self, s: _Setup, n: int) -> dict[str, float]:
+        """What the part of the given terms that polynomials of degree n cannot follow changes in each unknown.
+
+        Degrees that all miss a narrow source agree with each other, so their difference does not show it. A Legendre
+        polynomial of degree k is a wave of about k radians per half length, and the equation divides such a wave by the
+        size that its derivatives have there.
+        """
+        if self.load is None or s.geometry or (found := self.spectrum(s, n)) is None:
+            return {}
+        many, dims = len(found), found.ndim
+        waves = [np.maximum(k, 1) / half for k, half in zip(np.indices(found.shape), s.half)]
+        missed = np.where(np.tensordot(s.cost, np.indices(found.shape), axes=1) > n, found, 0.0)
+        out = {}
+        for name in {f for f, _ in self.along}:
+            size = np.zeros(found.shape)
+            for symbol, (f, orders) in zip(self.jets, self.along):
+                if f == name:
+                    size = size + s.factor(self, symbol) * np.prod([w**o for w, o in zip(waves, orders)], axis=0)
+            if np.all(size > 0):
+                trace = missed / size
+                for _ in range(dims):
+                    trace = np.tensordot(trace, _nodes(many)[1], axes=(0, 1))
+                out[name] = float(np.max(np.abs(trace)))
+        return out
     def common(self, x: np.ndarray) -> np.ndarray | None:
         """The value of a factor in the coordinates that all terms share, or None.
 
@@ -1212,6 +1282,14 @@ class _Equation:
         out = self._series(*coordinates, 0.0, 0.0, 0.0, *jets)
         return out[0], out[1:]
 
+    def apart(self, coordinates: list[Series], jets: list) -> tuple:
+        """The same with the given terms on their own, so that their rounding errors stay away from the others."""
+        if self._apart is None:
+            others = sp.Add(*[p * q for q, p in self.partials.items()]) if self.linear else self.row.expr - self.load
+            self._apart = compile_series(self.args, [others, *self.exprs[1:], self.load])
+        out = self._apart(*coordinates, 0.0, 0.0, 0.0, *jets)
+        return out[0], out[1:-1], out[-1]
+
     def at(self, x: np.ndarray, normals: np.ndarray, jets: list[np.ndarray]) -> tuple[np.ndarray, list[np.ndarray]]:
         with np.errstate(all="ignore"):
             out = self._points(*x.T, *normals.T, *jets)
@@ -1219,30 +1297,31 @@ class _Equation:
         return full[0], full[1:]
 
 
-def _is_homogeneous(equations: list[_Equation], fields: set[str]) -> bool:
-    """Whether scaling the coordinates leaves the equations unchanged, as for u_t = u_xx but not u'' + u = 0.
+def _weights(equations: list[_Equation], fields: set[str]) -> tuple[np.ndarray, dict[str, float]] | None:
+    """Weights of the coordinates and unknowns that give all terms of each equation the same weight, or None.
 
-    Only then do polynomials exist that satisfy the equations in every power. The test looks for weights
-    of the coordinates and unknowns that give all terms of each equation the same weight.
+    They exist if scaling the coordinates leaves the equations unchanged, as for u_t = u_xx, where time has the weight 2,
+    but not for u'' + u = 0. Only then do polynomials exist that satisfy the equations in every power.
     """
     names: dict[str, int] = {}
-    terms = [[(names.setdefault(j.field, len(names)), j.orders) for j in e.jets.values() if j.field in fields] for e in equations]
+    terms = [[(names.setdefault(f, len(names)), orders) for f, orders in e.along if f in fields] for e in equations]
     dims = max((len(o) for e in terms for _, o in e), default=0)
     rows = []
     for equation in terms:
         for field, orders in equation[1:]:
             row = np.zeros(dims + len(names))
             for sign, (f, o) in ((1.0, equation[0]), (-1.0, (field, orders))):
-                row[: len(o)] += sign * np.array(o)
+                row[:dims] += sign * o
                 row[dims + f] += sign
             rows.append(row)
     if not rows:
-        return True
+        return np.ones(dims), dict.fromkeys(names, 0.0)
     from scipy.optimize import linprog
 
     limits = [(1, 20)] * dims + [(None, None)] * len(names)
-    return linprog(np.zeros(dims + len(names)), A_eq=np.array(rows), b_eq=np.zeros(len(rows)), bounds=limits).success
-
+    lowest = np.append(np.ones(dims), np.zeros(len(names)))
+    found = linprog(lowest, A_eq=np.array(rows), b_eq=np.zeros(len(rows)), bounds=limits)
+    return (found.x[:dims], dict(zip(names, found.x[dims:]))) if found.success else None
 
 class _Block:
     """Unknowns that are computed together, with their equations; the unknowns of earlier blocks are known then."""
@@ -1250,7 +1329,22 @@ class _Block:
     def __init__(self, fields: set[str], interior: list[_Equation], conditions: list[_Equation]) -> None:
         self.fields, self.interior, self.conditions = fields, interior, conditions
         self.linear = all(self.is_linear(e) for e in (*interior, *conditions))
-        self.homogeneous = _is_homogeneous(interior, fields)
+        self.weights = _weights(interior, fields)
+        self.homogeneous = self.weights is not None
+
+    def matched(self, eq: _Equation, dims: int, n: int) -> np.ndarray:
+        """Which powers of a given term an equation can match if the unknowns are polynomials of degree n.
+
+        Two derivatives in x leave the degree n - 2, and a power of time in u_t = u_xx counts twice, since x^n belongs to
+        t^(n/2). In a system the unknowns that are linked by an equation share one scale.
+        """
+        weights, own = self.weights
+        weight, linked = next((weights @ orders + own[f], {f}) for f, orders in eq.along if f in self.fields)
+        groups = [{f for f, _ in e.along} & self.fields for e in self.interior]
+        while more := set().union(*[g for g in groups if g & linked]) - linked:
+            linked |= more
+        top = n + min(own[f] for f in linked) - weight
+        return np.tensordot(weights, np.indices((n + 1,) * dims), axes=1) <= top + 1e-6
 
     def within(self, part: _Setup) -> _Block:
         """The equations of one part that belong to this block."""
@@ -1369,7 +1463,14 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray, block: _Block, raw: list |
             x = Series.constant(s.centre[k], dims, n)
             x.c[tuple(1 if m == k else 0 for m in range(dims))] = s.half[k]
             coordinates.append(x)
-        value, partials = eq.series(coordinates, [a.jet_series(j, c, n) for j in eq.jets.values()])
+        jets, load, apart = [a.jet_series(j, c, n) for j in eq.jets.values()], None, None
+        if raw is None and eq.load is not None and not s.geometry:
+            apart = eq.closest_load(s, n)
+        if apart is None:
+            value, partials = eq.series(coordinates, jets)
+        else:
+            value, partials, load = eq.apart(coordinates, jets)
+            load = load.c if isinstance(load, Series) else Series.constant(load, dims, n).c
         value = value.c if isinstance(value, Series) else Series.constant(value, dims, n).c
         entries, scale = [(np.zeros(0, int), np.zeros(0, int), np.zeros(0))], 0.0
         for jet, g in zip(eq.jets.values(), partials):
@@ -1402,7 +1503,12 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray, block: _Block, raw: list |
             raw.append((matrix[degree <= n], n, value[degree <= n]))
             continue
         if eq.constant and block.linear and block.homogeneous and not s.eigen and np.all(s.cost == 1):
-            exact.append((matrix[at], -value[at]))
+            if apart is None:
+                exact.append((matrix[at], -value[at]))
+                continue
+            at = np.flatnonzero(degree <= n)
+            load = _best_powers(eq, apart, load, block.matched(eq, dims, n))
+            exact.append((matrix[at], -value[at] - load.ravel()[at]))
         elif by_power:
             low = degree <= n - eq.order
             rest.append((matrix[low], -value[low]))
@@ -1410,8 +1516,29 @@ def _coefficient_equations(a: _Ansatz, c: np.ndarray, block: _Block, raw: list |
             size = 1.0 if s.eigen else scale
             top = a.degree - eq.order if s.eigen else None
             rest.append(_weigh(s, matrix / size, -value / size, n, top))
+            if apart is not None:
+                rest[-1] = rest[-1][0], rest[-1][1] - apart.ravel()[degree <= n] / size
     return _stack(exact, a.n), _stack(rest, a.n)
 
+
+def _best_powers(eq: _Equation, closest: np.ndarray, taylor: np.ndarray, matched: np.ndarray) -> np.ndarray:
+    """The given terms as a polynomial of the powers that an equation can match.
+
+    The highest powers cannot be left out of the best polynomial of all degrees, so it is the best one of these powers.
+    Where the Taylor series is as good, it is taken, since it has no rounding errors in high powers.
+    """
+    best, series = np.where(matched, closest, 0.0), np.where(matched, taylor, 0.0)
+    n = len(best) - 1
+    for _ in range(best.ndim):
+        best = np.tensordot(best, _from_legendre(n), axes=(0, 1))
+    best = np.where(matched, best, 0.0)
+    nodes, given = eq.samples
+    errors = []
+    for v in (series, best):
+        for _ in range(best.ndim):
+            v = np.tensordot(v, np.vander(nodes, n + 1, increasing=True), axes=(0, 1))
+        errors.append(np.max(np.abs(v - given)))
+    return series if errors[0] <= max(2 * errors[1], 1e-14 * np.max(np.abs(given))) else best
 
 def _stack(parts: list, n: int) -> _Relations:
     if not parts:
@@ -1575,6 +1702,27 @@ def _legendre(n: int) -> np.ndarray:
     return out / np.sqrt(2 * j + 1)[:, None]
 
 
+@lru_cache(maxsize=32)
+def _from_legendre(n: int) -> np.ndarray:
+    """The inverse of `_legendre`, from the recurrence, which loses fewer digits than solving for it."""
+    out = np.zeros((n + 1, n + 1))
+    out[0, 0] = 1.0
+    if n:
+        out[1, 1] = 1.0
+    for k in range(1, n):
+        out[1:, k + 1] = (2 * k + 1) / (k + 1) * out[:-1, k]
+        out[:, k + 1] -= k / (k + 1) * out[:, k - 1]
+    return out * np.sqrt(2 * np.arange(n + 1) + 1)
+
+
+@lru_cache(maxsize=16)
+def _nodes(n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Gauss points on [-1, 1], the orthonormal Legendre polynomials there, and the same with the weights."""
+    nodes, weights = np.polynomial.legendre.leggauss(n)
+    table = np.polynomial.legendre.legvander(nodes, n - 1) * np.sqrt(2 * np.arange(n) + 1)
+    return nodes, table, table * weights[:, None] / 2
+
+
 @lru_cache(maxsize=16)
 def _to_legendre(dims: int, n: int) -> list[sparse.csr_matrix]:
     """One matrix per coordinate that replaces its powers by Legendre polynomials, for all terms of degree <= n."""
@@ -1621,8 +1769,10 @@ class _Relations:
     rhs: np.ndarray
 
 
+
 def _general_solution(r: _Relations, weight: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """All solutions c = c0 + Z q of the relations, and the largest contradiction."""
+
     if r.matrix.nnz <= 40 * max(len(r.rhs), 1):
         return _eliminate(r, r.matrix.shape[1], weight)
     # Nonlinear equations couple all coefficients; an orthogonal factorisation is faster then.
@@ -2642,6 +2792,7 @@ class _Fit:
     rest: dict[str, float] = dataclasses.field(default_factory=dict)  # mean square of what the equations of an unknown leave
     unsure: dict[str, float] = dataclasses.field(default_factory=dict)  # what the remaining violations may do to each unknown
     broken: list[tuple[float, dict[str, float]]] = dataclasses.field(default_factory=list)  # see `violated`
+    missed: dict[str, float] = dataclasses.field(default_factory=dict)  # traces of given terms beyond this degree
     before: _Fit | None = None  # the fit of the last lower degree with the same kind of functions
 
     def earlier(self, model: ModelSpec, problem) -> list[PolynomialResult]:
@@ -2663,6 +2814,13 @@ class _Fit:
         own = next((k.fields for k in s.blocks if any(b.eq is e for e in k.conditions)), set(s.fields))
         self.broken.append((worst, {n: w for n, w in b.weights.items() if n in own} or b.weights))
 
+    def misses(self, s: _Setup, degree: int) -> None:
+        """Remember what the given terms do to the unknowns that no polynomial of this degree can follow."""
+        for p in s.parts or [s]:
+            for e in p.interior:
+                for n, v in e.unseen(p, degree).items():
+                    self.missed[n] = max(v, self.missed.get(n, 0.0))
+
     def violated(self, sizes: dict[str, float]) -> dict[str, float]:
         """The largest error of a condition for every unknown, relative to the size of the unknowns in it.
 
@@ -2673,7 +2831,7 @@ class _Fit:
             size = sum(w * sizes[n] for n, w in weights.items() if n in sizes) or 1.0
             for n in weights.keys() & out.keys():
                 out[n] = max(out[n], worst / size)
-        return out
+        return {n: max(v, self.missed.get(n, 0.0) / (sizes[n] or 1.0)) for n, v in out.items()}
 
     def values(self, name: str, x: np.ndarray) -> np.ndarray:
         axes = self.ansatz.s.space.field_axes(name)
@@ -3194,6 +3352,8 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
         iterations, defect = max(iterations, numbers[2]), max(defect, numbers[3])
     fit = _Fit(a, extra, c, q, 0.0, defect, parameters, nullity, iterations)
     fit.unsure, fit.rest = {k: v for k, (v, _) in unsure.items()}, {k: r for k, (_, r) in unsure.items()}
+    if not plain:  # a stretch of a chain measures what is left of the equations itself
+        fit.misses(s, degree)
     return _finish(s, fit, degree)
 
 
@@ -3315,6 +3475,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
     degrees, changes = [], []  # of the results since the functions were chosen, and how much each differs from the last
     failure: SolveFailure | None = None
     unique, history, balanced, rival = True, [], False, None
+    seeing = 0  # how many of the last degrees could follow the given terms
     loose = energy.possible(s) and _loose_corners(s)
     spent, known = 0.0, 1  # seconds that the last degree took, and its number of coefficients
     steps = list(ladder)
@@ -3381,7 +3542,10 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
         if old is not None:
             changes.append(relative_change(old, values, s.same))
             size = max((np.max(np.abs(v)) for v in values.values()), default=1.0) or 1.0
-            gaps = fit.violated(sizes_of(values, s.same))
+            sizes = sizes_of(values, s.same)
+            gaps = fit.violated(sizes)
+            # As long as a source is too narrow to be seen, the degrees say nothing about how the error falls.
+            seeing = 0 if any(v > cfg.tol * sizes[k] for k, v in fit.missed.items() if k in sizes) else seeing + 1
             errors = {k: max(v, gaps[k]) for k, v in projected([*degrees, degree], changes).items()}
             pace = max(errors.values())  # decides whether higher degrees are worthwhile
             for k, v in fit.unsure.items():
@@ -3425,7 +3589,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                 s.add_corners()
                 steps, history, previous, old, degrees, changes = list(ladder), [], None, None, [], []
                 continue
-            if len(history) >= 4 and pace < 1e-3:  # projected errors scatter, so the changes themselves must agree
+            if min(len(history), seeing) >= 4 and pace < 1e-3:  # projected errors scatter, so the changes themselves must agree
                 moved = [max(c.values()) for c in changes]
                 if all(min(v[-2:]) > 0.8 * min(v[:-2]) for v in (history, moved)):
                     break  # rounding or limited smoothness dominates
@@ -3438,7 +3602,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                 ask_energy()
                 if best[0] <= cfg.tol:
                     break
-            if rival and best[1].principle == "energy" and len(history) >= 3 and steps:
+            if rival and best[1].principle == "energy" and min(len(history), seeing) >= 3 and steps:
                 # The error falls by about the same factor with every degree. The first two results do not show it yet.
                 factor = (pace / history[-3]) ** (1 / (degree - degrees[-2]))
                 if factor > 1 or pace * factor ** (steps[-1] - degree) > best[0]:  # further degrees would not do better
@@ -3585,6 +3749,7 @@ def _raise_energy(s: _Setup, ladder, cfg: TaylorConfig, deadline: float, start: 
             break
         spent, known = clock.monotonic() - began, a.n
         fit = _Fit(a, extra, c, np.zeros(0), 0.0, 0.0, a.n, 0, 1, "energy")
+        fit.misses(s, degree)
         try:
             for b in _checked(s, degree):  # values that are given may be out of reach for this degree and for the one before
                 if any(b.eq is e for e in given):

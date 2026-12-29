@@ -11,6 +11,7 @@ import sys
 from comsol_cases import MODELS
 from figures import AQUA, BLUE, HEAT, INK, MUTED, ORANGE, SIGNED, WATER, animate, field_on, field_on_all, load, outline, paint, plt, save
 from figures_elmer import field, frame, part
+from studio import SIGNED as SHOWN, Stage, ball, film, kept, legend, relief, tube
 from matplotlib.patches import Circle, Polygon
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -25,23 +26,47 @@ def sound(solution, x, y, ka: float):
 
 
 def sphere() -> None:
+    """Pressure in a plane through the middle of the ball, drawn as height and colour."""
     ka = 5.0
-    text = (MODELS / "sphere_scatter.pmo").read_text(encoding="utf-8").replace("ka = 2 ", "ka = 5 ")
-    from pdae_asymp import TaylorConfig, parse_modelica_source, solve
+    r, phi = np.meshgrid(np.linspace(1, 6, 401), np.linspace(0, 2 * np.pi, 901), indexing="ij")
+    x, y = r * np.cos(phi), r * np.sin(phi)
 
-    s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-6))
-    print("sphere", s.status, f"{s.estimated_error:.1e}", s.raw.info)
-    x, y = np.meshgrid(np.linspace(-6, 6, 700), np.linspace(-3.6, 3.6, 420))
-    wave, echo = sound(s, x, y, ka)
-    total = np.where(np.hypot(x, y) < 1, np.nan, wave + echo)
-    fig, ax = plt.subplots(figsize=(8, 4.8), layout="constrained")
-    image = ax.imshow(np.real(total), extent=(-6, 6, -3.6, 3.6), origin="lower", cmap=SIGNED, vmin=-1.7, vmax=1.7, interpolation="bilinear")
-    ax.add_patch(Circle((0, 0), 1, facecolor="#3a3d42", edgecolor=INK, linewidth=1.2))
-    ax.annotate("", (-4.2, 3.2), (-5.6, 3.2), arrowprops={"arrowstyle": "-|>", "color": INK, "lw": 2})
-    ax.text(-5.6, 2.75, "sound", color=INK)
-    ax.axis("off")
-    fig.colorbar(image, ax=ax, shrink=0.8, label="pressure / pressure of the wave")
-    animate(fig, lambda k: image.set_data(np.real(total * np.exp(-2j * np.pi * k / 60))), 60, "sphere-scatter")
+    def values() -> dict:
+        text = (MODELS / "sphere_scatter.pmo").read_text(encoding="utf-8").replace("ka = 2 ", "ka = 5 ")
+        from pdae_asymp import TaylorConfig, parse_modelica_source, solve
+
+        s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-6))
+        print("sphere", s.status, f"{s.estimated_error:.1e}", s.raw.info)
+        wave, echo = sound(s, x, y, ka)
+        # the exact answer: a sum over spherical waves
+        from scipy.special import eval_legendre, spherical_jn, spherical_yn
+
+        exact = np.zeros(echo[:, :451].shape, complex)
+        for n in range(40):
+            j, dj = spherical_jn(n, ka * r[:, :1]), spherical_jn(n, ka, True)
+            h, dh = j + 1j * spherical_yn(n, ka * r[:, :1]), dj + 1j * spherical_yn(n, ka, True)
+            exact -= (2 * n + 1) * 1j**n * dj / dh * h * eval_legendre(n, np.cos(phi[:, :451]))
+        print(f"  largest difference from the exact echo {np.abs(echo[:, :451] - exact).max():.1e}")
+        return {"total": wave + echo}
+
+    total = kept("sphere", values)["total"]
+    frames, top = 60, 1.7
+    print(f"  largest pressure {np.abs(total).max():.3f} times that of the wave")
+    stage = Stage(eye=(-5.2, -10.8, 7.6), at=(0.1, -0.35, 0), view=30, ground=-0.62, mirror=0.4)
+    rim = np.linspace(0, 2 * np.pi, 901)[:-1]
+    ring = tube(np.column_stack([6.06 * np.cos(rim), 6.06 * np.sin(rim), 0 * rim - 0.42]), 0.13, "#e2b27c", closed=True)
+
+    def frame(k: int) -> np.ndarray:
+        p = np.real(total * np.exp(-2j * np.pi * k / frames))
+        z, colour = 0.2 * p, SHOWN(np.clip(0.5 + 0.5 * p / top, 0, 1))
+        side = np.linspace(0, 1, 12)[:, None]
+        stage.clear().add(relief(x, y, z, colour), "gloss", rough=0.12)
+        stage.add(relief(np.repeat(x[-1:], 12, 0), np.repeat(y[-1:], 12, 0), -0.6 + side * (z[-1:] + 0.6), colour[-1:, :, :3] * (0.5 + 0.5 * side[..., None])), "satin")
+        stage.add(ball((0, 0, 0), 1.0, "#f3d9b0"), "polished").add(ring, "metal")
+        return stage.on_stage(1280, 800, samples=4, over=2)
+
+    film("sphere-scatter", frame, frames)
+    legend("sphere-scatter", ("pressure / pressure of the wave", SHOWN, {0.5 + 0.5 * v / top: f"{v:g}" for v in (-1.5, -1, 0, 1, 1.5)}))
 
 
 def direction() -> None:

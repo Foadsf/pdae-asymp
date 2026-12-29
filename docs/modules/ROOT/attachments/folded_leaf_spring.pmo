@@ -1,0 +1,27 @@
+model FoldedLeafSpring "A sheet folded once by 90 degrees between a base and a stage; lengths and displacements / length of a leaf"
+  // s runs in both leaves from the held end (s=0) to the fold (s=1), z along the fold line.
+  // Leaf 1 lies along X and ends at the base, leaf 2 lies along Y and ends at the stage. The sheet bends but does not
+  // stretch, so the fold follows the stage along leaf 2 and stands still along leaf 1. It turns, stays at 90 degrees
+  // and carries the moment: the slopes of the leaves are equal there and their moments opposite. For the sum and the
+  // difference of the two deflections this is a hinge and a guide, so p and q have nothing to do with each other.
+  parameter Real X = 1 "movement of the stage along leaf 1";
+  parameter Real Y = 0 "movement of the stage along leaf 2";
+  parameter Real b = 0.6 "height of the leaves";
+  parameter Real nu = 0.3 "Poisson's ratio";
+  domain Real s(start=0, end=1);
+  domain Real z(start=0, end=b);
+  field Real p(s,z), q(s,z);
+  field Real w1(s,z) = (p + q)/2 "movement of leaf 1 across its plane";
+  field Real w2(s,z) = (p - q)/2 "movement of leaf 2 across its plane";
+equation
+  pder(p,s,4) + 2*pder(p,s,2,z,2) + pder(p,z,4) = 0;
+  pder(q,s,4) + 2*pder(q,s,2,z,2) + pder(q,z,4) = 0;
+boundary equation
+  p(0,z) = X;  at(s=0): pder(p,s) = 0;  q(0,z) = -X;  at(s=0): pder(q,s) = 0;  // the base and the stage
+  p(1,z) = Y;  at(s=1): pder(p,s,2) + nu*pder(p,z,2) = 0;  // the fold
+  q(1,z) = Y;  at(s=1): pder(q,s) = 0;
+  at(z=0): pder(p,z,2) + nu*pder(p,s,2) = 0;  at(z=0): pder(p,z,3) + (2-nu)*pder(p,s,2,z,1) = 0;  // free edges
+  at(z=b): pder(p,z,2) + nu*pder(p,s,2) = 0;  at(z=b): pder(p,z,3) + (2-nu)*pder(p,s,2,z,1) = 0;
+  at(z=0): pder(q,z,2) + nu*pder(q,s,2) = 0;  at(z=0): pder(q,z,3) + (2-nu)*pder(q,s,2,z,1) = 0;
+  at(z=b): pder(q,z,2) + nu*pder(q,s,2) = 0;  at(z=b): pder(q,z,3) + (2-nu)*pder(q,s,2,z,1) = 0;
+end FoldedLeafSpring;

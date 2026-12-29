@@ -1,0 +1,506 @@
+{
+ "air-pad": [
+  {
+   "label": "pressure in bar",
+   "colours": [
+    "#03102b",
+    "#052758",
+    "#0c467d",
+    "#0c689f",
+    "#008eb6",
+    "#26b2be",
+    "#73d2c6",
+    "#b3efd8",
+    "#fffdf0"
+   ],
+   "ticks": [
+    [
+     0.12,
+     "1"
+    ],
+    [
+     0.292,
+     "2"
+    ],
+    [
+     0.46399999999999997,
+     "3"
+    ],
+    [
+     0.636,
+     "4"
+    ],
+    [
+     0.8079999999999999,
+     "5"
+    ],
+    [
+     0.98,
+     "6"
+    ]
+   ]
+  }
+ ],
+ "bellows": [
+  {
+   "label": "stress from the movement",
+   "colours": [
+    "#dde3ea",
+    "#f9e0a6",
+    "#ffc364",
+    "#fe9c39",
+    "#fa732e",
+    "#e9482d",
+    "#cc2136",
+    "#a50c3b",
+    "#7c0d3e"
+   ],
+   "ticks": [
+    [
+     0,
+     "0"
+    ],
+    [
+     1,
+     "177 N/mm²"
+    ]
+   ]
+  }
+ ],
+ "blade": [
+  {
+   "label": "temperature: 0 is the cooling air, 1 the hot gas",
+   "colours": [
+    "#1a0b33",
+    "#3a0c67",
+    "#691981",
+    "#9c2472",
+    "#c53e58",
+    "#ec5e34",
+    "#f99011",
+    "#ffc356",
+    "#fff3a0"
+   ],
+   "ticks": [
+    [
+     0.11111111111111112,
+     "0.2"
+    ],
+    [
+     0.33333333333333337,
+     "0.4"
+    ],
+    [
+     0.5555555555555556,
+     "0.6"
+    ],
+    [
+     0.7777777777777778,
+     "0.8"
+    ],
+    [
+     1.0,
+     "1"
+    ]
+   ]
+  }
+ ],
+ "busbar": [
+  {
+   "label": "warmer than the terminals, K",
+   "colours": [
+    "#1a0b33",
+    "#3a0c67",
+    "#691981",
+    "#9c2472",
+    "#c53e58",
+    "#ec5e34",
+    "#f99011",
+    "#ffc356",
+    "#fff3a0"
+   ],
+   "ticks": [
+    [
+     0.04,
+     "0"
+    ],
+    [
+     0.37146728358279374,
+     "50"
+    ],
+    [
+     0.7029345671655876,
+     "100"
+    ]
+   ]
+  }
+ ],
+ "coiled-tube": [
+  {
+   "label": "temperature",
+   "colours": [
+    "#1a0b33",
+    "#3a0c67",
+    "#691981",
+    "#9c2472",
+    "#c53e58",
+    "#ec5e34",
+    "#f99011",
+    "#ffc356",
+    "#fff3a0"
+   ],
+   "ticks": [
+    [
+     0.04,
+     "coldest water"
+    ],
+    [
+     0.96,
+     "wall"
+    ]
+   ]
+  }
+ ],
+ "cooling-plate": [
+  {
+   "label": "K above the incoming water",
+   "colours": [
+    "#1a0b33",
+    "#3a0c67",
+    "#691981",
+    "#9c2472",
+    "#c53e58",
+    "#ec5e34",
+    "#f99011",
+    "#ffc356",
+    "#fff3a0"
+   ],
+   "ticks": [
+    [
+     0.04,
+     "10"
+    ],
+    [
+     0.24,
+     "15"
+    ],
+    [
+     0.44,
+     "20"
+    ],
+    [
+     0.64,
+     "25"
+    ],
+    [
+     0.84,
+     "30"
+    ]
+   ]
+  }
+ ],
+ "flexure-hinge": [
+  {
+   "label": "stress in MPa (von Mises)",
+   "colours": [
+    "#dde3ea",
+    "#f9e0a6",
+    "#ffc364",
+    "#fe9c39",
+    "#fa732e",
+    "#e9482d",
+    "#cc2136",
+    "#a50c3b",
+    "#7c0d3e"
+   ],
+   "ticks": [
+    [
+     0,
+     "0"
+    ],
+    [
+     0.5,
+     "100"
+    ],
+    [
+     1,
+     "200"
+    ]
+   ]
+  }
+ ],
+ "folded-leaf-springs": [
+  {
+   "label": "stress in MPa (von Mises, at the surface)",
+   "colours": [
+    "#dde3ea",
+    "#f9e0a6",
+    "#ffc364",
+    "#fe9c39",
+    "#fa732e",
+    "#e9482d",
+    "#cc2136",
+    "#a50c3b",
+    "#7c0d3e"
+   ],
+   "ticks": [
+    [
+     0,
+     "0"
+    ],
+    [
+     0.4,
+     "100"
+    ],
+    [
+     0.8,
+     "200"
+    ]
+   ]
+  }
+ ],
+ "folded-leaf-springs-tall": [
+  {
+   "label": "stress in MPa (von Mises, at the surface)",
+   "colours": [
+    "#dde3ea",
+    "#f9e0a6",
+    "#ffc364",
+    "#fe9c39",
+    "#fa732e",
+    "#e9482d",
+    "#cc2136",
+    "#a50c3b",
+    "#7c0d3e"
+   ],
+   "ticks": [
+    [
+     0,
+     "0"
+    ],
+    [
+     0.4,
+     "100"
+    ],
+    [
+     0.8,
+     "200"
+    ]
+   ]
+  }
+ ],
+ "heat-shield": [
+  {
+   "label": "temperature in K",
+   "colours": [
+    "#14161c",
+    "#431c31",
+    "#781e2d",
+    "#ac2a22",
+    "#db4911",
+    "#f97a0d",
+    "#ffaf45",
+    "#ffdf83",
+    "#fffbe8"
+   ],
+   "ticks": [
+    [
+     0.1,
+     "300"
+    ],
+    [
+     0.3,
+     "600"
+    ],
+    [
+     0.5,
+     "900"
+    ],
+    [
+     0.7,
+     "1200"
+    ]
+   ]
+  }
+ ],
+ "journal-bearing": [
+  {
+   "label": "pressure / highest pressure",
+   "colours": [
+    "#1a0b33",
+    "#3a0c67",
+    "#691981",
+    "#9c2472",
+    "#c53e58",
+    "#ec5e34",
+    "#f99011",
+    "#ffc356",
+    "#fff3a0"
+   ],
+   "ticks": [
+    [
+     0.12,
+     "0"
+    ],
+    [
+     0.56,
+     "0.5"
+    ],
+    [
+     1,
+     "1"
+    ]
+   ]
+  }
+ ],
+ "polishing": [
+  {
+   "label": "current / its mean on the rotor",
+   "colours": [
+    "#dde3ea",
+    "#f9e0a6",
+    "#ffc364",
+    "#fe9c39",
+    "#fa732e",
+    "#e9482d",
+    "#cc2136",
+    "#a50c3b",
+    "#7c0d3e"
+   ],
+   "ticks": [
+    [
+     0,
+     "0"
+    ],
+    [
+     0.5,
+     "1"
+    ],
+    [
+     1,
+     "2"
+    ]
+   ]
+  }
+ ],
+ "sphere-scatter": [
+  {
+   "label": "pressure / pressure of the wave",
+   "colours": [
+    "#04285e",
+    "#0058a6",
+    "#458fd7",
+    "#8ec7ea",
+    "#f1f1ed",
+    "#feb18b",
+    "#ef614b",
+    "#b7141a",
+    "#6a0217"
+   ],
+   "ticks": [
+    [
+     0.05882352941176472,
+     "-1.5"
+    ],
+    [
+     0.20588235294117646,
+     "-1"
+    ],
+    [
+     0.5,
+     "0"
+    ],
+    [
+     0.7941176470588236,
+     "1"
+    ],
+    [
+     0.9411764705882353,
+     "1.5"
+    ]
+   ]
+  }
+ ],
+ "topology": [
+  {
+   "label": "stress (von Mises)",
+   "colours": [
+    "#dde3ea",
+    "#f9e0a6",
+    "#ffc364",
+    "#fe9c39",
+    "#fa732e",
+    "#e9482d",
+    "#cc2136",
+    "#a50c3b",
+    "#7c0d3e"
+   ],
+   "ticks": [
+    [
+     0,
+     "0"
+    ],
+    [
+     1,
+     "highest in the even sheet"
+    ]
+   ]
+  }
+ ],
+ "wafer-modes": [
+  {
+   "label": "up or down",
+   "colours": [
+    "#04285e",
+    "#0058a6",
+    "#458fd7",
+    "#8ec7ea",
+    "#f1f1ed",
+    "#feb18b",
+    "#ef614b",
+    "#b7141a",
+    "#6a0217"
+   ],
+   "ticks": [
+    [
+     0,
+     "down"
+    ],
+    [
+     0.5,
+     "0"
+    ],
+    [
+     1,
+     "up"
+    ]
+   ]
+  }
+ ],
+ "wing-rib": [
+  {
+   "label": "stress",
+   "colours": [
+    "#dde3ea",
+    "#f9e0a6",
+    "#ffc364",
+    "#fe9c39",
+    "#fa732e",
+    "#e9482d",
+    "#cc2136",
+    "#a50c3b",
+    "#7c0d3e"
+   ],
+   "ticks": [
+    [
+     0,
+     "0"
+    ],
+    [
+     1,
+     "high"
+    ]
+   ]
+  }
+ ]
+}

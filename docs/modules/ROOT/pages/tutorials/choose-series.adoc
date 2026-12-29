@@ -8,7 +8,7 @@ You can name others for any coordinate: waves for something that repeats, expone
 You choose, not the program.
 If you do not name a series, it uses powers and tries nothing else.
 
-image::shaken-pool.webp[Short waves in an elliptical pool,title="Water in a pool with a shaken rim. Powers fail here; 212 plane waves are enough."]
+video::shaken-pool.mp4[poster=shaken-pool-still.webp,opts="autoplay,loop,muted",title="Water in a pool with a shaken rim, waves drawn higher than in a real pool. Powers fail here; 212 plane waves are enough."]
 
 == A string that swings a hundred times
 

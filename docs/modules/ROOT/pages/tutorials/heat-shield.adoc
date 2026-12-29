@@ -1,0 +1,49 @@
+= A heat shield in vacuum
+:description: Temperature of a thin radiation shield with a window, heated by radiation and held by three cooled clamps.
+
+In vacuum, heat travels as radiation.
+A thin sheet between a heater and the parts behind it takes the radiation up and gives only a part of it on.
+Three cooled clamps hold the sheet, and a window in the middle lets a beam pass.
+
+How hot does the sheet get, and how far do the clamps cool it?
+
+image::heat-shield-still.webp[A glowing heat shield with a hole, held by three clamps,title="A sheet of molybdenum, 200 mm wide and 0.5 mm thick, above a heater at 1400 K. Clamps and heater are scenery, and the sheet is drawn thicker."]
+
+== The model
+
+Radiation grows with the fourth power of the temperature, so the equation is nonlinear.
+
+[source,modelica]
+----
+include::attachment$heat_shield.pmo[]
+----
+
+Download: xref:attachment$heat_shield.pmo[heat_shield.pmo].
+
+[source,console]
+----
+$ pdae-asymp heat_shield.pmo --basis phi=fourier --tol 2e-3 --range T
+Status        : converged
+Est. rel. err : 8.9e-04
+Coefficients  : 837
+  min T = 0.3090004221 at r=1, phi=0
+  max T = 0.8384799997 at r=0.15, phi=3.14159
+----
+
+Far from the clamps the sheet reaches 84 % of the temperature of the heater.
+At the clamps it is 31 %.
+
+== Is it right?
+
+* Without clamps (`-p B=0`) no heat flows in the sheet, and its temperature follows by hand: `((1 + 0.2^4)/2)^(1/4) = 0.84123`. The model gives 0.8412325722 everywhere.
+* With clamps, the heat that they carry away must equal what the radiation leaves in the sheet: 3.6329 on both sides.
+
+== What to try
+
+* `-p m2=2` makes the sheet four times as thick, or the heater less hot. The clamps now cool a larger part of it, and the highest temperature falls to 0.787.
+
+== What is left out
+
+* Heater and shield are large compared with their distance, so every spot of the sheet sees the heater in full.
+* Conductivity and emissivity do not change with the temperature. The picture uses 105 W/(m.K) and 0.3.
+* The sheet expands. Held too tightly, it buckles.

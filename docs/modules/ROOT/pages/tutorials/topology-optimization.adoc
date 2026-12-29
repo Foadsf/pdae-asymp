@@ -1,0 +1,69 @@
+= Topology optimization: a bracket that carries more with the same weight
+:description: The thickness of a loaded sheet is optimized step by step. Thickness and displacements are series over the whole part.
+
+A sheet is held on the left and carries a load on the right.
+You may take material away where it does little and add it where it helps, but the weight stays the same.
+Which shape is the stiffest?
+
+video::topology.mp4[poster=topology-still.webp,opts="autoplay,loop,muted",title="From an even sheet to the optimum. The colour is the stress. Wall, wire and weight are scenery."]
+
+The answer looks like something an engineer would draw: two flanges, a thin web and a stiff place for the load.
+Nobody told the program so.
+
+== The model of one design
+
+The thickness `h` is a polynomial over the whole sheet, like the two displacements.
+In the model it is only a name for an expression, so any design can be written there:
+
+[source,modelica]
+----
+include::attachment$even_sheet.pmo[]
+----
+
+Download: xref:attachment$even_sheet.pmo[even_sheet.pmo], xref:attachment$optimal_sheet.pmo[optimal_sheet.pmo] with the final thickness, xref:attachment$sheet.step[sheet.step].
+
+[source,console]
+----
+$ pdae-asymp even_sheet.pmo --tol 1e-2 --eval x=1,y=0
+Status        : converged
+Est. rel. err : 1.1e-03
+Degree        : 10
+Coefficients  : 132
+--- Evaluation at x=1, y=0 ---
+  v = -101.136590362
+----
+
+== One step of the optimization
+
+. Solve the model.
+. Compute the strain energy per volume. Where it is high, the material works hard.
+. Make the sheet thicker where the energy is above average, and thinner where it is below. Keep the volume.
+. Write the new thickness as a polynomial again, of degree 16 along the sheet and 12 across it.
+
+The script does this with a few lines of Python around the solver: https://github.com/Foadsf/pdae-asymp/blob/main/docs/tools/topology.py[topology.py].
+
+There is no mesh, so there are no stripes or checkerboards to filter away.
+The degree of the polynomial decides how fine the details can be.
+
+== The result
+
+[cols="2,1,1",options="header"]
+|===
+|Same weight |Even sheet |Optimum
+|thickness / largest thickness allowed |0.38 |0.08 to 1.00
+|movement of the load |100.0 |68.2
+|stiffness |1 |1.47
+|===
+
+The optimum is 1.47 times as stiff.
+
+== Is it right?
+
+* In every step the work of the load equals the energy stored in the sheet, to the digits printed.
+* For a sheet of variable thickness the optimum is known to be the only one. It is reached when the energy per volume is the same everywhere, except where the thickness is at its limits. In the even sheet it varies by 108 %, after 36 steps by 1 %.
+
+== What is left out
+
+* The sheet is loaded in its plane and cannot buckle. A thin web may do that, so check it.
+* The smallest thickness is 8 % of the largest. With holes instead of a thin web, the best shape depends on the start and on the finest detail allowed.
+* The colour ends at the highest stress of the even sheet. At the two corners on the wall an ideal sheet has no finite stress.

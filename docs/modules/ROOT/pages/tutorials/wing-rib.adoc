@@ -1,0 +1,64 @@
+= A wing rib with Voronoi cells: weight against deformation
+:description: Two webs for a wing rib, zigzag struts and Voronoi cells, are optimized at the same weight. Every strut is a beam with exact series.
+
+Leaves, bones and the wings of dragonflies carry loads with irregular cells.
+Is that also a good web for a wing rib?
+
+The rib here is held by a tube, the spar, and the air lifts it.
+All designs weigh the same. The question is which one moves least.
+
+image::wing-rib-still.webp[A wing rib with a web of Voronoi cells, coloured by its stress,title="The Voronoi web with the best widths under the lift. The colour is the stress. The movement is drawn many times larger. The spar tube is scenery."]
+
+== The answer
+
+[cols="3,2,2",options="header"]
+|===
+|Movement under the same lift, same weight |Struts of one width |Best widths
+
+|zigzag struts, the best of 11 webs |540 |148
+|Voronoi cells, the best of 9 webs |208 |74
+|===
+
+The numbers are the movement of the skin, averaged with the lift, times Young's modulus times the depth of the rib, divided by the lift.
+
+* With the best widths the Voronoi web moves half as much as the zigzag web.
+* It also needs less weight: with struts of one width it would have to be 1.51 times as heavy to be as stiff as with the best widths.
+* The reason is bending. Voronoi cells hold the skin at more places, and more struts lead to the spar.
+
+This holds for this shape, this load and these two families of webs.
+It is no proof that Voronoi cells always win.
+
+== The model
+
+Every strut is a beam with two unknowns: `u` along the strut and `w` across it.
+Their equations are short, and polynomials of degree 1 and 3 solve them exactly.
+
+----
+pder(u0,s,2) = 0;  pder(w0,s,4) = 0;
+----
+
+At every node the struts share the movement `X`, `Y` and the turn `Q`, and all forces and moments add up to the lift.
+The complete text has 97 struts, so a script writes it: https://github.com/Foadsf/pdae-asymp/blob/main/docs/tools/rib.py[rib.py].
+
+Download: xref:attachment$wing_rib.pmo[wing_rib.pmo] with Voronoi cells, xref:attachment$wing_rib_truss.pmo[wing_rib_truss.pmo] with zigzag struts.
+
+== How the widths are found
+
+. Solve the model.
+. Compute the energy in every strut, from stretching and from bending.
+. Make the struts wider that store much energy for their weight, and the others narrower. Keep the weight.
+. Repeat, eight times here.
+
+The cells come from points that are spread evenly over the rib, each with the area that is closest to it.
+
+== Is it right?
+
+* In every step the work of the lift equals twice the energy stored in the struts, to all digits printed.
+* The movements agree with the textbook formulas for beams to ten digits.
+
+== What is left out
+
+* Struts and skin may buckle. The thinnest strut is 0.16 % of the chord wide, so check it.
+* The rib is flat and loaded in its plane. Spar and skin of the wing are stiffer than drawn here.
+* With the best widths, the tail moves more than before, because almost no lift acts there.
+* The rounded corners in the picture are not in the model.

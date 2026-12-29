@@ -1,0 +1,69 @@
+= A flexure hinge: stiffness, stress and fatigue
+:description: A notch hinge cut from one block, solved on its STEP outline: rotational stiffness, peak stress and the angle that fatigue allows.
+
+Two round notches leave a neck of 1 mm in a block of aluminium.
+The block bends there and almost nowhere else, so it works as a hinge without play, wear or oil.
+
+Three numbers decide whether it can be used: how stiff it is, how high the stress in the neck gets, and how far it may turn millions of times.
+
+video::flexure-hinge.mp4[poster=flexure-hinge-still.webp,opts="autoplay,loop,muted",title="Neck 1 mm, radius of the notches 5 mm. The hinge turns by 15 mrad to either side; the movement is drawn 12 times larger."]
+
+== The model
+
+One quarter is enough.
+The outline comes from a STEP file with four lines and an arc.
+
+[source,modelica]
+----
+include::attachment$flexure_hinge.pmo[]
+----
+
+Download: xref:attachment$flexure_hinge.pmo[flexure_hinge.pmo], xref:attachment$flexure_hinge.step[flexure_hinge.step].
+
+[source,console]
+----
+$ pdae-asymp flexure_hinge.pmo --tol 1e-3 --eval x=0,y=0.5
+Status        : converged
+Est. rel. err : 2.2e-05
+Degree        : 19
+Coefficients  : 420
+--- Evaluation at x=0, y=0.5 ---
+  sx = 6.23500260717
+----
+
+== Peak stress
+
+A straight strip of 1 mm would have a stress of `6 M/t^2 = 6` at its surface.
+The notch raises this by a factor of 1.039.
+
+A common design formula, `(1 + t/(2R))^0.45`, gives 1.044.
+
+== Stiffness
+
+The end of the quarter turns by `16.58 M/E`. That is the slope `pder(u, y)` there, which xref:tutorials/python.adoc[Python] gives with `evaluate`.
+Beam theory, with the height of the block changing along its length, gives 15.43.
+The hinge is 7 % softer than that, because a deep notch is not a slender beam.
+
+== Fatigue
+
+Both numbers together say how far the hinge may turn.
+From one end to the other it turns by `33.16 M/E`, and the stress is `6.235 M`, so
+
+----
+angle = 5.318 * S / E
+----
+
+where `S` is the stress amplitude that the material survives for the number of cycles you need.
+The moment has dropped out: only the shape is left in the number 5.318.
+
+Suppose the fatigue strength of your aluminium is 150 MPa at that number of cycles, with E = 71 GPa.
+Then the hinge may turn by 11.2 mrad, or 0.64 degrees, to either side.
+The 150 MPa are an assumption for this example. Take the value for your alloy, surface and number of cycles from tests or a standard, and add a safety factor.
+
+A thinner neck turns further at the same stress, a larger radius too.
+That is the choice a designer of flexures makes.
+
+== What is left out
+
+* The load is a pure moment. A force across the hinge adds shear.
+* Plane stress suits a thin hinge. For a deep one, plane strain makes it stiffer by up to `1/(1 - nu^2)`, 12 % here.

@@ -1,0 +1,39 @@
+= A spindle that floats on oil
+:description: The pressure of the oil in a journal bearing from the equation of Reynolds.
+
+The shaft of a precision machine should not touch its bearing.
+It pulls oil into the narrowing gap, and the pressure there carries it.
+How high is that pressure, and where?
+
+image::journal-bearing-still.webp[Pressure of the oil around a shaft,title="The pressure around the shaft, drawn as distance from it. The bearing itself is left out."]
+
+== The model
+
+[source,modelica]
+----
+include::attachment$journal_bearing.pmo[]
+----
+
+Download: xref:attachment$journal_bearing.pmo[journal_bearing.pmo].
+
+[source,console]
+----
+$ pdae-asymp journal_bearing.pmo --basis phi=fourier --range p
+Status        : converged
+  max p = 0.2190073613 at phi=2.5714
+----
+
+The pressure is highest 147 degrees behind the widest gap, a little before the narrowest one.
+
+After the narrowest gap the same solution has negative pressures.
+Real oil tears there, so the picture shows only the positive half.
+
+== Is it right?
+
+For a very narrow bearing there is a formula by Ocvirk.
+With `-p w=0.02` the largest difference from it is 0.12 %.
+
+== What to try
+
+* `-p e=0.8` brings the shaft nearer to the wall: the highest pressure rises from 0.219 to 0.981.
+* `-p w=1` makes the bearing twice as wide: 0.482.

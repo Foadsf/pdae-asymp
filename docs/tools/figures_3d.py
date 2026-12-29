@@ -9,17 +9,21 @@ PyVista only draws. Every value comes from the polynomials of the solution, eval
 
 from __future__ import annotations
 
+import subprocess
 import sys
 
-from figures import BLUE, WATER, SIGNED, DOCS, HEAT, INK, MUTED, ORANGE, PAPER, animate, at, guitar_modes, load, outline, plt
-from matplotlib.colors import LinearSegmentedColormap
+from studio import EMBER, HEAT, OUT, SIGNED as SHOWN, TIDE, Lamp, Stage, Thing, ball, film, kept, legend, linear, relief, screen, there_and_back, tube
+from scipy.ndimage import gaussian_filter, map_coordinates
+from figures import DOCS, at, guitar_modes, load, outline
 import numpy as np
 import pyvista as pv
 from scipy.spatial import cKDTree
 
 pv.OFF_SCREEN = True
-NIGHT = "#0b1220"
-FIRE = LinearSegmentedColormap.from_list("f", ["#1b2438", "#3a2a4d", "#8c2f39", "#e2571e", "#ffb347", "#fff6d8"], N=1024)
+def small_gif(name: str) -> None:
+    """The film for the README on GitHub, which shows no MP4."""
+    look = "fps=15,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(OUT / f"{name}.mp4"), "-vf", look, str(OUT / f"{name}.gif")], check=True)
 
 
 def over_time(solution, field: str, points: dict, times: np.ndarray, clock: str = "t") -> np.ndarray:
@@ -39,28 +43,6 @@ def over_time(solution, field: str, points: dict, times: np.ndarray, clock: str 
         out.append(np.stack([basis[:, powers[:, k] == n].sum(axis=1) for n in range(powers.max() + 1)], axis=1))
     tau = (np.asarray(times) - s.centre[k]) / s.half[k]
     return np.vstack(out) @ np.vander(tau, powers.max() + 1, increasing=True).T
-
-
-class Scene:
-    """A PyVista picture inside a matplotlib figure, so that titles and plots look like those of the other pages."""
-
-    def __init__(self, size=(9, 5.6), box=(0, 0, 1, 0.92), color: str = PAPER) -> None:
-        self.fig = plt.figure(figsize=size, facecolor=color)
-        self.ax = self.fig.add_axes(box)
-        self.ax.axis("off")
-        pixels = [int(220 * size[0] * box[2]), int(220 * size[1] * box[3])]
-        self.plot = pv.Plotter(off_screen=True, window_size=pixels, lighting="light kit")
-        self.plot.set_background(color)
-        self.plot.enable_anti_aliasing("ssaa")
-        self.image = None
-
-    def show(self) -> None:
-        self.plot.render()
-        picture = self.plot.screenshot(return_img=True)
-        if self.image is None:
-            self.image = self.ax.imshow(picture, interpolation="antialiased", aspect="equal")
-        else:
-            self.image.set_data(picture)
 
 
 def sheet(path, step: float) -> pv.PolyData:
@@ -84,48 +66,57 @@ def sheet(path, step: float) -> pv.PolyData:
 
 
 def guitar() -> None:
-    s, part, names, values = guitar_modes()
-    path = outline(part)
-    flat = sheet(path, 0.012)
-    x, y = flat.points[:, 0], flat.points[:, 1]
-    found = at(s, x, y)
-    scene = Scene(size=(10, 4.2), box=(0, 0, 1, 0.9))
-    scene.fig.text(0.02, 0.92, "The first three modes of a guitar-shaped membrane, from its STEP file", fontsize=13, fontweight="bold")
-    turn = np.radians(-28)
-    skins, gap = [], 2.6
-    edge = path.vertices
-    along = np.gradient(edge[:-1], axis=0)
-    out = np.column_stack([along[:, 1], -along[:, 0]]) / np.maximum(np.hypot(*along.T), 1e-12)[:, None]
-    edge = edge + 0.034 * np.vstack([out, out[:1]])  # beside the surface, whose edge moves a little and would hide the line
-    middle = 0.5 * (y.min() + y.max())
-    for k, n in enumerate(names[:3]):
-        across = np.cos(turn) * x - np.sin(turn) * (y - middle) + gap * (k - 1)
-        along = np.sin(turn) * x + np.cos(turn) * (y - middle)
-        skin = pv.PolyData(np.column_stack([across, along, 0 * x]), faces=flat.faces)
-        shape = found[n].real / np.max(np.abs(found[n].real))
-        skin["w"] = shape
-        scene.plot.add_mesh(
-            skin, scalars="w", cmap=SIGNED, clim=(-1, 1), smooth_shading=True, ambient=0.5, diffuse=0.55, specular=0.15, n_colors=1024, show_scalar_bar=False
-        )
-        ring = np.column_stack([
-            np.cos(turn) * edge[:, 0] - np.sin(turn) * (edge[:, 1] - middle) + gap * (k - 1),
-            np.sin(turn) * edge[:, 0] + np.cos(turn) * (edge[:, 1] - middle), 0 * edge[:, 0]])  # fmt: skip
-        scene.plot.add_mesh(pv.lines_from_points(ring).tube(radius=0.018), color=INK, smooth_shading=True)
-        skins.append((skin, shape))
-        scene.fig.text(0.5 + 0.318 * (k - 1), 0.05, f"{np.sqrt(values[k] / values[0]):.2f} f₁", ha="center", fontsize=12)
-    scene.plot.camera_position = [(0, -9.8, 9.6), (0, 0, 0), (0, 0, 1)]
-    scene.plot.camera.view_angle = 14
+    def values() -> dict:
+        s, part, names, found = guitar_modes()
+        flat = sheet(outline(part), 0.009)
+        x, y = flat.points[:, 0].astype(float), flat.points[:, 1].astype(float)
+        out = at(s, x, y)
+        faces = flat.faces.reshape(-1, 4)[:, 1:]
+        return {"x": x, "y": y, "faces": faces, "edge": outline(part).vertices, "k2": np.array(found[:3]), "w": np.array([out[n].real for n in names[:3]])}
 
-    def draw(k: int) -> None:
-        for (skin, shape), speed in zip(skins, (1, 1, 2)):
-            w = shape * np.cos(speed * 2 * np.pi * k / 120)
-            points = skin.points.copy()
-            points[:, 2] = 0.45 * w
-            skin.points = points
-            skin["w"] = w
-        scene.show()
+    v = kept("guitar", values)
+    x, y, faces = v["x"], v["y"], v["faces"]
+    p = np.column_stack([x, y])
+    a, b = p[faces[:, 1]] - p[faces[:, 0]], p[faces[:, 2]] - p[faces[:, 0]]
+    area = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    if np.median(area) < 0:
+        faces, a, b, area = faces[:, [0, 2, 1]], b, a, -area
+    skins = []
+    for w in v["w"]:  # height and slope of each mode
+        w = w / np.abs(w).max()
+        da, db = w[faces[:, 1]] - w[faces[:, 0]], w[faces[:, 2]] - w[faces[:, 0]]
+        slope = np.column_stack([da * b[:, 1] - db * a[:, 1], db * a[:, 0] - da * b[:, 0]])  # times the area
+        total, weight = np.zeros((len(p), 2)), np.zeros(len(p))
+        for c in range(3):
+            np.add.at(total, faces[:, c], slope)
+            np.add.at(weight, faces[:, c], area)
+        skins.append((w, total / weight[:, None]))
+    print("  tones relative to the first:", " ".join(f"{t:.3f}" for t in np.sqrt(v["k2"] / v["k2"][0])))
+    turn, gap = np.radians(-90), 1.72
+    middle = 0.5 * (p.min(0) + p.max(0))
+    rim = np.column_stack([v["edge"][:-1] - middle, np.zeros(len(v["edge"]) - 1)])
+    length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([rim, rim[:1]]), axis=0), axis=1))]
+    even = np.linspace(0, length[-1], 900, endpoint=False)
+    rim = np.column_stack([np.interp(even, length, np.r_[c, c[0]]) for c in rim.T])
+    size = np.ptp(p, axis=0)
+    stage = Stage(eye=(0, -7.2, 5.4), at=(0, 0.05, 0), view=17.5, ground=-0.32, mirror=0.5)
+    frames = 180
 
-    animate(scene.fig, draw, 120, "guitar", gif=True)
+    def frame(k: int) -> np.ndarray:
+        stage.clear()
+        for n, ((w, slope), swings) in enumerate(zip(skins, (3, 4, 5))):  # 1 : 1.33 : 1.67, close to the true tones
+            now = np.cos(2 * np.pi * swings * k / frames)
+            high = 0.2 * now
+            normals = np.column_stack([-high * slope, np.ones(len(w))])
+            normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+            skin = Thing(np.column_stack([p - middle, high * w]), faces, normals, linear(SHOWN(0.5 + 0.5 * now * w)[:, :3]))
+            place = (gap * (n - 1), 0, 0)
+            stage.add(skin.moved(place, turn if size[0] > size[1] else 0), "gloss")
+            stage.add(tube(rim, 0.032, "#e2b27c", closed=True).moved(place, turn if size[0] > size[1] else 0), "metal", rough=0.24)
+        return stage.on_stage(1280, 800, samples=4, over=2)
+
+    film("guitar", there_and_back(frame, frames), frames)
+    small_gif("guitar")
 
 
 def disk(a: float, b: float, rings: int = 70, spokes: int = 220):
@@ -135,175 +126,190 @@ def disk(a: float, b: float, rings: int = 70, spokes: int = 220):
 
 
 def pool() -> None:
-    s = load(DOCS / "pool.pmo", tol=2e-2)
-    x, y = disk(1.0, 0.8)
-    frames = 252
-    t = np.linspace(0, 2.1, frames)
-    h = over_time(s, "h", {"x": x.ravel(), "y": y.ravel()}, t)
-    scene = Scene()
-    scene.fig.text(0.04, 0.93, "A drop at one focus of an ellipse comes back together at the other", fontsize=13, fontweight="bold")
-    label = scene.fig.text(0.04, 0.88, "", color=MUTED)
-    water = pv.StructuredGrid(x, y, 0 * x)
-    water["h"] = h[:, 0].reshape(x.shape).ravel(order="F")
-    look = {"smooth_shading": True, "specular": 0.7, "specular_power": 25, "ambient": 0.15, "n_colors": 1024, "show_scalar_bar": False}
-    scene.plot.add_mesh(water, scalars="h", cmap=WATER, clim=(-0.35, 0.6), **look)
-    phi = np.linspace(0, 2 * np.pi, 300)
-    rim = np.column_stack([1.012 * np.cos(phi), 0.812 * np.sin(phi), 0 * phi - 0.34])
-    scene.plot.add_mesh(pv.Spline(rim, 600).tube(radius=0.022), color="#d8d2c4", smooth_shading=True)
-    edge = np.column_stack([x[:, -1], y[:, -1]])
-    side = pv.StructuredGrid(np.stack([edge[:, 0]] * 2), np.stack([edge[:, 1]] * 2), np.zeros((2, len(edge))))
-    scene.plot.add_mesh(side, color="#1b4b7f", ambient=0.55, diffuse=0.45, smooth_shading=True)
-    for focus, color in ((-0.6, ORANGE), (0.6, BLUE)):
-        scene.plot.add_mesh(pv.Line((focus, 0, -0.3), (focus, 0, 0.75)), color=color, line_width=4)
-        scene.plot.add_mesh(pv.Sphere(radius=0.022, center=(focus, 0, 0.75)), color=color, smooth_shading=True)
+    """The film runs to the end of the solution and back again. The equation allows both directions."""
+    frames = 240
+    x, y = disk(1.0, 0.8, 150, 481)
+    x, y = x.T, y.T  # from the middle to the edge, then around
 
-    def draw(k: int) -> None:
-        z = 0.45 * h[:, k].reshape(x.shape)
-        side.points = np.column_stack([np.repeat(edge, 2, axis=0), np.column_stack([0 * z[:, -1] - 0.34, z[:, -1]]).ravel()])
-        water.points = np.column_stack([v.ravel(order="F") for v in (x, y, z)])
-        water["h"] = h[:, k].reshape(x.shape).ravel(order="F")
-        turn = np.radians(-70 + 22 * k / frames)
-        scene.plot.camera_position = [(3.0 * np.cos(turn), 3.0 * np.sin(turn), 1.75), (0, 0, 0.06), (0, 0, 1)]
-        scene.plot.camera.view_angle = 32
-        label.set_text(f"t = {t[k]:.2f}")
-        scene.show()
+    def values() -> dict:
+        s = load(DOCS / "pool.pmo", tol=2e-2)
+        t = 1.05 * (1 - np.cos(np.linspace(0, np.pi, frames // 2 + 1)))
+        return {"h": over_time(s, "h", {"x": x.ravel(), "y": y.ravel()}, t).T.reshape(-1, *x.shape)}
 
-    animate(scene.fig, draw, frames, "pool", gif=True)
+    h = kept("pool", values)["h"]
+    print(f"  height from {h.min():.2f} to {h.max():.2f}")
+    low, high = -0.35, 0.62
+    phi = np.linspace(0, 2 * np.pi, 901)
+    rim = tube(np.column_stack([1.03 * np.cos(phi), 0.83 * np.sin(phi), 0 * phi - 0.3])[:-1], 0.03, "#e2b27c", closed=True)
+    stage = Stage(eye=(1.25, -2.75, 1.75), at=(0, 0.0, -0.03), view=27, ground=-0.33, mirror=0.6)
+
+    def frame(k: int) -> np.ndarray:
+        z, colour = 0.5 * h[k], TIDE(np.clip((h[k] - low) / (high - low), 0, 1))
+        stage.clear().add(relief(x, y, z, colour), "water")
+        side = np.linspace(0, 1, 12)[:, None]
+        deep = colour[-1:, :, :3] * (0.45 + 0.55 * side[..., None])
+        stage.add(relief(np.repeat(x[-1:], 12, 0), np.repeat(y[-1:], 12, 0), -0.32 + side * (z[-1:] + 0.32), deep), "gloss").add(rim, "metal")
+        for focus, tint in ((-0.6, "#ff9d4d"), (0.6, "#8fd3ff")):
+            stage.add(tube(np.column_stack([np.full(30, focus), np.zeros(30), np.linspace(-0.3, 0.5, 30)]), 0.007, "#d8dde6", 16), "metal")
+            stage.add(ball((focus, 0, 0.5), 0.032, tint, 60), "gloss")
+        return stage.on_stage(1280, 800, samples=4, over=2)
+
+    film("pool", there_and_back(frame, frames), frames, still=26)
+    legend("pool", ("height of the water", TIDE, {(v - low) / (high - low): f"{v:g}" for v in (-0.3, 0, 0.3, 0.6)}))
+    small_gif("pool")
 
 
 def artery() -> None:
-    s = load(DOCS / "artery.pmo", tol=1e-3)
-    x, y = disk(1.0, 0.7, 60, 180)
-    frames = 180
+    """The velocity across the vessel as a surface that moves to and fro inside a clear pipe."""
+    x, y = disk(1.0, 0.7, 90, 361)
+    x, y = x.T, y.T
+    frames = 150
     t = np.linspace(0, 2 * np.pi, frames, endpoint=False)
-    w = over_time(s, "w", {"x": x.ravel(), "y": y.ravel()}, t)
-    g, weight = np.polynomial.legendre.leggauss(40)
-    r, phi = np.meshgrid((g + 1) / 2, np.pi * (g + 1))
-    flow = over_time(s, "w", {"x": (r * np.cos(phi)).ravel(), "y": (0.7 * r * np.sin(phi)).ravel()}, t)
-    flow = ((np.outer(weight, weight) * r).ravel() * 0.7 * np.pi / 2) @ flow / (0.7 * np.pi)
-    back = (w.min(axis=0) < -0.02).mean()
+
+    def values() -> dict:
+        s = load(DOCS / "artery.pmo", tol=1e-3)
+        g, weight = np.polynomial.legendre.leggauss(40)
+        r, phi = np.meshgrid((g + 1) / 2, np.pi * (g + 1))
+        flow = over_time(s, "w", {"x": (r * np.cos(phi)).ravel(), "y": (0.7 * r * np.sin(phi)).ravel()}, t)
+        flow = ((np.outer(weight, weight) * r).ravel() * 0.7 * np.pi / 2) @ flow / (0.7 * np.pi)
+        return {"w": over_time(s, "w", {"x": x.ravel(), "y": y.ravel()}, t).T.reshape(-1, *x.shape), "flow": flow}
+
+    v = kept("artery", values)
+    w, flow = v["w"], v["flow"]
+    back = (w.min(axis=(1, 2)) < -0.02).mean()
     print(f"  largest mean velocity {flow.max():.3f}, smallest {flow.min():.3f}; backflow somewhere during {100 * back:.0f} % of the cycle")
-    print(f"  the flow follows the pressure by {np.degrees(t[flow.argmax()]):.0f} degrees")
-    scene = Scene(size=(9.6, 5.2), box=(0, 0, 0.62, 0.9))
-    scene.fig.text(0.04, 0.925, "Pulsating flow in an elliptical vessel, W = 6", fontsize=13, fontweight="bold")
-    side = scene.fig.add_axes((0.69, 0.2, 0.28, 0.58))
-    side.plot(t / (2 * np.pi), 0.3 + np.cos(t), color=ORANGE)
-    side.plot(t / (2 * np.pi), flow, color=BLUE)
-    dots = side.plot([0], [0], "o", color=ORANGE, markeredgecolor=PAPER, markersize=9), side.plot([0], [0], "o", color=BLUE, markeredgecolor=PAPER, markersize=9)
-    side.text(0.02, -0.62, "pressure\ngradient", color=INK)
-    side.text(0.4, 1.3, "mean\nvelocity", color=INK)
-    side.set(xlabel="part of the heartbeat", xlim=(0, 1))
-    side.axhline(0, color=MUTED, linewidth=0.8)
-    front = pv.StructuredGrid(0 * x, x, y)
-    front["w"] = w[:, 0].reshape(x.shape).ravel(order="F")
-    scene.plot.add_mesh(
-        front, scalars="w", cmap=SIGNED, clim=(-3, 3), smooth_shading=True, specular=0.4, specular_power=15, n_colors=1024, show_scalar_bar=False
-    )
-    angle, along = np.meshgrid(np.linspace(0, 2 * np.pi, 160), np.linspace(-2.0, 3.0, 2))
-    wall = pv.StructuredGrid(along, 1.03 * np.cos(angle), 0.73 * np.sin(angle))
-    scene.plot.add_mesh(wall, color="#d7685a", opacity=0.16, smooth_shading=True)
-    for place in (-2.0, 3.0):
-        ring = np.column_stack([0 * angle[0] + place, 1.03 * np.cos(angle[0]), 0.73 * np.sin(angle[0])])
-        scene.plot.add_mesh(pv.Spline(ring, 400).tube(radius=0.03), color="#c9584a", smooth_shading=True)
-    scene.plot.camera_position = [(5.6, -7.2, 3.4), (0.5, 0, -0.1), (0, 0, 1)]
-    scene.plot.camera.view_angle = 27
+    print(f"  the flow follows the pressure by {np.degrees(t[flow.argmax()]):.0f} degrees; velocity from {w.min():.2f} to {w.max():.2f}")
+    top = 3.0
+    angle = np.linspace(0, 2 * np.pi, 361)
+    pipe = [(np.array([[-2.2], [3.2]]) + 0 * angle, np.stack([q * np.cos(angle)] * 2), np.stack([(q - 0.3) * np.sin(angle)] * 2)) for q in (1.05,)]
+    stage = Stage(eye=(4.6, -7.6, 3.3), at=(0.5, 0, -0.12), view=24, ground=-0.95, mirror=0.5)
 
-    def draw(k: int) -> None:
-        values = w[:, k].reshape(x.shape)
-        front.points = np.column_stack([v.ravel(order="F") for v in (0.62 * values, x, y)])
-        front["w"] = values.ravel(order="F")
-        for (dot,), value in zip(dots, (0.3 + np.cos(t[k]), flow[k])):
-            dot.set_data([t[k] / (2 * np.pi)], [value])
-        scene.show()
+    def frame(k: int) -> np.ndarray:
+        stage.clear().add(relief(0.62 * w[k], x, y, SHOWN(np.clip(0.5 + 0.5 * w[k] / top, 0, 1))), "gloss")
+        for skin in pipe:
+            stage.add(relief(*skin, "#ff8f80", around=False), "glass", hides=0.10)
+        for place in (-2.2, 3.2):
+            ring = np.column_stack([0 * angle + place, 1.05 * np.cos(angle), 0.75 * np.sin(angle)])[:-1]
+            stage.add(tube(ring, 0.05, "#d8574a", closed=True), "gloss")
+        return stage.on_stage(1280, 800, samples=4, over=2)
 
-    animate(scene.fig, draw, frames, "artery")
+    film("artery", frame, frames, still=12)
+    legend("artery", ("velocity along the vessel", SHOWN, {0.5 + 0.5 * u / top: f"{u:g}" for u in (-2, -1, 0, 1, 2)}))
 
 
 def room() -> None:
-    s = load(DOCS / "room.pmo", tol=4e-2)
-    size = np.array([3.0, 2.4, 2.0])
-    n = (181, 145, 121)
+    size, n = np.array([3.0, 2.4, 2.0]), (121, 97, 81)
     axes = [np.linspace(0, a, m) for a, m in zip(size, n)]
-    grid = pv.RectilinearGrid(*axes)
-    v = s(x=grid.points[:, 0], y=grid.points[:, 1], z=grid.points[:, 2])
-    frames = 90
-    scene = Scene()
-    scene.fig.text(0.04, 0.93, "Sound pressure of a 150 Hz tone in a room", fontsize=13, fontweight="bold")
-    frame = (0, 3, 0, 2.388, 0.012, 2)  # its lines run in front of the coloured walls, which would hide pieces of them
-    scene.plot.add_mesh(pv.Box(frame), style="wireframe", color=MUTED, line_width=2)
-    speaker = pv.Disc(center=(0.004, 0.8, 0.8), inner=0, outer=0.28, normal=(1, 0, 0), c_res=80)
-    scene.plot.add_mesh(speaker, color=INK)
-    scene.plot.add_mesh(pv.Disc(center=(0.008, 0.8, 0.8), inner=0.05, outer=0.24, normal=(1, 0, 0), c_res=80), color="#8d877b")
-    look = {"cmap": SIGNED, "clim": (-1.15, 1.15), "n_colors": 1024, "show_scalar_bar": False}
 
-    def draw(k: int) -> None:
+    def values() -> dict:
+        s = load(DOCS / "room.pmo", tol=4e-2)
+        x, y, z = np.meshgrid(*axes, indexing="ij")
+        v = s(x=x.ravel(), y=y.ravel(), z=z.ravel())
+        return {k: v[k].reshape(n) for k in "pq"}
+
+    v = kept("room", values)
+    print(f"  loudest {np.hypot(v['p'], v['q']).max():.3f}")
+    from skimage.measure import marching_cubes
+
+    frames, top = 90, 1.15
+    step = size / (np.array(n) - 1)
+    stage = Stage(eye=(6.3, -5.3, 3.9), at=(1.45, 1.2, 0.80), view=30, ground=-0.05, mirror=0.4)
+    corners = [np.array(c) * size for c in np.ndindex(2, 2, 2)]
+    edges = [(a, b) for a in corners for b in corners if np.sum(a != b) == 1 and tuple(a) < tuple(b)]
+    bars = [tube(np.linspace(a, b, 8), 0.012, "#cfd6e2", 14) for a, b in edges]
+    x, y = np.meshgrid(axes[0], axes[1], indexing="ij")
+    u, h = np.meshgrid(axes[0], axes[2], indexing="ij")
+    r, phi = np.meshgrid(np.linspace(0, 1, 30), np.linspace(0, 2 * np.pi, 121), indexing="ij")
+    cone = relief(0.03 - 0.05 * r**0.5 + 0.03, 0.8 + 0.26 * r * np.cos(phi), 0.8 + 0.26 * r * np.sin(phi), "#2a2d34")
+    collar = tube(np.column_stack([0 * phi[0] + 0.03, 0.8 + 0.27 * np.cos(phi[0]), 0.8 + 0.27 * np.sin(phi[0])])[:-1], 0.025, "#e2b27c", closed=True)
+
+    def frame(k: int) -> np.ndarray:
         phase = 2 * np.pi * k / frames
-        grid["sound"] = v["p"] * np.cos(phase) - v["q"] * np.sin(phase)
-        for name, normal, place in (("floor", "z", 0.002), ("back", "y", 2.398)):
-            cut = grid.slice(normal=normal, origin=(1.5, place if normal == "y" else 1.2, place if normal == "z" else 1))
-            scene.plot.add_mesh(cut, scalars="sound", name=name, lighting=False, **look)
-        shells = grid.contour([-0.75, -0.45, 0.45, 0.75], scalars="sound")
-        if shells.n_points:
-            scene.plot.add_mesh(shells, scalars="sound", name="shells", opacity=0.55, smooth_shading=True, specular=0.5, **look)
-        else:
-            scene.plot.remove_actor("shells")
-        scene.plot.camera_position = [(5.6, -4.7, 3.7), (1.5, 1.2, 0.86), (0, 0, 1)]
-        scene.plot.camera.view_angle = 32
-        scene.show()
+        sound = v["p"] * np.cos(phase) - v["q"] * np.sin(phase)
+        slope = np.stack(np.gradient(sound, *step), axis=-1)
+        stage.clear()
+        stage.add(relief(x, y, 0 * x, SHOWN(np.clip(0.5 + 0.5 * sound[:, :, 0] / top, 0, 1))), "satin")
+        stage.add(relief(u, 0 * u + size[1], h, SHOWN(np.clip(0.5 + 0.5 * sound[:, -1, :] / top, 0, 1))), "satin")
+        for level in (-0.75, -0.45, 0.45, 0.75):
+            if not sound.min() < level < sound.max():
+                continue
+            points, faces, _, _ = marching_cubes(sound, level, spacing=tuple(step))
+            normals = np.column_stack([map_coordinates(slope[..., c], (points / step).T, order=1) for c in range(3)])
+            normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)
+            stage.add(Thing(points, faces, normals, linear(SHOWN(0.5 + 0.5 * level / top)[:3])), "veil", hides=0.5)
+        stage.add(bars, "metal").add(cone, "satin").add(collar, "metal")
+        return stage.on_stage(1280, 800, samples=4, over=2)
 
-    animate(scene.fig, draw, frames, "room")
+    film("room", frame, frames)
+    legend("room", ("sound pressure", SHOWN, {0.5 + 0.5 * p / top: f"{p:g}" for p in (-1, -0.5, 0, 0.5, 1)}))
 
 
 def laser() -> None:
-    s = load(DOCS / "laser.pmo", tol=5e-3)
-    scene = Scene(color=NIGHT)
-    pale = "#c9d4e8"
-    scene.fig.text(0.04, 0.93, "A laser moves over steel; the front half is cut away", fontsize=13, fontweight="bold", color="white")
-    note = "White line: where the steel melts\nArrows: how the steel moves"
-    scene.fig.text(0.04, 0.905, note, color=pale, va="top", linespacing=1.5)
-
-    def face(u: np.ndarray, v: np.ndarray, place) -> pv.StructuredGrid:
-        a, b = np.meshgrid(u, v)
-        x, y, z = place(a, b)
-        out = pv.StructuredGrid(x, y, z)
-        out["T"] = s(x=out.points[:, 0], y=out.points[:, 1], z=out.points[:, 2])["T"]
-        return out
-
-    along, across, down = np.linspace(-1.6, 0.8, 300), np.linspace(0, 1, 120), np.linspace(-0.3, 0, 60)
-    top = face(along, across, lambda a, b: (a, b, 0 * a))
-    cut = face(along, down, lambda a, b: (a, 0 * a, b))
-    end = face(across, down, lambda a, b: (0 * a + 0.8, a, b))
-    hot = max(top["T"].max(), cut["T"].max())
+    """The plate is cut open along the track. Where the steel is cool it looks like steel, where it is hot it glows."""
     melt = 0.6
-    for part in (top, cut, end):
-        scene.plot.add_mesh(part, scalars="T", cmap=FIRE, clim=(0, 0.92 * hot), lighting=False, n_colors=1024, show_scalar_bar=False)
-        line = part.contour([melt], scalars="T")
-        if line.n_points:
-            lift = np.array([0, -0.002, 0.002])
-            line.points = line.points + lift
-            scene.plot.add_mesh(line, color="white", line_width=5)
-    pool_top, pool_cut = top.contour([melt], scalars="T").points, cut.contour([melt], scalars="T").points
-    length, depth = np.ptp(pool_top[:, 0]), -pool_cut[:, 2].min()
-    print(f"  hottest {hot:.3f}; molten zone: length {length:.3f}, half width {pool_top[:, 1].max():.3f}, depth {depth:.3f}")
-    beam = pv.Cone(center=(0, 0, 0.55), direction=(0, 0, -1), height=1.1, radius=0.16, resolution=80)
-    scene.plot.add_mesh(beam, color="#ff9a5c", opacity=0.22, lighting=False)
-    scene.plot.add_mesh(pv.Line((0, 0, 0), (0, 0, 1.1)), color="#ffe1c4", line_width=5)
-    frames, gap = 180, 1.2
-    scene.plot.camera_position = [(-1.45, -3.0, 1.75), (-0.42, 0.35, 0.1), (0, 0, 1)]
-    scene.plot.camera.view_angle = 27
+    along, across, down = (np.linspace(*v) for v in ((-1.6, 0.8, 1001), (0, 1, 301), (-0.3, 0, 161)))
+    across = across**1.5  # finer near the track
+    ends = np.linspace(0, 1, 60), down[::8]
 
-    def draw(k: int) -> None:
-        for j in range(2):  # arrows on the plate, which runs backwards under the laser
-            place = 0.8 - gap * j - gap * k / frames
-            shape = np.array([[-0.14, 0], [-0.04, 0.06], [-0.04, 0.018], [0.12, 0.018], [0.12, -0.018], [-0.04, -0.018], [-0.04, -0.06]])
-            spots = np.column_stack([shape[:, 0] + place, shape[:, 1] + 0.8, 0 * shape[:, 0] + 0.004])
-            seen = 0.5 * np.clip(min((place + 1.44) / 0.15, (0.66 - place) / 0.15), 0, 1)  # it fades at both ends
-            arrow = pv.PolyData(spots, faces=[7, *range(7)]).triangulate()
-            scene.plot.add_mesh(arrow, color="#ffffff", opacity=float(seen), lighting=False, name=f"arrow{j}")
-        scene.show()
+    def values() -> dict:
+        s = load(DOCS / "laser.pmo", tol=5e-3)
+        a, b = np.meshgrid(along, across, indexing="ij")
+        c, d = np.meshgrid(along, down, indexing="ij")
+        top = s(x=a.ravel(), y=b.ravel(), z=0 * a.ravel())["T"].reshape(a.shape)
+        cut = s(x=c.ravel(), y=0 * c.ravel(), z=d.ravel())["T"].reshape(c.shape)
+        e, f = np.meshgrid(ends[0], ends[1], indexing="ij")
+        back = s(x=0 * e.ravel() + along[0], y=e.ravel(), z=f.ravel())["T"].reshape(e.shape)
+        rng = np.random.default_rng(4)
+        p = {n: rng.uniform(lo, hi, 2000) for n, lo, hi in (("x", -1.6, 0.8), ("y", 0, 1), ("z", -0.3, 0))}
+        rest = np.abs(s.evaluate("-Pe*pder(T, x) - pder(T, x, 2) - pder(T, y, 2) - pder(T, z, 2)", **p)).max()
+        spot = np.exp(-(a**2 + b**2) / 0.25**2) / (np.pi * 0.25**2)
+        at_top = np.abs(s.evaluate("pder(T, z)", x=a.ravel(), y=b.ravel(), z=0 * a.ravel()).reshape(a.shape) - spot).max() / spot.max()
+        print(f"  the equation is missed by {rest:.1e}, the heat of the laser by {100 * at_top:.2f} % of its largest value")
+        return {"top": top, "cut": cut, "back": back}
 
-    with plt.rc_context({"savefig.facecolor": NIGHT}):
-        animate(scene.fig, draw, frames, "laser")
+    v = kept("laser", values)
+    top, cut = v["top"], v["cut"]
+    hot = max(top.max(), cut.max())
+    pool = top > melt
+    a, b = np.meshgrid(along, across, indexing="ij")
+    c, d = np.meshgrid(along, down, indexing="ij")
+    print(f"  hottest {hot:.3f}; molten zone: length {np.ptp(a[pool]):.3f}, half width {b[pool].max():.3f}, depth {-d[cut > melt].min():.3f}")
+    rng = np.random.default_rng(7)
+    period = 401  # columns of the pattern of the rolled steel, which runs through under the laser and then repeats
+    grain = gaussian_filter(rng.normal(size=(period, 301)), (1.2, 14), mode="wrap")
+    grain = np.clip(1 + 0.22 * grain / grain.std(), 0.4, 1.6)
+    frames = 90
+
+    def skin(t: np.ndarray, x: np.ndarray, y: np.ndarray, steel: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Colour and glow: steel, then temper colours, then light of its own; a white line where it melts."""
+        w = np.clip(t / hot, 0, 1)
+        warm = np.clip((w - 0.04) / 0.22, 0, 1)[..., None]
+        warm = warm * warm * (3 - 2 * warm)
+        colour = screen(linear("#8f97a3") * steel[..., None]) * (1 - warm) + EMBER(0.12 + 0.88 * w)[..., :3] * warm
+        glow = 1.9 * np.clip((w - 0.1) / 0.9, 0, 1) ** 1.1
+        slope = np.hypot(np.gradient(t, x[:, 0], axis=0), np.gradient(t, y[0], axis=1))
+        line = np.clip(1.6 - np.abs(t - melt) / np.maximum(slope, 1e-9) / 0.0035, 0, 1)
+        return colour * (1 - line[..., None]) + line[..., None], glow * (1 - line) + 2.2 * line
+
+    stage = Stage(eye=(-1.95, -2.75, 1.45), at=(-0.36, 0.22, 0.02), view=27.5, ground=-0.3, mirror=0.6, bloom=0.5, shadow=0.9)
+    stage.lamps = [Lamp((-2.5, 2.5, 2.2), 3, 1.2, 0.5, "#bcd3ff"), Lamp((2.5, -1.5, 2.5), 2, 2, 0.22, "#dfe8ff"), Lamp((-2.5, -3, 1.0), 2, 2, 0.1, "#9fb8e8")]
+    stage.beams = [((0, 0, 2.6), (0, 0, 0), 0.05, 0.016, "#ffd2a6", 2.0), ((0, 0, 2.6), (0, 0, 0), 0.11, 0.05, "#ff7a3c", 0.35)]
+    face_colour, face_glow = skin(cut, c, d, np.full(cut.shape, 0.62))
+    e, f = np.meshgrid(*ends, indexing="ij")
+    back_colour, back_glow = skin(v["back"], e, f, np.full(e.shape, 0.62))
+
+    def frame(k: int) -> np.ndarray:
+        moved = np.arange(len(along)) + round(period * k / frames)
+        colour, glow = skin(top, a, b, grain[moved % period])
+        stage.clear()
+        stage.add(relief(a, b, 0 * a, colour, glow), "metal", rough=0.42)
+        stage.add(relief(c, 0 * c, d, face_colour, face_glow), "satin", coat=0.5)
+        stage.add(relief(0 * e + along[0], e, f, back_colour, back_glow), "satin", coat=0.5)
+        stage.add(relief(0 * e + along[-1], e, f, "#4a4f58"), "satin")
+        stage.add(relief(c[::50, ::8], 0 * c[::50, ::8] + 1, d[::50, ::8], "#4a4f58"), "satin")
+        return stage.on_stage(1280, 800, samples=4, over=2)
+
+    film("laser", frame, frames, still=0)
 
 
 def busbar() -> None:
@@ -326,92 +332,66 @@ def busbar() -> None:
     rise = 58e6 * 0.1**2 / (8 * 390)
     move = 17e-6 * rise * max(np.sqrt(p["u"] ** 2 + p["v"] ** 2 + p["w"] ** 2).max() for p in parts)
     print(f"  hottest {hot:.4f} (exact 0.7797), {hot * rise:.0f} K above the terminals; largest displacement {move:.3f} mm")
-    scene = Scene(box=(0, 0, 0.86, 0.9))
-    scene.fig.text(0.04, 0.93, "A copper elbow at 0.1 V: temperature and expansion, 60 times enlarged", fontsize=13, fontweight="bold")
-    meshes = []
-    for p in parts:
-        mesh = pv.StructuredGrid(*p["at"])
-        mesh["T"] = (p["T"] * rise).ravel(order="F")
-        meshes.append(mesh)
-        scene.plot.add_mesh(
-            mesh, scalars="T", cmap=HEAT, clim=(0, hot * rise), smooth_shading=True, ambient=0.45, diffuse=0.6, n_colors=1024, show_scalar_bar=False
-        )
-    ghost = pv.merge([m.copy() for m in meshes]).extract_feature_edges(35, manifold_edges=False)
-    scene.plot.add_mesh(ghost, color=MUTED, line_width=2)
-    scale = plt.cm.ScalarMappable(cmap=HEAT, norm=plt.Normalize(0, hot * rise))
-    bar = scene.fig.colorbar(scale, cax=scene.fig.add_axes((0.885, 0.2, 0.018, 0.55)))
-    bar.outline.set_visible(False)
-    bar.set_label("K above the terminals")
-    scene.plot.camera_position = [(62, 48, 46), (11.5, 11.5, 1.5), (0, 0, 1)]
-    scene.plot.camera.view_angle = 21
-    frames = 120
-    enlarge = 60 * 17e-6 * rise
+    frames, enlarge = 120, 60 * 17e-6 * rise
+    stage = Stage(eye=(56, 44, 40), at=(13.2, 13.2, 1.5), view=24, ground=-0.02, mirror=0.5)
 
-    def draw(k: int) -> None:
+    def frame(k: int) -> np.ndarray:
         share = 0.5 - 0.5 * np.cos(2 * np.pi * k / frames)
-        for mesh, p in zip(meshes, parts):
+        stage.clear()
+        for p in parts:
             moved = [c + enlarge * share * p[n] for c, n in zip(p["at"], "uvw")]
-            mesh.points = np.column_stack([c.ravel(order="F") for c in moved])
-            mesh["T"] = (share * p["T"] * rise).ravel(order="F")
-        turn = np.radians(37 + 8 * np.sin(2 * np.pi * k / frames))
-        scene.plot.camera_position = [(11.5 + 62 * np.cos(turn), 11.5 + 62 * np.sin(turn), 46), (11.5, 11.5, 1.5), (0, 0, 1)]
-        scene.show()
+            stage.add(relief(*moved, HEAT(0.04 + 0.84 * np.clip(share * p["T"] / hot, 0, 1)), glow=0.35), "gloss")
+        return stage.on_stage(1280, 800, samples=4, over=2)
 
-    animate(scene.fig, draw, frames, "busbar")
+    film("busbar", there_and_back(frame, frames), frames, still=frames // 2)
+    top = hot * rise
+    legend("busbar", ("warmer than the terminals, K", HEAT, {0.04 + 0.84 * v / top: f"{v}" for v in (0, 50, 100, 150) if v <= top}))
 
 
 def cube() -> None:
-    s = load(DOCS / "cube_convection.pmo", tol=3e-2, degree=12, max_seconds=1800)
+    """Drops that swim with the air. Each one swells, travels and shrinks again, so that the film can repeat."""
     n = 41
     g = np.linspace(0, 1, n)
-    half = np.linspace(0, 0.5, n // 2 + 1)
-    x, y, z = np.meshgrid(g, half, g, indexing="ij")
-    v = {k: a.reshape(x.shape) for k, a in s(x=x.ravel(), y=y.ravel(), z=z.ravel()).items()}
-    whole = {k: np.concatenate([a, (-1 if k == "v" else 1) * a[:, -2::-1]], axis=1) for k, a in v.items()}
+
+    def values() -> dict:
+        s = load(DOCS / "cube_convection.pmo", tol=3e-2, degree=12, max_seconds=1800)
+        x, y, z = np.meshgrid(g, np.linspace(0, 0.5, n // 2 + 1), g, indexing="ij")
+        v = {k: a.reshape(x.shape) for k, a in s(x=x.ravel(), y=y.ravel(), z=z.ravel()).items()}
+        return {k: np.concatenate([a, (-1 if k == "v" else 1) * a[:, -2::-1]], axis=1) for k, a in v.items() if k in "uvwT"}
+
+    v = kept("cube", values)
     from scipy.interpolate import RegularGridInterpolator
 
-    speed = RegularGridInterpolator((g, g, g), np.stack([whole["u"], whole["v"], whole["w"]], axis=-1))
-    grid = pv.RectilinearGrid(g, g, g)
-    grid["T"] = whole["T"].ravel(order="F")
-    frames, trail = 200, 16
+    speed = RegularGridInterpolator((g, g, g), np.stack([v["u"], v["v"], v["w"]], axis=-1))
+    warmth = RegularGridInterpolator((g, g, g), v["T"])
+    frames, trail, count = 180, 26, 340
     rng = np.random.default_rng(5)
-    dots = 0.04 + 0.92 * rng.random((420, 3))
-    history = [dots]
-    for _ in range(frames + trail):  # tracer dots, midpoint rule
-        q = history[-1]
-        for _ in range(2):
-            mid = q + 0.5 * 0.0013 * speed(q)
-            q = np.clip(q + 0.0013 * speed(np.clip(mid, 0, 1)), 0.004, 0.996)
+    q = 0.05 + 0.9 * rng.random((count, 3))
+    history = [q]
+    for _ in range(frames + trail):  # the paths, with the midpoint rule
+        mid = np.clip(q + 0.5 * 0.0013 * speed(q), 0, 1)
+        q = np.clip(q + 0.0013 * speed(mid), 0.012, 0.988)
         history.append(q)
-    history = np.array(history)
-    scene = Scene()
-    scene.fig.text(0.04, 0.93, "Air in a cube between a warm and a cold wall, Ra = 1000", fontsize=13, fontweight="bold")
-    scene.plot.add_mesh(pv.Box((0, 1, 0, 1, 0, 1)), style="wireframe", color=MUTED, line_width=2)
-    look = {"cmap": SIGNED, "clim": (0, 1), "n_colors": 1024, "show_scalar_bar": False}
-    scene.plot.add_mesh(pv.Plane((0, 0.5, 0.5), (1, 0, 0), 1, 1), color=SIGNED(1.0), opacity=0.55)
-    scene.plot.add_mesh(pv.Plane((1, 0.5, 0.5), (1, 0, 0), 1, 1), color=SIGNED(0.0), opacity=0.3)
-    shells = grid.contour([0.25, 0.5, 0.75], scalars="T")
-    scene.plot.add_mesh(shells, scalars="T", opacity=0.3, smooth_shading=True, **look)
-    temperature = RegularGridInterpolator((g, g, g), whole["T"])
+    history, born = np.array(history), rng.integers(0, frames, count)
+    stage = Stage(eye=(2.45, -2.75, 1.75), at=(0.5, 0.5, 0.43), view=25, ground=-0.03, mirror=0.5)
+    corners = [np.array(c, dtype=float) for c in np.ndindex(2, 2, 2)]
+    bars = [tube(np.linspace(a, b, 8), 0.006, "#cfd6e2", 14) for a in corners for b in corners if np.sum(a != b) == 1 and tuple(a) < tuple(b)]
+    a, b = np.meshgrid(np.linspace(0, 1, 12), np.linspace(0, 1, 12), indexing="ij")
+    warm, cold = relief(0 * a, a, b, SHOWN(0.97)[:3]), relief(0 * a + 1, a, b, SHOWN(0.03)[:3])
+    shape = np.sqrt(np.clip(1 - np.linspace(-1, 1, trail) ** 2, 0, 1)) * np.linspace(0.35, 1, trail)
 
-    def draw(k: int) -> None:
-        part = history[k : k + trail]
-        tails = pv.PolyData(part.transpose(1, 0, 2).reshape(-1, 3))
-        count = part.shape[1]
-        tails.lines = np.column_stack([np.full(count, trail), np.arange(count * trail).reshape(count, trail)]).ravel()
-        tails["T"] = temperature(tails.points)
-        scene.plot.add_mesh(tails, scalars="T", line_width=3, name="tails", lighting=False, **look)
-        heads = pv.PolyData(part[-1])
-        heads["T"] = temperature(part[-1])
-        scene.plot.add_mesh(
-            heads, scalars="T", point_size=11, render_points_as_spheres=True, name="heads", ambient=0.4, **look
-        )
-        turn = np.radians(-62 + 14 * np.sin(2 * np.pi * k / frames))
-        scene.plot.camera_position = [(0.5 + 3.1 * np.cos(turn), 0.5 + 3.1 * np.sin(turn), 1.55), (0.5, 0.5, 0.47), (0, 0, 1)]
-        scene.plot.camera.view_angle = 31
-        scene.show()
+    def frame(k: int) -> np.ndarray:
+        stage.clear().add(warm, "satin").add(cold, "glass", hides=0.2).add(bars, "metal")
+        for j in range(count):
+            age = (k + born[j]) % frames
+            size = np.sin(np.pi * age / frames) ** 0.6
+            if size > 0.05:
+                line = history[age : age + trail, j]
+                stage.add(tube(line, 0.0105 * size * shape + 1e-5, SHOWN(warmth(line))[:, :3], 14), "gloss")
+        return stage.on_stage(1280, 800, samples=4, over=2)
 
-    animate(scene.fig, draw, frames, "cube-convection")
+    film("cube-convection", frame, frames)
+    legend("cube-convection", ("temperature", SHOWN, {0: "0", 0.5: "0.5", 1: "1"}))
 
 
 ALL = {f.__name__: f for f in (guitar, pool, artery, room, laser, busbar, cube)}

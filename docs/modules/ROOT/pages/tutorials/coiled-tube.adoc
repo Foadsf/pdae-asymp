@@ -1,0 +1,63 @@
+= Why cooling tubes are coiled
+:description: Laminar flow and heat transfer in a coiled tube: two vortices across the tube carry the heat away from the wall.
+
+In a straight tube with laminar flow, the water at the wall stays at the wall.
+Heat has to creep through layer after layer, and cooling is poor.
+
+In a coil the fast water in the middle is thrown outwards.
+Slower water flows back along the wall, and two vortices appear.
+They carry the heat into the middle of the tube.
+How much does that help?
+
+image::coiled-tube-still.webp[Speed and temperature in a cut through a coiled tube,title="Cut through the tube at a Dean number of 500. The surface stands out where the water is fast. Its colour is the temperature, the dots mark the flow across the tube."]
+
+== The model
+
+Four equations for the cross-section: the flow along the tube, the flow across it (as a stream function and its rotation) and the temperature.
+They all depend on each other.
+
+[source,modelica]
+----
+include::attachment$coiled_tube.pmo[]
+----
+
+Download: xref:attachment$coiled_tube.pmo[coiled_tube.pmo].
+
+[source,console]
+----
+$ pdae-asymp coiled_tube.pmo --basis phi=fourier --tol 1e-3 --integral w --integral "w*T"
+Status        : converged
+Est. rel. err : 4.4e-07
+Coefficients  : 2652
+--- Integrals ---
+  w = 147.1398429
+  w*T = 950.0464427
+----
+
+The heat transfer is usually given as the Nusselt number.
+With the two integrals it is `147.14^2 / (pi * 950.05) = 7.254`.
+
+[cols="2,1,1",options="header"]
+|===
+|Same pressure drop per length |Straight tube |Coil, D = 500
+|water per second |1 |0.749
+|Nusselt number |4.364 |7.254
+|===
+
+The coil lets a quarter less water through and transfers heat 66 % better.
+
+== Is it right?
+
+* For a nearly straight tube (`-p D=1`) the Nusselt number is 4.363636, the exact 48/11.
+* For weak curvature Dean found a series for the flow rate in 1928. At `-p D=1` it agrees with the result to 13 digits. At `-p D=80` the series gives 0.98803 and the model 0.98746; the terms that Dean left out are of this size.
+
+== What to try
+
+* `-p D=1000` doubles the pressure drop: the Nusselt number rises to 8.99.
+* `-p D=250 -p Pr=7` is water at room temperature with half the pressure drop: 8.47.
+
+== What is left out
+
+* The coil is wide compared with the tube, and the flow no longer changes along it.
+* The flow is laminar. In a coil it stays so up to higher speeds than in a straight tube.
+* The wall is a good conductor that receives the same heat everywhere along the tube.

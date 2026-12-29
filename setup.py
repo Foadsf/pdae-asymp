@@ -11,7 +11,9 @@ class Build(build_ext):
     def build_extensions(self) -> None:
         visual = self.compiler.compiler_type == "msvc"
         for e in self.extensions:
-            e.extra_compile_args = ["/O2", "/fp:precise"] if visual else ["-O3", "-std=c99", "-ffp-contract=off"]
+            e.extra_compile_args = ["/O2", "/fp:precise"] if visual else [
+                "-O3", "-std=c99", "-ffp-contract=off", "-fstack-protector-strong",
+            ]  # fmt: skip
             e.libraries = [] if visual else ["m"]
         super().build_extensions()
 

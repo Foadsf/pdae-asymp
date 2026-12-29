@@ -635,6 +635,9 @@ def execute(args: argparse.Namespace) -> int:
     except SolveFailure as exc:
         print(f"Not solved: {exc}", file=sys.stderr)
         return EXIT_NOT_SOLVED
+    except MemoryError as exc:
+        print(f"Not solved: {str(exc) or 'There is not enough memory.'}", file=sys.stderr)
+        return EXIT_NOT_SOLVED
     except (OSError, ParseError, StepParseError, GeometryError, NotApplicable, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return EXIT_INPUT

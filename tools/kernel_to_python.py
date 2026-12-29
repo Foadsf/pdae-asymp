@@ -37,7 +37,9 @@ MATH = {
     "ceil": ("_ceil", "double"), "fmax": ("_fmax", "double"), "fmin": ("_fmin", "double"),
     "isnan": ("math.isnan", "int"), "isfinite": ("math.isfinite", "int"), "abs": ("abs", "int"),
 }  # fmt: skip
-BY_HAND = ("eval0", "evalk", "series")  # lists of operations, which _fallback.py turns into Python code once
+BY_HAND = ("eval0", "evalk", "series",  # lists of operations, which _fallback.py turns into Python code once
+           "pm_starved", "zeros", "raw", "larger", "longer")  # Python raises MemoryError itself  # fmt: skip
+MEMORY = ("raw", "zeros", "larger", "realloc")
 RESERVED = {
     "from", "in", "is", "del", "lambda", "pass", "not", "and", "or", "if", "None", "def", "global", "with", "as", "yield",
     "abs", "int", "float", "bool", "range", "math", "len", "list", "np",
@@ -83,7 +85,7 @@ def expanded(line: str, macros: dict[str, tuple[str | None, str]]) -> str:
     while changed:
         changed = False
         for name, (parameter, body) in macros.items():
-            if name == "API":
+            if name in ("API", "THREAD"):
                 body = ""
             if parameter is None:
                 new = re.sub(rf"\b{name}\b", body, line)
@@ -127,7 +129,7 @@ class Translator:
         self.out: list[str] = []
         self.count = 0
         text = SOURCE.read_text(encoding="utf-8")
-        self.lists.update(re.findall(r"m->(\w+) = realloc\(m->\1, \(m->n_\w+ \+ 1\) \* sizeof\([A-Z]", text))
+        self.lists.update(re.findall(r"m->(\w+) = longer\(m->\1, m->n_\w+, sizeof\([A-Z]", text))
         for node in tree.ext:
             if isinstance(node, c.Typedef) and isinstance(node.type, c.TypeDecl) and isinstance(node.type.type, c.Struct):
                 if node.type.type.decls:  # not only announced
@@ -269,6 +271,8 @@ class Translator:
         if isinstance(x, c.Continue):
             return [pad + s for s in after or []] + [pad + "continue"]
         if isinstance(x, c.If):
+            if isinstance(x.cond, c.ID) and x.cond.name == "starved":  # never in Python
+                return []
             out = [f"{pad}if {self.truth(x.cond)}:", *self.body(x.iftrue, level + 1, after)]
             if x.iffalse is not None:
                 other = self.body(x.iffalse, level + 1, after)
@@ -452,7 +456,7 @@ class Translator:
         """The value of x for a place of the type t."""
         while isinstance(x, c.Cast):
             x = x.expr
-        if t.depth and isinstance(x, c.FuncCall) and isinstance(x.name, c.ID) and x.name.name in ("malloc", "calloc", "realloc"):
+        if t.depth and isinstance(x, c.FuncCall) and isinstance(x.name, c.ID) and x.name.name in MEMORY:
             return self.allocated(x, t)
         value, own = self.expression(x)
         if t.name == "int" and not t.depth and own.name == "double" and not own.depth:
@@ -463,11 +467,11 @@ class Translator:
         args = x.args.exprs
         inner = t.down()
         if inner.name in self.structs and not inner.depth:
-            n = self.expression(args[0])[0] if x.name.name == "calloc" else "1"
+            n = self.expression(args[0])[0] if x.name.name == "zeros" else "1"
             return f"{inner.name}()" if n == "1" else f"[{inner.name}() for _ in range({n})]"
-        if x.name.name == "calloc":
+        if x.name.name == "zeros":
             return self.memory(inner, self.expression(args[0])[0])
-        if x.name.name == "malloc":
+        if x.name.name == "raw":
             return self.memory(inner, self.items(args[0], inner))
         return f"_more({self.expression(args[0])[0]}, {self.items(args[1], inner)}, {self.code(inner)!r})"
 
@@ -508,7 +512,7 @@ class Translator:
                 return repr(float.fromhex(text)), DOUBLE
             return text, INT if "int" in x.type else DOUBLE
         if isinstance(x, c.ID):
-            return self.look(x.name)
+            return ("False", INT) if x.name == "starved" else self.look(x.name)
         if isinstance(x, c.StructRef):
             base, t = self.expression(x.name)
             found = self.structs[t.name][x.field.name]

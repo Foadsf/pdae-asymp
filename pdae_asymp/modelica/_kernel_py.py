@@ -1,6 +1,6 @@
 """The kernel for computers without a compiler: written by tools/kernel_to_python.py from _kernel.c, never by hand.
 
-Source: 2ca63fc2be760f1dd8c29d13e295cbf6bd07bc6925bac8e59be114e61e6dbc1c
+Source: 746c05e5ba1ee65d925aa37694fdec9b1720bf809c38ad7b73fa857635b046d8
 """
 # fmt: off
 # ruff: noqa
@@ -349,20 +349,22 @@ class Stiff:
 
 def ints(p, n):
     q = _room((n if (n > 0) else 1), 'i')
-    if (n > 0):
+    if ((n > 0) and q is not None):
         _copy(q, p, n)
     return q
 
 
 def reals(p, n):
     q = _room((n if (n > 0) else 1), 'd')
-    if ((n > 0) and p is not None):
+    if (((n > 0) and p is not None) and q is not None):
         _copy(q, p, n)
     return q
 
 
 def pm_new(slots, orders, n_ops, op, out, a, b, x, y, n_rel, quiet, call):
     m = Model()
+    if (not m is not None):
+        return None
     m.slots = slots
     m.orders = orders
     m.c = _room((slots * orders), 'd')
@@ -380,17 +382,17 @@ def pm_new(slots, orders, n_ops, op, out, a, b, x, y, n_rel, quiet, call):
     m.noise = _room((n_rel + 1), 'd')
     m.quiet = ints(quiet, n_rel)
     m.rel_op = _room((n_rel + 1), 'i')
+    m.link_of = _room((n_ops + 1), 'i')
+    m.part_of = _room((n_ops + 1), 'i')
+    m.poly = _room(((4 * orders) + 8), 'd')
     for i in range(n_rel):
         m.rel_op[0][m.rel_op[1] + i] = (-1)
     for i in range(n_ops):
         if (((op[0][op[1] + i] >= 30) and (((((op[0][op[1] + i] <= 35) or (op[0][op[1] + i] == 39)) or (op[0][op[1] + i] == 40)) or (op[0][op[1] + i] == 43)) or (op[0][op[1] + i] == 44))) and (y[0][y[1] + i] >= 0)):
             m.rel_op[0][m.rel_op[1] + y[0][y[1] + i]] = i
     m.call = call
-    m.link_of = _room((n_ops + 1), 'i')
-    m.part_of = _room((n_ops + 1), 'i')
     for i in range(n_ops):
         m.link_of[0][m.link_of[1] + i] = (-1)
-    m.poly = _room(((4 * orders) + 8), 'd')
     m.failed = (-1)
     m.unit = 1.0
     m.base = m.unit
@@ -782,17 +784,18 @@ def pm_loop(m, plan, n, var, follows, early, logical):
     l.var = ints(var, n)
     l.follows = ints(follows, (n * n))
     l.old = _room(((3 * n) + 3), 'd')
-    l.other = (l.old[0], l.old[1] + n + 1)
-    l.keep = (l.other[0], l.other[1] + n + 1)
     l.early = early
     l.logical = ints(logical, n)
-    return _step(m, 'n_loops', +1)
+    m.n_loops += 1
+    l.other = (l.old[0], l.old[1] + n + 1)
+    l.keep = (l.other[0], l.other[1] + n + 1)
+    return (m.n_loops - 1)
 
 
 def pm_plan(m, steps, kind, arg, from0, len0, fromk, lenk, pool):
     _grow(m.plans, Plan)
     p = m.plans[m.n_plans]
-    p.steps = steps
+    p.steps = 0
     p.tail = (-1)
     p.core = p.tail
     p.kind = ints(kind, steps)
@@ -801,12 +804,14 @@ def pm_plan(m, steps, kind, arg, from0, len0, fromk, lenk, pool):
     p.lenk = ints(lenk, steps)
     p.list0 = _room((steps + 1), 'p')
     p.listk = _room((steps + 1), 'p')
+    m.n_plans += 1
+    p.steps = steps
     for i in range(steps):
         p.list0[0][p.list0[1] + i] = ints((pool[0], pool[1] + from0[0][from0[1] + i]), (len0[0][len0[1] + i] if (kind[0][kind[1] + i] == 0) else 0))
         p.listk[0][p.listk[1] + i] = ints((pool[0], pool[1] + fromk[0][fromk[1] + i]), (lenk[0][lenk[1] + i] if (kind[0][kind[1] + i] == 0) else 0))
         if (kind[0][kind[1] + i] == 1):
             p.list0[0][p.list0[1] + i][0][p.list0[0][p.list0[1] + i][1]] = from0[0][from0[1] + i]
-    return _step(m, 'n_plans', +1)
+    return (m.n_plans - 1)
 
 
 def pm_split(m, plan, core, tail):
@@ -836,11 +841,11 @@ def pm_watch(m, n, slots, floors, shown, slope_of, terms, term, tol):
     m.off = _room((n + 1), 'd')
     m.haze = _room((n + 1), 'd')
     m.slaved = _room((n + 1), 'i')
-    for i in range(n):
-        m.floor_[0][m.floor_[1] + i] = abs(floors[0][floors[1] + i])
     m.guess = _room((n + 1), 'd')
     m.left = _room((m.n_chain + 1), 'd')
     m.first_slope = _room((m.n_chain + 1), 'd')
+    for i in range(n):
+        m.floor_[0][m.floor_[1] + i] = abs(floors[0][floors[1] + i])
 
 
 def lu_free(f):
@@ -1382,9 +1387,16 @@ def row_put(r, col, v):
         r.val[0][r.val[1] + lo] += v
         return
     if (r.n == r.room):
-        r.room = ((2 * r.room) + 8)
-        r.col = _more(r.col, r.room, 'i')
-        r.val = _more(r.val, r.room, 'd')
+        room = ((2 * r.room) + 8)
+        c = _more(r.col, room, 'i')
+        if c is not None:
+            r.col = c
+        d = _more(r.val, room, 'd')
+        if d is not None:
+            r.val = d
+        if ((not c is not None) or (not d is not None)):
+            return
+        r.room = room
     _copy((r.col[0], r.col[1] + lo + 1), (r.col[0], r.col[1] + lo), (r.n - lo))
     _copy((r.val[0], r.val[1] + lo + 1), (r.val[0], r.val[1] + lo), (r.n - lo))
     r.col[0][r.col[1] + lo] = col
@@ -1392,19 +1404,11 @@ def row_put(r, col, v):
     r.n += 1
 
 
-def lu_analyse(f, nnz, row, col, value):
+def lu_order(f, nnz, row, col, value, rows, low, count, used, biggest):
     n = f.n
-    lu_free(f)
-    rows = [Row() for _ in range(n)]
-    low = [Row() for _ in range(n)]
-    count = _room(n, 'i')
-    used = _room(n, 'i')
     bad = 0
-    f.row_of = _room(n, 'i')
-    f.col_of = _room(n, 'i')
     for i in range(nnz):
         row_put(rows[row[0][row[1] + i]], col[0][col[1] + i], value[0][value[1] + i])
-    biggest = _room(n, 'd')
     for i in range(n):
         for j in range(rows[i].n):
             count[0][count[1] + rows[i].col[0][rows[i].col[1] + j]] += 1
@@ -1483,44 +1487,67 @@ def lu_analyse(f, nnz, row, col, value):
                 row_put(r, p.col[0][p.col[1] + j], ((-l) * p.val[0][p.val[1] + j]))
                 count[0][count[1] + p.col[0][p.col[1] + j]] += (r.n - before)
         step += 1
-    if (not bad):
-        place = _room(n, 'i')
-        total = 0
-        for i in range(n):
-            place[0][place[1] + f.col_of[0][f.col_of[1] + i]] = i
-        for i in range(n):
-            total += (rows[i].n + low[i].n)
-        f.start = _room((n + 1), 'i')
-        f.diag = _room(n, 'i')
-        f.col = _room((total + 1), 'i')
-        f.val = _room((total + 1), 'd')
-        f.work = _room(((2 * n) + 1), 'd')
-        pos = 0
-        for i in range(n):
-            u = rows[f.row_of[0][f.row_of[1] + i]]
-            l = low[f.row_of[0][f.row_of[1] + i]]
-            f.start[0][f.start[1] + i] = pos
-            for j in range(l.n):
-                f.col[0][f.col[1] + (((pos := pos + 1) - 1))] = l.col[0][l.col[1] + j]
-            f.diag[0][f.diag[1] + i] = pos
-            f.col[0][f.col[1] + (((pos := pos + 1) - 1))] = i
-            for j in range(u.n):
-                if (place[0][place[1] + u.col[0][u.col[1] + j]] != i):
-                    f.col[0][f.col[1] + (((pos := pos + 1) - 1))] = place[0][place[1] + u.col[0][u.col[1] + j]]
-        f.start[0][f.start[1] + n] = pos
-        back = _room(n, 'i')
-        for i in range(n):
-            back[0][back[1] + f.row_of[0][f.row_of[1] + i]] = i
-        f.where = _room((nnz + 1), 'i')
-        for e in range(nnz):
-            i = back[0][back[1] + row[0][row[1] + e]]
-            j = place[0][place[1] + col[0][col[1] + e]]
-            for k in range(f.start[0][f.start[1] + i], f.start[0][f.start[1] + ((i + 1))]):
-                if (f.col[0][f.col[1] + k] == j):
-                    f.where[0][f.where[1] + e] = k
-        f.ready = 1
+    return (bad or False)
+
+
+def lu_pattern(f, nnz, row, col, rows, low, place, back):
+    n = f.n
+    total = 0
+    pos = 0
     for i in range(n):
-        pass
+        total += (rows[i].n + low[i].n)
+    f.start = _room((n + 1), 'i')
+    f.diag = _room(n, 'i')
+    f.col = _room((total + 1), 'i')
+    f.val = _room((total + 1), 'd')
+    f.work = _room(((2 * n) + 1), 'd')
+    f.where = _room((nnz + 1), 'i')
+    for i in range(n):
+        place[0][place[1] + f.col_of[0][f.col_of[1] + i]] = i
+        back[0][back[1] + f.row_of[0][f.row_of[1] + i]] = i
+    for i in range(n):
+        u = rows[f.row_of[0][f.row_of[1] + i]]
+        l = low[f.row_of[0][f.row_of[1] + i]]
+        f.start[0][f.start[1] + i] = pos
+        for j in range(l.n):
+            f.col[0][f.col[1] + (((pos := pos + 1) - 1))] = l.col[0][l.col[1] + j]
+        f.diag[0][f.diag[1] + i] = pos
+        f.col[0][f.col[1] + (((pos := pos + 1) - 1))] = i
+        for j in range(u.n):
+            if (place[0][place[1] + u.col[0][u.col[1] + j]] != i):
+                f.col[0][f.col[1] + (((pos := pos + 1) - 1))] = place[0][place[1] + u.col[0][u.col[1] + j]]
+    f.start[0][f.start[1] + n] = pos
+    for e in range(nnz):
+        i = back[0][back[1] + row[0][row[1] + e]]
+        j = place[0][place[1] + col[0][col[1] + e]]
+        for k in range(f.start[0][f.start[1] + i], f.start[0][f.start[1] + ((i + 1))]):
+            if (f.col[0][f.col[1] + k] == j):
+                f.where[0][f.where[1] + e] = k
+    f.ready = 1
+    return 0
+
+
+def rows_free(rows, n):
+    if rows is not None:
+        for i in range(n):
+            pass
+
+
+def lu_analyse(f, nnz, row, col, value):
+    n = f.n
+    lu_free(f)
+    rows = [Row() for _ in range(n)]
+    low = [Row() for _ in range(n)]
+    count = _room(n, 'i')
+    used = _room(n, 'i')
+    biggest = _room(n, 'd')
+    f.row_of = _room(n, 'i')
+    f.col_of = _room(n, 'i')
+    bad = (False or lu_order(f, nnz, row, col, value, rows, low, count, used, biggest))
+    if (not bad):
+        bad = lu_pattern(f, nnz, row, col, rows, low, count, used)
+    rows_free(rows, n)
+    rows_free(low, n)
     return bad
 
 
@@ -1692,6 +1719,9 @@ def residual(m, b, row_max):
 def solve0(m, b):
     n = b.n
     value = _room((b.nnz + n), 'd')
+    if (not value is not None):
+        m.failed = _number(m.blocks, b)
+        return 1
     row_max = (value[0], value[1] + b.nnz)
     before = math.inf
     norm = residual(m, b, None)
@@ -1830,6 +1860,8 @@ def solve_loop(m, l):
             l.old[0][l.old[1] + i] = m.c[0][m.c[1] + ((l.var[0][l.var[1] + i] * m.orders))]
         if ((not before is not None) and (it > 3)):
             before = _room(all, 'd')
+            if (not before is not None):
+                return 1
             _copy(before, m.c, all)
         if pm_values_from(m, l.plan, 0):
             failed = 1
@@ -1857,6 +1889,8 @@ def solve_loop(m, l):
     if (q and (not many)):
         if (not before is not None):
             before = _room(all, 'd')
+            if (not before is not None):
+                return 1
             _copy(before, m.c, all)
         bad = try_all(m, l, q, free_, before)
         m.loose = m.base
@@ -1937,6 +1971,9 @@ def pm_residual(m, block, f, jacobian):
 def pm_event(m, plan, n_pre, pre, now, n_reinit, active, state, value, n_flags, flags, rounds):
     fresh = _room((n_reinit + 1), 'd')
     bad = 0
+    rounds[0][rounds[1]] = 1
+    if (not fresh is not None):
+        return 1
     rounds[0][rounds[1]] = 1
     while True:
         m.attempt = rounds[0][rounds[1]]
@@ -2080,6 +2117,8 @@ def pm_order(m, plan, k):
 def pm_jacobian(m, plan, n, x, d, out):
     p = m.plans[(plan if (m.plans[plan].core < 0) else m.plans[plan].core)]
     base = _room((n + 1), 'd')
+    if (not base is not None):
+        return
     for i in range(n):
         m.c[0][m.c[1] + ((x[0][x[1] + i] * m.orders)) + 1] = 0.0
     one_order(m, p, 1)
@@ -2762,6 +2801,8 @@ def pm_run(m, plan, clock, stop, top, tol, cap, least, most, n_keep, keep, begin
 
 def pm_stiff_new(s, top, n, free_, slope_, all, state, usual, abs_, project, full, last, kind, value, vectors, back):
     q = Stiff()
+    if (not q is not None):
+        return None
     q.s = s
     q.top = top
     q.n = n
@@ -3199,6 +3240,8 @@ def stiff_step(m, q, plan, clock, t, h, tol, proposal):
 
 def find_slopes(m, q):
     q.seen = _room((q.n + 1), 'i')
+    if (not q.seen is not None):
+        return
     for i in range(q.n):
         q.seen[0][q.seen[1] + i] = (-1)
         for j in range(m.n_watch):
@@ -3212,9 +3255,11 @@ def pm_stiff_run(m, q, plan, clock, stop, tol, next_h, most, n_keep, keep, begin
     failures = 0
     t = (m.c[0], m.c[1] + (clock * m.orders))
     m.clock = clock
+    why[0][why[1]] = 2
     if (not q.seen is not None):
         find_slopes(m, q)
-    why[0][why[1]] = 2
+    if (not q.seen is not None):
+        return 0
     while (done < most):
         if m.full:
             why[0][why[1]] = 5
@@ -3324,8 +3369,8 @@ def pm_plan_after(m, plan, n, blocks):
     _grow(m.plans, Plan)
     p = m.plans[m.n_plans]
     q = m.plans[plan]
-    p.steps = (q.steps + n)
-    steps = p.steps
+    steps = (q.steps + n)
+    p.steps = 0
     p.core = core
     p.tail = q.tail
     p.kind = _room((steps + 1), 'i')
@@ -3334,6 +3379,8 @@ def pm_plan_after(m, plan, n, blocks):
     p.lenk = _room((steps + 1), 'i')
     p.list0 = _room((steps + 1), 'p')
     p.listk = _room((steps + 1), 'p')
+    m.n_plans += 1
+    p.steps = steps
     for i in range(n):
         p.kind[0][p.kind[1] + i] = 2
         p.arg[0][p.arg[1] + i] = blocks[0][blocks[1] + i]
@@ -3347,8 +3394,9 @@ def pm_plan_after(m, plan, n, blocks):
         p.lenk[0][p.lenk[1] + j] = q.lenk[0][q.lenk[1] + i]
         p.list0[0][p.list0[1] + j] = ints(q.list0[0][q.list0[1] + i], (1 if (q.kind[0][q.kind[1] + i] == 1) else q.len0[0][q.len0[1] + i]))
         p.listk[0][p.listk[1] + j] = ints(q.listk[0][q.listk[1] + i], q.lenk[0][q.lenk[1] + i])
-    return _step(m, 'n_plans', +1)
+    return (m.n_plans - 1)
 
 
 def pm_version():
-    return 11
+    return 12
+

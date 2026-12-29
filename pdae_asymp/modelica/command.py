@@ -153,6 +153,9 @@ def execute(args: argparse.Namespace) -> int:
     """Run, with messages instead of exceptions."""
     try:
         return run(args)
+    except MemoryError as exc:
+        print(f"Not solved: {str(exc) or 'There is not enough memory.'}", file=sys.stderr)
+        return 3
     except (OSError, SyntaxError, ValueError) as exc:
         code = status_of(exc)
         print(f"{('Error', 'Ill-posed model', 'Not solved')[code - 1]}: {exc}", file=sys.stderr)

@@ -4,7 +4,8 @@
     python tools/standalone/build.py dist
 
 It writes `pdae-asymp-VERSION-SYSTEM-PROCESSOR` (one file, with Python and all libraries inside) and the licences of everything
-in it. `.github/workflows/release.yml` does this on six systems; `check.py` tests the result.
+in it. `program.spec` lists what goes into the program. `.github/workflows/release.yml` does this on six systems; `check.py`
+tests the result.
 """
 
 from __future__ import annotations
@@ -19,11 +20,8 @@ import sysconfig
 import tempfile
 
 from PyInstaller.__main__ import run
-from PyInstaller.utils.hooks import collect_submodules
 
 HERE = Path(__file__).resolve().parent
-UNUSED = ("tkinter", "_tkinter", "PyQt5", "PyQt6", "PySide2", "PySide6", "gi", "wx", "IPython", "pytest", "setuptools", "pip",
-          "ssl", "_ssl", "_hashlib", "sqlite3", "_sqlite3", "curses", "readline")  # fmt: skip
 OLDEST_MACOS = 12
 
 
@@ -82,18 +80,9 @@ def main() -> None:
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist").resolve()
     if platform.system() == "Darwin":
         refuse_new_macos()
-    options = ["--onefile", "--console", "--clean", "--noconfirm", "--name", name(), "--distpath", str(out)]
-    # Modules that are imported by name only: the parts of pdae_asymp when first used, and SciPy in functions made by SymPy.
-    for package in ("pdae_asymp", "scipy"):
-        for module in collect_submodules(package, filter=lambda m: ".tests" not in m):
-            options += ["--hidden-import", module]
-    options += ["--collect-binaries", "pdae_asymp", "--hidden-import", "matplotlib.backends.backend_agg"]
-    options += ["--hidden-import", "matplotlib.backends.backend_pdf", "--hidden-import", "matplotlib.backends.backend_svg"]
-    for module in UNUSED:
-        options += ["--exclude-module", module]
     with tempfile.TemporaryDirectory() as work:  # not in the checkout, whose folder pdae_asymp has no compiled kernel
         os.chdir(work)
-        run([*options, "--workpath", work, "--specpath", work, str(HERE / "entry.py")])
+        run([str(HERE / "program.spec"), "--clean", "--noconfirm", "--distpath", str(out), "--workpath", work, "--", name()])
         os.chdir(out)
     made = out / (name() + (".exe" if platform.system() == "Windows" else ""))
     (out / f"{name()}-licences.txt").write_text(licences(), encoding="utf-8")

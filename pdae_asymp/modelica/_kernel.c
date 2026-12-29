@@ -16,6 +16,12 @@
 #define API __attribute__((visibility("default")))
 #endif
 
+#ifdef _MSC_VER
+#define THREAD __declspec(thread)
+#else
+#define THREAD __thread
+#endif
+
 enum {
     ADD = 1, SUB, NEG, MUL, SCALE, DIV, SQR, SQRT, POWC, EXP, LOG, SINCOS, SINHCOSH, TAN, TANH, INTEG, IF, COPY, ATAN2,
     DIVS, ATAN2N,
@@ -175,41 +181,100 @@ struct Model {
 
 #define C(s) (m->c + (size_t)(s) * m->orders)
 
+/* ------------------------------------------------------------------------------------------------ memory */
+
+/* Whether a request for memory was refused since pm_starved was asked last. The functions then leave everything in a state
+ * that pm_free accepts, and `kernel.py` asks after each call, so that the results of such a call are never used. */
+static THREAD int starved;
+
+API int pm_starved(void) {
+    int was = starved;
+    starved = 0;
+    return was;
+}
+
+#ifdef PM_TEST_MEMORY
+/* for tests: the request with this number is refused, and all later ones too if pm_refuse_all is set */
+API int pm_refuse = -1, pm_refuse_all = 0, pm_requests = 0;
+static int refused(void) {
+    pm_requests++;
+    if (pm_refuse < 0) return 0;
+    if (pm_refuse > 0) return pm_refuse--, 0;
+    if (!pm_refuse_all) pm_refuse = -1;
+    return 1;
+}
+#define calloc(n, size) (refused() ? NULL : calloc(n, size))
+#define malloc(size) (refused() ? NULL : malloc(size))
+#define realloc(p, size) (refused() ? NULL : realloc(p, size))
+#endif
+
+static void *zeros(size_t n, size_t size) {
+    void *p = calloc(n ? n : 1, size);
+    if (!p) starved = 1;
+    return p;
+}
+
+static void *raw(size_t size) {
+    void *p = malloc(size ? size : 1);
+    if (!p) starved = 1;
+    return p;
+}
+
+/* The same piece with another size; NULL if there is none, and then the old one stays. */
+static void *larger(void *p, size_t size) {
+    void *q = realloc(p, size);
+    if (!q) starved = 1;
+    return q;
+}
+
+/* A list with room for one more item than its n; without memory it stays as it is. */
+static void *longer(void *list, int n, size_t size) {
+    void *p = larger(list, ((size_t)n + 1) * size);
+    return p ? p : list;
+}
+
 static int *ints(const int *p, int n) {
-    int *q = malloc((n > 0 ? n : 1) * sizeof(int));
-    if (n > 0) memcpy(q, p, n * sizeof(int));
+    int *q = raw((n > 0 ? n : 1) * sizeof(int));
+    if (n > 0 && q) memcpy(q, p, n * sizeof(int));
     return q;
 }
 
 static double *reals(const double *p, int n) {
-    double *q = calloc(n > 0 ? n : 1, sizeof(double));
-    if (n > 0 && p) memcpy(q, p, n * sizeof(double));
+    double *q = zeros(n > 0 ? n : 1, sizeof(double));
+    if (n > 0 && p && q) memcpy(q, p, n * sizeof(double));
     return q;
 }
 
 /* ------------------------------------------------------------------------------------------------ building */
 
+API void pm_free(Model *m);
+
 API Model *pm_new(int slots, int orders, int n_ops, const int *op, const int *out, const int *a, const int *b, const int *x,
                   const int *y, int n_rel, const int *quiet, Callback call) {
-    Model *m = calloc(1, sizeof(Model));
+    Model *m = zeros(1, sizeof(Model));
+    if (!m) return NULL;
     m->slots = slots;
     m->orders = orders;
-    m->c = calloc((size_t)slots * orders, sizeof(double));
+    m->c = zeros((size_t)slots * orders, sizeof(double));
     m->n_ops = n_ops;
     m->op = ints(op, n_ops), m->out = ints(out, n_ops), m->a = ints(a, n_ops), m->b = ints(b, n_ops);
     m->x = ints(x, n_ops), m->y = ints(y, n_ops);
     m->n_rel = n_rel;
-    m->hint = calloc(n_rel + 1, sizeof(double)), m->mode = calloc(n_rel + 1, sizeof(double));
-    m->scale = calloc(n_rel + 1, sizeof(double)), m->noise = calloc(n_rel + 1, sizeof(double));
+    m->hint = zeros(n_rel + 1, sizeof(double)), m->mode = zeros(n_rel + 1, sizeof(double));
+    m->scale = zeros(n_rel + 1, sizeof(double)), m->noise = zeros(n_rel + 1, sizeof(double));
     m->quiet = ints(quiet, n_rel);
-    m->rel_op = calloc(n_rel + 1, sizeof(int));
+    m->rel_op = zeros(n_rel + 1, sizeof(int));
+    m->link_of = zeros(n_ops + 1, sizeof(int)), m->part_of = zeros(n_ops + 1, sizeof(int));
+    m->poly = zeros(4 * orders + 8, sizeof(double));
+    if (starved) {
+        pm_free(m);
+        return NULL;
+    }
     for (int i = 0; i < n_rel; i++) m->rel_op[i] = -1;
     for (int i = 0; i < n_ops; i++)
         if (op[i] >= LT && (op[i] <= NE || op[i] == FLOOR || op[i] == CURVE || op[i] == HISTORY || op[i] == BELT) && y[i] >= 0) m->rel_op[y[i]] = i;
     m->call = call;
-    m->link_of = calloc(n_ops + 1, sizeof(int)), m->part_of = calloc(n_ops + 1, sizeof(int));
     for (int i = 0; i < n_ops; i++) m->link_of[i] = -1;
-    m->poly = calloc(4 * orders + 8, sizeof(double));
     m->failed = -1;
     m->loose = m->base = m->unit = 1.0;
     return m;
@@ -232,7 +297,8 @@ static void freeze(Model *s, int on) {
 API void pm_link(Model *m, int number, Model *sub, int plan, int n, const int *from, const int *to, int n_fixed, const int *fixed,
                  const double *value, int n_tests, const int *tests, const double *expected, int n_results, const int *results) {
     while (number >= m->n_links) {
-        m->links = realloc(m->links, (m->n_links + 1) * sizeof(Link));
+        m->links = longer(m->links, m->n_links, sizeof(Link));
+        if (starved) return;
         memset(&m->links[m->n_links], 0, sizeof(Link));
         m->n_links++;
     }
@@ -243,8 +309,12 @@ API void pm_link(Model *m, int number, Model *sub, int plan, int n, const int *f
     l->here = ints(from, n), l->there = ints(to, n), l->fixed = ints(fixed, n_fixed), l->tests = ints(tests, n_tests);
     l->results = ints(results, n_results);
     l->value = reals(value, n_fixed), l->expected = reals(expected, n_tests);
-    l->when = calloc(n_rel + 1, sizeof(double)), l->next = calloc(n_rel + 1, sizeof(double));
+    l->when = zeros(n_rel + 1, sizeof(double)), l->next = zeros(n_rel + 1, sizeof(double));
     l->order = 0, l->beyond = 0.0;
+    if (starved) { /* as if there were no formula */
+        l->sub = NULL, l->n_results = 0;
+        return;
+    }
     if (sub && m->frozen) freeze(sub, 1);
 }
 
@@ -336,7 +406,8 @@ API long long pm_singular(Model *m) { return m->singular; }
 
 API void pm_curve(Model *m, int n, int n_breaks, const double *breaks, const double *coeffs, int extrapolation, int constant,
                   double start, double shift, double period) {
-    m->curves = realloc(m->curves, (m->n_curves + 1) * sizeof(Curve));
+    m->curves = longer(m->curves, m->n_curves, sizeof(Curve));
+    if (starved) return;
     Curve *c = &m->curves[m->n_curves++];
     c->n = n, c->n_breaks = n_breaks, c->extrapolation = extrapolation, c->constant = constant;
     c->start = start, c->shift = shift, c->period = period;
@@ -346,7 +417,8 @@ API void pm_curve(Model *m, int n, int n_breaks, const double *breaks, const dou
 API int pm_block(Model *m, int n, const int *unknown, const int *residual, int nnz, const int *row, const int *col, const int *entry,
                  int n0, const int *ops0, int nj, const int *opsj, int nk, const int *opsk, int nd, const int *opsd, int is_linear,
                  const double *nominal, int sweep) {
-    m->blocks = realloc(m->blocks, (m->n_blocks + 1) * sizeof(Block));
+    m->blocks = longer(m->blocks, m->n_blocks, sizeof(Block));
+    if (starved) return -1;
     Block *b = &m->blocks[m->n_blocks];
     memset(b, 0, sizeof(Block));
     b->n = n, b->nnz = nnz, b->is_linear = is_linear;
@@ -355,9 +427,9 @@ API int pm_block(Model *m, int n, const int *unknown, const int *residual, int n
     b->n0 = n0, b->nj = nj, b->nk = nk, b->nd = nd;
     b->ops0 = ints(ops0, n0), b->opsj = ints(opsj, nj), b->opsk = ints(opsk, nk), b->opsd = ints(opsd, nd);
     b->nominal = reals(nominal, n);
-    b->f = calloc(n, sizeof(double)), b->du = calloc(n, sizeof(double)), b->keep = calloc(n, sizeof(double));
-    b->good = calloc(n, sizeof(double));
-    b->last = calloc(nnz + 1, sizeof(double)), b->wide = calloc((size_t)n * m->orders, sizeof(double));
+    b->f = zeros(n, sizeof(double)), b->du = zeros(n, sizeof(double)), b->keep = zeros(n, sizeof(double));
+    b->good = zeros(n, sizeof(double));
+    b->last = zeros(nnz + 1, sizeof(double)), b->wide = zeros((size_t)n * m->orders, sizeof(double));
     b->lu.n = n;
     b->sweep = sweep;
     return m->n_blocks++;
@@ -365,7 +437,8 @@ API int pm_block(Model *m, int n, const int *unknown, const int *residual, int n
 
 API int pm_constraint(Model *m, int count, int n, const int *state, const int *residual, int nnz, const int *row, const int *col,
                       const int *entry, int n0, const int *ops0, int nj, const int *opsj, const double *weight) {
-    m->constraints = realloc(m->constraints, (m->n_constraints + 1) * sizeof(Constraint));
+    m->constraints = longer(m->constraints, m->n_constraints, sizeof(Constraint));
+    if (starved) return -1;
     Constraint *q = &m->constraints[m->n_constraints];
     memset(q, 0, sizeof(Constraint));
     q->n = n, q->m = count, q->nnz = nnz;
@@ -374,8 +447,8 @@ API int pm_constraint(Model *m, int count, int n, const int *state, const int *r
     q->n0 = n0, q->nj = nj;
     q->ops0 = ints(ops0, n0), q->opsj = ints(opsj, nj);
     q->weight = reals(weight, n);
-    q->a = calloc((size_t)count * (count + n), sizeof(double)), q->f = calloc(count, sizeof(double));
-    q->swap = calloc((size_t)count * n + 1, sizeof(double)), q->chosen = NULL, q->limit = 0.0;
+    q->a = zeros((size_t)count * (count + n), sizeof(double)), q->f = zeros(count, sizeof(double));
+    q->swap = zeros((size_t)count * n + 1, sizeof(double)), q->chosen = NULL, q->limit = 0.0;
     return m->n_constraints++;
 }
 
@@ -428,7 +501,8 @@ static int worn(Model *m) {
 }
 
 API int pm_history(Model *m, int source, int steady) {
-    m->history = realloc(m->history, (m->n_history + 1) * sizeof(History));
+    m->history = longer(m->history, m->n_history, sizeof(History));
+    if (starved) return -1;
     History *h = &m->history[m->n_history];
     memset(h, 0, sizeof(History));
     h->source = source, h->steady = steady;
@@ -441,7 +515,8 @@ API void pm_history_clear(Model *m) {
 }
 
 API int pm_belt(Model *m, int track, int inlet, int outlet, int far, int n, const double *place, const double *content) {
-    m->belts = realloc(m->belts, (m->n_belts + 1) * sizeof(Belt));
+    m->belts = longer(m->belts, m->n_belts, sizeof(Belt));
+    if (starved) return -1;
     Belt *w = &m->belts[m->n_belts];
     memset(w, 0, sizeof(Belt));
     w->track = track, w->inlet = inlet, w->outlet = outlet, w->far = far, w->n_place = n;
@@ -496,29 +571,38 @@ static void remember(Model *m, double begin, double origin, double end) {
 }
 
 API int pm_loop(Model *m, int plan, int n, const int *var, const int *follows, int early, const int *logical) {
-    m->loops = realloc(m->loops, (m->n_loops + 1) * sizeof(Loop));
+    m->loops = longer(m->loops, m->n_loops, sizeof(Loop));
+    if (starved) return -1;
     Loop *l = &m->loops[m->n_loops];
-    l->plan = plan, l->n = n, l->var = ints(var, n), l->follows = ints(follows, n * n), l->old = calloc(3 * n + 3, sizeof(double));
-    l->other = l->old + n + 1, l->keep = l->other + n + 1, l->early = early, l->logical = ints(logical, n);
-    return m->n_loops++;
+    l->plan = plan, l->n = n, l->var = ints(var, n), l->follows = ints(follows, n * n), l->old = zeros(3 * n + 3, sizeof(double));
+    l->early = early, l->logical = ints(logical, n);
+    m->n_loops++;
+    if (starved) return -1;
+    l->other = l->old + n + 1, l->keep = l->other + n + 1;
+    return m->n_loops - 1;
 }
 
 /* kind 0: operations, given by offset and length in `pool` for order 0 and for the others; 1: arg <- value; 2: block;
  * 3: loop */
 API int pm_plan(Model *m, int steps, const int *kind, const int *arg, const int *from0, const int *len0, const int *fromk,
                 const int *lenk, const int *pool) {
-    m->plans = realloc(m->plans, (m->n_plans + 1) * sizeof(Plan));
+    m->plans = longer(m->plans, m->n_plans, sizeof(Plan));
+    if (starved) return -1;
     Plan *p = &m->plans[m->n_plans];
-    p->steps = steps, p->core = p->tail = -1;
+    p->steps = 0, p->core = p->tail = -1;
     p->kind = ints(kind, steps), p->arg = ints(arg, steps);
     p->len0 = ints(len0, steps), p->lenk = ints(lenk, steps);
-    p->list0 = calloc(steps + 1, sizeof(int *)), p->listk = calloc(steps + 1, sizeof(int *));
+    p->list0 = zeros(steps + 1, sizeof(int *)), p->listk = zeros(steps + 1, sizeof(int *));
+    m->n_plans++;
+    if (starved) return -1;
+    p->steps = steps;
     for (int i = 0; i < steps; i++) {
         p->list0[i] = ints(pool + from0[i], kind[i] == 0 ? len0[i] : 0);
         p->listk[i] = ints(pool + fromk[i], kind[i] == 0 ? lenk[i] : 0);
+        if (starved) return -1;
         if (kind[i] == 1) p->list0[i][0] = from0[i];
     }
-    return m->n_plans++;
+    return m->n_plans - 1;
 }
 
 API void pm_split(Model *m, int plan, int core, int tail) { m->plans[plan].core = core, m->plans[plan].tail = tail; }
@@ -533,12 +617,13 @@ API void pm_watch(Model *m, int n, const int *slots, const double *floors, const
     m->shown = ints(shown, n), m->slope_of = ints(slope_of, n), m->terms = ints(terms, n + 1), m->term = ints(term, terms[n]);
     m->n_watch = n;
     m->watch = ints(slots, n), m->floor_ = reals(floors, n), m->rest = reals(floors, n), m->watch_tol = tol;
-    m->size = calloc(n + 1, sizeof(double)), m->jumps = calloc(n + 1, sizeof(int));
-    m->off = calloc(n + 1, sizeof(double)), m->haze = calloc(n + 1, sizeof(double));
-    m->slaved = calloc(n + 1, sizeof(int));
+    m->size = zeros(n + 1, sizeof(double)), m->jumps = zeros(n + 1, sizeof(int));
+    m->off = zeros(n + 1, sizeof(double)), m->haze = zeros(n + 1, sizeof(double));
+    m->slaved = zeros(n + 1, sizeof(int));
+    m->guess = zeros(n + 1, sizeof(double)), m->left = zeros(m->n_chain + 1, sizeof(double));
+    m->first_slope = zeros(m->n_chain + 1, sizeof(double));
+    if (starved) return;
     for (int i = 0; i < n; i++) m->floor_[i] = fabs(floors[i]);
-    m->guess = calloc(n + 1, sizeof(double)), m->left = calloc(m->n_chain + 1, sizeof(double));
-    m->first_slope = calloc(m->n_chain + 1, sizeof(double));
 }
 
 static void lu_free(Factor *f) {
@@ -1104,8 +1189,13 @@ static void row_put(Row *r, int col, double v) {
         return;
     }
     if (r->n == r->room) {
-        r->room = 2 * r->room + 8;
-        r->col = realloc(r->col, r->room * sizeof(int)), r->val = realloc(r->val, r->room * sizeof(double));
+        const size_t room = 2 * (size_t)r->room + 8;
+        int *c = larger(r->col, room * sizeof(int));
+        if (c) r->col = c;
+        double *d = larger(r->val, room * sizeof(double));
+        if (d) r->val = d;
+        if (!c || !d) return;
+        r->room = (int)room;
     }
     memmove(r->col + lo + 1, r->col + lo, (r->n - lo) * sizeof(int));
     memmove(r->val + lo + 1, r->val + lo, (r->n - lo) * sizeof(double));
@@ -1113,14 +1203,11 @@ static void row_put(Row *r, int col, double v) {
 }
 
 /* Order of elimination with little fill-in (Markowitz) and pivots of at least a tenth of their row. */
-static int lu_analyse(Factor *f, int nnz, const int *row, const int *col, const double *value) {
+static int lu_order(Factor *f, int nnz, const int *row, const int *col, const double *value, Row *rows, Row *low, int *count,
+                    int *used, double *biggest) {
     const int n = f->n;
-    lu_free(f);
-    Row *rows = calloc(n, sizeof(Row)), *low = calloc(n, sizeof(Row));
-    int *count = calloc(n, sizeof(int)), *used = calloc(n, sizeof(int)), bad = 0;
-    f->row_of = malloc(n * sizeof(int)), f->col_of = malloc(n * sizeof(int));
+    int bad = 0;
     for (int i = 0; i < nnz; i++) row_put(&rows[row[i]], col[i], value[i]);
-    double *biggest = calloc(n, sizeof(double));
     for (int i = 0; i < n; i++)
         for (int j = 0; j < rows[i].n; j++) {
             count[rows[i].col[j]]++;
@@ -1185,37 +1272,55 @@ static int lu_analyse(Factor *f, int nnz, const int *row, const int *col, const 
             }
         }
     }
-    if (!bad) {
-        int *place = malloc(n * sizeof(int)), total = 0;
-        for (int i = 0; i < n; i++) place[f->col_of[i]] = i;
-        for (int i = 0; i < n; i++) total += rows[i].n + low[i].n;
-        f->start = malloc((n + 1) * sizeof(int)), f->diag = malloc(n * sizeof(int));
-        f->col = malloc((total + 1) * sizeof(int)), f->val = calloc(total + 1, sizeof(double));
-        f->work = calloc(2 * n + 1, sizeof(double));
-        int pos = 0;
-        for (int i = 0; i < n; i++) {
-            Row *u = &rows[f->row_of[i]], *l = &low[f->row_of[i]];
-            f->start[i] = pos;
-            for (int j = 0; j < l->n; j++) f->col[pos++] = l->col[j];
-            f->diag[i] = pos;
-            f->col[pos++] = i;
-            for (int j = 0; j < u->n; j++)
-                if (place[u->col[j]] != i) f->col[pos++] = place[u->col[j]];
-        }
-        f->start[n] = pos;
-        int *back = malloc(n * sizeof(int));
-        for (int i = 0; i < n; i++) back[f->row_of[i]] = i;
-        f->where = malloc((nnz + 1) * sizeof(int));
-        for (int e = 0; e < nnz; e++) {
-            int i = back[row[e]], j = place[col[e]];
-            for (int k = f->start[i]; k < f->start[i + 1]; k++)
-                if (f->col[k] == j) f->where[e] = k;
-        }
-        free(back), free(place);
-        f->ready = 1;
+    return bad || starved;
+}
+
+/* The pattern of L and U by rows, and where each entry of the matrix goes; `place` and `back` have room for n numbers. */
+static int lu_pattern(Factor *f, int nnz, const int *row, const int *col, const Row *rows, const Row *low, int *place, int *back) {
+    const int n = f->n;
+    int total = 0, pos = 0;
+    for (int i = 0; i < n; i++) total += rows[i].n + low[i].n;
+    f->start = raw((n + 1) * sizeof(int)), f->diag = raw(n * sizeof(int));
+    f->col = raw((total + 1) * sizeof(int)), f->val = zeros(total + 1, sizeof(double));
+    f->work = zeros(2 * n + 1, sizeof(double)), f->where = raw((nnz + 1) * sizeof(int));
+    if (starved) return 1;
+    for (int i = 0; i < n; i++) place[f->col_of[i]] = i, back[f->row_of[i]] = i;
+    for (int i = 0; i < n; i++) {
+        const Row *u = &rows[f->row_of[i]], *l = &low[f->row_of[i]];
+        f->start[i] = pos;
+        for (int j = 0; j < l->n; j++) f->col[pos++] = l->col[j];
+        f->diag[i] = pos;
+        f->col[pos++] = i;
+        for (int j = 0; j < u->n; j++)
+            if (place[u->col[j]] != i) f->col[pos++] = place[u->col[j]];
     }
-    for (int i = 0; i < n; i++) free(rows[i].col), free(rows[i].val), free(low[i].col), free(low[i].val);
-    free(rows), free(low), free(count), free(used), free(biggest);
+    f->start[n] = pos;
+    for (int e = 0; e < nnz; e++) {
+        int i = back[row[e]], j = place[col[e]];
+        for (int k = f->start[i]; k < f->start[i + 1]; k++)
+            if (f->col[k] == j) f->where[e] = k;
+    }
+    f->ready = 1;
+    return 0;
+}
+
+static void rows_free(Row *rows, int n) {
+    if (rows)
+        for (int i = 0; i < n; i++) free(rows[i].col), free(rows[i].val);
+    free(rows);
+}
+
+static int lu_analyse(Factor *f, int nnz, const int *row, const int *col, const double *value) {
+    const int n = f->n;
+    lu_free(f);
+    Row *rows = zeros(n, sizeof(Row)), *low = zeros(n, sizeof(Row));
+    int *count = zeros(n, sizeof(int)), *used = zeros(n, sizeof(int));
+    double *biggest = zeros(n, sizeof(double));
+    f->row_of = raw(n * sizeof(int)), f->col_of = raw(n * sizeof(int));
+    int bad = starved || lu_order(f, nnz, row, col, value, rows, low, count, used, biggest);
+    if (!bad) bad = lu_pattern(f, nnz, row, col, rows, low, count, used);
+    rows_free(rows, n), rows_free(low, n);
+    free(count), free(used), free(biggest);
     return bad;
 }
 
@@ -1248,9 +1353,10 @@ static int lu_refactor(Factor *f, int nnz, const double *value) {
 static int dense_factor(Factor *f, int nnz, const int *row, const int *col, const double *value) {
     const int n = f->n;
     lu_free(f);
-    double *a = f->dense = calloc((size_t)n * n + 1, sizeof(double));
-    f->dense_row = malloc((n + 1) * sizeof(int)), f->dense_col = malloc((n + 1) * sizeof(int));
-    f->work = calloc(2 * n + 1, sizeof(double));
+    double *a = f->dense = zeros((size_t)n * n + 1, sizeof(double));
+    f->dense_row = raw((n + 1) * sizeof(int)), f->dense_col = raw((n + 1) * sizeof(int));
+    f->work = zeros(2 * n + 1, sizeof(double));
+    if (starved) return 1;
     for (int e = 0; e < nnz; e++) {
         if (!isfinite(value[e])) return 1;
         a[(size_t)row[e] * n + col[e]] += value[e];
@@ -1371,7 +1477,12 @@ static double residual(Model *m, Block *b, const double *row_max) {
 /* Newton's method for the values; the factors stay for the higher orders */
 static int solve0(Model *m, Block *b) {
     const int n = b->n;
-    double *value = malloc((b->nnz + n) * sizeof(double)), *row_max = value + b->nnz;
+    double *value = raw((b->nnz + n) * sizeof(double));
+    if (!value) {
+        m->failed = (int)(b - m->blocks);
+        return 1;
+    }
+    double *row_max = value + b->nnz;
     double before = INFINITY, norm = residual(m, b, NULL);
     int bad = 1;
     for (int it = 0; it < 60; it++) {
@@ -1492,7 +1603,8 @@ static int solve_loop(Model *m, Loop *l) {
         int changed = 0;
         for (int i = 0; i < l->n; i++) l->old[i] = C(l->var[i])[0];
         if (!before && it > 3) {
-            before = malloc(all * sizeof(double));
+            before = raw(all * sizeof(double));
+            if (!before) return 1;
             memcpy(before, m->c, all * sizeof(double));
         }
         if (pm_values_from(m, l->plan, 0)) {
@@ -1520,7 +1632,8 @@ static int solve_loop(Model *m, Loop *l) {
     int bad = 1;
     if (q && !many) {
         if (!before) {
-            before = malloc(all * sizeof(double));
+            before = raw(all * sizeof(double));
+            if (!before) return 1;
             memcpy(before, m->c, all * sizeof(double));
         }
         bad = try_all(m, l, q, free_, before);
@@ -1594,8 +1707,10 @@ API void pm_residual(Model *m, int block, double *f, double *jacobian) {
  * Returns 0, the number of the failed step + 1, or -1 if it goes on for ever. */
 API int pm_event(Model *m, int plan, int n_pre, const int *pre, const int *now, int n_reinit, const int *active, const int *state,
                  const int *value, int n_flags, const int *flags, int *rounds) {
-    double *fresh = malloc((n_reinit + 1) * sizeof(double));
+    double *fresh = raw((n_reinit + 1) * sizeof(double));
     int bad = 0;
+    *rounds = 1;
+    if (!fresh) return 1;
     for (*rounds = 1;; ++*rounds) {
         m->attempt = *rounds, m->unsettled = 0;
         if ((bad = pm_values_from(m, plan, 0))) break;
@@ -1741,7 +1856,8 @@ API void pm_order(Model *m, int plan, int k) { one_order(m, &m->plans[plan], k);
 /* Derivatives of the slots d with respect to the slots x, by rows: the coefficients of order 1 are linear in one another. */
 API void pm_jacobian(Model *m, int plan, int n, const int *x, const int *d, double *out) {
     Plan *p = &m->plans[m->plans[plan].core < 0 ? plan : m->plans[plan].core];
-    double *base = malloc((n + 1) * sizeof(double));
+    double *base = raw((n + 1) * sizeof(double));
+    if (!base) return;
     for (int i = 0; i < n; i++) C(x[i])[1] = 0.0;
     one_order(m, p, 1);
     for (int i = 0; i < n; i++) base[i] = C(d[i])[1];
@@ -2364,26 +2480,33 @@ typedef struct {
     long long tried, taken, rounds, jacobians;
 } Stiff;
 
+API void pm_stiff_free(Stiff *q);
+
 API Stiff *pm_stiff_new(int s, int top, int n, const int *free_, const int *slope, int all, const int *state, const double *usual, const double *abs_,
                         const double *project, const double *full, const double *last, const int *kind, const double *value,
                         const double *vectors, const double *back) {
-    Stiff *q = calloc(1, sizeof(Stiff));
+    Stiff *q = zeros(1, sizeof(Stiff));
+    if (!q) return NULL;
     q->s = s, q->top = top, q->n = n, q->all = all;
     q->free = ints(free_, n), q->slope = ints(slope, n), q->state = ints(state, all), q->usual = reals(usual, all);
     q->abs = reals(abs_, n), q->project = reals(project, s * (top + 1)), q->full = reals(full, s * (top + 1));
     q->last = reals(last, top + 1), q->kind = ints(kind, s), q->value = reals(value, 2 * s);
     q->vectors = reals(vectors, 2 * s * s), q->back = reals(back, 2 * s * s);
-    q->jac = calloc((size_t)n * n + 1, sizeof(double)), q->lu = calloc((size_t)2 * s * n * n + 1, sizeof(double));
-    q->pivot = calloc((size_t)s * n + 1, sizeof(int));
+    q->jac = zeros((size_t)n * n + 1, sizeof(double)), q->lu = zeros((size_t)2 * s * n * n + 1, sizeof(double));
+    q->pivot = zeros((size_t)s * n + 1, sizeof(int));
     int m = top + 1;
-    q->a = calloc((size_t)s * n + 1, sizeof(double)), q->coef = calloc((size_t)m * n + 1, sizeof(double));
-    q->f = calloc((size_t)m * n + 1, sizeof(double)), q->r = calloc((size_t)s * n + 1, sizeof(double));
-    q->w = calloc((size_t)2 * s * n + 1, sizeof(double)), q->start = calloc(n + 1, sizeof(double));
-    q->before = calloc(all + 1, sizeof(double)), q->last_coef = calloc((size_t)m * n + 1, sizeof(double));
-    q->unit = calloc(m + 1, sizeof(double)), q->tmp = calloc(4 * (size_t)n + m + 1, sizeof(double));
-    q->noise = calloc(n + 1, sizeof(double)), q->shift = calloc(n + 1, sizeof(double));
+    q->a = zeros((size_t)s * n + 1, sizeof(double)), q->coef = zeros((size_t)m * n + 1, sizeof(double));
+    q->f = zeros((size_t)m * n + 1, sizeof(double)), q->r = zeros((size_t)s * n + 1, sizeof(double));
+    q->w = zeros((size_t)2 * s * n + 1, sizeof(double)), q->start = zeros(n + 1, sizeof(double));
+    q->before = zeros(all + 1, sizeof(double)), q->last_coef = zeros((size_t)m * n + 1, sizeof(double));
+    q->unit = zeros(m + 1, sizeof(double)), q->tmp = zeros(4 * (size_t)n + m + 1, sizeof(double));
+    q->noise = zeros(n + 1, sizeof(double)), q->shift = zeros(n + 1, sizeof(double));
     q->lu_h = -1.0, q->wait = 3;
     q->seen = NULL;
+    if (starved) {
+        pm_stiff_free(q);
+        return NULL;
+    }
     return q;
 }
 
@@ -2749,7 +2872,8 @@ static int stiff_step(Model *m, Stiff *q, int plan, int clock, double t, double 
 }
 
 static void find_slopes(Model *m, Stiff *q) {
-    q->seen = calloc(q->n + 1, sizeof(int));
+    q->seen = zeros(q->n + 1, sizeof(int));
+    if (!q->seen) return;
     for (int i = 0; i < q->n; i++) {
         q->seen[i] = -1;
         for (int j = 0; j < m->n_watch; j++)
@@ -2766,8 +2890,9 @@ API int pm_stiff_run(Model *m, Stiff *q, int plan, int clock, double stop, doubl
     int done = 0, failures = 0;
     double *t = C(clock);
     m->clock = clock;
-    if (!q->seen) find_slopes(m, q);
     *why = 2;
+    if (!q->seen) find_slopes(m, q);
+    if (!q->seen) return 0;
     while (done < most) {
         if (m->full) {
             *why = 5;
@@ -2869,23 +2994,28 @@ API int pm_stiff_run(Model *m, Stiff *q, int plan, int clock, double stop, doubl
 /* the steps of a plan after blocks that are solved first */
 API int pm_plan_after(Model *m, int plan, int n, const int *blocks) {
     const int core = m->plans[plan].core < 0 ? -1 : pm_plan_after(m, m->plans[plan].core, n, blocks);
-    m->plans = realloc(m->plans, (m->n_plans + 1) * sizeof(Plan));
+    if (starved) return -1;
+    m->plans = longer(m->plans, m->n_plans, sizeof(Plan));
+    if (starved) return -1;
     Plan *p = &m->plans[m->n_plans], *q = &m->plans[plan];
-    int steps = p->steps = q->steps + n;
-    p->core = core, p->tail = q->tail;
-    p->kind = malloc((steps + 1) * sizeof(int)), p->arg = malloc((steps + 1) * sizeof(int));
-    p->len0 = calloc(steps + 1, sizeof(int)), p->lenk = calloc(steps + 1, sizeof(int));
-    p->list0 = calloc(steps + 1, sizeof(int *)), p->listk = calloc(steps + 1, sizeof(int *));
+    const int steps = q->steps + n;
+    p->steps = 0, p->core = core, p->tail = q->tail;
+    p->kind = raw((steps + 1) * sizeof(int)), p->arg = raw((steps + 1) * sizeof(int));
+    p->len0 = zeros(steps + 1, sizeof(int)), p->lenk = zeros(steps + 1, sizeof(int));
+    p->list0 = zeros(steps + 1, sizeof(int *)), p->listk = zeros(steps + 1, sizeof(int *));
+    m->n_plans++;
+    if (starved) return -1;
+    p->steps = steps;
     for (int i = 0; i < n; i++) p->kind[i] = 2, p->arg[i] = blocks[i], p->list0[i] = ints(NULL, 0), p->listk[i] = ints(NULL, 0);
     for (int i = 0; i < q->steps; i++) {
         int j = i + n;
         p->kind[j] = q->kind[i], p->arg[j] = q->arg[i], p->len0[j] = q->len0[i], p->lenk[j] = q->lenk[i];
         p->list0[j] = ints(q->list0[i], q->kind[i] == 1 ? 1 : q->len0[i]), p->listk[j] = ints(q->listk[i], q->lenk[i]);
     }
-    return m->n_plans++;
+    return m->n_plans - 1;
 }
 
-API int pm_version(void) { return 11; }
+API int pm_version(void) { return 12; }
 
 #ifdef PM_PYTHON
 /* An empty module, so that the usual tools build this file; `kernel.py` opens it with ctypes. */

@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 import shlex
+import struct
 import subprocess
 import sys
 import time
@@ -39,6 +40,28 @@ def expect(what: str, truth: bool, text: str = "") -> None:
 
 def numbers(text: str) -> list[float]:
     return [float(x) for x in re.findall(r"(?<![\w.])[-+]?\d+\.\d+(?:[eE][-+]?\d+)?", text)]
+
+
+def protections(program: Path) -> set[str]:
+    """What the start program for Linux tells the system in its header: `pie`, an address that differs from run to run, and
+    `relro` and `now`, tables of addresses that nobody can change once it runs."""
+    with program.open("rb") as f:
+        head = f.read(64)
+        if head[:5] != b"\x7fELF\x02":  # not Linux
+            return set()
+        kind, start, size, count = struct.unpack_from("<H14xQ14xHH", head, 16)
+        found = {"pie"} if kind == 3 else set()
+        for i in range(count):
+            f.seek(start + i * size)
+            part, _, offset, _, _, length = struct.unpack("<IIQQQQ", f.read(40))
+            if part == 0x6474E552:
+                found.add("relro")
+            if part == 2:
+                f.seek(offset)
+                entries = struct.iter_unpack("<qQ", f.read(length // 16 * 16))
+                if any(tag == 24 or tag == 30 and v & 8 or tag == 0x6FFFFFFB and v & 1 for tag, v in entries):
+                    found.add("now")
+    return found
 
 
 def beside(command: list[str], work: Path) -> None:
@@ -70,6 +93,9 @@ def main() -> int:
     command = [*shlex.split(args.prefix), str(args.program.resolve())]
     args.work.mkdir(parents=True, exist_ok=True)
 
+    if "-linux-" in args.program.name:
+        found = protections(args.program)
+        expect("the start program is protected", found == {"pie", "relro", "now"}, str(found))
     info = run(command, "--build-info")
     print(info)
     expect("the kernel is compiled", "kernel: compiled" in info, info)

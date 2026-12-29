@@ -50,7 +50,11 @@ jobs:
           echo "VIRTUAL_ENV=$RUNNER_TEMP/env" >> "$GITHUB_ENV"
           export VIRTUAL_ENV="$RUNNER_TEMP/env"
           uv build --wheel --python "$VIRTUAL_ENV" --out-dir "$RUNNER_TEMP/wheel"
-          uv pip install ${{ matrix.platform && format('--python-platform {0}', matrix.platform) || '' }} "$(ls "$RUNNER_TEMP"/wheel/*.whl)[plot]" pyinstaller==6.22.3
+          if [ "$(uname)" = Linux ]; then  # the ready-made start program has a fixed address in memory
+            export PYINSTALLER_COMPILE_BOOTLOADER=1 PYI_STATIC_ZLIB=1 CC="gcc -fPIE -pie -Wl,-z,relro,-z,now"
+            own="--no-binary pyinstaller"
+          fi
+          uv pip install ${own:-} ${{ matrix.platform && format('--python-platform {0}', matrix.platform) || '' }} "$(ls "$RUNNER_TEMP"/wheel/*.whl)[plot]" pyinstaller==6.22.3
           uv pip list
       - name: Build
         run: uv run --no-project --active python tools/standalone/build.py dist

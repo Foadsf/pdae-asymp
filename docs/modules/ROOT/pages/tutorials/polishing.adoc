@@ -5,7 +5,7 @@ A rotor with five lobes hangs in a round tank. Current flows from the rotor thro
 More current means more metal removed.
 At the tips the current is highest, in the recesses it is lowest. How different are they?
 
-image::polishing-still.webp[Lines of current from a lobed rotor to the wall of a tank,title="Electropolishing. Cut through bath and rotor; between two lines flows the same current. The colour is the current, divided by its mean on the rotor."]
+video::polishing.mp4[poster=polishing-still.webp,opts="autoplay,loop,muted",title="From electropolishing to plasma polishing and back: the resistance of the surface grows from `Wa = 0.05` to 2. Between two lines flows the same current. The colour in the bath is the current there, on the rotor the current through its surface, both divided by the mean on the rotor."]
 
 == The model
 

@@ -145,7 +145,7 @@ def wafer() -> None:
             stage.add(relief(x + 2.28 * (n - 1), y, 0.15 * now, tint), "polished", rough=0.07)
             edge = relief(np.stack([x[-1], x[-1]]) + 2.28 * (n - 1), np.stack([y[-1], y[-1]]), np.stack([0.15 * now[-1] - 0.022, 0.15 * now[-1]]), "#aeb6c4")
             stage.add(edge, "metal")
-        return stage.on_stage(1280, 800, samples=4, over=2)
+        return stage.on_stage(1280, 800, samples=8, over=2)
 
     film("wafer-modes", there_and_back(frame, frames), frames)
     legend("wafer-modes", ("up or down", SIGNED, {0: "down", 0.5: "0", 1: "up"}))

@@ -9,7 +9,7 @@ Slower water flows back along the wall, and two vortices appear.
 They carry the heat into the middle of the tube.
 How much does that help?
 
-image::coiled-tube-still.webp[Speed and temperature in a cut through a coiled tube,title="Cut through the tube at a Dean number of 500. The surface stands out where the water is fast. Its colour is the temperature, the dots mark the flow across the tube."]
+video::coiled-tube.mp4[poster=coiled-tube-still.webp,opts="autoplay,loop,muted",title="Cut through the tube at a Dean number of 500. The surface stands out where the water is fast. Its colour is the temperature. The dots drift with the flow across the tube."]
 
 == The model
 

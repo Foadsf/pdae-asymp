@@ -76,7 +76,7 @@ def shield() -> None:
 
     fields = CubicSpline(heater, kept("heat_shield", values)["T"])
     x, y = r * np.cos(phi), r * np.sin(phi)
-    stage = Stage(eye=(-0.35, -3.1, 2.25), at=(0, -0.03, -0.06), view=39, ground=-0.62, mirror=0.25, bloom=0.35, lamps=[
+    stage = Stage(eye=(-0.35, -3.1, 2.25), at=(0, -0.03, -0.06), view=39, ground=-0.62, mirror=0.25, glows=True, bloom=0.35, lamps=[
         Lamp((-2.6, 0.6, 2.8), 2.0, 1.4, 0.55, "#eaf0ff"), Lamp((2.8, -1.4, 1.2), 1.6, 1.6, 0.25, "#c9dcff"), Lamp((0.4, 3.0, 1.4), 4.0, 0.5, 0.35, "#f2f6ff")])  # fmt: skip
     fixed = []
     for k in range(3):
@@ -93,7 +93,7 @@ def shield() -> None:
     def frame(k: int) -> np.ndarray:
         hot = 900 - 500 * np.cos(2 * np.pi * k / frames)
         t = fields(hot)
-        stage.clear().add(fixed, "metal", rough=0.25)
+        stage.clear().add(fixed, "metal", rough=0.5)
         for side in (1, -1):
             tint = EMBER(0.10 + 0.90 * heat(t))[..., :3]
             face = relief(x, y, side * thin + 0 * x, tint, glow=0.75 * heat(t) ** 2.2)
@@ -108,7 +108,7 @@ def shield() -> None:
         lamp = relief(q * np.cos(turn), q * np.sin(turn), 0 * q * turn - 0.42, EMBER(0.10 + 0.90 * heat(hot))[:3], glow=1.2 * heat(hot) ** 2.2)
         lamp.normals = np.tile([0.0, 0.0, 1.0], (len(lamp.points), 1))
         stage.add(lamp, "dull")
-        return stage.on_stage(1280, 800, samples=4, over=2)
+        return stage.on_stage(1280, 800, samples=8, over=2)
 
     film("heat-shield", there_and_back(frame, frames), frames, still=frames // 2)
     legend("heat-shield", ("temperature in K", EMBER, {0.10 + 0.90 * heat(t): f"{t:g}" for t in (300, 600, 900, 1200)}))

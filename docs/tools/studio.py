@@ -284,6 +284,7 @@ class Stage:
     sky: tuple[str, str] = ("#1c2230", "#8c97ad")
     shadow: float = 0.75
     mirror: float = 0.0  # how much the ground reflects
+    glows: bool | None = None  # whether things light the ground; a film in which they start to glow has to say so
     bloom: float = 0.0
     beams: list[tuple] = field(default_factory=list)  # (from, to, radius there, radius here, colour, strength): glowing air
     things: list[tuple[Thing, tuple]] = field(default_factory=list)
@@ -377,7 +378,7 @@ class Stage:
         camera = np.array([eye, right * t * wide / high, up * t, ahead, [self.lens, far, 0]])
         scene = self._scene()
         size = 0.5 * np.linalg.norm(np.ptp(np.concatenate([p.points[:: max(len(p.points) // 500, 1)] for p, _ in self.things]), axis=0))
-        glows = any(np.max(t.glow) > 0.5 and (t.picture is None or t.picture[..., 3].max() > 0) for t, _ in self.things)
+        glows = self.glows if self.glows is not None else any(np.max(t.glow) > 0.5 and (t.picture is None or t.picture[..., 3].max() > 0) for t, _ in self.things)
         ground = np.array([self.ground is not None, self.ground or 0, 0.5, 0.5, 0.5, self.mirror, 0.12, glows], dtype=float)
         sky = np.array([linear(c) for c in self.sky])
         colour, light, shine, cover, shape = tracer.render(
@@ -461,7 +462,7 @@ class Stage:
             wide, high = wide // 2, high // 2
         elif size := float(os.environ.get("STUDIO_SIZE", 0)):  # smaller films, for a busy computer
             wide, high = (2 * round(size * n / 2) for n in (wide, high))
-            samples = min(samples, 3)
+            samples = min(samples, int(os.environ.get("STUDIO_SAMPLES", 3)))
         if os.environ.get("STUDIO_STILL"):
             samples = max(samples, 12)
         p = self.picture(wide, high, samples, over, clean=clean)
@@ -571,7 +572,7 @@ def lines(values: np.ndarray, levels, width: float = 1.6) -> np.ndarray:
 def film(name: str, draw: Callable[[int], np.ndarray], frames: int, still: int = 0, **options) -> None:
     """Draw and encode all frames, and keep one as the poster `name-still.webp`.
     STUDIO_DRAFT=n draws every n-th only; 0 draws one small picture into the folder STUDIO_CACHE, to try out a view.
-    STUDIO_STILL=1 draws only the poster."""
+    STUDIO_STILL=1 draws only the poster. STUDIO_SIZE=0.8 makes a smaller film with 3 samples of light, or as many as STUDIO_SAMPLES says."""
     step = int(os.environ.get("STUDIO_DRAFT", "1"))
     first = draw(still)
     if not step:

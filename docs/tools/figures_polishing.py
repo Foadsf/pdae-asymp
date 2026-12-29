@@ -60,14 +60,14 @@ def main() -> None:
         t = part * 8 - i
         dl, dp = ((1 - t) * q[i] + t * q[i + 1] for q in (vl, vs))
         current = np.hypot(dl, dp) / stretch(ll, ss)
-        size = np.trapezoid(current[0] * stretch(0, s), s) / np.trapezoid(stretch(0, s), s)  # mean on the rotor
+        size = np.trapezoid(-dl[0], s) / np.trapezoid(stretch(0, s), s)  # mean on the rotor
         value = RegularGridInterpolator((far, s), current / size)
         shade = lambda q: LOAD(np.clip((q - 0.0) / 2.0, 0, 1))[..., :3]  # noqa: E731
 
         a, b = np.meshgrid(far, phi, indexing="ij")
         x, y = place(np.exp(a), b)
         bath = relief(x, y, np.zeros_like(x), 0.55 * shade(value((a, (5 * b) % (2 * np.pi)))) + 0.02, glow=0.25)
-        tone = shade(value((np.zeros_like(phi), (5 * phi) % (2 * np.pi))))
+        tone = shade(np.interp((5 * phi) % (2 * np.pi), s, -dl[0] / stretch(0, s) / size))  # what flows along the wall does not polish
         px, py = place(1.0, phi)
         z = np.linspace(-0.02, HIGH - 0.03, 5)
         wall = relief(np.tile(px, (5, 1)), np.tile(py, (5, 1)), np.tile(z[:, None], (1, len(phi))), np.tile(tone, (5, 1, 1)))

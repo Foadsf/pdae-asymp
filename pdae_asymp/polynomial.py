@@ -1249,6 +1249,7 @@ class _Equation:
                     trace = np.tensordot(trace, _nodes(many)[1], axes=(0, 1))
                 out[name] = float(np.max(np.abs(trace)))
         return out
+
     def common(self, x: np.ndarray) -> np.ndarray | None:
         """The value of a factor in the coordinates that all terms share, or None.
 
@@ -1322,6 +1323,7 @@ def _weights(equations: list[_Equation], fields: set[str]) -> tuple[np.ndarray, 
     lowest = np.append(np.ones(dims), np.zeros(len(names)))
     found = linprog(lowest, A_eq=np.array(rows), b_eq=np.zeros(len(rows)), bounds=limits)
     return (found.x[:dims], dict(zip(names, found.x[dims:]))) if found.success else None
+
 
 class _Block:
     """Unknowns that are computed together, with their equations; the unknowns of earlier blocks are known then."""
@@ -1539,6 +1541,7 @@ def _best_powers(eq: _Equation, closest: np.ndarray, taylor: np.ndarray, matched
             v = np.tensordot(v, np.vander(nodes, n + 1, increasing=True), axes=(0, 1))
         errors.append(np.max(np.abs(v - given)))
     return series if errors[0] <= max(2 * errors[1], 1e-14 * np.max(np.abs(given))) else best
+
 
 def _stack(parts: list, n: int) -> _Relations:
     if not parts:
@@ -1769,10 +1772,8 @@ class _Relations:
     rhs: np.ndarray
 
 
-
 def _general_solution(r: _Relations, weight: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """All solutions c = c0 + Z q of the relations, and the largest contradiction."""
-
     if r.matrix.nnz <= 40 * max(len(r.rhs), 1):
         return _eliminate(r, r.matrix.shape[1], weight)
     # Nonlinear equations couple all coefficients; an orthogonal factorisation is faster then.

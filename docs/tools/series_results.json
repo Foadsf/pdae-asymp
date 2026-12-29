@@ -292,11 +292,11 @@
    {
     "series": "powers",
     "status": "not_converged",
-    "seconds": 8.3,
+    "seconds": 9.7,
     "coefficients": 1326,
     "expansions": 1,
-    "estimate": 100.0,
-    "error": 5e+62
+    "estimate": 18.0,
+    "error": 8.3
    },
    {
     "series": "x = chebyshev",
@@ -347,11 +347,11 @@
    {
     "series": "powers",
     "status": "converged",
-    "seconds": 0.0,
+    "seconds": 0.1,
     "coefficients": 21,
     "expansions": 1,
-    "estimate": 7.7e-15,
-    "error": 5.2e-15
+    "estimate": 8.5e-15,
+    "error": 9.4e-15
    },
    {
     "series": "x = chebyshev",

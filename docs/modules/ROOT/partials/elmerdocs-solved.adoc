@@ -17,13 +17,13 @@ The equations leave a constant free; here the mean along the line y = 0.5 is zer
 |T at (0, 0)
 |-0.01261793 (exact)
 |-0.01261793
-|4e-06
-.2+|5e-07
-.2+|4
+|1e-09
+.2+|1e-09
+.2+|0
 |T at (0.5, 0.25)
 |0.01517950 (exact)
 |0.01517950
-|7e-07
+|3e-09
 
 .2+|ElmerParam
 .2+|xref:attachment$elmer/rosenbrock.pmo[Lowest point of the function of Rosenbrock] + 
@@ -141,9 +141,9 @@ The document leaves the shape open.
 |value at (0.25, 0.5)
 |none given
 |-0.0137577
-|2e-08
-|2e-08
-|4
+|2e-09
+|2e-09
+|0
 
 |Solver manual
 |xref:attachment$elmer/simple_radiation.pmo[Radiation law programmed by the user] + 

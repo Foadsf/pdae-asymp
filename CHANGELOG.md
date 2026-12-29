@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+* In a box, a source or load that is no polynomial is replaced by the polynomial that is closest to it over the whole box, and no longer by its Taylor series about the centre. Loads with a pole near the box, narrow humps and moving pulses now converge with powers, in systems of equations and in time too. A pulse `exp(-40*(x - 0.2 - 0.5*t)^2)` with its source, for which powers gave no result, comes out with an error of 1e-6.
+
+### Fixed
+
+* A plate whose load has a pole near its edge was reported with an error of 1.8e-3 and was off by 2.1e-3.
+* A source too narrow for the degree was not noticed, because all low degrees miss it and agree with each other. The error was reported up to 10 times too small, also by the energy method. What is missing of the source now counts in the estimate, and the search for a degree goes on until the source is seen.
+* Unknowns that depend on some of the coordinates only were compared as if they depended on the first ones, when the program looked for a scaling that leaves the equations unchanged.
+
 ## 0.2.0
 
 ### Added

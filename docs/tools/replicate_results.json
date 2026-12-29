@@ -390,15 +390,15 @@
  },
  "elmerdocs:poisson_square": {
   "status": "converged",
-  "error": 2.0081494921519782e-08,
-  "seconds": 4.5,
-  "degree": 32,
+  "error": 1.5043852716928006e-09,
+  "seconds": 0.4,
+  "degree": 25,
   "expansions": 1,
   "values": [
-   -0.013757728959913385
+   -0.013757728959913444
   ],
   "errors": [
-   2.0081494921519782e-08
+   1.8528250108409451e-09
   ]
  },
  "elmerdocs:pulled_plate": {
@@ -512,17 +512,17 @@
  },
  "elmerdocs:wave_source": {
   "status": "converged",
-  "error": 4.567166134764104e-07,
-  "seconds": 4.3,
-  "degree": 32,
+  "error": 1.484777180124099e-09,
+  "seconds": 0.5,
+  "degree": 25,
   "expansions": 1,
   "values": [
-   -0.012617933248466086,
-   0.015179503422028038
+   -0.012617933249062024,
+   0.015179503421908665
   ],
   "errors": [
-   3.830104351831391e-06,
-   7.467791043867279e-07
+   1.484777180124099e-09,
+   3.4277161144362814e-09
   ]
  },
  "series:airy": {
@@ -1070,7 +1070,7 @@
  "series:poissonperiodic": {
   "status": "converged",
   "error": 9.436500695811853e-12,
-  "seconds": 2.5,
+  "seconds": 2.3,
   "degree": null,
   "expansions": 1,
   "values": [

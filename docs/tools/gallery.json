@@ -346,6 +346,15 @@
   ],
   "status": "unique"
  },
+ "elmer:actuator": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
  "elmer:angle": {
   "shows": "T",
   "coordinates": [
@@ -381,6 +390,15 @@
   ],
   "status": "converged"
  },
+ "elmer:beam_modes": {
+  "shows": "mode 4",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
  "elmer:bedrock": {
   "shows": "temperature",
   "coordinates": [
@@ -413,6 +431,14 @@
   ],
   "status": "converged"
  },
+ "elmer:driven_cavity": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "not_converged"
+ },
  "elmer:fringe": {
   "shows": "V",
   "coordinates": [
@@ -422,7 +448,7 @@
   "status": "converged"
  },
  "elmer:glacier": {
-  "shows": "U",
+  "shows": "temperature",
   "coordinates": [
    "x",
    "y"
@@ -436,6 +462,24 @@
    "y"
   ],
   "status": "converged"
+ },
+ "elmer:hook": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "a",
+   "b",
+   "s"
+  ],
+  "whole": "quarter",
+  "status": "converged"
+ },
+ "elmer:horseshoe": {
+  "shows": "potential",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "not_converged"
  },
  "elmer:intrusion": {
   "shows": "T, over x (to the right) and time (to the back)",
@@ -453,6 +497,15 @@
   ],
   "status": "converged"
  },
+ "elmer:perforated": {
+  "shows": "potential",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
  "elmer:plate": {
   "shows": "w",
   "coordinates": [
@@ -467,6 +520,14 @@
    "x"
   ],
   "status": "unique"
+ },
+ "elmer:step": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "not_converged"
  },
  "elmer:switched_steady": {
   "shows": "temperature",
@@ -493,7 +554,7 @@
   "status": "converged"
  },
  "elmer:waveguide": {
-  "shows": "u1",
+  "shows": "electric field",
   "coordinates": [
    "x",
    "y"
@@ -611,6 +672,14 @@
    "y"
   ],
   "status": "converged"
+ },
+ "elmerdocs:step20": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "not_converged"
  },
  "elmerdocs:water_air": {
   "shows": "water",
@@ -805,6 +874,14 @@
    "x"
   ],
   "status": "converged"
+ },
+ "series:kdv": {
+  "shows": "u, over x (to the right) and time (to the back)",
+  "coordinates": [
+   "x",
+   "t"
+  ],
+  "status": "not_converged"
  },
  "series:kummer": {
   "shows": "f",
@@ -1064,6 +1141,23 @@
   ],
   "status": "converged"
  },
+ "studio:bath": {
+  "shows": "potential",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:benchmark": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
+  "status": "converged"
+ },
  "studio:block": {
   "shows": "T",
   "coordinates": [
@@ -1081,6 +1175,66 @@
   ],
   "stretched": true,
   "status": "converged"
+ },
+ "studio:busbar": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar10": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar6": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar7": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar8": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:busbar9": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
  },
  "studio:capacitor": {
   "shows": "V",
@@ -1106,6 +1260,14 @@
   ],
   "status": "converged"
  },
+ "studio:coil": {
+  "shows": "potential",
+  "coordinates": [
+   "r",
+   "z"
+  ],
+  "status": "converged"
+ },
  "studio:compression": {
   "shows": "mode 3",
   "coordinates": [
@@ -1113,6 +1275,14 @@
    "y"
   ],
   "stretched": true,
+  "status": "converged"
+ },
+ "studio:cylinder": {
+  "shows": "f",
+  "coordinates": [
+   "x",
+   "y"
+  ],
   "status": "converged"
  },
  "studio:diffusion": {
@@ -1206,6 +1376,43 @@
   ],
   "status": "converged"
  },
+ "studio:library": {
+  "shows": "temperature",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
+  "status": "not_converged"
+ },
+ "studio:loudspeaker300": {
+  "shows": "sound pressure in a quarter of the air around the box",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:loudspeaker800": {
+  "shows": "sound pressure in a quarter of the air around the box",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
+ "studio:modes": {
+  "shows": "mode 4",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "status": "not_converged"
+ },
  "studio:plate": {
   "shows": "w",
   "coordinates": [
@@ -1238,6 +1445,14 @@
    "V"
   ],
   "stretched": true,
+  "status": "converged"
+ },
+ "studio:pulley": {
+  "shows": "size of u and v",
+  "coordinates": [
+   "x",
+   "y"
+  ],
   "status": "converged"
  },
  "studio:pulsating": {
@@ -1297,6 +1512,7 @@
    "y",
    "z"
   ],
+  "whole": "quarter",
   "status": "converged"
  },
  "studio:slab": {
@@ -1383,6 +1599,16 @@
    "x",
    "y"
   ],
+  "status": "converged"
+ },
+ "studio:wrench": {
+  "shows": "size of the movement",
+  "coordinates": [
+   "x",
+   "y",
+   "z"
+  ],
+  "whole": "half",
   "status": "converged"
  }
 }

@@ -34,12 +34,13 @@ LISTS = {"studio": "ElmerStudio", "elmer": "Tutorials of Elmer", "elmerdocs": "D
 PAGE_OF = {"studio": "collections.adoc#elmerstudio", "elmer": "elmer.adoc", "elmerdocs": "collections.adoc#documents-about-elmer", "comsol": "comsol.adoc", "comsoldocs": "comsol.adoc", "series": "collections.adoc#series-solutions"}  # fmt: skip
 WHAT = {  # what the picture shows, where the first unknown is not the interesting one
     **{k: ("s*(a*cos(ka*(1/s - 1)) - b*sin(ka*(1/s - 1)))", "scattered sound pressure") for k in ("comsol:sphere_scatter", "studio:scatter500", "studio:scatter1400", "comsoldocs:sphere500", "comsoldocs:sphere1400")},
+    "elmer:glacier": ("-log(U)/0.0057", "temperature"),  # the unknown is not the temperature itself
     **{k: ("sqrt(cosh(h) - m)*N", "potential, one ball at 1 V and the other at -1 V") for k in ("studio:balls", "elmer:two_balls")},
 }
 NAMES = {  # of models in parts, where every part has an unknown of its own
     "studio:busbar": "temperature", "studio:library": "temperature", "studio:sink": "temperature", "studio:barwave": "displacement", "studio:barp": "displacement", "elmer:bedrock": "temperature",
-    "elmer:switched_steady": "temperature", "comsol:layers": "temperature", "comsol:muffler": "sound pressure", "elmer:cavity": "sound pressure", "studio:loudspeaker": "sound pressure",
-    "elmer:horseshoe": "potential", "elmer:waveguide": "electric field", "studio:coil": "potential", "elmer:wire": "potential", "elmer:perforated": "potential", "studio:bath": "potential",
+    "elmer:switched_steady": "temperature", "comsol:layers": "temperature", "comsol:muffler": "sound pressure", "elmer:cavity": "sound pressure", "studio:loudspeaker": "sound pressure in a quarter of the air around the box",
+    "studio:pulley": "size of the movement", "elmer:horseshoe": "potential", "elmer:waveguide": "electric field", "studio:coil": "potential", "elmer:wire": "potential", "elmer:perforated": "potential", "studio:bath": "potential",
 }  # fmt: skip
 OWN = {("elmer:bedrock", "Ice"): "-log(U)/0.0057"}  # the unknown of the ice is not the temperature itself
 SECOND = {"studio:busbar", "studio:library"}  # potential and temperature in every part: the temperature is drawn
@@ -56,12 +57,25 @@ def around_balls(z, rho):
 
 
 def hook(p, normal):
-    """The straight cylinder of the hook as the U that it stands for."""
+    """The straight cylinder of the hook as half of the U that it stands for: 1 straight, then a quarter of a turn."""
     a, b, s = p.T
+    s = s - 1
     turn = np.maximum(s, 0)
     c, d = np.cos(turn), np.sin(turn)
     where = np.stack([(1 + a) * c, b, (1 + a) * d + np.minimum(s, 0)], axis=1)
     return where, np.stack([normal[:, 0] * c - normal[:, 2] * d, normal[:, 1], normal[:, 0] * d + normal[:, 2] * c], axis=1)
+
+
+def upside_down(p, normal):
+    """The busbar turned over, so that both bolts are on the sides that the viewer sees."""
+    return p * [-1, 1, -1], normal * [-1, 1, -1]
+
+
+TURNED = {"hook.pmo": hook, "busbar.pmo": upside_down}
+WHOLE = {  # models of a half or a quarter: the planes of symmetry (coordinate and place) and the faces that lie in them
+    "wrench.pmo": ("half", {1: 0.0}, {"middle"}), "busbar.pmo": ("half", {1: 0.0}, {"mid"}), "busbar_library.pmo": ("half", {1: 0.0}, {"mid"}),
+    "hook.pmo": ("quarter", {0: 0.0, 1: 0.0}, {"middle", "stop"}), "heat_sink.pmo": ("quarter", {0: 1.8, 1: 0.0}, {"middle", "front"}),
+}  # fmt: skip
 
 
 FIELD = {  # words in the title or the key, and the field of physics; the first match counts
@@ -208,7 +222,9 @@ def draw(s, key: str, path: Path, field: str = "", model: str = "") -> dict:
         samples = 16
         eye, info["shows"] = (-1.5, -3.3, 2.2), f"{name}, over {place[0]} (to the right) and time (to the back)"
     elif parts and len(place) == 3:
-        things = [(t, "dull") for t in body(parts, lambda g, x, y, z: at(g, **{**fixed, **dict(zip(place, (x, y, z)))}), coloured, hook if model == "hook.pmo" else None)]
+        things = [(t, "dull") for t in body(parts, lambda g, x, y, z: at(g, **{**fixed, **dict(zip(place, (x, y, z)))}), coloured, TURNED.get(model), WHOLE.get(model))]
+        if model in WHOLE:
+            info["whole"] = WHOLE[model][0]
         eye = (-2.0, -2.7, 1.9)
     elif len(place) == 3:
         things = [(t, "dull") for t in box([span[a] for a in place], lambda x, y, z: at(**{**fixed, **dict(zip(place, (x, y, z)))}), coloured)]
@@ -225,8 +241,12 @@ def draw(s, key: str, path: Path, field: str = "", model: str = "") -> dict:
         else:
             data = field_on_all([(g, lambda x, y, g=g: at(g, **{**fixed, place[0]: x, place[1]: y})) for g in parts], n=560)
         x, y, z, inside, outline = data
-        outline = outline if moving else united(parts)
-        things = flat_part(plate, x, y, coloured(np.where(np.isfinite(z), z, np.nan), z[inside].min(), z[inside].max()), outline)
+        outline = united(parts) if len(parts) > 1 else outline
+        from scipy.ndimage import distance_transform_edt
+
+        # outside of the part there is no value; the rim takes the nearest one, or it would show the pixels
+        z = z[tuple(distance_transform_edt(~np.isfinite(z), return_distances=False, return_indices=True))]
+        things = flat_part(plate, x, y, coloured(z, z[inside].min(), z[inside].max()), outline)
     elif model == "two_balls.pmo":
         from matplotlib.path import Path as Outline
 
@@ -305,7 +325,8 @@ def united(parts) -> list:
     whole = shapely.union_all([q.buffer(small, join_style="mitre") for q in shapes]).buffer(-small, join_style="mitre")
     out = []
     for shape in getattr(whole, "geoms", [whole]):
-        lines = [np.array(q.coords) for q in (shape.exterior, *shape.interiors)]
+        # growing and shrinking leaves edges of almost no length, whose directions would show as stripes on the rim
+        lines = [np.array(q.simplify(small).coords) for q in (shape.exterior, *shape.interiors)]
         out.append(Outline.make_compound_path(*(Outline(q, closed=True) for q in lines)))
     return out
 
@@ -349,7 +370,7 @@ def box(spans, value, coloured):
     return out
 
 
-def body(parts, value, coloured, where_is=None):
+def body(parts, value, coloured, where_is=None, whole=None):
     """The surface of parts from STEP files, every face cut along its exact edges."""
     import shapely
     from shapely.ops import unary_union
@@ -358,7 +379,7 @@ def body(parts, value, coloured, where_is=None):
     pieces, seen = [], []
     for g in parts:
         for patch in g.patches:
-            if patch.dim != 2:
+            if patch.dim != 2 or whole and patch.name in whole[2]:
                 continue
             if patch.outline:
                 lines = [e.evaluate(np.linspace(*map(float, e.param_ranges[0]), 2 if e.kind.lower() == "line" else 97)[:, None])[0] for e in patch.outline]
@@ -370,8 +391,11 @@ def body(parts, value, coloured, where_is=None):
                     if not bool(np.all(g.contains(dict(zip(g.coord_names, where.T))))):
                         shape = shape.difference(hole)
             else:
-                (a0, a1), (b0, b1) = patch.param_ranges
-                shape = shapely.box(float(a0), float(b0), float(a1), float(b1))
+                at = trimmed(g, patch)
+                where, normal = patch.evaluate(at)
+                seen.append(value(g, *where.T))
+                pieces.append(where_is(where, normal) if where_is else (where, normal))
+                continue
             if shape.is_empty:
                 continue
             lo, hi = np.array(shape.bounds[:2]), np.array(shape.bounds[2:])
@@ -386,6 +410,9 @@ def body(parts, value, coloured, where_is=None):
             where, normal = patch.evaluate(at)
             seen.append(value(g, *where.T))
             pieces.append(where_is(where, normal) if where_is else (where, normal))
+    for axis, plane in whole[1].items() if whole else ():  # the part on the other side of a plane of symmetry
+        other = np.where(np.arange(3) == axis, -1.0, 1.0)
+        pieces, seen = pieces + [(w * other + (1 - other) * plane, n * other) for w, n in pieces], seen + seen
     low = np.min([w.min(axis=0) for w, _ in pieces], axis=0)
     high = np.max([w.max(axis=0) for w, _ in pieces], axis=0)
     values = seen
@@ -396,6 +423,43 @@ def body(parts, value, coloured, where_is=None):
         p = (where - (low + high) / 2) / ((high - low).max() / 2)
         out.append(Thing(p, np.arange(len(p)).reshape(-1, 3), normal, linear(coloured(v, every.min(), every.max())), np.zeros(len(p))))
     return out
+
+
+def trimmed(g, patch, n: int = 120) -> np.ndarray:
+    """Triangles in the parameters of a curved face, cut where the part ends: the face itself knows only its full turn."""
+    ends = [np.linspace(float(a), float(b), n + 1) for a, b in patch.param_ranges]
+    a, b = np.meshgrid(*ends, indexing="ij")
+    size = max(hi - lo for lo, hi in g.bbox.values())
+
+    def inside(p):
+        return g.contains_points(patch.evaluate(p.reshape(-1, 2))[0], tol=1e-6 * size).reshape(p.shape[:-1])
+
+    q = np.stack([a, b], axis=-1)
+    one, two, three, four = q[:-1, :-1], q[1:, :-1], q[1:, 1:], q[:-1, 1:]
+    tri = np.concatenate([np.stack(t, axis=2).reshape(-1, 3, 2) for t in ((one, two, three), (one, three, four))])
+    keep = inside(tri)
+    count = keep.sum(axis=1)
+    out = [tri[count == 3]]
+    for many in (1, 2):  # corners inside: a triangle remains, or a quadrangle
+        t, k = tri[count == many], keep[count == many]
+        if not len(t):
+            continue
+        lone = np.argmax(k if many == 1 else ~k, axis=1)
+        p, q, r = (t[np.arange(len(t)), (lone + j) % 3] for j in range(3))
+
+        def edge(good, bad):
+            for _ in range(30):
+                middle = 0.5 * (good + bad)
+                ok = inside(middle)[:, None]
+                good, bad = np.where(ok, middle, good), np.where(ok, bad, middle)
+            return good
+
+        if many == 1:
+            out.append(np.stack([p, edge(p, q), edge(p, r)], axis=1))
+        else:
+            u, v = edge(q, p), edge(r, p)
+            out += [np.stack([u, q, r], axis=1), np.stack([u, r, v], axis=1)]
+    return np.concatenate(out).reshape(-1, 2)
 
 
 def curves(s, m, axis: str, span, path: Path) -> str:
@@ -513,12 +577,15 @@ def page(every: dict, found: dict) -> None:
 def shown(f: dict, field: str) -> str:
     """What the picture shows, in words."""
     what, names = f["shows"], {"T": "temperature", "V": "potential", "c": "concentration", "p": "pressure" if field in ("Flow", "Acoustics and waves") else "potential" if field == "Electromagnetics" else "p of the model"}
+    if what == "size of u and v" and field == "Structures":
+        what = "size of the movement"
+    names |= {"f": "stream function"} if field == "Flow" else {}
     symbol, _, rest = what.partition(",")
     if len(f["coordinates"]) == 1:
         return f"Curves: {what}"
     if len(symbol) < 4 and rest.startswith(" over") or len(what) < 4:
         symbol = names.get(symbol, f"{symbol} of the model")
-    return f"Picture: {symbol}{',' if rest else ''}{rest}" + (". Drawn shorter than it is" if f.get("stretched") else "")
+    return f"Picture: {symbol}{',' if rest else ''}{rest}" + (". Drawn shorter than it is" if f.get("stretched") else "") + (f". A {f['whole']} is computed, the rest is mirrored" if f.get("whole") else "")
 
 
 def measured(case: dict, r: dict) -> str:

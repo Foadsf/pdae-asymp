@@ -626,9 +626,9 @@ An unbounded domain works if you write the equations in a coordinate such as <co
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Two coordinates, boxes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">55</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">64</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">82</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">77</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">80,000</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
 </tr>
@@ -643,7 +643,7 @@ An unbounded domain works if you write the equations in a coordinate such as <co
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Three coordinates</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">15</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.5</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">20</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1,000</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
@@ -698,9 +698,9 @@ An unbounded domain works if you write the equations in a coordinate such as <co
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Energy method at every degree</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">57</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">73</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1.2</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">34</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">42</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">80,000</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
 </tr>
@@ -720,7 +720,7 @@ An unbounded domain works if you write the equations in a coordinate such as <co
 <p><strong>A large ratio</strong> is normal for smooth solutions. Their error falls by orders of magnitude from one degree to the next, and what the program reports is about the error of the degree before the last.</p>
 </li>
 <li>
-<p><strong>Two runs of 498 are below 1.</strong> A thin layer with 100 Chebyshev polynomials, which are too few for it, is reported with an error of 100 % and is off by 500 %. A slope with an error of 2.9e-11 is reported with 2.7e-11. Before version 0.2.0, 83 runs were below 1, the worst by a factor of a million for an unknown and 3000 for an integral.</p>
+<p><strong>Two runs of 523 are below 1.</strong> A thin layer with 100 Chebyshev polynomials, which are too few for it, is reported with an error of 100 % and is off by 500 %. A slope with an error of 2.9e-11 is reported with 2.7e-11. Before version 0.2.0, 83 runs were below 1, the worst by a factor of a million for an unknown and 3000 for an integral.</p>
 </li>
 <li>
 <p><strong>Long times with powers.</strong> Four of the 20 problems of this kind are not solved at any tolerance: narrow pulses that travel through the domain, and a pole that passes close to it. The powers of their sources grow into the thousands before they fall. These runs are reported as <code>not_converged</code>, or end without a result. With <code>--basis chebyshev</code> all four reach 1e-6.</p>

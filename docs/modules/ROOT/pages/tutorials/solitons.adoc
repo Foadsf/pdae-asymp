@@ -5,7 +5,7 @@ A tall wave in a shallow canal runs faster than a low one.
 What happens when it catches up?
 They do not simply add up, and yet both continue afterwards as if nothing had happened.
 
-video::solitons.mp4[poster=solitons-still.webp,opts="autoplay,loop,muted",title="Above: the water surface. Below: the same in space and time. The short white marks on the left show where a new polynomial starts."]
+video::solitons.mp4[poster=solitons-still.webp,opts="autoplay,loop,muted",title="Place runs from side to side and time from front to back, so the landscape is the whole solution. The bright line is the wave at this moment; what is still to come is dark."]
 
 When they meet, the wave is only 6 high, lower than the 8 of the tall wave alone.
 

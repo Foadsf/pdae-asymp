@@ -125,7 +125,7 @@ def convection() -> None:
     # Every dot lives for `life` pictures and starts again at its place, so that the film closes.
     life, frames, h, trail = 200, 200, 0.0011, 16
     rng = np.random.default_rng(3)
-    way, born = [rng.random((2, 520)) * 0.98 + 0.01], rng.integers(0, life, 520)
+    way, born = [rng.random((2, 380)) * 0.98 + 0.01], rng.integers(0, life, 380)
     for _ in range(life):  # midpoint rule for the dots only
         q = way[-1]
         for _ in range(2):
@@ -164,7 +164,7 @@ def convection() -> None:
 
         return draw
 
-    moving("convection", build, frames, 4.4, 5.9)
+    moving("convection", build, frames, 4.4, 5.9, crf=27)
     legend("convection", ("temperature", SIGNED, {(v + 0.08) / 1.16: f"{v:g}" for v in (0, 0.25, 0.5, 0.75, 1)}))
 
 
@@ -275,7 +275,7 @@ def house() -> None:
 
 def sloshing() -> None:
     """The basin is a slice of a long one: nothing depends on the direction from the viewer to the back."""
-    x, times = np.linspace(-1, 1, 500), np.linspace(0, 3, 181)
+    x, times = np.linspace(-1, 1, 500), np.linspace(0, 3, 121)
 
     def values() -> dict:
         s = load(COMSOL / "shallow_water.pmo", tol=1e-3)
@@ -307,7 +307,7 @@ def sloshing() -> None:
         stage.add(tube(np.column_stack([x, 0 * x - 0.004, z]), 0.008, "#f2fbff", 16), "gloss")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("sloshing", there_and_back(frame, 2 * len(times) - 2), 2 * len(times) - 2, still=95)
+    film("sloshing", there_and_back(frame, 2 * len(times) - 2), 2 * len(times) - 2, still=63, fps=24)
 
 
 def solitons() -> None:
@@ -322,7 +322,7 @@ def solitons() -> None:
     u = kept("solitons", values)["u"]
     middle = u[len(times) // 2]
     print(f"  highest at the start {u[0].max():.3f}, when they meet {middle.max():.3f}")
-    frames, high = 210, 0.105
+    frames, high = 130, 0.105
     y = np.linspace(-1.35, 1.35, len(times))
     colour = WATER(0.06 + 0.9 * np.clip(u / 8, 0, 1))[..., :3]
     stage = Stage(eye=(-2.5, -5.9, 4.5), at=(0.1, -0.02, 0.1), view=27.5, ground=-0.12, mirror=0.4)
@@ -338,7 +338,7 @@ def solitons() -> None:
         stage.things[-1][0].glow = np.full(len(stage.things[-1][0].points), 1.4)
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("solitons", lambda k: at_time(round((len(times) - 1) * min(k / (frames - 31), 1))), frames, still=112)
+    film("solitons", lambda k: at_time(round((len(times) - 1) * min(k / (frames - 25), 1))), frames, still=65, fps=24)
     legend("solitons", ("height of the wave", WATER, {0.06 + 0.9 * v / 8: str(v) for v in (0, 2, 4, 6, 8)}))
 
 
@@ -357,7 +357,7 @@ def muffler() -> None:
     v = kept("muffler", values)
     size = max(np.abs(v[n]).max() for n in ("In", "Box", "Out"))
     print(f"  largest pressure {size:.3f}")
-    frames, high = 60, 0.13
+    frames, high = 48, 0.13
     stage = Stage(eye=(-1.4, -8.8, 6.4), at=(1.47, -0.1, 0), view=25, ground=-0.42, mirror=0.4)
     corners = np.array([(-2, 0.4), (0, 0.4), (0, 1), (3, 1), (3, 0.4), (5, 0.4)])
     thick = 0.12
@@ -376,7 +376,7 @@ def muffler() -> None:
         stage.add(walls, "metal", rough=0.3)
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("muffler", frame, frames, still=6)
+    film("muffler", frame, frames, still=5, fps=24)
     legend("muffler", ("sound pressure / pressure of the wave that comes in", SIGNED, {0.5 + 0.5 * p / 1.6: f"{p:g}" for p in (-1.5, -1, 0, 1, 1.5)}))
 
 
@@ -393,7 +393,7 @@ def waveguide() -> None:
 
     v = kept("waveguide", values)
     print(f"  largest field {max(np.abs(p).max() for p in v.values()):.3f}")
-    frames, high, thick = 60, 0.17, 0.05
+    frames, high, thick = 48, 0.17, 0.05
     stage = Stage(eye=(-2.6, -4.3, 3.7), at=(0.13, 0.06, -0.02), view=24, ground=-0.32, mirror=0.4)
     walls = []
     for radius, side in ((0.2, -1), (1.2, 1)):
@@ -413,7 +413,7 @@ def waveguide() -> None:
         stage.add(walls, "metal", rough=0.26)
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("waveguide", frame, frames)
+    film("waveguide", frame, frames, fps=24)
     legend("waveguide", ("electric field / field of the wave that comes in", SIGNED, {0.5 + 0.5 * p / 1.1: f"{p:g}" for p in (-1, -0.5, 0, 0.5, 1)}))
 
 def step() -> None:
@@ -445,7 +445,7 @@ def step() -> None:
     print(f"  fastest {speed.max():.3f}, fastest backwards {v[..., 0].min():.3f}")
     look = RegularGridInterpolator((gx, gy), v, bounds_error=False, fill_value=0.0)
     rng = np.random.default_rng(4)
-    life, dt, trail = 100, 0.035, 9
+    life, dt, trail = 80, 0.044, 7
     spots = rng.uniform((-2, 0), (10, 2), (9000, 2))
     spots = spots[path.contains_points(spots)][:900]
     born = rng.integers(0, life, len(spots))
@@ -482,7 +482,7 @@ def step() -> None:
         stage.add(ball((foot, -0.06, 0.52), 0.11, "#f0803c", 60), "gloss")
         return stage.on_stage(1280, 440, samples=4, over=2)
 
-    film("step-flow", frame, life, still=0)
+    film("step-flow", frame, life, fps=24)
     legend("step-flow", ("speed / mean speed at the inlet", WATER, {q / 1.9: f"{q:g}" for q in (0, 0.5, 1, 1.5)}))
 
 def breathing() -> None:
@@ -493,7 +493,7 @@ def breathing() -> None:
     x, y = r * np.cos(a), r * np.sin(a)
     print(f"  true error {np.max(np.abs(s(x=x, y=y, t=t)['u'] - np.exp(-2 * t) * np.cos(x) * np.cos(y))):.1e}")
     r, phi = np.meshgrid(np.linspace(0, 1, 120), np.linspace(0, 2 * np.pi, 481), indexing="ij")
-    frames = 180
+    frames = 144
     stage = Stage(eye=(0, -5.6, 3.5), at=(0, 0, 0.14), view=24.5, ground=-0.12, mirror=0.5)
     turn = phi[0]
 
@@ -511,7 +511,7 @@ def breathing() -> None:
         stage.add(tube(np.column_stack([np.cos(turn), np.sin(turn), 0 * turn - 0.115])[:-1], 0.008, "#8b96a8", 12, closed=True), "dull")  # the mean size, on the ground
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("breathing-disk", there_and_back(frame, frames), frames, still=28)
+    film("breathing-disk", there_and_back(frame, frames), frames, still=22, fps=24)
     legend("breathing-disk", ("u", HEAT, {0.04 + 0.9 * q: f"{q:g}" for q in (0, 0.25, 0.5, 0.75, 1)}))
 
 
@@ -525,7 +525,7 @@ def pendulum() -> None:
     energy = sum(0.5 * (v[f"vx[{k}]"] ** 2 + v[f"vy[{k}]"] ** 2) + 9.81 * v[f"y[{k}]"] for k in (1, 2, 3))
     print(f"  largest change of a rod length {rods:.1e}, of the energy {np.max(np.abs(energy)):.1e}")
     print(f"  highest point {py.max():.2f}, widest {np.abs(px).max():.2f}")
-    frames, tail = 240, 460
+    frames, tail = 192, 460
     glow = LinearSegmentedColormap.from_list("trail", ["#3a1206", "#c8441a", "#ffb04a"])
     stage = Stage(eye=(2.2, -12.5, -0.2), at=(0, 0, -1.35), view=24.5, ground=-3.45, mirror=0.5, glows=True, bloom=0.35)
 
@@ -547,7 +547,7 @@ def pendulum() -> None:
             stage.add(trail, "dull")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("triple-pendulum", frame, frames, still=70)
+    film("triple-pendulum", frame, frames, still=56, fps=24)
 
 
 def orbit() -> None:
@@ -561,7 +561,7 @@ def orbit() -> None:
     energy = v["vx"] ** 2 + v["vy"] ** 2 - v["x"] ** 2 - v["y"] ** 2 - 2 * (1 - mu) / v["earth"] - 2 * mu / v["moon"]
     print(f"  change of the Jacobi constant {np.ptp(energy) / abs(energy[0]):.1e}")
     print(f"  closest to the centre of the Moon {v['moon'].min() * 384400:.0f} km")
-    frames = 300
+    frames = 200
     # Equal steps of arc length in part, so that the fast swing past the Moon can be followed.
     path = np.r_[0, np.cumsum(np.hypot(np.diff(v["x"]), np.diff(v["y"])))]
     clock = 0.5 * path / path[-1] + 0.5 * t / end
@@ -591,7 +591,7 @@ def orbit() -> None:
         stage.add(craft, "dull")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("moon-orbit", frame, frames, still=205)
+    film("moon-orbit", frame, frames, still=137, fps=24)
     lo = float(np.log(np.hypot(v["vx"], v["vy"])).min())
     legend("moon-orbit", ("speed in this turning view, km/s", glow, {(np.log(q / 1.0245) - lo) / (1.2 - lo): f"{q:g}" for q in (0.5, 1, 2) if 0 <= (np.log(q / 1.0245) - lo) / (1.2 - lo) <= 1}))
 

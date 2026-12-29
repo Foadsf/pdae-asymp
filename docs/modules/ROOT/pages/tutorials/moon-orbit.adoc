@@ -5,7 +5,7 @@ In 1963 Richard Arenstorf found paths that pass the Earth and the Moon again and
 They later helped to plan the way of the Apollo flights.
 The path is very sensitive: a small error near the Moon and the spacecraft never comes back.
 
-video::moon-orbit.mp4[poster=moon-orbit-still.webp,opts="autoplay,loop,muted",title="One period of about 74 days"]
+video::moon-orbit.mp4[poster=moon-orbit-still.webp,opts="autoplay,loop,muted",title="One period of about 74 days, seen from a frame that turns with the Moon. Earth and Moon are drawn several times larger than they are."]
 
 == The model
 

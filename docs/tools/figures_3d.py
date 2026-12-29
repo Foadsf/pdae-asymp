@@ -1,18 +1,17 @@
-"""Animations of the 3D and transient tutorials; the same conventions as figures.py.
+"""Films of the 3D and transient tutorials; the same conventions as figures.py.
 
     pip install pyvista
     python docs/tools/figures_3d.py            # everything
     python docs/tools/figures_3d.py pool room  # only these
 
-PyVista only draws. Every value comes from the polynomials of the solution, evaluated at the points of the picture.
+PyVista only lays triangles over the shape of the guitar. Every value comes from the polynomials of the solution, evaluated at the points of the picture.
 """
 
 from __future__ import annotations
 
-import subprocess
 import sys
 
-from studio import EMBER, HEAT, OUT, SIGNED as SHOWN, TIDE, Lamp, Stage, Thing, ball, film, kept, legend, linear, relief, screen, there_and_back, tube
+from studio import EMBER, HEAT, SIGNED as SHOWN, TIDE, Lamp, Stage, Thing, ball, film, kept, legend, linear, relief, screen, there_and_back, tube
 from scipy.ndimage import gaussian_filter, map_coordinates
 from figures import DOCS, at, guitar_modes, load, outline
 import numpy as np
@@ -20,10 +19,6 @@ import pyvista as pv
 from scipy.spatial import cKDTree
 
 pv.OFF_SCREEN = True
-def small_gif(name: str) -> None:
-    """The film for the README on GitHub, which shows no MP4."""
-    look = "fps=15,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(OUT / f"{name}.mp4"), "-vf", look, str(OUT / f"{name}.gif")], check=True)
 
 
 def over_time(solution, field: str, points: dict, times: np.ndarray, clock: str = "t") -> np.ndarray:
@@ -100,7 +95,7 @@ def guitar() -> None:
     rim = np.column_stack([np.interp(even, length, np.r_[c, c[0]]) for c in rim.T])
     size = np.ptp(p, axis=0)
     stage = Stage(eye=(0, -4.2 * gap, 4.0 * gap), at=(0, 0, -0.03), view=20.5, ground=-0.32, mirror=0.4)
-    frames = 180
+    frames = 144
 
     def frame(k: int) -> np.ndarray:
         stage.clear()
@@ -115,8 +110,7 @@ def guitar() -> None:
             stage.add(tube(rim, 0.032, "#e2b27c", closed=True).moved(place, turn if size[0] > size[1] else 0), "metal", rough=0.24)
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("guitar", there_and_back(frame, frames), frames)
-    small_gif("guitar")
+    film("guitar", there_and_back(frame, frames), frames, fps=24)
 
 
 def disk(a: float, b: float, rings: int = 70, spokes: int = 220):
@@ -127,7 +121,7 @@ def disk(a: float, b: float, rings: int = 70, spokes: int = 220):
 
 def pool() -> None:
     """The film runs to the end of the solution and back again. The equation allows both directions."""
-    frames = 240
+    frames = 200
     x, y = disk(1.0, 0.8, 150, 481)
     x, y = x.T, y.T  # from the middle to the edge, then around
 
@@ -154,7 +148,7 @@ def pool() -> None:
             stage.add(ball((focus, 0, 0.5), 0.032, tint, 60), "gloss")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("pool", there_and_back(frame, frames), frames, still=26)
+    film("pool", there_and_back(frame, frames), frames, still=22, fps=24)
     legend("pool", ("height of the water", TIDE, {(v - low) / (high - low): f"{v:g}" for v in (-0.3, 0, 0.3, 0.6)}))
 
 
@@ -162,7 +156,7 @@ def artery() -> None:
     """The velocity across the vessel as a surface that moves to and fro inside a clear pipe."""
     x, y = disk(1.0, 0.7, 90, 361)
     x, y = x.T, y.T
-    frames = 150
+    frames = 110
     t = np.linspace(0, 2 * np.pi, frames, endpoint=False)
 
     def values() -> dict:
@@ -197,7 +191,7 @@ def artery() -> None:
                 stage.add(ball((place, 1.07 * np.cos(half[k]), 0.77 * np.sin(half[k])), 0.052, "#c9736a", 40), "satin")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("artery", frame, frames, still=12)
+    film("artery", frame, frames, still=9, fps=24)
     legend("artery", ("velocity along the vessel", SHOWN, {0.5 + 0.5 * u / top: f"{u:g}" for u in (-2, -1, 0, 1, 2)}))
 
 
@@ -215,12 +209,12 @@ def room() -> None:
     print(f"  loudest {np.hypot(v['p'], v['q']).max():.3f}")
     from skimage.measure import marching_cubes
 
-    frames, top = 90, 1.15
+    frames, top = 60, 1.15
     step = size / (np.array(n) - 1)
     stage = Stage(eye=(6.3, -5.3, 3.9), at=(1.45, 1.2, 0.80), view=30, ground=-0.05, mirror=0.4)
     corners = [np.array(c) * size for c in np.ndindex(2, 2, 2)]
     edges = [(a, b) for a in corners for b in corners if np.sum(a != b) == 1 and tuple(a) < tuple(b)]
-    bars = [tube(np.linspace(a, b, 8), 0.012, "#cfd6e2", 14) for a, b in edges]
+    bars = [tube(np.linspace(a, b, 8), 0.018, "#cfd6e2", 14) for a, b in edges]
     x, y = np.meshgrid(axes[0], axes[1], indexing="ij")
     u, h = np.meshgrid(axes[0], axes[2], indexing="ij")
     r, phi = np.meshgrid(np.linspace(0, 1, 30), np.linspace(0, 2 * np.pi, 121), indexing="ij")
@@ -244,7 +238,7 @@ def room() -> None:
         stage.add(bars, "metal").add(cone, "satin").add(collar, "metal")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("room", frame, frames)
+    film("room", frame, frames, fps=24)
     legend("room", ("sound pressure", SHOWN, {0.5 + 0.5 * p / top: f"{p:g}" for p in (-1, -0.5, 0, 0.5, 1)}))
 
 
@@ -336,7 +330,7 @@ def busbar() -> None:
     rise = 58e6 * 0.1**2 / (8 * 390)
     move = 17e-6 * rise * max(np.sqrt(p["u"] ** 2 + p["v"] ** 2 + p["w"] ** 2).max() for p in parts)
     print(f"  hottest {hot:.4f} (exact 0.7797), {hot * rise:.0f} K above the terminals; largest displacement {move:.3f} mm")
-    frames, enlarge = 120, 60 * 17e-6 * rise
+    frames, enlarge = 96, 60 * 17e-6 * rise
     stage = Stage(eye=(56, 44, 40), at=(13.2, 13.2, 1.5), view=24, ground=-0.02, mirror=0.5)
 
     def frame(k: int) -> np.ndarray:
@@ -347,7 +341,7 @@ def busbar() -> None:
             stage.add(relief(*moved, HEAT(0.04 + 0.84 * np.clip(share * p["T"] / hot, 0, 1)), glow=0.35), "gloss")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("busbar", there_and_back(frame, frames), frames, still=frames // 2)
+    film("busbar", there_and_back(frame, frames), frames, still=frames // 2, fps=24)
     top = hot * rise
     legend("busbar", ("warmer than the terminals, K", HEAT, {0.04 + 0.84 * v / top: f"{v}" for v in (0, 50, 100, 150) if v <= top}))
 
@@ -368,13 +362,13 @@ def cube() -> None:
 
     speed = RegularGridInterpolator((g, g, g), np.stack([v["u"], v["v"], v["w"]], axis=-1))
     warmth = RegularGridInterpolator((g, g, g), v["T"])
-    frames, trail, count = 180, 26, 340
+    frames, trail, count = 140, 21, 380
     rng = np.random.default_rng(5)
     q = 0.05 + 0.9 * rng.random((count, 3))
     history = [q]
     for _ in range(frames + trail):  # the paths, with the midpoint rule
-        mid = np.clip(q + 0.5 * 0.0013 * speed(q), 0, 1)
-        q = np.clip(q + 0.0013 * speed(mid), 0.012, 0.988)
+        mid = np.clip(q + 0.5 * 0.0016 * speed(q), 0, 1)
+        q = np.clip(q + 0.0016 * speed(mid), 0.012, 0.988)
         history.append(q)
     history, born = np.array(history), rng.integers(0, frames, count)
     stage = Stage(eye=(2.45, -2.75, 1.75), at=(0.5, 0.5, 0.43), view=25, ground=-0.03, mirror=0.5)
@@ -394,7 +388,7 @@ def cube() -> None:
                 stage.add(tube(line, 0.0145 * size * shape + 1e-5, SHOWN(0.12 + 0.76 * warmth(line))[:, :3], 14), "gloss")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("cube-convection", frame, frames)
+    film("cube-convection", frame, frames, fps=24)
     legend("cube-convection", ("temperature", SHOWN, {0.12: "0", 0.5: "0.5", 0.88: "1"}))
 
 

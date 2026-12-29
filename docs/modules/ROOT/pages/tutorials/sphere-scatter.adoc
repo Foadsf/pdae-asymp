@@ -4,7 +4,7 @@
 A sound wave meets a hard ball. The ball sends a part of it back in all directions, and that echo travels away forever.
 How do you compute something that has no end?
 
-video::sphere-scatter.mp4[poster=sphere-scatter-still.webp,opts="autoplay,loop,muted",title="Sound from the left meets a hard ball. The wavelength is 1.26 times the radius."]
+video::sphere-scatter.mp4[poster=sphere-scatter-still.webp,opts="autoplay,loop,muted",title="Sound from the left meets a hard ball; height and colour show the pressure in a plane through its middle. The wavelength is 1.26 times the radius."]
 
 == The trick
 

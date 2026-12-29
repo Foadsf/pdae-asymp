@@ -119,7 +119,7 @@ def _shot(fig, draw: Callable[[int], None], k: int) -> np.ndarray:
     return np.asarray(picture.resize(tuple(n // 4 * 2 for n in picture.size), Image.Resampling.BOX))
 
 
-def moving(name: str, build: Callable, frames: int, high: float = 4.4, tall: float = 4.6, still: int = 0, fps: int = 30) -> None:
+def moving(name: str, build: Callable, frames: int, high: float = 4.4, tall: float = 4.6, still: int = 0, **options) -> None:
     """A chart that moves, on the dark stage of the films, for wide pages (`name.mp4`) and for phones (`name-tall.mp4`).
     `build(fig, c)` draws what stays and returns a function that puts the picture with number k into the figure.
     STUDIO_DRAFT=0 writes one picture of each into the folder STUDIO_CACHE."""
@@ -133,5 +133,5 @@ def moving(name: str, build: Callable, frames: int, high: float = 4.4, tall: flo
             if draft:
                 Image.fromarray(_shot(fig, draw, still)).save(Path(os.environ["STUDIO_CACHE"]) / f"{name}{end}.png")
             else:
-                film(f"{name}{end}", partial(_shot, fig, draw), frames, still=still, fps=fps)
+                film(f"{name}{end}", partial(_shot, fig, draw), frames, still=still, **options)
             plt.close(fig)

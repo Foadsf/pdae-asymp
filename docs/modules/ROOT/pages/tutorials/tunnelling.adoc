@@ -5,7 +5,7 @@ A ball in a valley stays in its valley.
 A quantum particle does not: it appears on the other side of the hill, although it never has the energy to climb it.
 How fast this happens depends on the tiny difference between two energy levels, so these must be very accurate.
 
-video::tunnelling.mp4[poster=tunnelling-still.webp,opts="autoplay,loop,muted",title="Probability of finding the particle. It starts on the left and moves to the right through the barrier."]
+video::tunnelling.mp4[poster=tunnelling-still.webp,opts="autoplay,loop,muted",title="Where the particle is likely to be found, drawn on the line of its energy. It starts in one valley and moves to the other through the barrier."]
 
 == The model
 

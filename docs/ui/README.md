@@ -36,7 +36,7 @@ The solution is the subject. It decides shape and colour, and nothing else on th
 
 **Light and dark page.** A still has a transparent background with a soft shadow, so one file fits both. A film stands on the dark stage `#0d1017` on either page. A chart has the background of the page and exists for both, as `name.webp` and `name-dark.webp`.
 
-**Charts** come from `../tools/charts.py`, all in one style: the font and the text colours of the page, a hairline grid, lines of 2 px, at most four colours in a fixed order. They exist a second time for phones, as `name-tall.webp` and `name-tall-dark.webp`: narrow, panels below each other, letters as large as those of the text around. So a caption never says "left" or "right" of a chart; it uses the titles of the panels.
+**Charts** come from `../tools/charts.py`, all in one style: the font and the text colours of the page, a hairline grid, lines of 2 px, at most four colours in a fixed order. They exist a second time for phones, as `name-tall.webp` and `name-tall-dark.webp`: narrow, panels below each other, letters as large as those of the text around. So a caption never says "left" or "right" of a chart; it uses the titles of the panels. Charts that move come from `moving` in the same file. They are always dark, as the films are, and exist for phones as `name-tall.mp4`.
 
 **Motion.** Films loop without a jump, have no sound, play only while they are in view, and can be stopped. For readers who ask their system for less motion they stay still until started.
 

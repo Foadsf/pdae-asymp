@@ -5,7 +5,7 @@ A muffler can be as simple as a wide piece in a pipe.
 Where the pipe widens, a part of the sound turns back. Textbooks have a formula for it.
 Is the formula any good?
 
-video::muffler.mp4[poster=muffler-still.webp,opts="autoplay,loop,muted",title="Sound pressure in the pipe, the chamber and the outlet. The wave comes from the left."]
+video::muffler.mp4[poster=muffler-still.webp,opts="autoplay,loop,muted",title="Sound pressure as height and colour between the walls of the pipe, the chamber and the outlet. The wave comes from the left."]
 
 == The model
 

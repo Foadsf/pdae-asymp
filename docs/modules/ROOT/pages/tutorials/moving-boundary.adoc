@@ -32,7 +32,7 @@ Coefficients  : 2024
 Set by BC     : 253
 ----
 
-video::breathing-disk.mp4[poster=breathing-disk-still.webp,opts="autoplay,loop,muted",title="The solution on the moving disk, and along its diameter"]
+video::breathing-disk.mp4[poster=breathing-disk-still.webp,opts="autoplay,loop,muted",title="The solution as height and colour, from the start to t = 1 and back. The thin ring on the ground is the size of the disk at the start."]
 
 The result is one polynomial in `x`, `y` and `t`.
 There are no time steps: you can evaluate it at `t = 0.123` as easily as at the end, and differentiate it with respect to time.

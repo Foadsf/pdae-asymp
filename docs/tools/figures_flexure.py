@@ -8,13 +8,14 @@ Each function compares the solution with a known answer before it draws. The rul
 
 from __future__ import annotations
 
+import subprocess
 import sys
 
 from figures import DOCS
 from figures_language import solved
 from matplotlib.path import Path as Outline
 import numpy as np
-from studio import LOAD, Lamp, Stage, film, kept, legend, plate, relief, there_and_back
+from studio import LOAD, OUT, Lamp, Stage, film, kept, legend, plate, relief, there_and_back
 
 NU, HEIGHT = 0.3, 0.6
 UP = np.array([0.0, 0.0, 1.0])
@@ -110,6 +111,13 @@ def phone() -> None:
     planar("folded-leaf-springs-tall", 720, 1080, eye=(0, -470, 330), at=(0, 14, 54), view=43, frames=48)
 
 
+def readme() -> None:
+    """The film again as a picture that moves, for the README on GitHub, which shows no MP4."""
+    look = "crop=iw*0.72:ih:iw*0.28:0,fps=20,scale=920:-2:flags=lanczos"
+    encoder = ["-c:v", "libwebp_anim", "-loop", "0", "-quality", "72", "-compression_level", "6"]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(OUT / "folded-leaf-springs.mp4"), "-vf", look, *encoder, str(OUT / "readme.webp")], check=True)
+
+
 def notch() -> None:
     """A hinge cut from one block: two circular notches leave a neck of 1 mm. It turns to and fro."""
     neck, r, end, deep, young = 1.0, 5.0, 8.0, 9.0, 71e3
@@ -173,7 +181,7 @@ def notch() -> None:
     film("flexure-hinge", there_and_back(frame, frames), frames)
     legend("flexure-hinge", ("stress in MPa (von Mises)", LOAD, {0: "0", 0.5: "100", 1: "200"}))
 
-ALL = {f.__name__: f for f in (planar, phone, notch)}
+ALL = {f.__name__: f for f in (planar, phone, readme, notch)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

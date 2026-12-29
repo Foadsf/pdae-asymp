@@ -5,7 +5,7 @@ The heart pushes blood in pulses.
 Close to the wall friction holds the blood back; in the middle its inertia keeps it going.
 So the flow lags behind the pressure, and for a moment it runs backwards at the wall while the middle still moves forwards.
 
-video::artery.mp4[poster=artery-still.webp,opts="autoplay,loop,muted",title="Velocity across the vessel during one heartbeat. Blue parts move backwards."]
+video::artery.mp4[poster=artery-still.webp,opts="autoplay,loop,muted",title="Velocity across the vessel during one heartbeat, in a vessel that is cut open. Blue parts move backwards."]
 
 == The model
 

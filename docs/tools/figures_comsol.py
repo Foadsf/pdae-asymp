@@ -49,7 +49,7 @@ def sphere() -> None:
         return {"total": wave + echo}
 
     total = kept("sphere", values)["total"]
-    frames, top = 60, 1.9
+    frames, top = 48, 1.9
     print(f"  largest pressure {np.abs(total).max():.3f} times that of the wave")
     stage = Stage(eye=(-5.2, -10.8, 7.6), at=(0, -0.55, 0), view=39.5, ground=-0.62, mirror=0.4)
     rim = np.linspace(0, 2 * np.pi, 901)[:-1]
@@ -64,7 +64,7 @@ def sphere() -> None:
         stage.add(ball((0, 0, 0), 1.0, "#f3d9b0"), "polished").add(ring, "metal")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
-    film("sphere-scatter", frame, frames)
+    film("sphere-scatter", frame, frames, fps=24)
     legend("sphere-scatter", ("pressure / pressure of the wave", SIGNED, {0.5 + 0.5 * v / top: f"{v:g}" for v in (-1.5, -1, 0, 1, 1.5)}))
 
 

@@ -4,7 +4,7 @@
 Walk through a room while a low tone plays, and it gets louder and quieter.
 The walls send the sound back, and the waves add up or cancel.
 
-video::room.mp4[poster=room-still.webp,opts="autoplay,loop,muted",title="Sound pressure of a 150 Hz tone in a room of 3 x 2.4 x 2 m. Orange is above and blue below the mean pressure."]
+video::room.mp4[poster=room-still.webp,opts="autoplay,loop,muted",title="Sound pressure of a 150 Hz tone in a room of 3 x 2.4 x 2 m, on the floor, on a wall and as surfaces of equal pressure. Red is above and blue below the mean pressure."]
 
 == The model
 

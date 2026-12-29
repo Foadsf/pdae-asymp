@@ -4,7 +4,7 @@
 Tilt a basin with water, put it back, and the water runs to and fro.
 On the shallow side it climbs higher than it fell on the deep side.
 
-video::sloshing.mp4[poster=sloshing-still.webp,opts="autoplay,loop,muted",title="The bed rises to the right; the deepest part on the left is cut off. In the still picture the dashed line is the start."]
+video::sloshing.mp4[poster=sloshing-still.webp,opts="autoplay,loop,muted",title="A slice of the basin. The bed rises to the right; the bright line is the surface of the water at the cut."]
 
 == The model
 

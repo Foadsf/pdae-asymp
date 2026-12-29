@@ -392,6 +392,9 @@
 <p>If the equation has constant coefficients and keeps its form when the coordinates are scaled, as the Laplace, heat and wave equations do, every power is compared and the polynomial satisfies the equation identically. For other equations, such as <code>u'' &#43; u = 0</code>, no polynomial can do that. Then the powers cannot all cancel, and the coefficients make the mean square of what remains as small as possible, together with the error in the boundary conditions. In a box that mean square follows from the powers alone; for a STEP part it is integrated over the part.</p>
 </div>
 <div class="paragraph">
+<p><strong>Given terms</strong>, such as a source or a load, need not be polynomials. In a box each of them is replaced by the polynomial that is closest to it in the mean square over the whole box. Its Taylor series, cut off at the same degree, is good near the centre and may be useless at the ends: for <code>1/(1 &#43; 25x^2)</code> on [-1, 1] it grows with every degree. The unknowns are still powers of the coordinates. Where every power is compared, only those powers of the load are kept that the equation can match: two derivatives in <code>x</code> leave the degree N - 2, and in the heat equation a power of time counts as two powers of <code>x</code>. If the Taylor series is as good, it is taken. On a drawn part, a load in the least mean square is still a Taylor series about the centre of the part; the energy method uses the load itself. Factors that vary, such as a conductivity <code>k(x)</code>, are Taylor series everywhere.</p>
+</div>
+<div class="paragraph">
 <p>If a differential equation is nonlinear, the relations between the coefficients are nonlinear too: <code>u*u'</code> contains products such as <code>a[0]*a[1]</code>. Newton&#8217;s method turns them into a sequence of linear problems. It begins at the start values, such as <code>start=x^2</code>. A very low degree may be unable to follow the solution that they describe and slip to another one, such as a fluid at rest. If the next degree, begun at the start values once more, leads to a solution closer to them, the program goes on with that one. Products, quotients and elementary functions of truncated power series are again truncated power series (<code>tps.py</code>).</p>
 </div>
 <div class="paragraph">
@@ -425,7 +428,7 @@
 <p>A wave that runs to and fro for a long time needs a very high degree. If one polynomial does not reach the tolerance, the program follows the solution with a chain of them, for problems in boxes: the values at the end of one stretch of time are the start of the next polynomial. This is the same idea as for ordinary differential equations below. The report shows the number of <code>Expansions</code>.</p>
 </div>
 <div class="paragraph">
-<p>Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. This is the error of the finer chain as long as each degree is much better than the one before. Where it is not, both chains have much of their error in common; what each leaves of the equations, such as the end of the series of a given source, shows how much, and the estimate is raised by that. All errors are relative to the largest values in the chain itself. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered. If Newton&#8217;s method finds no solution on a stretch, the program tries a quarter of its length.</p>
+<p>Two chains of different degree run side by side, each from its own values, so that their difference shows what early errors do later on. This is the error of the finer chain as long as each degree is much better than the one before. Where it is not, both chains have much of their error in common; what each leaves of the equations, such as the end of the series of a given source, shows how much, and the estimate is raised by that. All errors are relative to the largest values in the chain itself. The program shortens a stretch or raises the degree if a stretch adds too much to that difference. Powers of time count twice towards the degree, since a stretch may be short but all of space must be covered. If Newton&#8217;s method finds no solution on a stretch within 12 steps, the program tries a quarter of its length.</p>
 </div>
 </div>
 </div>
@@ -554,6 +557,9 @@
 <p><strong>Energies</strong>, the mean square on STEP parts, and the equation itself where the corner functions satisfy only a part of it (clamped plates with further terms, Navier-Stokes), are integrated with quadrature points inside the part.</p>
 </li>
 <li>
+<p><strong>Given terms in boxes</strong> that are no polynomials are integrated with Gauss points inside the box, to find the polynomial that is closest to them.</p>
+</li>
+<li>
 <p><strong>Weights</strong> of the equations come from the largest of nine values per coordinate of each factor.</p>
 </li>
 <li>
@@ -582,6 +588,9 @@
 </li>
 <li>
 <p><strong>What the remaining errors in the equations and conditions do to the unknowns.</strong> The last step shows how much the solution changed while these errors became smaller, and thus what the rest of them stands for. If the conditions are violated by more than 5 % of the solution, or hardly fix the solution, the worst case counts instead: the matrix of the fit tells how large a function can be that violates them by no more than the solution does. This finds layers and fronts that the polynomials do not resolve at all, where all degrees agree on the same wrong result.</p>
+</li>
+<li>
+<p><strong>What the degree cannot show of a given source.</strong> If a source is narrow, all low degrees miss it and agree with each other. In a box the source is therefore also expanded far beyond the degree. Each of the terms left out is a wave, and the equation divides it by the size that its derivatives have at this wavelength. The sum of what then remains is what is missing in the solution. As long as it is above the tolerance, the program does not stop because higher degrees seem to bring no progress. In a chain of polynomials in time, the remainder of the equations at the points of the error estimate serves the same purpose.</p>
 </li>
 <li>
 <p><strong>The distance from a later degree</strong>, or from the result of an energy, if that is larger.</p>

@@ -1,5 +1,6 @@
 * xref:index.adoc[Overview]
 * xref:install.adoc[Install]
+* xref:cases.adoc[]
 * xref:elmer.adoc[Compared with Elmer, 42 cases]
 * xref:comsol.adoc[Examples from COMSOL documents]
 * xref:collections.adoc[]
@@ -11,6 +12,25 @@
 * xref:tutorials/choose-series.adoc[]
 * xref:tutorials/choose-coordinates.adoc[]
 
+.Structures, vibrations, cooling
+* xref:tutorials/folded-leaf-springs.adoc[]
+* xref:tutorials/flexure-hinge.adoc[]
+* xref:tutorials/topology-optimization.adoc[]
+* xref:tutorials/wing-rib.adoc[]
+* xref:tutorials/air-bearing.adoc[]
+* xref:tutorials/stress-concentration.adoc[]
+* xref:tutorials/plate-sizes.adoc[]
+* xref:tutorials/wafer-modes.adoc[]
+* xref:tutorials/vibrations.adoc[]
+* xref:tutorials/bellows.adoc[]
+* xref:tutorials/mirror.adoc[]
+* xref:tutorials/cooling-plate.adoc[]
+* xref:tutorials/heat-shield.adoc[]
+* xref:tutorials/coiled-tube.adoc[]
+* xref:tutorials/turbine-blade.adoc[]
+* xref:tutorials/heat-spreader.adoc[]
+* xref:tutorials/journal-bearing.adoc[]
+
 .Heat, flow and stress in 3D
 * xref:tutorials/laser.adoc[]
 * xref:tutorials/busbar.adoc[]
@@ -18,6 +38,8 @@
 * xref:tutorials/room.adoc[]
 * xref:tutorials/elliptical-pool.adoc[]
 * xref:tutorials/pulsating-flow.adoc[]
+* xref:tutorials/mass-filter.adoc[]
+* xref:tutorials/polishing.adoc[]
 
 .Waves
 * xref:tutorials/sphere-scatter.adoc[]
@@ -27,13 +49,8 @@
 * xref:tutorials/glass-plate.adoc[]
 
 .Plane problems
-* xref:tutorials/heat-spreader.adoc[]
 * xref:tutorials/heated-layers.adoc[]
-* xref:tutorials/stress-concentration.adoc[]
-* xref:tutorials/plate-sizes.adoc[]
-* xref:tutorials/turbine-blade.adoc[]
 * xref:tutorials/moving-boundary.adoc[]
-* xref:tutorials/vibrations.adoc[]
 * xref:tutorials/navier-stokes.adoc[]
 * xref:tutorials/onset.adoc[]
 * xref:tutorials/slot-convection.adoc[]

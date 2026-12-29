@@ -36,9 +36,9 @@ Coefficients  : 51
 One polynomial of degree 50 represents a layer of 1/100 of the domain.
 With `--degree 75` the error is at machine precision, 2e-15:
 
-image::limits.webp[Left: the error for three layer widths against the degree. Right: the error of WKB approximations of the Airy function]
+image::limits.webp[The error for three widths of the layer against the degree, and the error of WKB approximations of the Airy function]
 
-The left picture also shows the price.
+The curves of the boundary layer also show the price.
 Nothing useful happens until the degree is high enough, and that degree grows as the layer gets thinner.
 For `eps = 0.001` it takes 180, and for `eps = 0.0001` about 500, where the program stops.
 
@@ -76,7 +76,7 @@ $ pdae-asymp examples/airy.pmo -m wkb -n 3
   y2 = exp(-2*x**(3/2)/3)*exp(5/(64*x**3) - 5/(48*x**(3/2)))/x**(1/4)
 ----
 
-At `x = 10` the second formula agrees with the Airy function to 3.5e-6 (right picture).
+At `x = 10` the second formula agrees with the Airy function to 3.5e-6 (the curve of order 3 in the picture above).
 Near `x = 1` it is good to only 4 %, whatever the order: these series are for large `x`.
 
 == Frobenius: series at a singular point

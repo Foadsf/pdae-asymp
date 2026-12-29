@@ -1,0 +1,17 @@
+{
+ "air-pad": "Pressure of the air under the pad of an air bearing",
+ "bellows": "A bellows between a pump and a table, coloured by its stress",
+ "busbar": "Temperature of a bent copper bar with a current through it",
+ "coiled-tube": "Speed and temperature in a cut through a coiled tube",
+ "flexure-hinge": "A flexure hinge that turns, coloured by its stress",
+ "folded-leaf-springs": "A stage that moves on three folded leaf springs, coloured by the stress in the leaves",
+ "heat-shield": "A glowing heat shield with a hole, held by three clamps",
+ "journal-bearing": "Pressure of the oil around a shaft",
+ "laser": "Temperature in a steel plate under a laser beam",
+ "mass-filter": "Paths of ions between four rods",
+ "mirror-sag": "Interference lines on a mirror that bends on three supports",
+ "polishing": "Lines of current from a lobed rotor to the wall of a tank",
+ "topology": "A bracket whose material moves to where it carries load",
+ "wafer-modes": "Three modes of a round wafer",
+ "wing-rib": "A wing rib with a web of Voronoi cells, coloured by its stress"
+}

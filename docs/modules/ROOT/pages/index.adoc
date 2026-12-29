@@ -4,122 +4,152 @@
 
 [.hero]
 --
-[.lead]
-Solve partial, ordinary and algebraic differential equations with one series over the whole domain: Taylor polynomials, or waves and others if you choose them.
-No mesh: the unknowns are the coefficients, and the result is a formula.
+video::folded-leaf-springs.mp4[poster=folded-leaf-springs-still.webp,opts="autoplay,loop,muted"]
+
+[.hero-title]
+Differential equations in, +
+formulas out
+
+[.hero-text]
+One series over the whole domain, no mesh.
+For partial, ordinary and algebraic equations, on shapes from CAD files.
 
 [.hero-actions]
-xref:tutorials/first-model.adoc[Start with the tutorial,role=button primary]
+xref:tutorials/first-model.adoc[Solve a first model,role=button primary]
 xref:install.adoc[Install,role=button]
-{repo-url}[Source on GitHub,role=button]
+
+[.hero-note]
+xref:tutorials/folded-leaf-springs.adoc[A stage on three folded leaf springs.] It moves in the plane and is 1200 times stiffer upwards. The colour is the stress in the leaves, up to 210 MPa. The movement has its true size.
 --
 
-video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted",title="A laser moves over steel. The temperature in the whole block is one polynomial in x, y and z that travels with the laser."]
-
-[.features]
+[.bento]
 --
-[.card]
-.The answer is a formula
-****
-A polynomial, unless you choose another series.
-Evaluate it anywhere, differentiate it, integrate it, export it to LaTeX or Python.
-Nothing is interpolated.
-****
+[.tile.wide]
+====
+video::wing-rib.mp4[poster=wing-rib-still.webp,opts="autoplay,loop,muted"]
 
-[.card]
-.Your choice of functions and coordinates
-****
-xref:tutorials/choose-series.adoc[Fourier, Chebyshev and other series] instead of powers, and xref:tutorials/choose-coordinates.adoc[polar, spherical, elliptic or your own coordinates].
-Nothing changes unless you ask for it.
-****
+.xref:tutorials/wing-rib.adoc[Lightweight design: a wing rib with Voronoi cells]
+The struts find their best widths. At the same weight the rib moves half as much as the best web of zigzag struts. The movement is enlarged.
+====
 
-[.card]
-.CAD in, no mesh
-****
-The domain is the STEP file.
-Boundary conditions are integrated along its exact lines, arcs and splines.
-Its dimensions may change with time, and there is nothing to remesh.
-****
+[.tile]
+====
+video::flexure-hinge.mp4[poster=flexure-hinge-still.webp,opts="autoplay,loop,muted"]
 
-[.card]
-.Exact when possible
-****
-If a power series solves the problem exactly, you get it with fractions and symbols, even with the radius of the part as a symbol.
-****
+.xref:tutorials/flexure-hinge.adoc[Fatigue: a flexure hinge]
+Stiffness, peak stress, and how far it may turn millions of times. The movement is drawn 12 times larger.
+====
 
-[.card]
-.DAEs of any index
-****
-Write a mechanism with its constraints, as in a textbook.
-No index reduction by hand.
-xref:reference/modelica.adoc[Models of the Modelica Standard Library] run too, 528 of 534.
-****
+[.tile]
+====
+video::air-pad.mp4[poster=air-pad-still.webp,opts="autoplay,loop,muted"]
 
-[.card]
-.Honest about errors
-****
-Every solution over a domain has an error estimate.
-If the tolerance is missed, the program says so and returns a different exit code.
-****
+.xref:tutorials/air-bearing.adoc[Precision stages: an air bearing]
+The pressure under the pad while the gap opens and closes. It is stiffest at 6.5 micrometres.
+====
+
+[.tile.half]
+====
+video::bellows.mp4[poster=bellows-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/bellows.adoc[Dynamic decoupling: a bellows]
+The pump shakes at 50 Hz, 3 % of it reaches the table. Modes, stress and fatigue.
+====
+
+[.tile.half]
+====
+video::mirror-sag.mp4[poster=mirror-sag-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/mirror.adoc[Optics: a mirror under its own weight]
+From one bright line to the next it sags by 316 nm. The bending is enlarged.
+====
+
+[.tile.wide.right]
+====
+video::heat-shield.mp4[poster=heat-shield-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/heat-shield.adoc[Vacuum: a heat shield above a heater]
+Radiation and conduction in a thin sheet that three cooled clamps hold. The heater goes up to 1400 K.
+====
+
+[.tile]
+====
+video::wafer-modes.mp4[poster=wafer-modes-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/wafer-modes.adoc[Modal analysis: a 300 mm wafer]
+Modes at 67, 110 and 155 Hz, equal to the exact ones to six digits. The movement is enlarged.
+====
+
+[.tile]
+====
+video::coiled-tube.mp4[poster=coiled-tube-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/coiled-tube.adoc[Flow and heat: a coiled cooling tube]
+Two vortices carry the heat from the wall: 66 % better than a straight tube.
+====
+
+[.tile.half]
+====
+video::topology.mp4[poster=topology-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/topology-optimization.adoc[Topology optimization: where does the material belong?]
+The same weight, 1.47 times as stiff. The thickness is one polynomial, and it finds flanges, a web and the place of the load by itself.
+====
+
+[.tile.half]
+====
+image::cooling-plate.webp[Temperature of an aluminium plate with four water channels under two chips]
+
+.xref:tutorials/cooling-plate.adoc[Electronics cooling: a plate with channels]
+Heat from two chips flows into four channels, on the exact outline with its holes.
+====
+
+[.tile]
+====
+video::laser.mp4[poster=laser-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/laser.adoc[Laser processing: melting steel]
+One polynomial in x, y and z is the temperature of the whole block. Inside the white line the steel is liquid.
+====
+
+[.tile]
+====
+video::polishing.mp4[poster=polishing-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/polishing.adoc[Electropolishing: current on a rotor]
+Between two lines flows the same current. With a film of vapour it becomes even on the rotor.
+====
+
+[.tile]
+====
+video::journal-bearing.mp4[poster=journal-bearing-still.webp,opts="autoplay,loop,muted"]
+
+.xref:tutorials/journal-bearing.adoc[Lubrication: a spindle in oil]
+The pressure that carries the shaft, drawn as distance from it.
+====
 --
 
-== What it can do
+[.more]
+More to see: xref:tutorials/turbine-blade.adoc[a cooled turbine blade], xref:tutorials/busbar.adoc[current, heat and expansion of a busbar], xref:tutorials/stress-concentration.adoc[stress around a hole], xref:tutorials/plate-sizes.adoc[one solution for every plate size], xref:tutorials/heat-spreader.adoc[a heat spreader with sliders], xref:tutorials/vibrations.adoc[modes of a guitar top], xref:tutorials/navier-stokes.adoc[flow at higher speed], xref:tutorials/convection.adoc[warm air in a cube].
 
-[.gallery]
+== A model and its answer
+
+[.pair]
 --
-image::busbar-still.webp[Temperature and expansion of a copper elbow,link=tutorials/busbar/,title="Current heats a copper elbow, and it expands"]
-
-image::sphere-scatter-still.webp[Sound around a ball,link=tutorials/sphere-scatter/,title="Sound hits a ball, solved out to infinity"]
-
-image::solitons-still.webp[Two solitons,link=tutorials/solitons/,title="One wave overtakes another"]
-
-image::muffler-still.webp[Sound in a muffler,link=tutorials/muffler/,title="A muffler, and why the textbook formula is off"]
-
-image::catalyst.webp[Catalyst spheres and a reactor,link=tutorials/catalyst/,title="From one catalyst grain to a reactor"]
-
-image::cube-convection-still.webp[Streamlines of warm air in a cube,link=tutorials/convection/,title="Warm air rises in a cube, in 3D"]
-
-image::step-flow-still.webp[Particles in the flow over a step,link=elmer/,title="Flow over a step, one of 42 cases compared with Elmer"]
-
-image::pool-still.webp[Waves in an elliptical pool,link=tutorials/elliptical-pool/,title="A drop in an elliptical pool, one polynomial for the whole film"]
-
-image::artery-still.webp[Velocity profile in an artery,link=tutorials/pulsating-flow/,title="The pulse in an artery, without simulating the start"]
-
-image::room-still.webp[Sound pressure in a room,link=tutorials/room/,title="Where the bass is loud in a room"]
-
-image::shaken-pool.webp[Short waves in an elliptical pool,link=tutorials/choose-series/,title="Short waves: where powers fail, choose another series"]
-
-image::off-centre.webp[Temperature around a pipe off centre,link=tutorials/choose-coordinates/,title="A pipe off centre: in the right coordinates the answer is exact"]
-
-image::heat-spreader.webp[Temperature for every thickness and cooler,link=tutorials/heat-spreader/,title="One solution for every design, with sliders"]
-
-image::plate-with-hole.webp[Stress in a plate with a hole,link=tutorials/stress-concentration/,title="Stress around a hole"]
-
-image::plate-sizes.webp[Stress in three plates from one drawing,link=tutorials/plate-sizes/,title="One drawing, many sizes: dimensions of a STEP file as parameters"]
-
-image::house-wall-still.webp[Temperature in a wall and in the room behind it,link=tutorials/house-wall/,title="Insulation inside or outside? Rooms and walls as components"]
-
-image::circuit.webp[A circuit and the voltage at its capacitor,link=tutorials/circuit/,title="A circuit put together from components"]
-
-image::events.webp[Temperature with a thermostat and a cart under computer control,link=tutorials/events/,title="A thermostat, and a computer that looks now and then"]
-
-image::blade.webp[Temperature in a turbine blade with four cooling channels,link=tutorials/turbine-blade/,title="A spline outline with four cooling channels"]
-
-image::moon-orbit-still.webp[A periodic orbit around the Earth and the Moon,link=tutorials/moon-orbit/,title="An orbit that closes after 74 days, to ten digits"]
-
-image::tunnelling-still.webp[Probability density of a particle in two wells,link=tutorials/tunnelling/,title="A particle tunnels through a wall"]
-
-image::crane-still.webp[A crane and the path of its load,link=tutorials/crane/,title="Which forces move this load? A DAE of index 5"]
---
-
-These are examples that suit the method.
-For selections that somebody else made, see xref:elmer.adoc[the 42 tutorials of Elmer], xref:comsol.adoc[the examples in a collection of COMSOL documents] and xref:collections.adoc[three more collections], with every result and every failure.
-
-== A complete example
-
+[.pair-text]
+====
 A round bar is twisted.
 The STEP file contains the circle, with its radius as a parameter `R`.
 
+The answer is exact, and it holds for every radius.
+xref:tutorials/symbolic-radius.adoc[The tutorial] turns it into the stiffness and the largest stress of the bar.
+
+If no exact answer exists, you get a series with an error estimate.
+If the tolerance is missed, the program says so and returns a different exit code.
+====
+
+[.pair-code]
+====
 [source,modelica]
 ----
 include::attachment$twisted_bar.pmo[]
@@ -130,6 +160,43 @@ include::attachment$twisted_bar.pmo[]
 $ pdae-asymp twisted_bar.pmo -m series --step-param R=R
 phi(x, y) = R**2/2 - x**2/2 - y**2/2
 ----
+====
+--
 
-This is the exact solution, for every radius.
-xref:tutorials/symbolic-radius.adoc[The tutorial] turns it into the stiffness and the largest stress of the bar.
+== What you can rely on
+
+[.features]
+--
+[.card]
+.The answer is a formula
+****
+Evaluate it anywhere, differentiate it, integrate it, export it to LaTeX or Python.
+Nothing is interpolated.
+****
+
+[.card]
+.Your shape, no mesh
+****
+The domain is the STEP file.
+Its dimensions may be xref:tutorials/plate-sizes.adoc[parameters], or xref:tutorials/moving-boundary.adoc[change with time].
+****
+
+[.card]
+.Your choice of functions
+****
+Powers, unless you ask for xref:tutorials/choose-series.adoc[Fourier, Chebyshev, plane waves] or xref:tutorials/choose-coordinates.adoc[other coordinates].
+****
+
+[.card]
+.Mechanisms as in a textbook
+****
+DAEs of any index, without reducing them by hand.
+xref:reference/modelica.adoc[Models of the Modelica Standard Library] run too, 528 of 534.
+****
+--
+
+== Examples that others chose
+
+The pictures above are examples that suit the method.
+To see where it stops, look at xref:cases.adoc[241 cases in pictures], with every result and every failure.
+They come from five lists that somebody else made: xref:elmer.adoc[the tutorials of Elmer], xref:comsol.adoc[the examples in a collection of COMSOL documents] and xref:collections.adoc[three more collections].

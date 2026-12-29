@@ -1,0 +1,19 @@
+model BellowsDiaphragm "One diaphragm of a welded bellows, a thin ring that is bent; lengths in mm, forces in N"
+  // The diaphragms are joined at their inner and outer edges in turn. By symmetry they do not tilt there.
+  parameter Real stroke = 0.02 "how far the outer edge moves against the inner one";
+  parameter Real p = 0.1 "pressure difference in N/mm2, 0.1 is one bar";
+  parameter Real E = 193000 "Young's modulus in N/mm2, stainless steel";
+  parameter Real nu = 0.29 "Poisson's ratio";
+  parameter Real t = 0.15 "thickness";
+  constant Real D = E*t^3/(12*(1 - nu^2));
+  domain Real r(start=20, end=30);
+  field Real w(r) "deflection";
+  field Real M(r) = pder(w,r,2) + pder(w,r)/r "sum of the curvatures";
+  field Real sr(r) = E*t/(2*(1 - nu^2))*(pder(w,r,2) + nu*pder(w,r)/r) "stress at the surface along r";
+  field Real st(r) = E*t/(2*(1 - nu^2))*(nu*pder(w,r,2) + pder(w,r)/r) "stress at the surface around the axis";
+equation
+  pder(M,r,2) + pder(M,r)/r = p/D;
+boundary equation
+  w(20) = 0;       at(r=20): pder(w,r) = 0;
+  w(30) = stroke;  at(r=30): pder(w,r) = 0;
+end BellowsDiaphragm;

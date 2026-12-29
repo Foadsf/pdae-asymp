@@ -12,7 +12,8 @@ from __future__ import annotations
 import sys
 import time
 
-from figures import AQUA, BLUE, DOCS, EXAMPLES, GRID, HEAT, INK, MUTED, ORANGE, PAPER, VIOLET, animate, bar, beside_hole, field_on, paint, plt, save
+from charts import chart, panels
+from figures import BLUE, DOCS, EXAMPLES, HEAT, INK, MUTED, ORANGE, PAPER, animate, beside_hole, plt
 from matplotlib.patches import Circle, Rectangle
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -30,48 +31,53 @@ def solved(path, model: str | None = None, params: dict | None = None, **options
 # ---------------------------------------------------------------------------------------- circuit
 
 
-def box(ax, x: float, y: float, text: str, color: str) -> None:
-    ax.add_patch(Rectangle((x - 0.62, y - 0.3), 1.24, 0.6, facecolor=PAPER, edgecolor=color, linewidth=2, zorder=3))
-    ax.text(x, y, text, ha="center", va="center", color=INK, fontsize=10, zorder=4)
+def box(ax, x: float, y: float, text: str, color: str, c) -> None:
+    ax.add_patch(Rectangle((x - 0.66, y - 0.32), 1.32, 0.64, facecolor=c.paper, edgecolor=color, linewidth=2, zorder=3, joinstyle="round"))
+    ax.text(x, y - 0.02, text, ha="center", va="center", zorder=4)
 
 
 def circuit() -> None:
-    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4.4), width_ratios=(1, 1.5), layout="constrained")
-    left.plot([0, 3, 3, 0, 0], [0, 0, 2.6, 2.6, 0], color=INK, linewidth=1.6, zorder=1)
-    box(left, 0, 1.3, "source", MUTED)
-    box(left, 1.5, 2.6, "r", ORANGE)
-    box(left, 3, 1.3, "l", AQUA)
-    box(left, 1.5, 0, "c", BLUE)
-    left.plot([0, 0], [0, -0.42], color=INK, linewidth=1.6)
-    for k in range(3):
-        left.plot([-0.3 + 0.09 * k, 0.3 - 0.09 * k], [-0.42 - 0.11 * k] * 2, color=INK, linewidth=1.6)
-    left.text(0.42, -0.58, "ground", color=INK, fontsize=10, va="center")
-    left.set(xlim=(-0.8, 3.8), ylim=(-0.95, 3.1), aspect="equal")
-    left.axis("off")
-    left.set_title("Five components and five connections")
     t = np.linspace(0, 10, 1200)
-    for r, color in ((0.4, BLUE), (1.0, AQUA), (4.0, ORANGE)):
+    curves = []
+    for r in (0.4, 1.0, 4.0):
         s = solved(EXAMPLES / "circuit.mo", params={"r.R": r})
         v = s(time=t)["c.v"]
-        right.plot(t, v, color=color, label=f"R = {r:g}")
-        d = r / 2
+        d, peak = r / 2, None
         if d < 2:
             w = np.sqrt(4 - d * d)
             exact = 1 - np.exp(-d * t) * (np.cos(w * t) + d / w * np.sin(w * t))
             (_, _), (top, place) = s.extremes("c.v")
             print(f"  largest {top:.10f} at {place['time']:.5f}, exact {1 + np.exp(-d * np.pi / w):.10f} at {np.pi / w:.5f}")
-            right.plot(place["time"], top, "o", color=color, markersize=8, markeredgecolor=PAPER)
+            peak = (place["time"], top)
         else:
             exact = 1 - (1 + 2 * t) * np.exp(-2 * t)
         print(f"  largest error of the voltage {np.abs(v - exact).max():.1e}")
         end = {k: float(x) for k, x in s(time=10.0).items()}
         stored = 0.5 * end["l.i"] ** 2 + 0.125 * end["c.v"] ** 2
         print(f"  delivered {s.integral('source.V*r.i'):.9f}, heat {s.integral('r.R*r.i^2'):.9f}, stored {stored:.9f}")
-    right.axhline(1, color=MUTED, linewidth=1.2, linestyle=(0, (4, 3)))
-    right.set(xlabel="time", ylabel="voltage of the capacitor, c.v", xlim=(0, 10), ylim=(0, 1.85))
-    right.set_title("The same circuit with three resistors")
-    right.legend()
-    save(fig, "circuit")
+        curves.append((r, v, peak))
+
+    def draw(fig, c) -> None:
+        left, right = panels(fig, shares=(1, 1.55))
+        left.plot([0, 3, 3, 0, 0], [0, 0, 2.6, 2.6, 0], color=c.ink, linewidth=1.6, zorder=1)
+        for x, y, text, color in ((0, 1.3, "source", c.soft), (1.5, 2.6, "r", c.orange), (3, 1.3, "l", c.green), (1.5, 0, "c", c.blue)):
+            box(left, x, y, text, color, c)
+        left.plot([0, 0], [0, -0.42], color=c.ink, linewidth=1.6)
+        for k in range(3):
+            left.plot([-0.3 + 0.09 * k, 0.3 - 0.09 * k], [-0.42 - 0.11 * k] * 2, color=c.ink, linewidth=1.6)
+        left.text(0.44, -0.55, "ground", va="center")
+        left.set(xlim=(-0.8, 3.8), ylim=(-0.9, 3.1), aspect="equal")
+        left.axis("off")
+        left.set_title("Five components, five connections")
+        for (r, v, peak), color in zip(curves, (c.blue, c.green, c.orange)):
+            right.plot(t, v, color=color, label=f"R = {r:g}")
+            if peak:
+                right.plot(*peak, "o", color=color)
+        right.axhline(1, color=c.soft, linewidth=1.2, linestyle=(0, (4, 3)), zorder=1)
+        right.set(xlabel="time", ylabel="voltage of the capacitor, c.v", xlim=(0, 10), ylim=(0, 1.85), title="The same circuit, three resistors")
+        right.legend(loc="upper right")
+
+    chart("circuit", draw, 3.6, 6.4)
 
 
 # ----------------------------------------------------------------------------------------- events
@@ -140,7 +146,6 @@ def held(h: float, t: np.ndarray) -> np.ndarray:
 
 
 def events() -> None:
-    fig, (left, right) = plt.subplots(1, 2, figsize=(10.5, 4.3), layout="constrained")
     t = np.linspace(0, 12, 2401)
     s = solved(DOCS / "thermostat.mo")
     v, (exact, switches) = s(time=t), thermostat_exact(t)
@@ -148,23 +153,27 @@ def events() -> None:
     ends = [*switches[1:], 12.0][: len(switches)]
     hours = sum(b - a for a, b in list(zip(switches, ends))[::2])
     print(f"  energy {s.integral('if heating then power else 0'):.6f} kWh, exact {2 * hours:.6f}")
-    left.axhspan(19, 21, color=GRID, alpha=0.6, linewidth=0)
-    left.fill_between(t, 14, 14 + 0.7 * v["heating"], color=ORANGE, alpha=0.35, linewidth=0, step="mid")
-    left.text(0.15, 14.18, "heater on", color=INK, fontsize=9)
-    left.plot(t, v["T"], color=ORANGE)
-    left.set(xlabel="time in hours", ylabel="temperature in °C", xlim=(0, 12), ylim=(14, 22))
-    left.set_title("The thermostat switches at 19 and 21 degrees")
-    t = np.linspace(0, 20, 4001)
-    for h, color in ((0.5, BLUE), (1.5, AQUA), (2.1, VIOLET)):
+    u, carts = np.linspace(0, 20, 4001), []
+    for h in (0.5, 1.5, 2.1):
         s = solved(DOCS / "sampled.mo", params={"h": h})
-        x = s(time=t)["x"]
-        print(f"  h = {h}: largest error {np.abs(x - held(h, t)).max():.1e}, smallest x {x.min():.4f}, at the end {x[-1]:.4g}")
-        gone = np.argmax(np.abs(x) > 3) or len(t)  # the drawing ends where the cart leaves it
-        right.plot(t[:gone], x[:gone], color=color, label=f"every {h:g} s")
-    right.set(xlabel="time in s", ylabel="position of the cart", xlim=(0, 20), ylim=(-3, 3))
-    right.set_title("A computer that looks too seldom")
-    right.legend(loc="lower right")
-    save(fig, "events")
+        x = s(time=u)["x"]
+        print(f"  h = {h}: largest error {np.abs(x - held(h, u)).max():.1e}, smallest x {x.min():.4f}, at the end {x[-1]:.4g}")
+        gone = np.argmax(np.abs(x) > 3) or len(u)  # the drawing ends where the cart leaves it
+        carts.append((h, u[:gone], x[:gone]))
+
+    def draw(fig, c) -> None:
+        left, right = panels(fig)
+        left.axhspan(19, 21, color=c.fill, linewidth=0)
+        left.fill_between(t, 14, 14 + 0.6 * v["heating"], color=c.orange, alpha=0.4, linewidth=0, step="mid")
+        left.text(0.15, 14.85, "heater on")
+        left.plot(t, v["T"], color=c.orange)
+        left.set(xlabel="time in hours", ylabel="temperature in °C", xlim=(0, 12), ylim=(14, 22), xticks=range(0, 13, 3), title="A thermostat: on at 19 °C, off at 21 °C")
+        for (h, when, x), color in zip(carts, (c.blue, c.green, c.violet)):
+            right.plot(when, x, color=color, label=f"every {h:g} s")
+        right.set(xlabel="time in s", ylabel="position of the cart", xlim=(0, 20), ylim=(-3, 3), xticks=range(0, 21, 5), title="A computer that looks too seldom")
+        right.legend(loc="lower right")
+
+    chart("events", draw, 3.7, 6.2)
 
 
 # ------------------------------------------------------------------------------------------ house
@@ -258,24 +267,7 @@ def stress(s, radius: float):
 
 
 def sizes() -> None:
-    fig = plt.figure(figsize=(10.5, 4.6), layout="constrained")
-    grid = fig.add_gridspec(1, 4, width_ratios=(1, 1, 1, 1.75))
-    for k, r in enumerate((0.6, 1.0, 1.4)):
-        s = solved(DOCS / "plate_sizes.pmo", params={"R": r}, tol=2e-3)
-        f = stress(s, r)
-        print(f"  R = {r}: largest stress {f(r, 0.0):.3f}")
-        gx, gy = np.meshgrid(np.linspace(-2, 2, 480), np.linspace(-3, 3, 720))
-        z = f(np.abs(gx), np.abs(gy))
-        z[gx**2 + gy**2 < (0.985 * r) ** 2] = np.nan
-        ax = fig.add_subplot(grid[k])
-        image = ax.imshow(z, extent=(-2, 2, -3, 3), origin="lower", cmap=HEAT, vmin=0, vmax=7.8, interpolation="bilinear")
-        ax.add_patch(Circle((0, 0), r, facecolor=PAPER, edgecolor=INK, linewidth=1.4, zorder=4))
-        ax.add_patch(Rectangle((-2, -3), 4, 6, facecolor="none", edgecolor=INK, linewidth=1.4, zorder=5))
-        ax.text(0, 0, f"{f(r, 0.0):.2f}", ha="center", va="center", color=INK, zorder=6, fontsize=12, fontweight="bold")
-        ax.set(xlim=(-2.05, 2.05), ylim=(-3.05, 3.05), aspect="equal")
-        ax.set_title(f"R = {r:g}")
-        ax.axis("off")
-    bar(fig, image, ax, "stress / pull; dark is 0 or compression")
+    """Largest stress over the size of the hole; three plates are drawn by figures_parts.py."""
     # Howland (1930) solved the endless strip; here the plate is only made longer.
     known = {0.3: 3.36, 0.4: 3.74, 0.5: 4.32}
     share = np.linspace(0.3, 0.5, 9)
@@ -284,37 +276,38 @@ def sizes() -> None:
         s = solved(DOCS / "plate_sizes.pmo", params={"R": 2 * q, "H": 5}, tol=1e-3)
         found.append(float(stress(s, 2 * q)(2 * q, 0.0)))
         print(f"  hole / width = {q}: {found[-1]:.3f}, Howland {known.get(round(float(q), 3), '')}")
-    ax = fig.add_subplot(grid[3])
     dense = np.linspace(share[0], share[-1], 400)  # a smooth line through the nine solved cases
-    ax.plot(dense, CubicSpline(share, found)(dense), color=BLUE, label="this drawing, H = 5")
-    ax.plot(list(known), list(known.values()), "o", color=ORANGE, markersize=9, markeredgecolor=PAPER, label="Howland, endless strip")
-    ax.set(xlabel="diameter of the hole / width of the plate", xlim=(0.28, 0.52), ylim=(3, 4.6))
-    ax.set_title("Largest stress / pull")
-    ax.legend(loc="upper left")
-    save(fig, "plate-sizes")
+
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        ax.plot(dense, CubicSpline(share, found)(dense), color=c.blue, label="this drawing, H = 5")
+        ax.plot(list(known), list(known.values()), "o", color=c.orange, markersize=9, label="Howland, endless strip")
+        ax.set(xlabel="diameter of the hole / width of the plate", ylabel="largest stress / pull", xlim=(0.29, 0.51), ylim=(3, 4.6), xticks=(0.3, 0.35, 0.4, 0.45, 0.5))
+        ax.legend(loc="upper left")
+
+    chart("plate-sizes-curve", draw, 3.4, 3.3)
 
 
 # ------------------------------------------------------------------------------------ assignments
 
 
 def assignments() -> None:
+    """The rod that cools down; the quarter ring is drawn by figures_parts.py."""
     s = solved(EXAMPLES / "causal_conditions.pmo")
     x, t = np.meshgrid(np.linspace(0, 1, 201), np.linspace(0, 1, 101))
     exact = 20 + 60 * np.sin(np.pi * x) * np.exp(-0.2 * np.pi**2 * t)
     print(f"  largest error {np.abs(s(x=x, t=t)['T'] - exact).max():.1e} degrees")
-    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4.3), width_ratios=(1.15, 1), layout="constrained")
     line = np.linspace(0, 1, 300)
-    for k, now in enumerate((0, 0.1, 0.25, 0.5, 1)):
-        left.plot(line, s(x=line, t=0 * line + now)["T"], color=HEAT(0.85 - 0.17 * k), label=f"t = {now:g}")
-    left.set(xlabel="position along the rod", ylabel="temperature in °C", xlim=(0, 1), ylim=(15, 85))
-    left.set_title("A warm middle, given by a function")
-    left.legend()
-    s = solved(DOCS / "warm_edge.pmo")
-    part = s.model.geometries["Omega"].geometry
-    image = paint(right, field_on(part, lambda a, b: s(x=np.clip(a, 0, 2), y=np.clip(b, 0, 2))["T"]), HEAT, 20, 100, levels=np.arange(30, 100, 10))
-    right.set_title("All edges at 20 °C, then one at 100 °C")
-    bar(fig, image, right, "temperature in °C")
-    save(fig, "assignments")
+    curves = [(now, s(x=line, t=0 * line + now)["T"]) for now in (0, 0.1, 0.25, 0.5, 1)]
+
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        for k, (now, values) in enumerate(curves):
+            ax.plot(line, values, color=HEAT((0.9 if c.dark else 0.76) - 0.12 * k))
+            ax.annotate(f"t = {now:g}", (0.5, values[150]), xytext=(0, 5), textcoords="offset points", ha="center")
+        ax.set(xlabel="position along the rod", ylabel="temperature in °C", xlim=(0, 1), ylim=(15, 88))
+
+    chart("assignments", draw, 3.6, 3.4)
 
 
 ALL = {f.__name__: f for f in (circuit, bounce, events, house, sizes, assignments)}

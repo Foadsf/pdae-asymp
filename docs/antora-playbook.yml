@@ -19,6 +19,7 @@ ui:
 antora:
   extensions:
     - require: '@antora/lunr-extension'
+    - require: ./lib/media.js
 asciidoc:
   extensions:
     - '@asciidoctor/tabs'

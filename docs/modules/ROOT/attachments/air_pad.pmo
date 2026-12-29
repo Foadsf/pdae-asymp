@@ -1,0 +1,19 @@
+model AirPad "Pad of 80 x 60 mm on a film of air, a quarter of it; lengths in mm, gap in micrometres, pressures in bar"
+  // Four capillaries feed the film. The gap is even, so the square of the pressure satisfies the Laplace equation.
+  parameter Real h = 6 "gap";
+  parameter Real ps = 6 "pressure of the supply";
+  parameter Real pa = 1 "pressure of the surroundings";
+  parameter Real d = 40 "diameter of a capillary in micrometres";
+  parameter Real l = 1 "its length in mm";
+  constant Real c = 24*pi*d^4/(256*1000*l*h^3) "flow through a capillary compared with that in the film";
+  domain geometry P = transclude("air_pad.step", coords=(x, y));
+  Real qh "square of the pressure at the hole";
+  field Real q(P) "square of the pressure";
+equation
+  pder(q,x,2) + pder(q,y,2) = 0;
+boundary equation
+  on(P.middle_x): pder(q,n) = 0;  on(P.middle_y): pder(q,n) = 0;  // the other quarters are mirror images
+  on(P.side): q = pa^2;  on(P.front): q = pa^2;
+  on(P.hole): q = qh;
+  on(P.hole): integral(pder(q,n)) = c*(ps^2 - qh);  // what the capillary lets through flows away in the film
+end AirPad;

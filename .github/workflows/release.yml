@@ -69,6 +69,7 @@ jobs:
   elsewhere:
     name: ${{ matrix.target }} on ${{ matrix.image || matrix.os }}
     needs: build
+    if: ${{ !cancelled() }}  # one system without a free machine does not hold up the others
     strategy:
       fail-fast: false
       matrix:
@@ -101,8 +102,8 @@ jobs:
           python3 tools/standalone/check.py "$program" ${{ matrix.image && format('--prefix "docker run --rm -v {0}:{0} -w {0} {1}"', github.workspace, matrix.image) || '' }}
 
   publish:
-    if: github.ref_type == 'tag'
     needs: [build, elsewhere]
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

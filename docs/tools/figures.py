@@ -1,8 +1,8 @@
-"""Solve the tutorial models and draw every figure and animation of the documentation.
+"""Solve the first tutorial models and draw their charts and animations.
 
     pip install -e ".[plot]"          # animations also need ffmpeg on the PATH
     python docs/tools/figures.py              # everything
-    python docs/tools/figures.py guitar blade # only these
+    python docs/tools/figures.py flow beam    # only these
 
 Each function solves its model with pdae-asymp and prints the numbers quoted in the text,
 with the true error where an exact solution is known.
@@ -24,11 +24,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
-from matplotlib.colors import LinearSegmentedColormap
+from charts import chart, narrow, panels
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path as Outline
 from PIL import Image
 from scipy.ndimage import binary_dilation
+from studio import HEAT, SIGNED, WATER, legend  # noqa: F401
 
 from pdae_asymp import TaylorConfig, parse_modelica_file, solve
 
@@ -38,13 +39,6 @@ OUT = ROOT / "docs/modules/ROOT/images"
 
 PAPER, INK, MUTED, GRID = "#fffefb", "#1d1c1a", "#6b675f", "#e4e0d7"
 BLUE, ORANGE, AQUA, VIOLET = "#257de0", "#f47230", "#00b894", "#6a4ce2"
-# Even steps in lightness, dark to bright, so that a field reads the same in print and with colour blindness:
-# glowing for temperatures, water for other magnitudes, and two hues that meet in the colour of the page for signs.
-HEAT = LinearSegmentedColormap.from_list("heat", matplotlib.colormaps["inferno"](np.linspace(0.1, 0.96, 256)), N=1024)
-WATER = LinearSegmentedColormap.from_list("water", ["#0d1b3e", "#1b4b7f", "#1f7f96", "#3fb28f", "#a5d96a", "#fdf5a6"], N=1024)
-SIGNED = LinearSegmentedColormap.from_list(
-    "signed", ["#08306b", "#1c64a8", "#5ba3d0", "#b7d6ea", "#faf8f3", "#fbc3a4", "#f0764b", "#c5231f", "#6d0010"], N=1024
-)
 plt.rcParams.update({
     "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "font.size": 11,
     "text.color": INK, "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
@@ -211,8 +205,8 @@ def bar(fig, image, ax, label: str) -> None:
 
 
 def annulus() -> None:
+    """How fast the error falls; the part itself is drawn by figures_parts.py."""
     model = parse_modelica_file(EXAMPLES / "annulus.pmo")
-    part = model.geometries["Omega"].geometry
     rng = np.random.default_rng(1)
     r, phi = 1 + rng.random(4000), rng.random(4000) * np.pi / 2
     px, py = r * np.cos(phi), r * np.sin(phi)
@@ -224,41 +218,18 @@ def annulus() -> None:
         error = np.max(np.abs(s(x=px, y=py)["T"] - best)) / 80
         rows.append((degree, s.raw.info["free_coefficients"], error))
         print(f"  one warm edge, degree {degree}: {rows[-1][1]} free coefficients, difference from degree 24 {error:.1e}")
-    s = load(EXAMPLES / "annulus.pmo")
+    s = solve(model, taylor=TaylorConfig())
     print(f"  true error {np.max(np.abs(s(x=px, y=py)['u'] - np.log(r) / np.log(2))):.1e}")
-    fig, (a, b) = plt.subplots(1, 2, figsize=(10, 4.3), width_ratios=(1, 1.15), layout="constrained")
-    data = field_on(part, lambda x, y: at(s, x, y)["u"])
-    bar(fig, paint(a, data, WATER, levels=np.arange(0.1, 1, 0.1)), a, "u")
-    a.set_title("One formula on the CAD outline")
     d, free, e = np.array(rows).T
-    b.semilogy(d, e, "o-", color=BLUE, markersize=7, markeredgecolor=PAPER)
-    for k in (1, 5, 9, 13):
-        b.annotate(f"{int(free[k])} numbers", (d[k], e[k]), textcoords="offset points", xytext=(9, 5), color=INK, fontsize=10)
-    b.set(xlabel="polynomial degree", xlim=(2, 21))
-    b.set_title("One warm edge: error over the degree")
-    save(fig, "annulus")
 
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        ax.semilogy(d, e, "o-", color=c.blue)
+        for k in (1, 5, 9, 13):
+            ax.annotate(f"{int(free[k])} numbers", (d[k], e[k]), textcoords="offset points", xytext=(9, 5))
+        ax.set(xlabel="polynomial degree", ylabel="error", xlim=(2.5, 18.5 if not narrow(fig) else 20.5), xticks=range(4, 17, 4), yticks=10.0 ** np.arange(-12, -2, 2))
 
-def family() -> None:
-    from pdae_asymp import AsymptoticPdeSolve
-
-    x, y = sp.symbols("x y", real=True)
-    u = sp.Function("u")(x, y)
-    general = sp.expand(AsymptoticPdeSolve([sp.Eq(u.diff(x, 2) + u.diff(y, 2), 0)], [u], [x, y], (5, 5))[u])
-    free = sorted(general.atoms(sp.Indexed), key=lambda a: (sum(a.indices), a.indices))
-    print("  general solution:", general)
-    members = [(a, general.coeff(a)) for a in free if sum(a.indices) >= 1][:8]
-    fig, axs = plt.subplots(2, 4, figsize=(10, 5.6), layout="constrained")
-    gx, gy = np.meshgrid(np.linspace(-1, 1, 200), np.linspace(-1, 1, 200))
-    for ax, (_, p) in zip(axs.flat, members):
-        assert sp.expand(p.diff(x, 2) + p.diff(y, 2)) == 0
-        z = sp.lambdify((x, y), p)(gx, gy) * np.ones_like(gx)
-        m = np.abs(z).max()
-        ax.imshow(z, extent=(-1, 1, -1, 1), origin="lower", cmap=SIGNED, vmin=-m, vmax=m, interpolation="bilinear")
-        ax.contour(gx, gy, z, levels=np.linspace(-m, m, 12), colors="#1d1c1a40", linewidths=0.6)
-        ax.axis("off")
-        ax.set_title(sp.latex(p, mode="inline"), fontsize=10, loc="center", fontweight="normal")
-    save(fig, "family")
+    chart("annulus-error", draw, 3.4, 3.2)
 
 
 def guitar_modes(tol: float = 0.02):
@@ -267,28 +238,6 @@ def guitar_modes(tol: float = 0.02):
     for v, c in zip(values, s.raw.eigen_errors):
         print(f"  k2 = {v:.4f}, error {c:.1e}")
     return s, s.model.geometries["Top"].geometry, [f"w#{k + 1}" for k in range(6)], values
-
-
-def guitar() -> None:
-    s, part, names, values = guitar_modes()
-    fig, axs = plt.subplots(1, 6, figsize=(12, 3.1), layout="constrained")
-    for ax, n, v in zip(axs, names, values):
-        x, y, z, inside, path = field_on(part, lambda a, b, n=n: at(s, a, b)[n].real)
-        paint(ax, (x, y, z / np.max(np.abs(z[inside])), inside, path), SIGNED, -1, 1)
-        ax.set_title(f"{np.sqrt(v / values[0]):.2f} f₁", loc="center", fontsize=12)
-    save(fig, "guitar-modes")
-
-
-def blade() -> None:
-    s = load(DOCS / "blade_cooling.pmo", tol=5e-3)
-    part = s.model.geometries["Blade"].geometry
-    data = field_on(part, lambda x, y: at(s, x, y)["T"].real, n=700)
-    z, inside = data[2], data[3]
-    print(f"  T from {z[inside].min():.3f} to {z[inside].max():.3f}")
-    fig, ax = plt.subplots(figsize=(10, 4.4), layout="constrained")
-    bar(fig, paint(ax, data, HEAT, levels=np.arange(0.05, 1, 0.05)), ax, "0 = cooling air, 1 = hot gas")
-    ax.set_title("Temperature in a cooled turbine blade")
-    save(fig, "blade")
 
 
 def breathing() -> None:
@@ -338,30 +287,33 @@ def flow() -> None:
     print(f"  true relative error of the vorticity {np.max(np.abs(curl - true)) / np.max(np.abs(true)):.1e}")
     divergence = sp.lambdify((sx, sy), p["u"].diff(sx) + p["v"].diff(sy))(x, y)
     print(f"  largest divergence {np.max(np.abs(divergence)):.1e}")
-    fig, ax = plt.subplots(figsize=(9.5, 5.2), layout="constrained")
     m = np.abs(curl).max()
-    image = ax.imshow(curl, extent=(-0.5, 1, -0.5, 0.5), origin="lower", cmap=SIGNED, vmin=-m, vmax=m, interpolation="bilinear")
     # The flow follows the level lines of the stream function, which is an integral of the polynomials.
     start = sp.integrate(sp.expand(p["v"].subs(sy, 0)), sx)
     stream = sp.integrate(sp.expand(p["u"]), sy) - (start - start.subs(sx, 1))
     psi = sp.lambdify((sx, sy), sp.expand(stream - sp.integrate(sp.expand(p["u"]), sy).subs(sy, 0)))(x, y)
     levels = np.sort(np.concatenate([sign * np.array([0.004, 0.015, 0.03, *np.arange(0.055, 0.6, 0.045)]) for sign in (1, -1)]))
-    lines = ax.contour(x, y, psi, levels=levels, colors="#1d1c1ab0", linewidths=0.9, linestyles="solid")
     speed = sp.lambdify((sx, sy), (p["u"], p["v"]))
-    for k, group in enumerate(lines.allsegs):
-        for way in group:
-            length = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]
-            if length[-1] > 0.15:
-                middle = (0.5, 0.32, 0.68, 0.41, 0.77)[k % 5] * length[-1]  # not all arrows below each other
-                a, b = (np.array([np.interp(d, length, c) for c in way.T]) for d in (middle, middle + 0.004))
-                if np.dot(speed(*a), b - a) < 0:
-                    a, b = b, a
-                ax.annotate("", b, a, arrowprops={"arrowstyle": "-|>", "color": "#1d1c1a", "linewidth": 0, "mutation_scale": 9, "shrinkA": 0, "shrinkB": 0})
-    ax.set(xlim=(-0.5, 1), ylim=(-0.5, 0.5), xlabel="x", ylabel="y")
-    ax.grid(False)
-    bar(fig, image, ax, "vorticity ∂v/∂x − ∂u/∂y")
-    ax.set_title("Kovasznay flow at Re = 40")
-    save(fig, "kovasznay")
+
+    def draw(fig, c) -> None:
+        ax = fig.add_axes((0, 0, 1, 1))
+        fig.set_layout_engine("none")
+        ax.imshow(curl, extent=(-0.5, 1, -0.5, 0.5), origin="lower", cmap=SIGNED, vmin=-m, vmax=m, interpolation="bicubic", aspect="auto")
+        lines = ax.contour(x, y, psi, levels=levels, colors="#10182890", linewidths=0.9 if not narrow(fig) else 0.6, linestyles="solid")
+        for k, group in enumerate(lines.allsegs):
+            for way in group:
+                length = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]
+                if length[-1] > 0.15:
+                    middle = (0.5, 0.32, 0.68, 0.41, 0.77)[k % 5] * length[-1]  # not all arrows below each other
+                    a, b = (np.array([np.interp(d, length, q) for q in way.T]) for d in (middle, middle + 0.004))
+                    if np.dot(speed(*a), b - a) < 0:
+                        a, b = b, a
+                    ax.annotate("", b, a, arrowprops={"arrowstyle": "-|>", "color": "#101828", "linewidth": 0, "mutation_scale": 11 if not narrow(fig) else 7, "shrinkA": 0, "shrinkB": 0})
+        ax.set(xlim=(-0.5, 1), ylim=(-0.5, 0.5))
+        ax.axis("off")
+
+    chart("kovasznay", draw, 8 / 1.5, 3.6 / 1.5)
+    legend("kovasznay", ("vorticity ∂v/∂x − ∂u/∂y", SIGNED, {0.5 + 0.5 * v / m: f"{v:g}" for v in (-8, -4, 0, 4, 8)}))
 
 
 def pendulum() -> None:
@@ -405,11 +357,11 @@ def layers() -> None:
     """Where one Taylor polynomial stops, and what WKB gives there."""
     model = parse_modelica_file(EXAMPLES / "boundary_layer.pmo")
     x = np.linspace(0, 1, 2001)
-    fig, (a, b) = plt.subplots(1, 2, figsize=(10.4, 4.3), layout="constrained")
+    falls, waves = [], []
     text = (EXAMPLES / "boundary_layer.pmo").read_text(encoding="utf-8")
     from pdae_asymp import parse_modelica_source
 
-    for eps, color in ((0.1, BLUE), (0.03, AQUA), (0.01, ORANGE)):
+    for eps in (0.1, 0.03, 0.01):
         model = parse_modelica_source(text.replace("eps = 0.05", f"eps = {eps}"))
         exact = -np.expm1(-x / eps) / -np.expm1(-1 / eps)
         d, e = [], []
@@ -418,16 +370,13 @@ def layers() -> None:
             d.append(degree)
             e.append(max(np.max(np.abs(s(x=x)["u"] - exact)), 1e-16))
         print(f"  eps {eps}: " + " ".join(f"{i}:{j:.0e}" for i, j in zip(d, e)))
-        a.semilogy(d, e, "o-", color=color, markersize=6, markeredgecolor=PAPER, label=f"ε = {eps}")
-    a.set(xlabel="polynomial degree")
-    a.set_title("Boundary layer: true error")
-    a.legend()
+        falls.append((d, e, f"ε = {eps}"))
     from scipy.special import airy
 
     airy_model = parse_modelica_file(EXAMPLES / "airy.pmo")
     z = np.linspace(1, 10, 400)
     x = airy_model.domains["x"].symbol
-    for order, color in ((1, ORANGE), (2, AQUA), (3, BLUE)):
+    for order in (1, 2, 3):
         expr = solve(airy_model, "wkb", order=order).polynomials()["y"]
         constants = sorted(expr.free_symbols - {x}, key=str)
         decays = [c for c in constants if sp.limit(expr.coeff(c), x, sp.oo) == 0]
@@ -435,27 +384,39 @@ def layers() -> None:
         approx = shape / (2 * np.sqrt(np.pi))  # Ai(x) decays with this factor
         error = np.abs(approx / airy(z)[0] - 1)
         print(f"  WKB order {order}: error {error[0]:.1e} at x = 1, {error[-1]:.1e} at x = 10")
-        b.semilogy(z, error, color=color, label=f"order {order}")
-    b.set(xlabel="x")
-    b.set_title("WKB for Airy's equation: relative error")
-    b.legend()
-    save(fig, "limits")
+        waves.append((error, f"order {order}"))
+
+    def draw(fig, c) -> None:
+        a, b = panels(fig)
+        for (d, e, name), color in zip(falls, c.series):
+            a.semilogy(d, e, "o-", color=color, markersize=5.5, label=name)
+        a.set(xlabel="polynomial degree", yticks=10.0 ** np.arange(-16, 1, 4), title="Boundary layer: true error")
+        a.legend(loc="upper right")
+        for (error, name), color in zip(waves, c.series):
+            b.semilogy(z, error, color=color)
+            b.annotate(name, (z[-1], error[-1]), xytext=(6, 0), textcoords="offset points", va="center")
+        b.set(xlabel="x", xlim=(1, 12.4), xticks=range(2, 11, 2), title="WKB for Airy's equation: relative error")
+
+    chart("limits", draw, 3.7, 6.0)
 
 
 def beam() -> None:
     s = load(EXAMPLES / "cantilever_modes.pmo", n_eigenvalues=4)
     x = np.linspace(0, 1, 300)
     v = s(x=x)
-    fig, ax = plt.subplots(figsize=(8, 3.8), layout="constrained")
-    for n, k, color in zip(v, s.eigenvalues, (BLUE, ORANGE, AQUA, VIOLET)):
-        w = v[n].real / v[n].real[-1]
-        ax.plot(x, w, color=color, label=f"k = {k.real:.4f}")
-    ax.set(xlabel="x", ylabel="deflection", xlim=(0, 1))
-    ax.legend(ncols=4, loc="lower center", bbox_to_anchor=(0.5, 1.0))
-    save(fig, "cantilever")
+    shapes = [(v[n].real / v[n].real[-1], k.real) for n, k in zip(v, s.eigenvalues)]
+
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        for (w, k), color in zip(shapes, c.series):
+            ax.plot(x, w, color=color, label=f"k = {k:.4f}")
+        ax.set(xlabel="distance from the clamp / length", ylabel="deflection", xlim=(0, 1))
+        fig.legend(ncols=4 if not narrow(fig) else 2, loc="outside upper left")
+
+    chart("cantilever", draw, 3.6, 3.8)
 
 
-ALL = {f.__name__: f for f in (annulus, family, guitar, blade, breathing, flow, pendulum, layers, beam)}
+ALL = {f.__name__: f for f in (annulus, breathing, flow, pendulum, layers, beam)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

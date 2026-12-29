@@ -1,0 +1,90 @@
+= A bellows that keeps vibration away
+:description: A vacuum pump shakes, the table behind the bellows must not. Transmission, own modes, stress and fatigue of a welded bellows.
+
+A vacuum pump hangs on a chamber with an instrument.
+A bellows between them lets the pump shake without shaking the instrument.
+How well does this work, and how long does the bellows last?
+
+video::bellows.mp4[poster=bellows-still.webp,opts="autoplay,loop,muted",title="The pump on the left runs at 50 Hz, here shown 100 times slower. It moves by 3 mm, far more than a real pump. The table on the right moves by 0.09 mm. The colour is the stress. Flanges, pump and table are scenery."]
+
+== How much reaches the table
+
+The bellows is a soft spring with mass of its own, so waves run through it.
+The table has 20 times the mass of the bellows, here 2.2 kg, and only the bellows holds it.
+
+[source,modelica]
+----
+include::attachment$bellows.pmo[]
+----
+
+Download: xref:attachment$bellows.pmo[bellows.pmo].
+
+[source,console]
+----
+$ pdae-asymp bellows.pmo -m polynomial -p f=0.773 --eval x=1
+Status        : converged
+Est. rel. err : 2.5e-07
+--- Evaluation at x=1 ---
+  u = -0.030705719404
+----
+
+At 50 Hz, 3 % of the movement arrives.
+
+image::bellows-transmission.webp[Share of the vibration that reaches the table against the frequency of the pump, from 2 to 230 Hz,title="Below 6 Hz the bellows makes things worse. From 65 Hz on, its own modes let some vibration through."]
+
+Two things spoil the decoupling:
+
+* At 4.6 Hz the table swings on the bellows, 38 times as far as the pump.
+* At 65, 129 and 194 Hz the bellows itself swings between its ends. A spring without mass would not show this. At 65 Hz, 45 % arrives.
+
+So keep the speed of the pump away from the modes of the bellows, or add damping to it.
+
+== Stress in a diaphragm
+
+This bellows is made of 60 thin rings, welded together at their inner and outer edges in turn.
+Each ring takes 1/60 of the stroke, and it carries the pressure of the air against the vacuum.
+
+[source,modelica]
+----
+include::attachment$bellows_diaphragm.pmo[]
+----
+
+Download: xref:attachment$bellows_diaphragm.pmo[bellows_diaphragm.pmo].
+
+[source,console]
+----
+$ pdae-asymp bellows_diaphragm.pmo --eval r=20
+Status        : converged
+Est. rel. err : 2.0e-11
+--- Evaluation at r=20 ---
+  sr = 265.481211604
+----
+
+The stress is highest at the inner weld.
+With `-p p=0` only the stroke is left: 21.9 N/mm² for 0.02 mm.
+So the other 243.6 N/mm² come from the air pressure.
+
+== Fatigue
+
+The pressure stays, the stroke changes all the time.
+The rule of Goodman combines both:
+
+----
+Sa / Se + Sm / Su = 1
+----
+
+`Sa` is the stress that changes, `Sm` the one that stays, `Se` the fatigue strength and `Su` the strength in a tension test.
+Suppose 240 and 600 N/mm² for the last two. Both are assumptions for this example; a weld may have much less.
+
+Then `Sa` may be 143 N/mm². That is 0.13 mm per ring, or a stroke of 7.8 mm to either side for the whole bellows.
+
+== Is it right?
+
+* Both models have exact solutions. The first one agrees with it to 14 digits at 50 Hz, the second one to 13 digits.
+* The force that moves one ring is 112 N per mm. Sixty in a row give the 1.87 N/mm from which the frequencies are computed.
+
+== What is left out
+
+* The rings are flat. Real ones have waves, which makes them softer.
+* The bellows moves along its axis only. Sideways it has other modes.
+* A stroke of several millimetres is large for flat thin rings. The rings then also stretch, and that makes them stiffer.

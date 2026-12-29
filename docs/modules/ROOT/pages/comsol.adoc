@@ -13,7 +13,16 @@ This one does the same with seven documents about another, COMSOL Multiphysics:
 Most of these documents show an example in a picture and do not give its numbers.
 So these are not copies. Each model here has the same physics with my own dimensions, and the reference is an exact solution or a balance wherever there is one.
 
-image::comsol-cases.webp[Six of the cases: a pulley, diffusion around a grain, heat through a square, a tubular reactor, a pulse in a cable and a residence time]
+.Six of them. xref:cases.adoc[All cases in pictures]
+[.strip]
+--
+image:cases/comsol-coax.webp[A pulse in a cable, over place and time]
+image:cases/comsol-diffusivity.webp[Diffusion around a grain]
+image:cases/comsol-soliton.webp[Two solitons that meet, over place and time]
+image:cases/comsol-shallow_water.webp[Water that sloshes, over place and time]
+image:cases/comsol-room_modes.webp[A mode of the sound in a room]
+image:cases/comsol-flux.webp[Heat through a square]
+--
 
 [#solved]
 == Solved

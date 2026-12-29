@@ -3,7 +3,7 @@
 
 How much more heat does a pipe lose if it does not sit in the middle of its insulation?
 
-image::off-centre.webp[Temperature in the insulation around a pipe, for three positions of the pipe,title="A pipe of radius 1 in insulation of radius 2. The nearer it comes to the edge, the more heat it loses."]
+image::off-centre.webp[Three pipes in round insulation, each further beside the middle,title="A pipe of radius 1 in insulation of radius 2. Its middle lies 0.2, 0.5 and 0.8 beside that of the insulation, and it loses 2, 15 and 65 % more heat than in the middle. The pipe itself is scenery."]
 
 In `x` and `y` this is a problem with a hole.
 In _bipolar_ coordinates both circles are lines on which one coordinate is constant, and the temperature is a straight line between them.
@@ -126,7 +126,7 @@ Coefficients  : 663
    6  8.62982163724   (error 9.3e-15)
 ----
 
-image::elliptic-drum.webp[The first six modes of an elliptic drum with their frequencies relative to the first]
+image::elliptic-drum.webp[Six skins in elliptic frames, each swinging in another mode,title="The first six modes. Their frequencies are 1, 1.483 and 1.695 (back), 1.985, 2.132 and 2.425 (front) times the first. The movement is enlarged."]
 
 An independent calculation with Mathieu's functions gives the same values to 12 digits.
 

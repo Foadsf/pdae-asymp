@@ -21,7 +21,7 @@ print(general)
 The result contains the coefficients that the Laplace equation leaves free, such as `a[1, 0]` and `a[2, 0]`.
 Each of them multiplies a polynomial that satisfies the equation by itself:
 
-image::family.webp[Eight harmonic polynomials: y, x, xy, x²−y² and four of higher degree]
+image::family.webp[Eight curved surfaces: two planes, two saddles and four waves with more folds,title="Eight of these polynomials between -1 and 1, the value as height: `y`, `x`, `x y` and `x² - y²` in the back row, those of the third and fourth degree in front"]
 
 == Apply conditions later
 

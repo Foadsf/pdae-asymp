@@ -1,0 +1,16 @@
+model HeatShield "A round sheet between a heater and a cold wall in vacuum, held by three cooled clamps; lengths / its radius R"
+  // Temperatures are divided by that of the heater, Th.
+  parameter Real m2 = 8 "emissivity * 5.67e-8 * Th^3 * R^2 / (conductivity * thickness)";
+  parameter Real cold = 0.2 "temperature of the wall behind the shield and of the clamps";
+  parameter Real B = 30 "how well a clamp conducts";
+  parameter Real a = 0.15 "radius of the window";
+  domain Real r(start=a, end=1);
+  domain Real phi(start=0, end=2*pi);
+  coordinates (x, y) = polar(r, phi);
+  field Real T(r, phi, start=0.8);  // T^4 would also allow negative temperatures
+equation
+  laplacian(T) = m2*(2*T^4 - 1 - cold^4);  // radiation from and to both sides
+boundary equation
+  at(r=a): pder(T, r) = 0;
+  at(r=1): pder(T, r) = -B*exp(12*(cos(3*phi) - 1))*(T - cold);
+end HeatShield;

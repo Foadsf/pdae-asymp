@@ -1,0 +1,127 @@
+name: release
+
+# Makes one file per system that runs without Python, tests it there and on other systems, and collects all of them in a
+# draft release when a tag such as v0.2.0 is pushed. In pull requests it only builds and tests.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["tools/standalone/**", ".github/workflows/release.yml", "pyproject.toml", "setup.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x86_64, os: windows-latest, python: cpython-3.13-windows-x86_64-none }
+          - { target: windows-arm64, os: windows-11-arm, python: cpython-3.13-windows-aarch64-none }
+          - { target: macos-arm64, os: macos-15, python: cpython-3.13-macos-aarch64-none, platform: aarch64-apple-darwin }
+          - { target: macos-x86_64, os: macos-15-intel, python: cpython-3.13-macos-x86_64-none, platform: x86_64-apple-darwin }
+          # An old Linux, since a program runs on its own glibc (2.28) and later ones only.
+          - { target: linux-x86_64, os: ubuntu-latest, python: cpython-3.13-linux-x86_64-gnu, container: "quay.io/pypa/manylinux_2_28_x86_64" }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, python: cpython-3.13-linux-aarch64-gnu, container: "quay.io/pypa/manylinux_2_28_aarch64" }
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+      OPENBLAS_NUM_THREADS: 1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Install the package with its compiled kernel
+        run: |
+          uv venv --python ${{ matrix.python }} --python-preference only-managed "$RUNNER_TEMP/env"
+          echo "VIRTUAL_ENV=$RUNNER_TEMP/env" >> "$GITHUB_ENV"
+          export VIRTUAL_ENV="$RUNNER_TEMP/env"
+          uv build --wheel --python "$VIRTUAL_ENV" --out-dir "$RUNNER_TEMP/wheel"
+          uv pip install ${{ matrix.platform && format('--python-platform {0}', matrix.platform) || '' }} "$(ls "$RUNNER_TEMP"/wheel/*.whl)[plot]" pyinstaller==6.22.3
+          uv pip list
+      - name: Build
+        run: uv run --no-project --active python tools/standalone/build.py dist
+      - name: Test, also against the installed package
+        run: |
+          program=$(ls dist/pdae-asymp-* | grep -v licences)
+          echo "$program" | grep -- "-${{ matrix.target }}"
+          uv run --no-project --active python tools/standalone/check.py "$program" --beside
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+
+  elsewhere:
+    name: ${{ matrix.target }} on ${{ matrix.image || matrix.os }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x86_64, os: windows-2022 }
+          - { target: macos-arm64, os: macos-14 }
+          - { target: linux-x86_64, os: ubuntu-latest, image: "almalinux:8" }
+          - { target: linux-x86_64, os: ubuntu-latest, image: "debian:11" }
+          - { target: linux-x86_64, os: ubuntu-latest, image: "ubuntu:20.04" }
+          - { target: linux-x86_64, os: ubuntu-latest, image: "fedora:latest" }
+          - { target: linux-x86_64, os: ubuntu-latest, image: "opensuse/leap:15" }
+          - { target: linux-x86_64, os: ubuntu-latest, image: "archlinux:latest" }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, image: "debian:11" }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, image: "fedora:latest" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist
+      - name: Test on a system without Python's packages
+        run: |
+          program=$(ls dist/pdae-asymp-* | grep -v licences)
+          chmod +x "$program"
+          python3 tools/standalone/check.py "$program" ${{ matrix.image && format('--prefix "docker run --rm -v {0}:{0} -w {0} {1}"', github.workspace, matrix.image) || '' }}
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [build, elsewhere]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: found
+      - name: Collect the files in a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          grep -q "__version__ = \"${TAG#v}\"" pdae_asymp/__init__.py
+          mkdir files licences
+          mv found/*/*-licences.txt licences/
+          mv found/*/* files/
+          test "$(ls files | wc -l)" -eq 6
+          (cd licences && zip -q ../files/third-party-licences.zip *)
+          (cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release create "$TAG" files/* --draft --verify-tag --title "pdae-asymp ${TAG#v}" --notes "See CHANGELOG.md."

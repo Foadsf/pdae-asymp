@@ -7,6 +7,7 @@ import sys
 
 import numpy as np
 import pytest
+import sympy as sp
 
 from pdae_asymp import TaylorConfig, energy, parse_modelica_source, solve
 from pdae_asymp import polynomial as P
@@ -116,6 +117,50 @@ def test_a_clamped_plate_has_no_admissible_function_of_a_low_degree() -> None:
     with pytest.raises(energy.DegreeTooLow):
         by_energy(text, 6, x=np.array([0.5]), y=np.array([0.5]))
     assert by_energy(text, 18, x=np.array([0.5]), y=np.array([0.5]))["w"][0] == pytest.approx(0.0012653191, rel=1e-4)
+
+
+def bell(kinds: str, k: int) -> tuple[str, object]:
+    """A plate bent to 1/(1 + k (x - 0.3)^2 + 2 k y^2/3), whose load has a pole near the plate, and this deflection.
+
+    The letters say how x = 0, x = 1, y = 0 and y = 1 are held: clamped, supported or free.
+    """
+    x, y = sp.symbols("x y")
+    w = 1 / (1 + k * (x - sp.Rational(3, 10)) ** 2 + sp.Rational(2 * k, 3) * y**2)
+    said = lambda e: str(e).replace("**", "^")  # noqa: E731
+    given = ""
+    for (a, b, at), kind in zip(((x, y, 0), (x, y, 1), (y, x, 0), (y, x, 1)), kinds):
+        value, slope = ("w", w), (f"pder(w,{a})", w.diff(a))
+        moment = (f"pder(w,{a},2) + {NU}*pder(w,{b},2)", w.diff(a, 2) + NU * w.diff(b, 2))
+        shear = (f"pder(w,{a},3) + {2 - NU}*pder(w,{a},1,{b},2)", w.diff(a, 3) + (2 - NU) * w.diff(a, b, 2))
+        for text, e in {"c": (value, slope), "s": (value, moment), "f": (moment, shear)}[kind]:
+            given += f"at({a}={at}): {text} = {said(e.subs(a, at))}; "
+    load = said(w.diff(x, 4) + 2 * w.diff(x, 2, y, 2) + w.diff(y, 4))
+    return f"""model Bell domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real w(x,y);
+    equation {biharmonic("w", load)} boundary equation {given} end Bell;""", sp.lambdify((x, y), w, "numpy")
+
+
+GRID = [v.ravel() for v in np.meshgrid(np.linspace(0, 1, 41), np.linspace(0, 1, 41))]
+
+
+def test_the_energy_uses_the_whole_load() -> None:
+    """Its Taylor series, cut at the degree, was wrong by several times the load, and the error stayed near 1e-2."""
+    text, exact = bell("scsc", 3)
+    errors = [np.abs(by_energy(text, n, x=GRID[0], y=GRID[1])["w"] - exact(*GRID)).max() for n in (10, 14, 18)]
+    assert errors[0] < 1e-3 and errors[1] < 5e-5 and errors[2] < 2e-6
+
+
+def test_no_force_is_made_up_in_a_corner_that_is_held() -> None:
+    """The free corners are the only places where a force might do work here, but nothing can move there."""
+    text, exact = bell("cccc", 5)
+    assert np.abs(by_energy(text, 18, x=GRID[0], y=GRID[1])["w"] - exact(*GRID)).max() < 5e-5
+
+
+@pytest.mark.parametrize(("kinds", "k"), [("scsc", 3), ("cccc", 5), ("cfsc", 3)])
+def test_the_error_of_a_plate_with_an_uneven_load(kinds: str, k: int) -> None:
+    text, exact = bell(kinds, k)
+    found = solve(parse_modelica_source(text), "polynomial", taylor=TaylorConfig(tol=1e-2))
+    error = np.abs(found(x=GRID[0], y=GRID[1])["w"] - exact(*GRID)).max()
+    assert found.status == "converged" and error < found.estimated_error and error < 1e-3
 
 
 def test_a_force_in_a_free_corner() -> None:

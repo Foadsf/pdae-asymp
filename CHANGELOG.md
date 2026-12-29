@@ -90,6 +90,7 @@
 * In 3D parts that fill little of their bounding box, the energy lost half of its digits.
 * A temperature that loads an elastic body made up of parts was solved together with the displacements, and not at all if the load was nonlinear.
 * Loads in the interior of parts were cut off at twice the degree of the polynomials.
+* The energy method cut off loads in boxes at the degree of the polynomials. For a load with a pole near the box, what was left could be several times as large as the load itself, and results no longer improved with the degree.
 * The time limit was looked at between two degrees only, so a long step could not be ended.
 * On slow computers the boundary fits could use up the time before Ritz's method was tried.
 * High degrees in one coordinate lost their digits; they are now computed with Legendre polynomials.

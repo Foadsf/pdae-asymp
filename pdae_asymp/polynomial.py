@@ -3441,7 +3441,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             if rival and best[1].principle == "energy" and len(history) >= 3 and steps:
                 # The error falls by about the same factor with every degree. The first two results do not show it yet.
                 factor = (pace / history[-3]) ** (1 / (degree - degrees[-2]))
-                if pace * factor ** (steps[-1] - degree) > best[0]:  # further degrees would not do better
+                if factor > 1 or pace * factor ** (steps[-1] - degree) > best[0]:  # further degrees would not do better
                     break
 
         previous, old = fit, values

@@ -314,6 +314,17 @@ def mean_product(s, a, field: str, tests: np.ndarray, residual: np.ndarray, powe
     return test.T @ residual
 
 
+def _inside(p, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Points and weights for means over a part or a box: exact for products of two polynomials of degree n - 1."""
+    from .polynomial import _area_quadrature, _gauss, _volume_quadrature
+
+    if p.geometry:
+        return (_area_quadrature if len(p.names) == 2 else _volume_quadrature)(p.geometry, n)
+    lines = [_gauss(lo, hi, n) for lo, hi in zip(p.lo, p.hi)]
+    x, w = (np.meshgrid(*q, indexing="ij") for q in zip(*lines))
+    return np.column_stack([v.ravel() for v in x]), np.prod(w, axis=0).ravel()
+
+
 def _means_at_points(p, b, wanted: list[tuple], block, tests: np.ndarray, known: np.ndarray, lift: np.ndarray) -> list:
     """`mean_product` for pairs of an unknown and an equation, for the test functions and for `lift`.
 
@@ -323,9 +334,8 @@ def _means_at_points(p, b, wanted: list[tuple], block, tests: np.ndarray, known:
     the latter would leave nothing but rounding.
     """
     from .jets import Jet
-    from .polynomial import _area_quadrature, _volume_quadrature
 
-    x, w = (_area_quadrature if len(p.names) == 2 else _volume_quadrature)(p.geometry, 2 * b.degree + 4)
+    x, w = _inside(p, 2 * b.degree + 4)
     own = orthonormal(p, b)
     back = own.T / np.sum(own**2, axis=0)[:, None]  # the inverse, as the columns are orthogonal
     others = sorted(block.fields & set(p.fields))
@@ -654,8 +664,9 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
             return None
         half |= orders
         # A load that is no polynomial of the degree of the series would be cut off there, such as one that follows a
-        # curved law of a temperature. In a drawn part only its mean with every test function is needed.
-        curved = [q or bool(p.geometry) and not e.fits(b, b.degree + min(e.growth, b.degree)) for e, q in zip(inside, bent)]
+        # curved law of a temperature. Near a pole the cut series even grows with the degree, and the energy would settle
+        # on the solution for another load. Only the mean of the load with every test function is needed.
+        curved = [q or not e.fits(b, b.degree + min(e.growth, b.degree)) for e, q in zip(inside, bent)]
         part_block = block.within(p) if s.parts else block
         if any(curved):
             part_block = _Block(part_block.fields, [e for e, q in zip(inside, curved) if not q], part_block.conditions)
@@ -770,6 +781,12 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
         if half[name] == 2 and len(axes[name]) == 2:
             for key, at in enumerate(_free_corners(s, name, [piece for piece, *_ in natural])):
                 value = times(a.jet_matrix(Jet(name, (0, 0), axes[name]), at))
+                # Where the edges hold the corner, only rounding is left of the values. No other work may be there to compare
+                # it with, and factors found from rounding would add a large false load.
+                moved = np.abs(value if inside is None else value @ inside)[0]
+                typical = 1.0 if s.geometry or s.parts else np.linalg.norm(functions, axis=0)  # root mean square
+                if np.max(moved / typical, initial=0.0) < 1e-6:
+                    continue
                 left = np.flatnonzero(value.any(axis=0))
                 for orders in ((1, 1), (2, 0), (0, 2)) if len(left) else ():
                     rows = a.jet_matrix(Jet(name, orders, axes[name]), at)

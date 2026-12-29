@@ -32,9 +32,11 @@ The solution is the subject. It decides shape and colour, and nothing else on th
 | `WATER`, `TIDE` | other magnitudes, heights |
 | `SIGNED` | values around zero, neutral in the middle |
 
-**Text stays out of pictures.** Titles, captions and the meaning of colours are HTML, in the font and colour of the page, readable on a phone. Only charts carry labels at their axes.
+**Text stays out of pictures.** Titles, captions and the meaning of colours are HTML, in the font and colour of the page, readable on a phone. Only charts carry labels at their axes, and titles if they have two panels.
 
-**Light and dark page.** A still has a transparent background with a soft shadow, so one file fits both. A film stands on the dark stage `#0d1017` on either page. A chart exists twice, as `name.webp` and `name-dark.webp`.
+**Light and dark page.** A still has a transparent background with a soft shadow, so one file fits both. A film stands on the dark stage `#0d1017` on either page. A chart has the background of the page and exists for both, as `name.webp` and `name-dark.webp`.
+
+**Charts** come from `../tools/charts.py`, all in one style: the font and the text colours of the page, a hairline grid, lines of 2 px, at most four colours in a fixed order. They exist a second time for phones, as `name-tall.webp` and `name-tall-dark.webp`: narrow, panels below each other, letters as large as those of the text around. So a caption never says "left" or "right" of a chart; it uses the titles of the panels.
 
 **Motion.** Films loop without a jump, have no sound, play only while they are in view, and can be stopped. For readers who ask their system for less motion they stay still until started.
 

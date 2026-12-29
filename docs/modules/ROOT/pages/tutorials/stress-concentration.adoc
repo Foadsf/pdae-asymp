@@ -5,7 +5,9 @@ A hole weakens a plate by more than the missing material.
 The stress crowds at its edge, and cracks start there.
 How much it rises is the classical question of strength of materials.
 
-image::plate-with-hole.webp[Stress in the whole plate, highest beside the hole, and the stress along the ligament]
+image::plate-with-hole.webp[A plate with a hole. The stress is highest at the edge of the hole, on both sides across the pull,title="The plate lies on its side, so the pull goes to the left and to the right. The thickness is only for the picture."]
+
+image::plate-with-hole-section.webp[The stress falls from 4.6 at the hole to 0.5 at the edge of the plate,title="From the hole to the edge of the plate, across the pull"]
 
 == The model
 

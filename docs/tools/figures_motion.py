@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sys
 
+from charts import chart
 from figures import DOCS
 from figures_flexure import disk
 from figures_language import solved
@@ -127,35 +128,24 @@ def mirror() -> None:
 
 def transmission() -> None:
     """How much of the vibration reaches the table."""
-    import matplotlib.pyplot as plt
-
     near = np.geomspace(0.003, 0.12, 9)  # more points where the curve turns sharply
     f = np.unique(np.concatenate([np.geomspace(0.03, 3.6, 36), *(top * (1 + np.r_[-near[::-1], 0, near]) for top in (0.0712, 1.004, 2.002, 3.001))]))
     t = kept("bellows_transmission", lambda: {"t": np.array([abs(along(q, np.array([0.0, 1.0]))[-1]) for q in f])})["t"]
     fine = np.geomspace(f[0], f[-1], 3000)  # a smooth line through the computed points
     smooth = np.exp(CubicSpline(np.log(f), np.log(t))(np.log(fine)))
-    from studio import OUT
 
-    for dark in (False, True):
-        ink, soft, line = ("#e8ecf2", "#39424f", "#338ced") if dark else ("#1d2530", "#dfe4ea", "#257de0")
-        fig, ax = plt.subplots(figsize=(8, 3.9), dpi=200)
-        ax.loglog(FIRST * fine, smooth, color=line, lw=2)
-        ax.axhline(1, color=ink, lw=1, alpha=0.5)
-        ax.set(xlim=(2, 230), ylim=(1e-3, 80), xlabel="frequency of the pump in Hz", ylabel="table / pump")
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        ax.axhline(1, color=c.soft, lw=1.2, ls=(0, (4, 3)), zorder=1)
+        ax.loglog(FIRST * fine, smooth, color=c.blue)
+        ax.set(xlim=(2, 230), ylim=(1e-3, 80), xlabel="frequency of the pump in Hz", ylabel="movement of the table / of the pump")
         ax.set_xticks([2, 5, 10, 20, 50, 100, 200], ["2", "5", "10", "20", "50", "100", "200"])
         ax.set_yticks([1e-3, 1e-2, 1e-1, 1, 10], ["0.001", "0.01", "0.1", "1", "10"])
         ax.minorticks_off()
-        ax.grid(color=soft, lw=0.8)
-        ax.tick_params(colors=ink, length=0)
-        ax.annotate("the table swings\non the bellows", (4.75, 30), (8, 22), color=ink, va="center")
-        ax.annotate("the bellows itself swings", (66, 0.5), (66, 2.2), color=ink, ha="center")
-        for q in (ax.xaxis.label, ax.yaxis.label):
-            q.set_color(ink)
-        for side in ax.spines.values():
-            side.set_visible(False)
-        fig.tight_layout()
-        fig.savefig(OUT / f"bellows-transmission{'-dark' if dark else ''}.webp", transparent=True)
-        plt.close(fig)
+        ax.annotate("the table swings\non the bellows", (4.75, 30), (8, 22), va="center")
+        ax.annotate("the bellows itself\nswings", (66, 0.5), (66, 2.0), ha="center")
+
+    chart("bellows-transmission", draw, 3.9, 3.6)
 
 
 if __name__ == "__main__":

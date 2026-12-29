@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 import sys
 
+from charts import chart, narrow, panels
 from figures import (
     AQUA,
     BLUE,
-    WATER,
     SIGNED,
     DOCS,
     GRID,
@@ -23,11 +23,9 @@ from figures import (
     PAPER,
     VIOLET,
     animate,
-    bar,
     beside_hole,
     load,
     plt,
-    save,
 )
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap
@@ -36,6 +34,7 @@ import numpy as np
 import sympy as sp
 
 from pdae_asymp import TaylorConfig, parse_modelica_file, solve
+from studio import legend
 
 
 def compiled(solution, expr):
@@ -174,39 +173,27 @@ def convection() -> None:
 
 
 def plate() -> None:
+    """Stress across the narrowest section; the plate itself is drawn by figures_parts.py."""
     s = load(DOCS / "plate_with_hole.pmo", tol=1e-4)
     fx = beside_hole(s, "(pder(u,x) + nu*pder(v,y))/(1 - nu^2)", 1)
     fy = beside_hole(s, "(pder(v,y) + nu*pder(u,x))/(1 - nu^2)", 1)
-    ft = beside_hole(s, "(pder(u,y) + pder(v,x))/(2*(1 + nu))", 1)
-    print(f"  largest stress {fy(1.0, 0.0):.4f}, smallest at the top of the hole {fx(0.0, 1.0):.4f}")
+    top = float(fy(1.0, 0.0))
+    print(f"  largest stress {top:.4f}, smallest at the top of the hole {fx(0.0, 1.0):.4f}")
     r = np.linspace(1, 2, 400)
-    print(f"  force through the middle section {np.trapezoid(fy(r, 0 * r), r):.6f} (applied: 2)")
-    gx, gy = np.meshgrid(np.linspace(-2, 2, 700), np.linspace(-3, 3, 1050))
-    ax_, ay_ = np.abs(gx), np.abs(gy)
-    a, b, c = fx(ax_, ay_), fy(ax_, ay_), ft(ax_, ay_)
-    mises = np.sqrt(a**2 - a * b + b**2 + 3 * c**2)
-    mises[ax_**2 + ay_**2 < 0.985] = np.nan
-    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 5.6), width_ratios=(1, 1.25), layout="constrained")
-    image = left.imshow(mises, extent=(-2, 2, -3, 3), origin="lower", cmap=HEAT, vmin=0, vmax=4.62, interpolation="bilinear")
-    left.contour(gx, gy, mises, levels=np.arange(0.5, 4.6, 0.5), colors="#ffffffa0", linewidths=0.8)
-    left.add_patch(Circle((0, 0), 1, facecolor=PAPER, edgecolor=INK, linewidth=1.4, zorder=4))
-    left.add_patch(Rectangle((-2, -3), 4, 6, facecolor="none", edgecolor=INK, linewidth=1.4, zorder=5))
-    for k in np.linspace(-1.7, 1.7, 7):
-        for sign in (1, -1):
-            arrow = {"arrowstyle": "-|>", "color": MUTED, "linewidth": 1.2}
-            left.annotate("", (k, sign * 3.5), (k, sign * 3.05), arrowprops=arrow)
-    left.set(xlim=(-2.1, 2.1), ylim=(-3.55, 3.55), aspect="equal")
-    left.axis("off")
-    bar(fig, image, left, "von Mises stress / applied stress")
-    right.plot(r, fy(r, 0 * r), color=ORANGE)
-    right.fill_between(r, 0, fy(r, 0 * r), color=ORANGE, alpha=0.12, linewidth=0)
-    right.axhline(1, color=MUTED, linewidth=1.2, linestyle=(0, (4, 3)))
-    right.text(1.02, 1.07, "applied stress", color=MUTED)
-    right.plot(1, fy(1.0, 0.0), "o", color=ORANGE, markersize=9, markeredgecolor=PAPER)
-    right.annotate(f"{fy(1.0, 0.0):.3f} at the edge of the hole", (1, fy(1.0, 0.0)), xytext=(14, -4), textcoords="offset points")
-    right.set(xlim=(0.98, 2), ylim=(0, 5), xlabel="distance from the centre / radius of the hole")
-    right.set_title("Stress across the narrowest section")
-    save(fig, "plate-with-hole")
+    across = fy(r, 0 * r)
+    print(f"  force through the middle section {np.trapezoid(across, r):.6f} (applied: 2)")
+
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        ax.fill_between(r, 0, across, color=c.orange, alpha=0.14, linewidth=0)
+        ax.plot(r, across, color=c.orange)
+        ax.axhline(1, color=c.soft, linewidth=1.2, linestyle=(0, (4, 3)))
+        ax.text(1.02, 1.09, "applied stress", color=c.soft)
+        ax.plot(1, top, "o", color=c.orange, markersize=9, clip_on=False)
+        ax.annotate(f"{top:.3f} at the edge of the hole", (1, top), xytext=(12, -3), textcoords="offset points")
+        ax.set(xlim=(1, 2), ylim=(0, 5), xlabel="distance from the centre / radius of the hole", ylabel="stress / applied stress")
+
+    chart("plate-with-hole-section", draw, 3.4, 3.2)
 
 
 def spreader() -> None:
@@ -235,27 +222,31 @@ def spreader() -> None:
     (DOCS / "heat_spreader.json").write_text(text + "\n", encoding="utf-8", newline="\n")
     print(f"  heat_spreader.json {len(text) / 1024:.0f} kB, {keep.sum()} numbers")
     h = np.linspace(0.1, 0.6, 300)
-    fig, (a, b) = plt.subplots(1, 2, figsize=(10, 4.3), width_ratios=(1.15, 1), layout="constrained")
-    for r, color in ((0.7, AQUA), (1.2, BLUE), (1.8, ORANGE)):
+    curves = []
+    for r in (0.7, 1.2, 1.8):
         peak = s(x=0 * h, z=0 * h, H=h, R=0 * h + r)["T"]
-        a.plot(h, peak, color=color)
-        a.text(0.605, peak[-1], f"R = {r}", va="center", color=INK)
-        best = h[np.argmin(peak)]
-        a.plot(best, peak.min(), "o", color=color, markersize=9, markeredgecolor=PAPER)
-        print(f"  R = {r}: best thickness {best:.3f}, peak {peak.min():.4f}")
-    a.set(xlabel="thickness of the plate, H", xlim=(0.1, 0.68))
-    a.set_title("Temperature under the chip")
+        curves.append((r, peak, h[np.argmin(peak)]))
+        print(f"  R = {r}: best thickness {curves[-1][2]:.3f}, peak {peak.min():.4f}")
     gh, gr = np.meshgrid(np.linspace(0.1, 0.6, 160), np.linspace(0.4, 2, 160))
-    peak = s(x=0 * gh, z=0 * gh, H=gh, R=gr)["T"]
-    image = b.imshow(peak, extent=(0.1, 0.6, 0.4, 2), origin="lower", aspect="auto", cmap=HEAT, interpolation="bilinear")
-    b.contour(gh, gr, peak, levels=12, colors="#ffffff80", linewidths=0.8)
-    b.contour(gh, gr, np.gradient(peak, gh[0], axis=1), levels=[0], colors=INK, linewidths=2)
-    b.text(0.235, 1.72, "best thickness", color=INK)
-    b.set(xlabel="thickness H", ylabel="cooler resistance R")
-    b.grid(False)
-    b.set_title("The same polynomial over all designs")
-    bar(fig, image, b, "temperature under the chip")
-    save(fig, "heat-spreader")
+    every = s(x=0 * gh, z=0 * gh, H=gh, R=gr)["T"]
+    lo, hi = every.min(), every.max()
+
+    def draw(fig, c) -> None:
+        a, b = panels(fig, shares=(1.1, 1))
+        for (r, peak, best), color in zip(curves, c.series):
+            a.plot(h, peak, color=color)
+            a.annotate(f"R = {r}", (h[-1], peak[-1]), xytext=(6, 0), textcoords="offset points", va="center")
+            a.plot(best, peak.min(), "o", color=color, markersize=9)
+        a.set(xlabel="thickness of the plate, H", xlim=(0.1, 0.71), xticks=(0.1, 0.2, 0.3, 0.4, 0.5, 0.6), title="Temperature under the chip")
+        b.imshow(every, extent=(0.1, 0.6, 0.4, 2), origin="lower", aspect="auto", cmap=HEAT, interpolation="bicubic")
+        b.contour(gh, gr, every, levels=12, colors="#ffffff70", linewidths=0.7)
+        b.contour(gh, gr, np.gradient(every, gh[0], axis=1), levels=[0], colors="white", linewidths=2.4)
+        b.text(0.235, 1.42, "best thickness", color="white", fontweight="semibold")
+        b.set(xlabel="thickness H", ylabel="resistance of the cooler, R", title="The same polynomial for all designs")
+        b.grid(False)
+
+    chart("heat-spreader", draw, 3.7, 6.4)
+    legend("heat-spreader", ("temperature under the chip, for all designs", HEAT, {(v - lo) / (hi - lo): f"{v:g}" for v in (1, 1.5, 2, 2.5)}))
 
 
 def tunnel() -> None:
@@ -319,21 +310,29 @@ def onset() -> None:
     gx, gz = np.meshgrid(x, z)
     warm = 1 - gz + 0.32 * q[:, None] * np.cos(wave * gx)
     stream = w[:, None] * np.sin(wave * gx)
-    fig, (left, right) = plt.subplots(2, 1, figsize=(9, 6.6), height_ratios=(1.25, 1), layout="constrained")
-    left.plot(a, ra, color=BLUE)
-    left.fill_between(a, ra, 4000, color=BLUE, alpha=0.1, linewidth=0)
-    left.plot(best.x, best.fun, "o", color=ORANGE, markersize=10, markeredgecolor=PAPER)
-    left.annotate(f"Ra = {best.fun:.3f}", (best.x, best.fun), xytext=(0, -20), textcoords="offset points", ha="center")
-    left.text(3.4, 3100, "the layer moves", color=INK, ha="center")
-    left.text(1.35, 1650, "the layer stays at rest", color=INK)
-    left.set(xlim=(1.2, 6.5), ylim=(1300, 4000), xlabel="wave number of the rolls", ylabel="Rayleigh number")
-    left.set_title("When does a layer that is heated from below start to move?")
-    right.imshow(warm, extent=(0, x[-1], 0, 1), origin="lower", cmap=SIGNED, vmin=0, vmax=1, interpolation="bilinear")
-    right.contour(gx, gz, stream, levels=np.linspace(-0.95, 0.95, 12), colors="#1d1c1a80", linewidths=1, linestyles="solid")
-    right.set(aspect="equal", yticks=[])
-    right.grid(False)
-    right.set_title("The first motion: rolls between the warm and the cold plate")
-    save(fig, "onset")
+
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        ax.fill_between(a, ra, 4000, color=c.orange, alpha=0.13, linewidth=0)
+        ax.plot(a, ra, color=c.blue)
+        ax.plot(best.x, best.fun, "o", color=c.orange, markersize=9)
+        ax.annotate(f"Ra = {best.fun:.3f}", (best.x, best.fun), xytext=(0, -18), textcoords="offset points", ha="center")
+        ax.text(3.7, 3000, "the layer moves", ha="center")
+        ax.text(6.4, 1500, "it stays at rest", ha="right")
+        ax.set(xlim=(1.2, 6.5), ylim=(1300, 4000), xlabel="wave number of the rolls", ylabel="Rayleigh number Ra")
+
+    chart("onset", draw, 3.5, 3.3)
+
+    def rolls(fig, c) -> None:
+        ax = fig.add_axes((0, 0, 1, 1))
+        fig.set_layout_engine("none")
+        ax.imshow(warm, extent=(0, x[-1], 0, 1), origin="lower", cmap=SIGNED, vmin=0, vmax=1, interpolation="bicubic", aspect="auto")
+        ax.contour(gx, gz, stream, levels=np.linspace(-0.95, 0.95, 12), colors="#10182880", linewidths=1 if not narrow(fig) else 0.6, linestyles="solid")
+        ax.set(xlim=(0, x[-1]), ylim=(0, 1))
+        ax.axis("off")
+
+    chart("onset-rolls", rolls, 8 / x[-1], 3.6 / x[-1])
+    legend("onset-rolls", ("temperature", SIGNED, {0: "cold plate", 1: "warm plate"}))
 
 
 def rod() -> None:
@@ -347,42 +346,24 @@ def rod() -> None:
     times = (0.0002, 0.002, 0.01, 0.04, 0.5)
     lines = solve_ivp(lambda _, y: matrix @ y + source, (0, 0.5), np.full(9, 30.0), t_eval=times, rtol=1e-9, atol=1e-9).y
     x = np.linspace(0, 1, 1201)
-    fig, ax = plt.subplots(figsize=(9, 4.6), layout="constrained")
-    shades = WATER(np.linspace(0.0, 0.75, 5))
+    exact = [s(x=x, t=0 * x + t)["T"] for t in times]
     for k, t in enumerate(times):
-        ax.plot(x, s(x=x, t=0 * x + t)["T"], color=shades[k], label=f"t = {t:g}")
-        ax.plot(coarse, lines[:, k], "o", color=shades[k], markersize=7, markeredgecolor=PAPER)
         gap = np.max(np.abs(lines[:, k] - s(x=coarse, t=0 * coarse + t)["T"]))
         print(f"  t = {t}: ten segments differ by {gap:.2f} degrees")
-    ax.set(xlim=(0, 1), ylim=(-3, 105), xlabel="position", ylabel="temperature")
-    ax.legend(loc="upper right")
-    ax.set_title("Lines: one formula. Dots: the rod divided into ten segments.")
-    save(fig, "hot-and-cold")
+
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        shades = HEAT(np.linspace(0.88, 0.42, 5) if c.dark else np.linspace(0.74, 0.2, 5))
+        for k, t in enumerate(times):
+            ax.plot(x, exact[k], color=shades[k], label=f"t = {t:g}")
+            ax.plot(coarse, lines[:, k], "o", color=shades[k], markersize=6.5)
+        ax.set(xlim=(0, 1), ylim=(-3, 105), xlabel="position", ylabel="temperature")
+        ax.legend(loc="upper right")
+
+    chart("hot-and-cold", draw, 4.0, 3.8)
 
 
-def slot() -> None:
-    s = load(DOCS / "slot_convection.pmo", degree=24)
-    far = np.arccosh(4)
-    xi, eta = np.meshgrid(np.linspace(-far, far, 401), np.linspace(-np.pi / 2, np.pi / 2, 201))
-    v = s(xi=xi, eta=eta)
-    x, y = np.sinh(xi) * np.cos(eta) / 2, np.cosh(xi) * np.sin(eta) / 2
-    fig, ax = plt.subplots(figsize=(9, 8), layout="constrained")
-    line = {"colors": "#1d1c1a90", "linewidths": 1, "linestyles": "solid"}
-    for half in (np.s_[:, :201], np.s_[:, 200:]):  # the wall lies between the two halves
-        ax.contourf(x[half], y[half], v["T"][half], levels=np.linspace(-0.001, 1.001, 41), cmap=SIGNED)
-        ax.contour(x[half], y[half], v["psi"][half], levels=np.linspace(-0.68, -0.02, 12), **line)
-    for side in (-1, 1):
-        ax.plot((0, 0), (side * 0.5, side * 2), color=INK, linewidth=4, solid_capstyle="butt")
-    ax.text(-1.95, -1.9, "warm", color=ORANGE)
-    ax.text(1.95, -1.9, "cold", color=BLUE, ha="right")
-    ax.set(aspect="equal", xticks=[], yticks=[], xlim=(-2.05, 2.05), ylim=(-2.05, 2.05))
-    ax.grid(False)
-    ax.spines[:].set_visible(False)
-    ax.set_title("Air passes the slot in both directions: warm above, cold below")
-    save(fig, "slot-convection")
-
-
-ALL = {f.__name__: f for f in (crane, orbit, convection, plate, spreader, tunnel, onset, rod, slot)}
+ALL = {f.__name__: f for f in (crane, orbit, convection, plate, spreader, tunnel, onset, rod)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

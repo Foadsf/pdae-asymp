@@ -87,7 +87,7 @@ The heater uses 12.9 kWh in twelve hours and switches ten times.
 Between two switches the temperature is an exponential function.
 Compared with it, the largest error is 7e-15 degrees.
 
-image::events.webp[Temperature with a thermostat, and a cart under computer control,title="Left: the thermostat. Right: a cart that a computer brings back to its place, with three times between two looks."]
+image::events.webp[Temperature with a thermostat, and a cart under computer control,title="A thermostat, and a cart that a computer brings back to its place, with three times between two looks"]
 
 == A computer that looks now and then
 

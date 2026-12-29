@@ -4,7 +4,9 @@
 A STEP file usually comes without parameters.
 Its numbers are still there, and you can replace them: you have one drawing and want the stress for many holes.
 
-image::plate-sizes.webp[Stress in three plates and the stress factor for holes of several sizes,title="Left: one STEP file with three radii; the number is the largest stress divided by the pull. Right: a longer plate, compared with published values."]
+image::plate-sizes.webp[Three plates with a small, a middle and a large hole; the stress is highest beside the large one,title="One STEP file with three radii: 0.6, 1 and 1.4. The largest stress is 3.45, 4.62 and 7.75 times the pull."]
+
+image::plate-sizes-curve.webp[The largest stress rises from 3.4 to 4.3 when the hole grows from 30 to 50 % of the width,title="A longer plate, compared with published values"]
 
 == Which numbers are in the file?
 

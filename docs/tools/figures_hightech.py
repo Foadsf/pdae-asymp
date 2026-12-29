@@ -132,18 +132,21 @@ def wafer() -> None:
     hertz = np.sqrt(130e9 * 775e-6**2 / (12 * (1 - 0.28**2) * 2329)) / (2 * np.pi * 0.15**2)
     print("  300 mm wafer, 775 micrometres, E = 130 GPa:", " ".join(f"{hertz * tones[k]:.0f} Hz" for k in chosen))
     x, y = r * np.cos(phi), r * np.sin(phi)
-    stage = Stage(eye=(0, -8.6, 4.6), at=(0, 0.02, -0.02), view=30, ground=-0.62, mirror=0.5, lamps=[
-        *(Lamp((-1.0 + 0.0 * k, 7.0, 1.6 + 1.25 * k), 15, 0.38, 0.14, tint) for k, tint in enumerate(("#ffd7a8", "#fff1de", "#e8f0ff", "#b5d2ff"))),
+    spots = ((-1.13, 0.82), (1.13, 0.82), (0, -1.14))
+    # The lamps are much longer than the wafers are wide, so that a reflected line ends only at an edge.
+    tints = ("#ffc890", "#ffdcb4", "#fff1de", "#f4f6ff", "#d6e5ff", "#b5d2ff")
+    stage = Stage(eye=(0, -8.4, 5.6), at=(0, -0.22, -0.12), view=17.4, ground=-0.62, mirror=0.5, lamps=[
+        *(Lamp((0, 7.0, 2.2 + 1.35 * k), 90, 0.38, 0.8, tint) for k, tint in enumerate(tints)),
         Lamp((-6, -4, 7), 4, 4, 0.55, "#eef3ff")], sky=("#0c1018", "#3b4a66"))  # fmt: skip
     frames = 120
 
     def frame(k: int) -> np.ndarray:
         stage.clear()
-        for n, (mode, swings) in enumerate(zip(chosen, (3, 5, 7))):  # 1 : 1.67 : 2.33, the tones are 1 : 1.65 : 2.32
+        for (left, back), mode, swings in zip(spots, chosen, (3, 5, 7)):  # 1 : 1.67 : 2.33, the tones are 1 : 1.65 : 2.32
             now = w[mode] / np.abs(w[mode]).max() * np.cos(2 * np.pi * swings * k / frames)
             tint = 0.35 * np.array([0.80, 0.84, 0.90]) + 0.65 * SIGNED(0.5 + 0.5 * now)[..., :3]
-            stage.add(relief(x + 2.28 * (n - 1), y, 0.15 * now, tint), "polished", rough=0.07)
-            edge = relief(np.stack([x[-1], x[-1]]) + 2.28 * (n - 1), np.stack([y[-1], y[-1]]), np.stack([0.15 * now[-1] - 0.022, 0.15 * now[-1]]), "#aeb6c4")
+            stage.add(relief(x + left, y + back, 0.15 * now, tint), "polished", rough=0.07)
+            edge = relief(np.stack([x[-1], x[-1]]) + left, np.stack([y[-1], y[-1]]) + back, np.stack([0.15 * now[-1] - 0.022, 0.15 * now[-1]]), "#aeb6c4")
             stage.add(edge, "metal")
         return stage.on_stage(1280, 800, samples=8, over=2)
 

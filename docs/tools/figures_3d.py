@@ -92,14 +92,14 @@ def guitar() -> None:
             np.add.at(weight, faces[:, c], area)
         skins.append((w, total / weight[:, None]))
     print("  tones relative to the first:", " ".join(f"{t:.3f}" for t in np.sqrt(v["k2"] / v["k2"][0])))
-    turn, gap = np.radians(-90), 1.72
+    turn, gap = np.radians(-90), 1.12 * np.ptp(p, axis=0).min()
     middle = 0.5 * (p.min(0) + p.max(0))
     rim = np.column_stack([v["edge"][:-1] - middle, np.zeros(len(v["edge"]) - 1)])
     length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([rim, rim[:1]]), axis=0), axis=1))]
     even = np.linspace(0, length[-1], 900, endpoint=False)
     rim = np.column_stack([np.interp(even, length, np.r_[c, c[0]]) for c in rim.T])
     size = np.ptp(p, axis=0)
-    stage = Stage(eye=(0, -7.2, 5.4), at=(0, 0.05, 0), view=17.5, ground=-0.32, mirror=0.5)
+    stage = Stage(eye=(0, -4.2 * gap, 4.0 * gap), at=(0, 0, -0.03), view=20.5, ground=-0.32, mirror=0.4)
     frames = 180
 
     def frame(k: int) -> np.ndarray:
@@ -141,7 +141,7 @@ def pool() -> None:
     low, high = -0.35, 0.62
     phi = np.linspace(0, 2 * np.pi, 901)
     rim = tube(np.column_stack([1.03 * np.cos(phi), 0.83 * np.sin(phi), 0 * phi - 0.3])[:-1], 0.03, "#e2b27c", closed=True)
-    stage = Stage(eye=(1.25, -2.75, 1.75), at=(0, 0.0, -0.03), view=27, ground=-0.33, mirror=0.6)
+    stage = Stage(eye=(1.25, -2.75, 1.75), at=(0, 0.0, -0.03), view=28.5, ground=-0.33, mirror=0.6)
 
     def frame(k: int) -> np.ndarray:
         z, colour = 0.5 * h[k], TIDE(np.clip((h[k] - low) / (high - low), 0, 1))
@@ -156,7 +156,6 @@ def pool() -> None:
 
     film("pool", there_and_back(frame, frames), frames, still=26)
     legend("pool", ("height of the water", TIDE, {(v - low) / (high - low): f"{v:g}" for v in (-0.3, 0, 0.3, 0.6)}))
-    small_gif("pool")
 
 
 def artery() -> None:
@@ -180,17 +179,22 @@ def artery() -> None:
     print(f"  largest mean velocity {flow.max():.3f}, smallest {flow.min():.3f}; backflow somewhere during {100 * back:.0f} % of the cycle")
     print(f"  the flow follows the pressure by {np.degrees(t[flow.argmax()]):.0f} degrees; velocity from {w.min():.2f} to {w.max():.2f}")
     top = 3.0
-    angle = np.linspace(0, 2 * np.pi, 361)
-    pipe = [(np.array([[-2.2], [3.2]]) + 0 * angle, np.stack([q * np.cos(angle)] * 2), np.stack([(q - 0.3) * np.sin(angle)] * 2)) for q in (1.05,)]
-    stage = Stage(eye=(4.6, -7.6, 3.3), at=(0.5, 0, -0.12), view=24, ground=-0.95, mirror=0.5)
+    half = np.linspace(-0.72 * np.pi, 0.28 * np.pi, 181)  # the vessel is cut open towards the viewer
+    along = np.linspace(-2.2, 2.6, 40)[:, None]
+    inner, outer = ((along + 0 * half, q * np.cos(half) + 0 * along, (q - 0.3) * np.sin(half) + 0 * along) for q in (1.02, 1.12))
+    stage = Stage(eye=(4.4, -7.4, 3.0), at=(0.28, 0, -0.1), view=23, ground=-0.84, mirror=0.4)
 
     def frame(k: int) -> np.ndarray:
         stage.clear().add(relief(0.62 * w[k], x, y, SHOWN(np.clip(0.5 + 0.5 * w[k] / top, 0, 1))), "gloss")
-        for skin in pipe:
-            stage.add(relief(*skin, "#ff8f80", around=False), "glass", hides=0.10)
-        for place in (-2.2, 3.2):
-            ring = np.column_stack([0 * angle + place, 1.05 * np.cos(angle), 0.75 * np.sin(angle)])[:-1]
-            stage.add(tube(ring, 0.05, "#d8574a", closed=True), "gloss")
+        for skin in (inner, outer):
+            stage.add(relief(*skin, "#a8564f"), "satin")
+        for end in (0, -1):  # the cut edges along the vessel
+            middle = [0.5 * (a[:, end] + b[:, end]) for a, b in zip(inner, outer)]
+            stage.add(tube(np.column_stack(middle), 0.052, "#c9736a"), "satin")
+        for place in (-2.2, 2.6):
+            stage.add(tube(np.column_stack([0 * half + place, 1.07 * np.cos(half), 0.77 * np.sin(half)]), 0.052, "#c9736a"), "satin")
+            for k in (0, -1):
+                stage.add(ball((place, 1.07 * np.cos(half[k]), 0.77 * np.sin(half[k])), 0.052, "#c9736a", 40), "satin")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
     film("artery", frame, frames, still=12)
@@ -377,7 +381,7 @@ def cube() -> None:
     corners = [np.array(c, dtype=float) for c in np.ndindex(2, 2, 2)]
     bars = [tube(np.linspace(a, b, 8), 0.006, "#cfd6e2", 14) for a in corners for b in corners if np.sum(a != b) == 1 and tuple(a) < tuple(b)]
     a, b = np.meshgrid(np.linspace(0, 1, 12), np.linspace(0, 1, 12), indexing="ij")
-    warm, cold = relief(0 * a, a, b, SHOWN(0.97)[:3]), relief(0 * a + 1, a, b, SHOWN(0.03)[:3])
+    warm, cold = relief(0 * a, a, b, SHOWN(0.88)[:3]), relief(0 * a + 1, a, b, SHOWN(0.12)[:3])
     shape = np.sqrt(np.clip(1 - np.linspace(-1, 1, trail) ** 2, 0, 1)) * np.linspace(0.35, 1, trail)
 
     def frame(k: int) -> np.ndarray:
@@ -387,11 +391,11 @@ def cube() -> None:
             size = np.sin(np.pi * age / frames) ** 0.6
             if size > 0.05:
                 line = history[age : age + trail, j]
-                stage.add(tube(line, 0.0105 * size * shape + 1e-5, SHOWN(warmth(line))[:, :3], 14), "gloss")
+                stage.add(tube(line, 0.0145 * size * shape + 1e-5, SHOWN(0.12 + 0.76 * warmth(line))[:, :3], 14), "gloss")
         return stage.on_stage(1280, 800, samples=4, over=2)
 
     film("cube-convection", frame, frames)
-    legend("cube-convection", ("temperature", SHOWN, {0: "0", 0.5: "0.5", 1: "1"}))
+    legend("cube-convection", ("temperature", SHOWN, {0.12: "0", 0.5: "0.5", 0.88: "1"}))
 
 
 ALL = {f.__name__: f for f in (guitar, pool, artery, room, laser, busbar, cube)}

@@ -1,7 +1,7 @@
-"""Figures, animations and data of the advanced tutorials; the same conventions as figures.py.
+"""Figures and data of the advanced tutorials; the same conventions as figures.py.
 
     python docs/tools/figures_advanced.py              # everything
-    python docs/tools/figures_advanced.py crane orbit  # only these
+    python docs/tools/figures_advanced.py plate onset  # only these
 """
 
 from __future__ import annotations
@@ -10,26 +10,7 @@ import json
 import sys
 
 from charts import chart, narrow, panels
-from figures import (
-    AQUA,
-    BLUE,
-    SIGNED,
-    DOCS,
-    GRID,
-    HEAT,
-    INK,
-    MUTED,
-    ORANGE,
-    PAPER,
-    VIOLET,
-    animate,
-    beside_hole,
-    load,
-    plt,
-)
-from matplotlib.collections import LineCollection
-from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
+from figures import DOCS, HEAT, SIGNED, beside_hole, load
 import numpy as np
 import sympy as sp
 
@@ -40,136 +21,6 @@ from studio import legend
 def compiled(solution, expr):
     """Fast function of the coordinates for an expression made from a solution."""
     return sp.lambdify([d.symbol for d in solution.model.domains.values()], expr, cse=True)
-
-
-def crane() -> None:
-    s = load(DOCS / "crane.mo", tol=1e-9)
-    frames = 200
-    t = np.linspace(0, 6, 181)
-    v = s(time=t)
-    print(f"  F {v['F'].min():.1f} ... {v['F'].max():.1f} N, M {v['M'].min():.1f} ... {v['M'].max():.1f} Nm")
-    fig = plt.figure(figsize=(9, 4.8))
-    ax = fig.add_axes((0.02, 0.03, 0.6, 0.84))
-    force, torque = fig.add_axes((0.7, 0.56, 0.27, 0.27)), fig.add_axes((0.7, 0.14, 0.27, 0.27))
-    fig.text(0.02, 0.92, "The path is given, the forces are the result", fontsize=13, fontweight="bold")
-
-    def draw(k: int) -> None:
-        i = min(k, 180)
-        x, y, trolley = v["x"][i], v["y"][i], v["s"][i]
-        ax.clear()
-        ax.add_patch(Rectangle((1.95, 3.0), 1.1, 1.95, facecolor="#e9e4d8", edgecolor="none"))
-        ax.plot([-1, 6], [0, 0], color=INK, linewidth=4, solid_capstyle="butt")
-        ax.plot([-1, 6], [4.95, 4.95], color=GRID, linewidth=3)
-        ax.plot(v["x"], v["y"], color=GRID, linewidth=2)
-        ax.plot(v["x"][: i + 1], v["y"][: i + 1], color=ORANGE, linewidth=2.6)
-        ax.plot([trolley, x], [0, y], color=INK, linewidth=1.6)
-        for corner, height, color in (((trolley - 0.28, -0.16), 0.32, BLUE), ((x - 0.28, y - 0.02), 0.5, ORANGE)):
-            ax.add_patch(FancyBboxPatch(corner, 0.56, height, boxstyle="round,pad=0.02", facecolor=color, edgecolor=PAPER))
-        ax.set(xlim=(-0.9, 5.9), ylim=(5.1, -0.45), aspect="equal")
-        ax.axis("off")
-        for panel, name, title, color in ((force, "F", "Trolley force (N)", BLUE), (torque, "M", "Winch torque (Nm)", AQUA)):
-            panel.clear()
-            panel.plot(t, v[name], color=GRID, linewidth=1.6)
-            panel.plot(t[: i + 1], v[name][: i + 1], color=color)
-            panel.plot(t[i], v[name][i], "o", color=color, markersize=7, markeredgecolor=PAPER)
-            panel.set(xlim=(0, 6.1))
-            panel.set_title(title, fontsize=11, fontweight="normal")
-        torque.set_xlabel("time (s)")
-
-    animate(fig, draw, frames, "crane")
-
-
-def orbit() -> None:
-    s = load(DOCS / "moon_orbit.mo", tol=1e-10)
-    end = s.model.domains["time"].end
-    last = s(time=end)
-    print(f"  distance from the starting point after one period {np.hypot(last['x'] - 0.994, last['y']):.1e}")
-    t = np.linspace(0, end, 6001)
-    v = s(time=t)
-    mu = 0.012277471
-    energy = v["vx"] ** 2 + v["vy"] ** 2 - v["x"] ** 2 - v["y"] ** 2 - 2 * (1 - mu) / v["earth"] - 2 * mu / v["moon"]
-    print(f"  change of the Jacobi constant {np.ptp(energy) / abs(energy[0]):.1e}")
-    print(f"  closest to the centre of the Moon {v['moon'].min() * 384400:.0f} km")
-    night, pale = "#0b1220", "#c9d4e8"
-    speed = np.log(np.hypot(v["vx"], v["vy"]))
-    glow = LinearSegmentedColormap.from_list("g", ["#3d6bd6", "#5fd0e6", "#ffe9a8", "#ff9a5c"])
-    segments = np.stack([np.column_stack([v["x"], v["y"]])[:-1], np.column_stack([v["x"], v["y"]])[1:]], axis=1)
-    fig = plt.figure(figsize=(8, 6), facecolor=night)
-    ax = fig.add_axes((0, 0, 1, 1), facecolor=night)
-    stars = np.random.default_rng(4).random((160, 3))
-    frames = 300
-    # Equal steps of arc length in part, so that the fast swing past the Moon can be followed.
-    path = np.concatenate([[0], np.cumsum(np.hypot(np.diff(v["x"]), np.diff(v["y"])))])
-    clock = 0.5 * path / path[-1] + 0.5 * t / end
-    where = np.searchsorted(clock, np.linspace(0, 1, frames)).clip(0, 6000)
-
-    def draw(k: int) -> None:
-        i = max(int(where[k]), 1)
-        ax.clear()
-        ax.scatter(3.6 * stars[:, 0] - 1.85, 2.7 * stars[:, 1] - 1.25, s=3 * stars[:, 2], color="white", alpha=0.45, linewidths=0)
-        ax.plot(v["x"], v["y"], color="#ffffff18", linewidth=1)
-        tail = LineCollection(segments[:i], cmap=glow, linewidths=1.9, capstyle="round")
-        tail.set_array(speed[:i])
-        tail.set_clim(speed.min(), 1.2)
-        ax.add_collection(tail)
-        for r, a in ((0.1, 0.08), (0.075, 0.15)):
-            ax.add_patch(Circle((-mu, 0), r, color="#6fb2ff", alpha=a, linewidth=0))
-        ax.add_patch(Circle((-mu, 0), 0.052, color="#4d9cf5", linewidth=0))
-        ax.add_patch(Circle((1 - mu, 0), 0.02, color="#d9d9d4", linewidth=0))
-        ax.plot(v["x"][i], v["y"][i], "o", color="white", markersize=5)
-        ax.text(-mu, -0.15, "Earth", color=pale, ha="center", fontsize=11)
-        ax.text(1.05, 0, "Moon", color=pale, va="center", fontsize=11)
-        ax.text(-1.75, 1.31, "Seen from a frame that turns with the Moon", color="white", fontsize=13, fontweight="bold")
-        ax.text(-1.75, 1.18, f"day {t[i] / (2 * np.pi) * 27.32:4.1f}", color=pale, fontsize=12)
-        ax.set(xlim=(-1.85, 1.75), ylim=(-1.25, 1.45), aspect="equal")
-        ax.axis("off")
-
-    with plt.rc_context({"savefig.facecolor": night}):
-        animate(fig, draw, frames, "moon-orbit", gif=True)
-
-
-def convection() -> None:
-    s = load(DOCS / "convection.pmo", tol=2e-3)
-    p = s.polynomials()
-    x, y = (s.model.domains[n].symbol for n in "xy")
-    u, w = compiled(s, p["psi"].diff(y)), compiled(s, -p["psi"].diff(x))
-    slope = compiled(s, p["T"].diff(x))
-    g = np.linspace(0, 1, 1001)
-    print(f"  u_max {u(0 * g + 0.5, g).max():.4f}, v_max {w(g, 0 * g + 0.5).max():.4f}")
-    print(f"  Nusselt number {np.trapezoid(-slope(0 * g, g), g):.4f}")
-    gx, gy = np.meshgrid(np.linspace(0, 1, 240), np.linspace(0, 1, 240))
-    field = s(x=gx, y=gy)
-    rng = np.random.default_rng(3)
-    dots = rng.random((2, 420)) * 0.98 + 0.01
-    h, trail = 0.0011, 14
-    history = [dots]
-    frames = 200
-    for _ in range(frames + trail):
-        q = history[-1]
-        for _ in range(2):  # midpoint rule for the tracer dots only
-            mid = q + 0.5 * h * np.array([u(*q), w(*q)])
-            q = np.clip(q + h * np.array([u(*mid), w(*mid)]), 0.002, 0.998)
-        history.append(q)
-    history = np.array(history)
-    fig = plt.figure(figsize=(8.4, 4.8))
-    ax, side = fig.add_axes((0.03, 0.06, 0.5, 0.8)), fig.add_axes((0.63, 0.15, 0.33, 0.65))
-    fig.text(0.03, 0.92, "Air between a warm and a cold wall, Ra = 1000", fontsize=13, fontweight="bold")
-    side.plot(-slope(0 * g, g), g, color=ORANGE, label="warm wall")
-    side.plot(-slope(0 * g + 1, g), g, color=BLUE, label="cold wall")
-    side.set(xlabel="heat flux, 1 = without flow", ylabel="height", ylim=(0, 1), xlim=(0.6, 1.6))
-    side.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=2)
-
-    def draw(k: int) -> None:
-        ax.clear()
-        ax.imshow(field["T"], extent=(0, 1, 0, 1), origin="lower", cmap=SIGNED, vmin=0, vmax=1, interpolation="bilinear")
-        ax.contour(gx, gy, field["psi"], levels=7, colors="#1d1c1a30", linewidths=0.8, linestyles="solid")
-        part = history[k : k + trail].transpose(2, 0, 1)
-        ax.add_collection(LineCollection(part, colors="#1d1c1a90", linewidths=1.0))
-        ax.plot(*history[k + trail - 1], "o", color=INK, markersize=2.6)
-        ax.set(xlim=(0, 1), ylim=(0, 1), aspect="equal")
-        ax.axis("off")
-
-    animate(fig, draw, frames, "convection")
 
 
 def plate() -> None:
@@ -247,41 +98,6 @@ def spreader() -> None:
 
     chart("heat-spreader", draw, 3.7, 6.4)
     legend("heat-spreader", ("temperature under the chip, for all designs", HEAT, {(v - lo) / (hi - lo): f"{v:g}" for v in (1, 1.5, 2, 2.5)}))
-
-
-def tunnel() -> None:
-    s = load(DOCS / "double_well.pmo")
-    e = [v.real for v in s.eigenvalues]
-    period = 2 * np.pi / (e[1] - e[0])
-    print(f"  E = {e[0]:.6f}, {e[1]:.6f}; splitting {e[1] - e[0]:.6f}, period {period:.1f}")
-    x = np.linspace(-4, 4, 801)
-    v = s(x=x)
-    modes = [v[f"psi#{k}"].real for k in (1, 2)]
-    modes = [m / np.sqrt(np.trapezoid(m**2, x)) for m in modes]
-    modes = [m * np.sign(m[np.argmin(np.abs(x + 2))]) for m in modes]
-    wall = 0.25 * (x**2 - 4) ** 2
-    fig = plt.figure(figsize=(8, 4.6))
-    ax = fig.add_axes((0.08, 0.14, 0.88, 0.72))
-    title = fig.text(0.08, 0.92, "", fontsize=13, fontweight="bold")
-    frames = 210
-
-    def draw(k: int) -> None:
-        phase = 2 * np.pi * k / frames
-        density = 0.5 * (modes[0] ** 2 + modes[1] ** 2) + modes[0] * modes[1] * np.cos(phase)
-        ax.clear()
-        ax.fill_between(x, 0, wall, color="#e9e4d8", linewidth=0)
-        ax.plot(x, wall, color=INK, linewidth=1.8)
-        level = 0.5 * (e[0] + e[1])
-        ax.axhline(level, color=MUTED, linewidth=1.2, linestyle=(0, (4, 3)))
-        ax.fill_between(x, level, level + 3.2 * density, color=VIOLET, alpha=0.75, linewidth=0)
-        ax.plot(x, level + 3.2 * density, color=VIOLET)
-        ax.set(xlim=(-3.4, 3.4), ylim=(0, 5.4), xlabel="position", yticks=[0, 1, 2, 3, 4, 5])
-        ax.text(0, level - 0.33, "energy of the particle", ha="center", color=MUTED)
-        ax.text(0, 4.18, "barrier", ha="center", color=MUTED)
-        left = np.trapezoid(density[x < 0], x[x < 0])
-        title.set_text(f"t = {period * k / frames:5.1f}     probability on the left: {100 * left:3.0f} %")
-
-    animate(fig, draw, frames, "tunnelling")
 
 
 def onset() -> None:
@@ -363,7 +179,7 @@ def rod() -> None:
     chart("hot-and-cold", draw, 4.0, 3.8)
 
 
-ALL = {f.__name__: f for f in (crane, orbit, convection, plate, spreader, tunnel, onset, rod)}
+ALL = {f.__name__: f for f in (plate, spreader, onset, rod)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

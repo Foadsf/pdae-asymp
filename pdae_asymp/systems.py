@@ -60,9 +60,57 @@ def _others(e: sp.Expr) -> set[sp.Expr]:
     return set() if isinstance(e, (sp.sin, sp.cos, sp.sinh, sp.cosh)) else {e}
 
 
+def _of_one_angle(e: sp.Expr) -> tuple[sp.Expr, list[tuple[sp.Expr, bool]]]:
+    """`e` with sin(4 x) and cos(4 x) written in sin(x) and cos(x) if both angles occur, and all such angles x.
+
+    As functions of their own they hide that a fraction can be reduced, for example by 1 + 4 cos(x) cos(4 x) - 4 sin(x) sin(4 x)
+    = 1 + 4 cos(5 x). The second item of a pair is True for sinh and cosh.
+    """
+    shared = []
+    for (sin, cos), hyperbolic in (((sp.sin, sp.cos), False), ((sp.sinh, sp.cosh), True)):
+        found: dict[sp.Expr, set[sp.Rational]] = {}
+        for f in e.atoms(sin, cos):
+            number, rest = f.args[0].as_coeff_Mul()
+            if number.is_Rational and rest != 1:
+                found.setdefault(rest, set()).add(number)
+        for rest, numbers in found.items():
+            if len(numbers) < 2:
+                continue
+            unit = sp.gcd_list(sorted(numbers))
+            x = unit * rest
+            new = {cos(n * rest): sp.chebyshevt(abs(n / unit), cos(x)) for n in numbers}
+            new |= {sin(n * rest): sp.sign(n) * sin(x) * sp.chebyshevu(abs(n / unit) - 1, cos(x)) for n in numbers}
+            e = e.xreplace(new)
+            shared.append((x, hyperbolic))
+    return e, shared
+
+
+def _of_many_angles(e: sp.Expr, x: sp.Expr, hyperbolic: bool) -> sp.Expr:
+    """A product whose factors hold cos(5 x) in the place of 16 cos(x)^5 - 20 cos(x)^3 + 5 cos(x)."""
+    sin, cos, unit = (sp.sinh, sp.cosh, sp.Integer(1)) if hyperbolic else (sp.sin, sp.cos, sp.I)
+    z = sp.Dummy("z")
+    waves = {cos(x): (z + 1 / z) / 2, sin(x): (z - 1 / z) / (2 * unit)}
+    out = sp.Integer(1)
+    for factor in sp.Mul.make_args(e):
+        base, power = factor.as_base_exp()
+        if not base.is_Add or not base.has(*waves):
+            out *= factor
+            continue
+        above, below = sp.fraction(sp.together(base.xreplace(waves)))
+        top = sp.degree(below, z)
+        parts = {n - top: k / sp.Poly(below, z).LC() for (n,), k in sp.Poly(sp.expand(above), z).terms()}
+        total = parts.get(0, sp.Integer(0))
+        for n in range(1, max(abs(k) for k in parts) + 1):
+            up, down = parts.get(n, sp.Integer(0)), parts.get(-n, sp.Integer(0))
+            total += sp.expand(up + down) * cos(n * x) + sp.expand(unit * (up - down)) * sin(n * x)
+        out *= total**power
+    return out
+
+
 def _reduced(e: sp.Expr, keep: str) -> sp.Expr:
     """`e` as a fraction in lowest terms; squares of the other one of sin and cos (sinh and cosh) are replaced."""
     e = e.replace(sp.tan, lambda x: sp.sin(x) / sp.cos(x)).replace(sp.tanh, lambda x: sp.sinh(x) / sp.cosh(x))
+    e, angles = _of_one_angle(e)
     names, squares = {f: sp.Dummy("f") for f in _others(e)}, []
     e = e.xreplace(names)
     for x in sorted({f.args[0] for f in e.atoms(sp.sin, sp.cos)}, key=str):
@@ -88,7 +136,15 @@ def _reduced(e: sp.Expr, keep: str) -> sp.Expr:
     above, below = sp.fraction(sp.together(e))
     above, below = low(sp.expand(above)), low(sp.expand(below))
     above, below = sp.fraction(sp.cancel(above / below))
-    return (sp.factor_terms(above) / sp.factor(below)).xreplace({v: k for k, v in names.items()})
+    out = ((sp.factor(above) if angles else sp.factor_terms(above)) / sp.factor(below)).xreplace({v: k for k, v in names.items()})
+    for x, hyperbolic in angles:
+        out = _of_many_angles(out, x, hyperbolic)
+    return out
+
+
+def _choices(e: sp.Expr) -> tuple[str, ...]:
+    """Which functions `_reduced` may keep. With several angles the result is written in their multiples in any case."""
+    return ("cos",) if _of_one_angle(sp.sympify(e))[1] else ("cos", "sin")
 
 
 @dataclass(frozen=True)
@@ -140,12 +196,12 @@ class CoordinateSystem:
         terms = np.array([np.broadcast_to(np.asarray(v, dtype=float), (7,)) for v in terms])
         if np.all(np.abs(terms.sum(axis=0)) <= 1e-13 * np.abs(terms).max()):
             return sp.Integer(0)
-        return min((_reduced(e, keep) for keep in ("cos", "sin")), key=sp.count_ops)
+        return min((_reduced(e, keep) for keep in _choices(e)), key=sp.count_ops)
 
     def _root(self, e: sp.Expr, again: bool = True) -> sp.Expr:
         """The square root of something positive; squares leave it, with the sign that they have inside the domain."""
         found = []
-        for keep in ("cos", "sin"):
+        for keep in _choices(e):
             whole = sp.Integer(1)
             for part, turn in zip(sp.fraction(_reduced(sp.sympify(e), keep)), (1, -1)):
                 number, factors = sp.factor_list(part)

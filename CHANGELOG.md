@@ -68,6 +68,7 @@
 * The error of a condition was compared with the largest of all unknowns. A large one, such as a temperature, hid what was wrong with a small one.
 * A flow that meets a cold wall could end with a useless result on some processors, for instance with NumPy 2.6. The error estimate of a stretch of time was multiplied by a ratio of two rounding errors, and the first stretch was halved for a small excess, which made the next one harder.
 * The two chains in time whose difference is the error estimate shared errors where rounding leaves some coefficients open, or where the series of a source converges slowly.
+* Own coordinates with several angles, such as `cos(phi)` and `cos(4*phi)`: common factors of the equations were not found. They stayed in them as high powers of the radius, which took minutes, and errors on the inner side hardly counted.
 * The energy method did not check whether its polynomials can follow the values that are given on a face.
 * A solution whose values are all below 1e-13 in its unit was taken for an exact series, whatever its error.
 * ODEs and DAEs whose unknowns differ a lot in size could be refused for a wrong reason, because start values were compared with the largest unknown.

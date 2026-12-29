@@ -115,7 +115,7 @@
   "status": "converged"
  },
  "comsol:room_modes": {
-  "shows": "mode 4",
+  "shows": "the fourth of the modes that the model computes",
   "coordinates": [
    "x",
    "y",
@@ -124,7 +124,7 @@
   "status": "converged"
  },
  "comsol:rotor": {
-  "shows": "mode 1, mode 2, mode 3, mode 4",
+  "shows": "modes with w = −9.24 and 9.6, w = −32.9 and 34, w = −63.7 and 65.6. Two values with one line have the same shape",
   "coordinates": [
    "x"
   ],
@@ -391,7 +391,7 @@
   "status": "converged"
  },
  "elmer:beam_modes": {
-  "shows": "mode 4",
+  "shows": "the fourth of the modes that the model computes",
   "coordinates": [
    "x",
    "y",
@@ -490,7 +490,7 @@
   "status": "converged"
  },
  "elmer:pentagon": {
-  "shows": "mode 4",
+  "shows": "the fourth of the modes that the model computes",
   "coordinates": [
    "x",
    "y"
@@ -498,7 +498,7 @@
   "status": "converged"
  },
  "elmer:perforated": {
-  "shows": "potential",
+  "shows": "potential of the air under, in and above a quarter of a hole. The grey slab is the plate",
   "coordinates": [
    "x",
    "y",
@@ -940,7 +940,7 @@
   "status": "converged"
  },
  "series:pair_fast": {
-  "shows": "f, g",
+  "shows": "f and g. They differ by less than the width of the line",
   "coordinates": [
    "x"
   ],
@@ -968,7 +968,7 @@
   "status": "converged"
  },
  "series:pair_squares": {
-  "shows": "f, g",
+  "shows": "f and g. They differ by less than the width of the line",
   "coordinates": [
    "x"
   ],
@@ -1046,7 +1046,7 @@
   "status": "converged"
  },
  "series:taylorcouette": {
-  "shows": "mode 1, mode 2, mode 3, mode 4",
+  "shows": "modes with s = 0.00538, s = −0.544, s = −0.693, s = −1.16",
   "coordinates": [
    "r"
   ],
@@ -1168,7 +1168,7 @@
   "status": "unique"
  },
  "studio:buckling": {
-  "shows": "mode 3",
+  "shows": "the third of the modes that the model computes",
   "coordinates": [
    "x",
    "y"
@@ -1253,7 +1253,7 @@
   "status": "converged"
  },
  "studio:clampedmodes": {
-  "shows": "mode 2",
+  "shows": "the second of the modes that the model computes",
   "coordinates": [
    "x",
    "y"
@@ -1269,7 +1269,7 @@
   "status": "converged"
  },
  "studio:compression": {
-  "shows": "mode 3",
+  "shows": "the third of the modes that the model computes",
   "coordinates": [
    "x",
    "y"
@@ -1344,7 +1344,7 @@
   "status": "converged"
  },
  "studio:free": {
-  "shows": "mode 3",
+  "shows": "the third of the modes that the model computes",
   "coordinates": [
    "x",
    "y"
@@ -1405,7 +1405,7 @@
   "status": "not_converged"
  },
  "studio:modes": {
-  "shows": "mode 4",
+  "shows": "the fourth of the modes that the model computes",
   "coordinates": [
    "x",
    "y",
@@ -1422,7 +1422,7 @@
   "status": "converged"
  },
  "studio:platemodes": {
-  "shows": "mode 4",
+  "shows": "the fourth of the modes that the model computes",
   "coordinates": [
    "x",
    "y"
@@ -1542,7 +1542,7 @@
   "status": "unique"
  },
  "studio:strip2d": {
-  "shows": "mode 2",
+  "shows": "the second of the modes that the model computes",
   "coordinates": [
    "x",
    "y"
@@ -1567,7 +1567,7 @@
   "status": "converged"
  },
  "studio:tension": {
-  "shows": "mode 3",
+  "shows": "the third of the modes that the model computes",
   "coordinates": [
    "x",
    "y"

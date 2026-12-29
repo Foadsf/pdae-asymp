@@ -40,7 +40,7 @@ WHAT = {  # what the picture shows, where the first unknown is not the interesti
 NAMES = {  # of models in parts, where every part has an unknown of its own
     "studio:busbar": "temperature", "studio:library": "temperature", "studio:sink": "temperature", "studio:barwave": "displacement", "studio:barp": "displacement", "elmer:bedrock": "temperature",
     "elmer:switched_steady": "temperature", "comsol:layers": "temperature", "comsol:muffler": "sound pressure", "elmer:cavity": "sound pressure", "studio:loudspeaker": "sound pressure in a quarter of the air around the box",
-    "studio:pulley": "size of the movement", "elmer:horseshoe": "potential", "elmer:waveguide": "electric field", "studio:coil": "potential", "elmer:wire": "potential", "elmer:perforated": "potential", "studio:bath": "potential",
+    "studio:pulley": "size of the movement", "elmer:horseshoe": "potential", "elmer:waveguide": "electric field", "studio:coil": "potential", "elmer:wire": "potential", "elmer:perforated": "potential of the air under, in and above a quarter of a hole. The grey slab is the plate", "studio:bath": "potential",
 }  # fmt: skip
 OWN = {("elmer:bedrock", "Ice"): "-log(U)/0.0057"}  # the unknown of the ice is not the temperature itself
 SECOND = {"studio:busbar", "studio:library"}  # potential and temperature in every part: the temperature is drawn
@@ -64,6 +64,11 @@ def hook(p, normal):
     c, d = np.cos(turn), np.sin(turn)
     where = np.stack([(1 + a) * c, b, (1 + a) * d + np.minimum(s, 0)], axis=1)
     return where, np.stack([normal[:, 0] * c - normal[:, 2] * d, normal[:, 1], normal[:, 0] * d + normal[:, 2] * c], axis=1)
+
+
+BLOCKS = {  # parts that are held at one value and have no unknown, drawn in grey: corners
+    "perforated.pmo": [((1.5, 0, 1), (5, 5, 2.5)), ((0, 1.5, 1), (1.5, 5, 2.5))],
+}
 
 
 def upside_down(p, normal):
@@ -184,11 +189,11 @@ def draw(s, key: str, path: Path, field: str = "", model: str = "") -> dict:
             return (parts_[0] if len(parts_) == 1 else np.sqrt(sum(q**2 for q in parts_))).reshape(shape)
         return np.real(np.asarray(s.evaluate(shown_in.get(id(part), expr), **p), dtype=complex)).reshape(-1)[: int(np.prod(shape))].reshape(shape)
 
-    modes = [q for q in s.eigenvalues if abs(q) > 1e-6]
-    shown = len(s.eigenvalues) - len(modes) + min(4, len(modes))
+    modes = [k for k in sorted(range(len(s.eigenvalues)), key=lambda k: abs(s.eigenvalues[k])) if abs(s.eigenvalues[k]) > 1e-6]
+    shown = modes[min(4, len(modes)) - 1] + 1 if modes else 0
     mode_of = [n for n in ("u", "v", "w") if n in used_names(expr)] or [expr]
     if modes:
-        name = f"mode {min(4, len(modes))}"
+        name = f"the {('first', 'second', 'third', 'fourth')[min(4, len(modes)) - 1]} of the modes that the model computes"  # a half of a part has only some of its modes
     span = {a: (float(m.domains[a].start), float(m.domains[a].end)) for a in m.domains}
     info = {"shows": name, "coordinates": axes}
 
@@ -222,7 +227,7 @@ def draw(s, key: str, path: Path, field: str = "", model: str = "") -> dict:
         samples = 16
         eye, info["shows"] = (-1.5, -3.3, 2.2), f"{name}, over {place[0]} (to the right) and time (to the back)"
     elif parts and len(place) == 3:
-        things = [(t, "dull") for t in body(parts, lambda g, x, y, z: at(g, **{**fixed, **dict(zip(place, (x, y, z)))}), coloured, TURNED.get(model), WHOLE.get(model))]
+        things = [(t, "dull") for t in body(parts, lambda g, x, y, z: at(g, **{**fixed, **dict(zip(place, (x, y, z)))}), coloured, TURNED.get(model), WHOLE.get(model), BLOCKS.get(model, ()))]
         if model in WHOLE:
             info["whole"] = WHOLE[model][0]
         eye = (-2.0, -2.7, 1.9)
@@ -253,7 +258,8 @@ def draw(s, key: str, path: Path, field: str = "", model: str = "") -> dict:
         e = span["h"][1]
         x, y = np.meshgrid(np.linspace(-2.6, 2.6, 900), np.linspace(-1.5, 1.5, 520))
         h, c = around_balls(x, y)
-        rings = [Outline(Outline.circle((side / np.tanh(e), 0), 1 / np.sinh(e)).vertices[::-1], Outline.circle().codes) for side in (1, -1)]
+        turn = np.linspace(2 * np.pi, 0, 721)
+        rings = [Outline(np.column_stack([side / np.tanh(e) + np.cos(turn) / np.sinh(e), np.sin(turn) / np.sinh(e)]), closed=True) for side in (1, -1)]
         frame = Outline([(-2.6, -1.5), (2.6, -1.5), (2.6, 1.5), (-2.6, 1.5), (-2.6, -1.5)], [1, 2, 2, 2, 79])
         things = flat_part(plate, x, y, coloured(at(h=h, m=c)), Outline.make_compound_path(frame, *rings))
     elif model in MAPS:
@@ -370,7 +376,7 @@ def box(spans, value, coloured):
     return out
 
 
-def body(parts, value, coloured, where_is=None, whole=None):
+def body(parts, value, coloured, where_is=None, whole=None, blocks=()):
     """The surface of parts from STEP files, every face cut along its exact edges."""
     import shapely
     from shapely.ops import unary_union
@@ -422,6 +428,15 @@ def body(parts, value, coloured, where_is=None, whole=None):
     for (where, normal), v in zip(pieces, values):
         p = (where - (low + high) / 2) / ((high - low).max() / 2)
         out.append(Thing(p, np.arange(len(p)).reshape(-1, 3), normal, linear(coloured(v, every.min(), every.max())), np.zeros(len(p))))
+    for start, end in blocks:
+        for axis in (0, 1):  # the two sides in the planes of symmetry; air covers the others
+            if start[axis] == low[axis]:
+                a, b, c, d = (np.array(start, dtype=float) for _ in range(4))
+                other = 1 - axis
+                b[other], c[other], c[2], d[2] = end[other], end[other], end[2], end[2]
+                p = (np.array([a, b, c, a, c, d]) - (low + high) / 2) / ((high - low).max() / 2)
+                grey = linear(np.tile([0.45, 0.49, 0.55], (6, 1)))
+                out.append(Thing(p, np.arange(6).reshape(-1, 3), np.tile(-np.eye(3)[axis], (6, 1)), grey, np.zeros(6)))
     return out
 
 
@@ -473,10 +488,13 @@ def curves(s, m, axis: str, span, path: Path) -> str:
     x = np.linspace(*span, 900)
     x[0], x[-1] = span
     lines = {}
-    if s.eigenvalues:  # up to four modes, each with its largest value as 1
+    if s.eigenvalues:  # the smallest values name their modes, each with its largest height as 1
         v = s(**{axis: x})
-        rows = [(n.split("#")[1], np.real(q)) for n, q in v.items() if "#" in n and n.split("#")[0] == next(iter(v)).split("#")[0]]
-        lines = {f"mode {n}": q / np.abs(q).max() for n, q in rows[:4] if np.abs(q).max() > 0}
+        first = next(iter(v)).split("#")[0]
+        value = next(n for n, f in m.fields.items() if f.is_eigenvalue)
+        for k in sorted(range(len(s.eigenvalues)), key=lambda k: abs(s.eigenvalues[k]))[:8]:
+            q = np.real(v[f"{first}#{k + 1}"])
+            lines[f"{value} = {np.real(s.eigenvalues[k]):.3g}".replace("-", "\u2212")] = q / q[np.argmax(np.abs(q) > 0.999 * np.abs(q).max())]
     else:
         for n in [n for n, f in m.fields.items() if f.domain_args == (axis,)][:4]:
             lines[n] = np.real(np.asarray(s.evaluate(n, **{axis: x}), dtype=complex)).ravel()[: len(x)]
@@ -484,11 +502,25 @@ def curves(s, m, axis: str, span, path: Path) -> str:
     alike = max(size) < 20 * max(min(size), 1e-300)
     if not alike:
         lines = {n: q / max(np.abs(q).max(), 1e-300) for n, q in lines.items()}
-    ends = sorted(lines, key=lambda n: lines[n][-1])
     low, high = min(q.min() for q in lines.values()), max(q.max() for q in lines.values())
-    place, gap = {}, 0.07 * max(high - low, 1e-300)
-    for n in ends:  # names that would lie on each other move apart
-        place[n] = max(lines[n][-1], max(place.values(), default=-np.inf) + gap)
+    size, together = max(high - low, 1e-300), []
+    for n, q in lines.items():  # lines that cover each other are one line with both names
+        same = next((g for g in together if np.abs(lines[g[0]] - q).max() < 0.004 * size), None)
+        if same:
+            same.append(n)
+        else:
+            together.append([n])
+    together = together[:4]
+    hidden = any(len(g) > 1 for g in together)
+    lines = {" and ".join([g[0], *(n.split(" = ")[-1] for n in g[1:])]): lines[g[0]] for g in together}
+    # names that would lie on each other move apart around their middle; those of one height keep their order
+    gap, blocks, order = 0.07 * size, [], list(lines)
+    for n in sorted(lines, key=lambda n: (round(lines[n][-1] / (0.01 * size)), -order.index(n))):
+        blocks.append([[n], lines[n][-1]])
+        while len(blocks) > 1 and blocks[-1][1] - blocks[-2][1] < gap * (len(blocks[-1][0]) + len(blocks[-2][0])) / 2:
+            (b, y1), (a, y0) = blocks.pop(), blocks.pop()
+            blocks.append([a + b, (y0 * len(a) + y1 * len(b)) / (len(a) + len(b))])
+    place = {n: y + gap * (k - (len(names) - 1) / 2) for names, y in blocks for k, n in enumerate(names)}
     fig, ax = plt.subplots(figsize=(7.2, 4.5), dpi=100, facecolor=DARK)
     ax.set_facecolor(DARK)
     for (n, y), colour in zip(lines.items(), ("#ffb347", "#4fb3ff", "#3ddbb0", "#ff7a6b")):
@@ -506,11 +538,13 @@ def curves(s, m, axis: str, span, path: Path) -> str:
         ax.set_ylim(min(0, 1.2 * low), max(0, 1.2 * high))
     for side in ax.spines.values():
         side.set_visible(False)
-    fig.subplots_adjust(0.1, 0.13, 0.87, 0.95)
+    fig.subplots_adjust(0.1, 0.13, min(0.87, 0.94 - 0.0105 * max(map(len, lines))), 0.95)  # room for the names
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, pil_kwargs={"quality": 84, "method": 6}, facecolor=DARK)
     plt.close(fig)
-    return ", ".join(lines) + ("" if alike else ", each divided by its largest value")
+    if s.eigenvalues:
+        return f"modes with {', '.join(lines)}" + (". Two values with one line have the same shape" if hidden else "")
+    return ", ".join(lines) + ("" if alike else ", each divided by its largest value") + (". They differ by less than the width of the line" if hidden else "")
 
 
 def work(key: str, case: dict) -> tuple[str, dict]:

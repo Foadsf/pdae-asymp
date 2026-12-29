@@ -137,8 +137,8 @@ def _beyond(low, high, added: dict[str, float], lasting: dict[str, float]) -> di
     for n, v in added.items():
         out[n] = min(hidden(left[n], before[n], v), lasting[n] * left[n])
         rest, least = high.rest.get(n, 0.0), low.rest.get(n, 0.0)
-        # If the higher degree leaves more of the conditions, that is rounding, for which there is no ratio.
-        out[n] = max(out[n], hidden(rest, least, v) if rest < least else min(20 * v, high.unsure.get(n, 0.0)))
+        # If both leave nothing but rounding, their ratio is noise, but what so little can do to the solution is a bound.
+        out[n] = max(out[n], min(hidden(rest, least, v), high.unsure.get(n, 0.0)))
     return out
 
 
@@ -236,6 +236,8 @@ def march(
             if not shorter and degrees[1] + step > HIGHEST[dims]:
                 failed.add(False)
                 shorter = True
+            if onset and not fits and shorter:  # no higher degree helps, and a shorter stretch leaves a thinner layer
+                allowed = max(allowed, 0.3 * cfg.tol)
             stuck = failed == {True, False} or shorter and hi - lo < shortest
             if error <= cfg.tol and (added <= allowed or stuck):
                 before, carried, failed, gone, more = now, error, set(), change, hidden

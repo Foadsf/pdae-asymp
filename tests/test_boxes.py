@@ -162,7 +162,8 @@ def test_cooled_pipe_with_parabolic_flow() -> None:
         initial equation T(r,0) = 1; boundary equation at(r=0): pder(T,r) = 0; at(r=1): T = 0; end M;"""
     )
     s = solve(model, taylor=TaylorConfig(tol=1e-6))
-    assert s.ok
+    # The first stretch is not halved for a small excess: the next one would begin with a thinner layer and end near 1e-6.
+    assert s.ok and s.estimated_error < 3e-7
     # Far behind the start only the slowest shape is left, with the rate 2.70436^2.
     late = s(r=[0.0, 0.0], z=[0.5, 0.6])["T"]
     assert np.log(late[0] / late[1]) / 0.1 == pytest.approx(2.7043644199**2, abs=1e-4)

@@ -3,15 +3,15 @@
 |Problems |Runs |Smallest |Median |Largest |Below 1
 
 |One coordinate |42 |1 |110 |400,000 |0
-|Two coordinates, boxes |55 |1 |82 |80,000 |0
+|Two coordinates, boxes |64 |1 |77 |80,000 |0
 |STEP parts |36 |1 |1 |600,000 |0
-|Three coordinates |15 |3 |20 |1,000 |0
+|Three coordinates |15 |2.5 |20 |1,000 |0
 |Other coordinate systems |20 |5.2 |95 |200,000 |0
 |ODEs and DAEs |20 |1 |12 |200 |0
 |PDEs in time |23 |1 |11 |40,000 |0
 |Long times, chains of powers |55 |1.8 |20 |80,000 |0
 |Fourier, Chebyshev and other series |57 |0.2 |7.5 |1,000,000 |1
 |Eigenvalues |27 |1 |1 |3,000 |0
-|Energy method at every degree |57 |1.2 |34 |80,000 |0
+|Energy method at every degree |73 |1.2 |42 |80,000 |0
 |Fluxes, stresses, integrals |91 |0.93 |240 |700,000,000 |1
 |===

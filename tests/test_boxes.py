@@ -209,3 +209,26 @@ def test_the_energy_measures_its_error_on_the_edges_too() -> None:
     exact = 0.04 * np.sqrt(np.pi) / np.tanh(1) + np.sum(waves / size / np.tanh(size))
     error, fit, _ = polynomial._by_energy(s, TaylorConfig(tol=5e-3), time.monotonic() + 60)
     assert error > abs(float(fit.values("u", np.array([[0.0, 0.5]]))[0]) / exact - 1)
+
+def test_fits_that_grow_worse_end_the_search() -> None:
+    """Runge's function has poles at +-0.2i, so the fits drift away while the energy settles. That ended in an OverflowError."""
+    model = parse_modelica_source(
+        """model M domain Real x(start=-1, end=1); field Real u(x); equation pder(u,x,2) = (3750*x^2 - 50)/(1 + 25*x^2)^3;
+        boundary equation u(-1) = 1/26; u(1) = 1/26; end M;"""
+    )
+    s, x = solve(model, "polynomial", taylor=TaylorConfig(tol=1e-2)), np.linspace(-1, 1, 401)
+    error = np.abs(s(x=x)["u"] - 1 / (1 + 25 * x**2)).max()
+    assert error < s.estimated_error < 0.05
+
+
+def test_first_two_results_do_not_end_the_search() -> None:
+    """The energy is right first, but reaches 1.2e-3 only. The fits start far off and are better from degree 21 on."""
+    given = " ".join(f"at({a}={v}): u = 1/sqrt((x - 1.4)^2 + (y - 0.4)^2 + (z - 0.6)^2);" for a in "xyz" for v in (0, 1))
+    model = parse_modelica_source(
+        f"""model M domain Real x(start=0, end=1); domain Real y(start=0, end=1); domain Real z(start=0, end=1);
+        field Real u(x,y,z); equation pder(u,x,2) + pder(u,y,2) + pder(u,z,2) = 0; boundary equation {given} end M;"""
+    )
+    s = solve(model, taylor=TaylorConfig(tol=1e-3))
+    assert s.ok
+    x = np.linspace(0, 1, 9)
+    assert np.abs(s(x=x, y=0.4, z=0.6)["u"] - 1 / (1.4 - x)).max() < 1e-3 * 2.5

@@ -9,6 +9,7 @@ from PyInstaller.utils.hooks import collect_dynamic_libs, collect_submodules
 
 UNUSED = ["tkinter", "_tkinter", "PyQt5", "PyQt6", "PySide2", "PySide6", "gi", "wx", "IPython", "pytest", "setuptools", "pip",
           "ssl", "_ssl", "_hashlib", "sqlite3", "_sqlite3", "curses", "readline",
+          "PIL._avif", "PIL._webp",  # kinds of pictures that are neither read nor written here
           "tzdata"]  # 600 files with the rules of time zones, which come with every program that has dates  # fmt: skip
 # Of matplotlib's data: pictures for buttons, examples, and fonts for PostScript, which this program does not write.
 UNUSED_DATA = re.compile(r"matplotlib/mpl-data/(images|sample_data|plot_directive|fonts/afm)/|dateutil/zoneinfo/")

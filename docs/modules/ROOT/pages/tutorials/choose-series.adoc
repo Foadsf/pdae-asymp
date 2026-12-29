@@ -8,7 +8,7 @@ You can name others for any coordinate: waves for something that repeats, expone
 You choose, not the program.
 If you do not name a series, it uses powers and tries nothing else.
 
-image::shaken-pool.webp[Short waves in an elliptical pool,title="Water in a pool with a shaken rim. Powers fail here; 212 plane waves are enough."]
+video::shaken-pool.mp4[poster=shaken-pool-still.webp,opts="autoplay,loop,muted",title="Water in a pool with a shaken rim, waves drawn higher than in a real pool. Powers fail here; 212 plane waves are enough."]
 
 == A string that swings a hundred times
 
@@ -169,12 +169,12 @@ This is the picture at the top.
 
 == When the choice is wrong
 
-image::choose-series.webp[Two pictures of the error against the number of coefficients. Left: Fourier series are far better than powers. Right: Fourier series do not converge, powers do]
+image::choose-series.webp[Two pictures of the error against the number of coefficients. In the first, Fourier series are far better than powers. In the second, Fourier series do not converge, powers do]
 
-On the left, the temperature in a wall whose surface follows the day.
+The day that repeats is the temperature in a wall whose surface follows the day.
 Fourier series in time need far fewer coefficients.
 
-On the right, `+u'' + 9 u = exp(x)+` between 0 and 1.
+The other problem is `+u'' + 9 u = exp(x)+` between 0 and 1.
 Nothing repeats, both ends have other values, and Fourier series do not get anywhere, however many you take.
 The program does not hide it: it returns `not_converged` and says which coordinate is the reason.
 A few powers in addition repair the ends, but plain powers are better still.

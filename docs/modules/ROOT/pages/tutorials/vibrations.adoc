@@ -30,7 +30,7 @@ Coefficients  : 276
    6  33.4473138476   (error 4.5e-03)
 ----
 
-image::guitar-modes.webp[The first six modes with their frequencies relative to the first]
+image::guitar-modes.webp[Six skins with the outline of a guitar, each swinging in another mode,title="The first six modes: 1, 1.35 and 1.65 times the first frequency in the back row, 1.80, 2.09 and 2.24 times in front. The movement is enlarged."]
 
 video::guitar.mp4[poster=guitar-still.webp,opts="loop,muted",title="The first three modes"]
 
@@ -64,7 +64,7 @@ boundary equation
 end CantileverModes;
 ----
 
-image::cantilever.webp[The first four mode shapes of a cantilever]
+image::cantilever.webp[The first four mode shapes of a cantilever: each has one more zero than the one before]
 
 The exact values are the fourth powers of the roots of `cos(b) cosh(b) = -1`.
 The solver agrees with them to better than 1e-7.

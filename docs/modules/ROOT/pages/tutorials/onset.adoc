@@ -6,7 +6,9 @@ At first nothing moves, and the heat just passes through.
 At a certain temperature difference the layer suddenly forms rolls.
 Which difference?
 
-image::onset.webp[Above: the limit between rest and motion over the wave number. Below: rolls of warm rising and cold sinking fluid]
+image::onset.webp[The limit between rest and motion over the wave number, lowest at Ra = 1707.762,title="Below the curve the layer stays at rest. The first rolls appear at the lowest point."]
+
+image::onset-rolls.webp[Rolls of warm rising and cold sinking fluid,title="The first motion: two pairs of rolls between the warm plate below and the cold plate above"]
 
 == The model
 

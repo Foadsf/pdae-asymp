@@ -6,7 +6,7 @@ It has a slot, like the gap above a door or a missing brick.
 Warm air leaves through the upper half of the slot, cold air comes back through the lower half, and both carry heat.
 How much?
 
-image::slot-convection.webp[Temperature and streamlines of the air on both sides of a wall with a slot]
+image::slot-convection.webp[Warm air passes the slot above, cold air below, with lines along the flow,title="Seen from the side and laid flat, so the back is the top: warm air passes the slot there, cold air comes back in front. The lines follow the flow."]
 
 == Coordinates that fit the wall
 

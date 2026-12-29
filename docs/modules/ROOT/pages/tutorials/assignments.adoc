@@ -5,7 +5,7 @@ An equation such as `u = 1` says that two things are equal.
 Often you mean something simpler: _set_ the temperature of this edge to 20 degrees.
 For that, Modelica has `:=`, and here you can use it for initial and boundary conditions.
 
-image::assignments.webp[Temperature of a rod over time and of a curved plate with one warm edge,title="Left: a rod that was heated in the middle cools down. Right: all edges are cold, except one."]
+image::warm-edge.webp[A quarter ring that is hot along its inner arc and cold along the others,title="All edges are at 20 °C, except the inner arc. The thickness is only for the picture."]
 
 == A rod
 
@@ -61,6 +61,8 @@ Set by BC     : 26
 
 The exact solution is `20 + 60*sin(pi*x)*exp(-0.2*pi^2*t)`.
 The largest error in the rod is 3e-10 degrees.
+
+image::assignments.webp[Temperature along the rod at five moments,title="The rod cools down from its middle, one curve for each moment"]
 
 == All edges, except one
 

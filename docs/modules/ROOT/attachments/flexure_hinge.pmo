@@ -1,0 +1,23 @@
+model FlexureHinge "Flexure hinge with two circular notches in a quarter: neck 1 mm, radius 5 mm; lengths in mm"
+  // Turned by equal and opposite moments. The neck lies at x = 0 and the middle plane at y = 0.
+  parameter Real M = 1 "moment per width in N.mm/mm";
+  parameter Real E = 71000 "Young's modulus in N/mm2, here of aluminium 7075-T6";
+  parameter Real nu = 0.33 "Poisson's ratio";
+  domain geometry P = transclude("flexure_hinge.step", coords=(x, y));
+  field Real u(P), v(P) "displacement * E / M";
+  // stress / M, plane stress
+  field Real sx(P) = (pder(u,x) + nu*pder(v,y))/(1 - nu^2);
+  field Real sy(P) = (pder(v,y) + nu*pder(u,x))/(1 - nu^2);
+  field Real sxy(P) = (pder(u,y) + pder(v,x))/(2*(1 + nu));
+equation
+  pder(sx,x) + pder(sxy,y) = 0;
+  pder(sxy,x) + pder(sy,y) = 0;
+boundary equation
+  on(P.neck): u = 0;    on(P.neck): sxy = 0;    // left and right half are mirror images
+  on(P.middle): u = 0;  on(P.middle): sy = 0;   // the upper half is pulled as the lower one is pushed
+  on(P.end): sx = 12*y/11^3;  on(P.end): sxy = 0;
+  on(P.top): sy = 0;    on(P.top): sxy = 0;
+  on(P.notch): sx*pder(x,n) + sxy*pder(y,n) = 0;
+  on(P.notch): sxy*pder(x,n) + sy*pder(y,n) = 0;
+  on(P.neck): integral(v) = 0;
+end FlexureHinge;

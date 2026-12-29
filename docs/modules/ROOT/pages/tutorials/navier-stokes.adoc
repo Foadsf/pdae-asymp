@@ -44,7 +44,7 @@ x, y = (solution.model.domains[n].symbol for n in ("x", "y"))
 vorticity = flow["v"].diff(x) - flow["u"].diff(y)
 ----
 
-image::kovasznay.webp[Streamlines with two vortices on the left, coloured by vorticity]
+image::kovasznay.webp[Lines along the flow with two vortices on the left, coloured by vorticity,title="Kovasznay flow at Re = 40"]
 
 The error of the vorticity is 6e-14, relative to its largest value.
 The divergence of the velocity, which should be zero, is at most 2e-14.

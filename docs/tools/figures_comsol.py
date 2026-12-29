@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import sys
 
+from charts import chart, narrow, panels
 from comsol_cases import MODELS
-from figures import AQUA, BLUE, HEAT, INK, MUTED, ORANGE, SIGNED, WATER, animate, field_on, field_on_all, load, outline, paint, plt, save
-from figures_elmer import field, frame, part
-from matplotlib.patches import Circle, Polygon
+from figures import BLUE, INK, SIGNED, WATER, animate, field_on_all, load, plt, save
+from figures_elmer import field, part
+from studio import Stage, ball, film, kept, legend, relief, tube
+from matplotlib.patches import Polygon
 import numpy as np
 from scipy.interpolate import CubicSpline
 
@@ -25,23 +27,47 @@ def sound(solution, x, y, ka: float):
 
 
 def sphere() -> None:
+    """Pressure in a plane through the middle of the ball, drawn as height and colour."""
     ka = 5.0
-    text = (MODELS / "sphere_scatter.pmo").read_text(encoding="utf-8").replace("ka = 2 ", "ka = 5 ")
-    from pdae_asymp import TaylorConfig, parse_modelica_source, solve
+    r, phi = np.meshgrid(np.linspace(1, 6, 401), np.linspace(0, 2 * np.pi, 901), indexing="ij")
+    x, y = r * np.cos(phi), r * np.sin(phi)
 
-    s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-6))
-    print("sphere", s.status, f"{s.estimated_error:.1e}", s.raw.info)
-    x, y = np.meshgrid(np.linspace(-6, 6, 700), np.linspace(-3.6, 3.6, 420))
-    wave, echo = sound(s, x, y, ka)
-    total = np.where(np.hypot(x, y) < 1, np.nan, wave + echo)
-    fig, ax = plt.subplots(figsize=(8, 4.8), layout="constrained")
-    image = ax.imshow(np.real(total), extent=(-6, 6, -3.6, 3.6), origin="lower", cmap=SIGNED, vmin=-1.7, vmax=1.7, interpolation="bilinear")
-    ax.add_patch(Circle((0, 0), 1, facecolor="#3a3d42", edgecolor=INK, linewidth=1.2))
-    ax.annotate("", (-4.2, 3.2), (-5.6, 3.2), arrowprops={"arrowstyle": "-|>", "color": INK, "lw": 2})
-    ax.text(-5.6, 2.75, "sound", color=INK)
-    ax.axis("off")
-    fig.colorbar(image, ax=ax, shrink=0.8, label="pressure / pressure of the wave")
-    animate(fig, lambda k: image.set_data(np.real(total * np.exp(-2j * np.pi * k / 60))), 60, "sphere-scatter")
+    def values() -> dict:
+        text = (MODELS / "sphere_scatter.pmo").read_text(encoding="utf-8").replace("ka = 2 ", "ka = 5 ")
+        from pdae_asymp import TaylorConfig, parse_modelica_source, solve
+
+        s = solve(parse_modelica_source(text), taylor=TaylorConfig(tol=1e-6))
+        print("sphere", s.status, f"{s.estimated_error:.1e}", s.raw.info)
+        wave, echo = sound(s, x, y, ka)
+        # the exact answer: a sum over spherical waves
+        from scipy.special import eval_legendre, spherical_jn, spherical_yn
+
+        exact = np.zeros(echo[:, :451].shape, complex)
+        for n in range(40):
+            j, dj = spherical_jn(n, ka * r[:, :1]), spherical_jn(n, ka, True)
+            h, dh = j + 1j * spherical_yn(n, ka * r[:, :1]), dj + 1j * spherical_yn(n, ka, True)
+            exact -= (2 * n + 1) * 1j**n * dj / dh * h * eval_legendre(n, np.cos(phi[:, :451]))
+        print(f"  largest difference from the exact echo {np.abs(echo[:, :451] - exact).max():.1e}")
+        return {"total": wave + echo}
+
+    total = kept("sphere", values)["total"]
+    frames, top = 60, 1.7
+    print(f"  largest pressure {np.abs(total).max():.3f} times that of the wave")
+    stage = Stage(eye=(-5.2, -10.8, 7.6), at=(0.1, -0.35, 0), view=30, ground=-0.62, mirror=0.4)
+    rim = np.linspace(0, 2 * np.pi, 901)[:-1]
+    ring = tube(np.column_stack([6.06 * np.cos(rim), 6.06 * np.sin(rim), 0 * rim - 0.42]), 0.13, "#e2b27c", closed=True)
+
+    def frame(k: int) -> np.ndarray:
+        p = np.real(total * np.exp(-2j * np.pi * k / frames))
+        z, colour = 0.2 * p, SIGNED(np.clip(0.5 + 0.5 * p / top, 0, 1))
+        side = np.linspace(0, 1, 12)[:, None]
+        stage.clear().add(relief(x, y, z, colour), "gloss", rough=0.12)
+        stage.add(relief(np.repeat(x[-1:], 12, 0), np.repeat(y[-1:], 12, 0), -0.6 + side * (z[-1:] + 0.6), colour[-1:, :, :3] * (0.5 + 0.5 * side[..., None])), "satin")
+        stage.add(ball((0, 0, 0), 1.0, "#f3d9b0"), "polished").add(ring, "metal")
+        return stage.on_stage(1280, 800, samples=4, over=2)
+
+    film("sphere-scatter", frame, frames)
+    legend("sphere-scatter", ("pressure / pressure of the wave", SIGNED, {0.5 + 0.5 * v / top: f"{v:g}" for v in (-1.5, -1, 0, 1, 1.5)}))
 
 
 def direction() -> None:
@@ -49,18 +75,27 @@ def direction() -> None:
     from pdae_asymp import TaylorConfig, parse_modelica_source, solve
 
     text = (MODELS / "sphere_scatter.pmo").read_text(encoding="utf-8")
-    fig, ax = plt.subplots(figsize=(5.4, 5.8), subplot_kw={"projection": "polar"}, layout="constrained")
-    angle = np.linspace(0, 2 * np.pi, 721)
-    for ka, color in ((1, BLUE), (2, ORANGE), (5, AQUA)):
+    angle, found = np.linspace(0, 2 * np.pi, 721), []
+    for ka in (1, 2, 5):
         s = solve(parse_modelica_source(text.replace("ka = 2 ", f"ka = {ka} ")), taylor=TaylorConfig(tol=1e-6))
         v = s(s=np.zeros_like(angle), m=np.cos(angle))
         size = np.hypot(v["a"], v["b"])
         print(f"ka = {ka}: back {size[360]:.4f}, forward {size[0]:.4f}")
-        ax.plot(angle, size, color=color, label=f"wave number x radius = {ka}")
-    ax.set(ylim=(0, 2), yticks=[0.5, 1, 1.5, 2])
-    fig.legend(loc="outside lower center", fontsize=9)
-    fig.get_layout_engine().set(rect=(0, 0, 1, 0.97))  # room for the label at the top
-    save(fig, "sphere-direction")
+        found.append((ka, size))
+
+    def draw(fig, c) -> None:
+        ax = fig.add_subplot(projection="polar")
+        for (ka, size), color in zip(found, c.series):
+            ax.plot(angle, size, color=color, label=f"wave number × radius = {ka}")
+        ax.set(ylim=(0, 2), yticks=[1, 2])
+        ax.set_rlabel_position(68)
+        ax.spines[:].set_color(c.grid)
+        if narrow(fig):
+            fig.legend(loc="outside lower center")
+        else:
+            fig.legend(loc="outside right center")
+
+    chart("sphere-direction", draw, 4.6, 4.7)
 
 
 def soliton() -> None:
@@ -129,14 +164,18 @@ def losses() -> None:
         s = solve(parse_modelica_source(text.replace("k = 1.2", f"k = {k!r}"), base_dir=MODELS), taylor=TaylorConfig(tol=1e-3))
         found.append(loss(s))
         print(f"k = {k:.3f}: {found[-1]:.3f} dB, plane waves {plane_waves(k):.3f} dB, {s.status} {s.estimated_error:.0e}")
-    fig, ax = plt.subplots(figsize=(7, 3.8), layout="constrained")
     fine = np.linspace(0.02, 3.05, 400)
-    ax.plot(fine, [plane_waves(k) for k in fine], color=MUTED, linestyle="--", label="plane waves (textbook)")
+    plane = [plane_waves(k) for k in fine]
     dense = np.linspace(values[0], values[-1], 1200)  # a smooth line through the 60 solved cases
-    ax.plot(dense, CubicSpline(values, found)(dense), color=ORANGE, label="solved in 2D")
-    ax.set(xlabel="wave number x half width of the chamber", ylabel="transmission loss (dB)", ylim=(-0.3, None))
-    ax.legend()
-    save(fig, "muffler-loss")
+
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        ax.plot(fine, plane, color=c.soft, linestyle=(0, (4, 3)), linewidth=1.6, label="plane waves (textbook)")
+        ax.plot(dense, CubicSpline(values, found)(dense), color=c.orange, label="solved in 2D")
+        ax.set(xlabel="wave number × half width of the chamber", ylabel="transmission loss in dB", ylim=(-0.3, None), xlim=(0, 3.05))
+        ax.legend(loc="upper left")
+
+    chart("muffler-loss", draw, 3.6, 3.4)
 
 
 def sloshing() -> None:
@@ -172,148 +211,86 @@ def sloshing() -> None:
 def catalyst() -> None:
     s = load(MODELS / "pellet.pmo", tol=1e-8)
     b = load(MODELS / "packed_bed.pmo", tol=1e-5)
-    fig = plt.figure(figsize=(10, 4.3), layout="constrained")
-    left, middle, right = fig.subplots(1, 3, width_ratios=(1.15, 1, 1.1))
-    # Three spheres, cut open.
-    left.set(xlim=(-1.1, 1.1), ylim=(-3.45, 1.1), aspect="equal")
-    left.axis("off")
-    grid = np.linspace(-1, 1, 260)
-    x, y = np.meshgrid(grid, grid)
-    r = np.hypot(x, y)
-    for k, modulus in enumerate((1.0, 3.0, 9.0)):
-        c = s(r=np.clip(r, 0, 1), P=np.full_like(r, modulus))["c"]
-        at = -1.17 * k
-        image = left.imshow(c, extent=(-0.55, 0.55, at - 0.55, at + 0.55), origin="lower", cmap=WATER, vmin=0, vmax=1, interpolation="bilinear")
-        rim = Circle((0, at), 0.55, transform=left.transData, facecolor="none", edgecolor=INK, linewidth=1.2)
-        left.add_patch(rim)
-        image.set_clip_path(rim)
-        left.text(0.66, at, f"modulus {modulus:g}", va="center", fontsize=9)
-    left.set_title("Concentration")
     p = np.linspace(0.05, 10, 200)
     t, w = np.polynomial.legendre.leggauss(60)
     t, w = (t + 1) / 2, w / 2
     share = [3 * w @ (s(r=t, P=np.full_like(t, v))["c"] * t**2) for v in p]
-    middle.plot(p, share, color=BLUE)
-    middle.set(xlabel="Thiele modulus", ylim=(0, 1.02))
-    middle.set_title("Share of the sphere that works")
     z = np.linspace(0, 0.12, 300)
     liquid = b(x=z, r=np.ones_like(z))["l"]
-    for radius, color, name in ((1.0, ORANGE, "surface of the spheres"), (0.0, AQUA, "centre of the spheres")):
-        right.plot(z * 10, b(x=z, r=np.full_like(z, radius))["c"], color=color, label=name)
-    right.plot(z * 10, liquid, color=BLUE, label="liquid")
-    right.set(xlabel="height in the reactor (mm)", ylim=(0, 1.02))
-    right.set_title("Concentration in the bed")
-    right.legend(fontsize=9)
+    surface, centre = (b(x=z, r=np.full_like(z, radius))["c"] for radius in (1.0, 0.0))
     print("effectiveness at 3:", 3 / 9 * (3 / np.tanh(3) - 1), "found", np.interp(3, p, share), "liquid at the top", liquid[-1])
-    save(fig, "catalyst")
+
+    def draw(fig, c) -> None:
+        left, right = panels(fig)
+        left.plot(p, share, color=c.blue)
+        left.plot([1, 3, 9], np.interp([1, 3, 9], p, share), "o", color=c.blue, clip_on=False)
+        left.set(xlabel="Thiele modulus", xlim=(0, 10), ylim=(0, 1.03), title="Share of the sphere that works")
+        for values, color, name, off in ((liquid, c.blue, "liquid", -13), (surface, c.orange, "surface of the spheres", -13), (centre, c.green, "centre of the spheres", 6)):
+            right.plot(z * 10, values, color=color)
+            right.annotate(name, (1.2, values[-1]), xytext=(0, off), textcoords="offset points", ha="right")
+        right.set(xlabel="height in the reactor in mm", xlim=(0, 1.2), ylim=(0, 1.03), title="Concentration in the bed")
+
+    chart("catalyst-curves", draw, 3.5, 5.8)
+    stage = Stage(eye=(1.2, -11.5, 4.4), at=(0, 0, 0.02), view=16.5, ground=-1.0)
+    for place, modulus in zip((-2.35, 0, 2.35), (1.0, 3.0, 9.0)):
+        rim = WATER(1.0)[:3]
+        # a quarter is taken out: the cuts face the reader, one upright and one level
+        whole = np.meshgrid(np.linspace(0, 1, 121), np.linspace(-np.pi / 2, np.pi / 2, 361), indexing="ij")
+        colour = WATER(s(r=whole[0].ravel(), P=np.full(whole[0].size, modulus))["c"].reshape(whole[0].shape))[..., :3]
+        stage.add(relief(place + whole[0] * np.sin(whole[1]), 0 * whole[0], whole[0] * np.cos(whole[1]), colour, normals=np.array([0.0, -1.0, 0.0])), "satin", rough=0.35)
+        stage.add(relief(place + whole[0] * np.sin(whole[1]), -whole[0] * np.cos(whole[1]), 0 * whole[0], colour, normals=np.array([0.0, 0.0, 1.0])), "satin", rough=0.35)
+        for lo, hi, top, low in ((0, np.pi, 0, np.pi), (np.pi, 2 * np.pi, np.pi / 2, np.pi)):
+            u, v = np.meshgrid(np.linspace(lo, hi, 241), np.linspace(top, low, 181), indexing="ij")
+            n = np.stack([np.cos(u) * np.sin(v), np.sin(u) * np.sin(v), np.cos(v)], axis=-1)
+            stage.add(relief(place + n[..., 0], n[..., 1], n[..., 2], rim, normals=n), "satin", rough=0.35)
+    stage.still("catalyst", 1600, 800)
+    legend("catalyst", ("concentration / concentration at the surface", WATER, {k: f"{k:g}" for k in (0, 0.25, 0.5, 0.75, 1)}))
 
 
 def layers() -> None:
+    """Temperature along the left side; the block itself is drawn by figures_parts.py."""
     s = load(MODELS / "layers.pmo", tol=1e-4)
     j = load(MODELS / "layers_jump.pmo", tol=1e-6)
-    fig, (ax, line) = plt.subplots(1, 2, figsize=(9.4, 4.6), layout="constrained", width_ratios=(1, 1.35))
-    parts = [(part(s, name), field(s, lambda v, f=f: v[f])) for name, f in (("A", "a"), ("P", "p"), ("Q", "q"), ("B", "b"))]
-    paint(ax, field_on_all(parts, n=1600, pad=0.0), HEAT, vmin=0, vmax=1.28, line=0)
-    frame(ax, [outline(part(s, n)) for n in "APQB"])
-    ax.set_title("Temperature")
-    cold = plt.cm.ScalarMappable(cmap=HEAT, norm=plt.Normalize(0, 1.28))
-    fig.colorbar(cold, ax=ax, shrink=0.7)
+    whole, short = [], []
     for f, lo, hi in (("a", 0, 1), ("p", 1, 1.02), ("q", 1.02, 1.04), ("b", 1.04, 2.04)):
         y = np.linspace(lo, hi, 60)
-        line.plot(y, s(x=np.zeros_like(y), y=np.clip(y, 0, 2.04))[f], color=ORANGE, label="four parts" if f == "a" else None)
+        whole.append((y, s(x=np.zeros_like(y), y=np.clip(y, 0, 2.04))[f]))
     for f, lo, hi, shift in (("a", 0, 1, 0), ("b", 1, 2, 0.04)):
         y = np.linspace(lo, hi, 60)
-        line.plot(y + shift, j(x=np.zeros_like(y), y=y)[f], color=BLUE, linestyle=(0, (2, 3)), linewidth=3, label="two parts and a jump" if f == "a" else None)
-    line.set(xlabel="y, at the left side", ylabel="temperature")
-    line.legend()
-    save(fig, "thin-layers-heated")
+        short.append((y + shift, j(x=np.zeros_like(y), y=y)[f]))
+
+    def draw(fig, c) -> None:
+        ax = fig.subplots()
+        ax.plot(*np.hstack(whole), color=c.orange, label="four parts")
+        for k, (y, v) in enumerate(short):
+            ax.plot(y, v, color=c.blue, linestyle=(0, (1.2, 2.2)), linewidth=2.6, label=None if k else "two parts and a jump")
+        ax.set(xlabel="height at the left side", ylabel="temperature", xlim=(0, 2.04), ylim=(0, None))
+        fig.legend(loc="outside upper left", ncols=2)
+
+    chart("thin-layers-line", draw, 3.4, 3.3)
 
 
 def glass() -> None:
     s = load(MODELS / "glass_plate.pmo", tol=1e-6)
     angle = np.linspace(0, 87, 400)
-    z = np.linspace(0, 1, 200)
-    a, h = np.meshgrid(angle, z)
+    a, h = np.meshgrid(angle, np.linspace(0, 1, 200))
     v = s(z=h, C=np.cos(np.radians(a)))
     size = np.hypot(v["a"], v["b"])
-    fig, (ax, line) = plt.subplots(1, 2, figsize=(9.6, 3.9), layout="constrained")
-    image = ax.imshow(size, extent=(0, 87, 0, 1), origin="lower", aspect="auto", cmap=WATER, interpolation="bilinear")
-    ax.set(xlabel="angle of incidence (degrees)", ylabel="depth in the glass")
-    ax.grid(False)
-    ax.set_title("Strength of the field in the glass")
-    fig.colorbar(image, ax=ax)
-    line.plot(angle, size[-1] ** 2, color=BLUE)
-    line.set(xlabel="angle of incidence (degrees)", ylim=(0, 1.02))
-    line.set_title("Share of the light that passes")
-    save(fig, "glass-plate")
+    lo, hi = size.min(), size.max()
 
-
-def ring(ax) -> None:
-    s = load(MODELS / "pulley.pmo", tol=1e-5)
-    r, f = np.meshgrid(np.linspace(0.4, 1, 160), np.linspace(0, np.pi, 300))
-    nu, d = 0.3, 1e-4
-    lo, hi = np.maximum(r - d, 0.4), np.minimum(r + d, 1)
-    west, east = np.maximum(f - d, 0), np.minimum(f + d, np.pi)
-    v, a, b, c, e = s(r=r, f=f), s(r=lo, f=f), s(r=hi, f=f), s(r=r, f=west), s(r=r, f=east)
-    er = (b["u"] - a["u"]) / (hi - lo)
-    et = (v["u"] + (e["v"] - c["v"]) / (east - west)) / r
-    shear = ((e["u"] - c["u"]) / (east - west) - v["v"]) / r + (b["v"] - a["v"]) / (hi - lo)
-    sr, st, tau = (er + nu * et) / (1 - nu**2), (et + nu * er) / (1 - nu**2), shear / (2 * (1 + nu))
-    mises = np.sqrt(sr**2 - sr * st + st**2 + 3 * tau**2)
-    r, f, whole = np.vstack([r, r[-2::-1]]), np.vstack([f, 2 * np.pi - f[-2::-1]]), np.vstack([mises, mises[-2::-1]])
-    ax.pcolormesh(r * np.sin(f), r * np.cos(f), whole, cmap=HEAT, shading="gouraud", rasterized=True)
-    ax.add_patch(Circle((0, 0), 0.4, facecolor="#3a3d42", edgecolor=INK, linewidth=1.2))
-    ax.add_patch(Circle((0, 0), 1, facecolor="none", edgecolor=INK, linewidth=1.4))
-    for angle in np.radians(np.arange(-40, 41, 20)):
-        at, push = np.array([np.sin(angle), np.cos(angle)]), 0.32 * np.exp(-4 * (1 - np.cos(angle)))
-        ax.annotate("", at * 1.03, at * (1.03 + push), arrowprops={"arrowstyle": "-|>", "color": INK, "lw": 1.5})
-    ax.set(xlim=(-1.08, 1.08), ylim=(-1.08, 1.42), aspect="equal")
-    ax.axis("off")
-    print("largest von Mises stress / belt pressure", mises.max())
-
-
-def gallery() -> None:
-    fig, axes = plt.subplots(2, 3, figsize=(10, 6.6), layout="constrained")
-    p = axes.ravel()
-    ring(p[0])
-    p[0].set_title("Pulley: stress")
-
-    s = load(MODELS / "diffusivity.pmo", tol=1e-7)
-    paint(p[1], field_on(part(s, "C"), field(s, lambda v: v["c"])), WATER, levels=np.linspace(0.1, 0.9, 9))
-    p[1].set_title("Diffusion around a grain")
-    p[1].axis("off")
-
-    s = load(MODELS / "flux.pmo", tol=1e-8)
-    paint(p[2], field_on(part(s, "Square"), field(s, lambda v: v["T"])), HEAT, levels=np.linspace(0.04, 0.36, 9))
-    p[2].set_title("Heat through a square")
-    p[2].axis("off")
-
-    s = load(MODELS / "tubular_reactor.pmo", tol=1e-3)
-    z, r = np.meshgrid(np.linspace(0, 1, 300), np.linspace(-1, 1, 200))
-    image = p[3].imshow(s(z=z, r=np.abs(r))["T"], extent=(0, 1, -1, 1), origin="lower", aspect="auto", cmap=HEAT, interpolation="bilinear")
-    fig.colorbar(image, ax=p[3], shrink=0.8)
-    p[3].set(xlabel="length", ylabel="radius")
-    p[3].set_title("Tubular reactor: temperature")
-
-    s = load(MODELS / "coax.pmo", tol=1e-3)
-    x, t = np.meshgrid(np.linspace(0, 1, 200), np.linspace(0, 2.4, 300))
-    p[4].imshow(s(x=x, t=t)["V"], extent=(0, 1, 0, 2.4), origin="lower", aspect="auto", cmap=WATER, interpolation="bilinear")
-    p[4].set(xlabel="place in the cable", ylabel="time")
-    p[4].set_title("Pulse in an open cable")
-
-    s = load(MODELS / "residence.pmo", tol=1e-4)
-    t = np.linspace(0, 5, 500)
-    p[5].plot(t, np.exp(-60 * (t - 0.5) ** 2), color=MUTED, linestyle="--", label="fed in")
-    p[5].plot(t, s(x=np.ones_like(t), t=t)["c"], color=BLUE, label="at the outlet")
-    p[5].set(xlabel="time", xlim=(0, 4))
-    p[5].legend()
-    p[5].set_title("Residence time")
-    for ax in (p[3], p[4]):
+    def draw(fig, c) -> None:
+        ax, line = panels(fig)
+        ax.imshow(size, extent=(0, 87, 0, 1), origin="lower", aspect="auto", cmap=WATER, interpolation="bicubic")
+        ax.set(xlabel="angle of incidence in degrees", ylabel="depth in the glass", title="Strength of the field in the glass")
         ax.grid(False)
-    save(fig, "comsol-cases")
+        line.plot(angle, size[-1] ** 2, color=c.blue)
+        line.set(xlabel="angle of incidence in degrees", xlim=(0, 90), ylim=(0, 1.03), xticks=range(0, 91, 15), title="Share of the light that passes")
+
+    chart("glass-plate", draw, 3.6, 6.0)
+    legend("glass-plate", ("strength of the field / strength of the light that comes in", WATER, {(v - lo) / (hi - lo): f"{v:g}" for v in (0.2, 0.4, 0.6, 0.8, 1) if lo < v < hi}))
 
 
-ALL = [gallery, sphere, direction, soliton, muffler, losses, sloshing, catalyst, layers, glass]
+ALL = [sphere, direction, soliton, muffler, losses, sloshing, catalyst, layers, glass]
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

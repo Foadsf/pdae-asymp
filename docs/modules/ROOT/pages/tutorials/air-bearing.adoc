@@ -1,0 +1,73 @@
+= An air bearing pad: load and stiffness
+:description: Pressure under an aerostatic bearing pad with four capillaries, its load, its stiffness and the best gap.
+
+The stages of measuring machines and wafer scanners float on a few micrometres of air.
+Compressed air enters through small holes, spreads in the gap and flows out at the edges.
+If the gap closes, less air can leave, the pressure rises and pushes the pad back up.
+
+What load does a pad carry, and at which gap is it stiffest?
+
+video::air-pad.mp4[poster=air-pad-still.webp,opts="autoplay,loop,muted",title="Pressure under a pad of 80 x 60 mm, drawn as height, while the gap opens from 4 to 10 micrometres and closes again. The pad is lifted so that the pressure can be seen, and drawn as glass. Its way up and down is enlarged."]
+
+== The model
+
+The flow in a thin film follows from the equation of Reynolds.
+For a gas and an even gap it becomes simple: the *square* of the pressure satisfies the Laplace equation.
+A quarter of the pad is enough.
+
+[source,modelica]
+----
+include::attachment$air_pad.pmo[]
+----
+
+Download: xref:attachment$air_pad.pmo[air_pad.pmo], xref:attachment$air_pad.step[air_pad.step].
+
+The pressure at the hole is not given.
+It is an unknown number `qh`, and the last condition fixes it: the capillary lets through as much air as flows away in the film.
+
+[source,console]
+----
+$ pdae-asymp air_pad.pmo --tol 1e-4 --integral "0.4*(sqrt(q) - 1)"
+Status        : converged
+Est. rel. err : 1.6e-05
+Degree        : 14
+Coefficients  : 121
+--- Integrals ---
+  0.4*(sqrt(q) - 1) = 844.9207095
+----
+
+One bar on one square millimetre is 0.1 N, and there are four quarters, hence the factor 0.4.
+The holes themselves add 11 N, so the pad carries 856 N at a gap of 6 micrometres.
+
+== The best gap
+
+The gap appears in one number only, `c`.
+Therefore one solution gives the pressure for every gap:
+
+[cols="1,1,1,1",options="header"]
+|===
+|Gap in µm |Load in N |Stiffness in N/µm |Highest pressure in bar
+|4 |1040 |73 |5.56
+|6 |856 |104 |4.82
+|8 |649 |98 |3.97
+|10 |475 |76 |3.25
+|===
+
+The pad is stiffest at 6.5 micrometres, with 105 N/µm and a load of 803 N.
+A smaller gap carries more, but reacts less when the load changes.
+
+== Is it right?
+
+The air that comes out of the holes must leave at the edges.
+Both flows are 44.7028, and they agree to seven digits.
+
+== What to try
+
+* `-p d=60` takes wider capillaries: at the same gap the load rises from 845 to 1061 N.
+* `-p h=10` opens the gap.
+
+== What is left out
+
+* The gap is even. A tilted pad needs the full equation of Reynolds, as in the xref:tutorials/journal-bearing.adoc[spindle in oil].
+* The flow through the capillaries is laminar. Orifices follow another law.
+* Whether the pad starts to vibrate (pneumatic hammer) is a question of time and of the volume of the holes, not of this model.

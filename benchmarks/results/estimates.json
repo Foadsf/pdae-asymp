@@ -801,13 +801,13 @@
    "tags": "1D steady linear pole nearby",
    "run": "tol 1e-02",
    "reported": {
-    "u": 20.0
+    "u": 0.0133
    },
    "true": {
-    "u": 1.0
+    "u": 0.00339
    },
    "ratio": {
-    "u": 20.0
+    "u": 3.92
    },
    "status": "not_converged",
    "seconds": 0.1,
@@ -819,13 +819,13 @@
    "tags": "1D steady linear pole nearby",
    "run": "tol 1e-04",
    "reported": {
-    "u": 20.0
+    "u": 0.0133
    },
    "true": {
-    "u": 1.0
+    "u": 0.00339
    },
    "ratio": {
-    "u": 20.0
+    "u": 3.92
    },
    "status": "not_converged",
    "seconds": 0.1,
@@ -837,13 +837,13 @@
    "tags": "1D steady linear pole nearby",
    "run": "tol 1e-07",
    "reported": {
-    "u": 20.0
+    "u": 0.0133
    },
    "true": {
-    "u": 1.0
+    "u": 0.00339
    },
    "ratio": {
-    "u": 20.0
+    "u": 3.92
    },
    "status": "not_converged",
    "seconds": 0.1,
@@ -882,26 +882,43 @@
     "u": 20.0
    },
    "status": "not_converged",
-   "seconds": 0.1,
+   "seconds": 0.0,
    "degree": 20,
    "principle": ""
   },
   {
    "problem": "line:runge",
    "tags": "1D steady linear pole nearby",
-   "run": "energy, degree 28",
+   "run": "energy, degree 20",
    "reported": {
-    "u": 20.0
+    "u": 0.0456
    },
    "true": {
-    "u": 1.0
+    "u": 0.017
    },
    "ratio": {
-    "u": 20.0
+    "u": 2.68
+   },
+   "status": "energy",
+   "degree": 20,
+   "seconds": 0.020779999998921994
+  },
+  {
+   "problem": "line:runge",
+   "tags": "1D steady linear pole nearby",
+   "run": "energy, degree 28",
+   "reported": {
+    "u": 0.0133
+   },
+   "true": {
+    "u": 0.00339
+   },
+   "ratio": {
+    "u": 3.92
    },
    "status": "energy",
    "degree": 28,
-   "seconds": 0.05094799998914823
+   "seconds": 0.030505300004733726
   }
  ],
  "line:bratu": [
@@ -1329,25 +1346,25 @@
    "tags": "1D eigenvalues",
    "run": "tol 1e-02",
    "reported": {
-    "#1": 1.19e-11,
-    "#2": 5.33e-14,
-    "#3": 1.48e-08,
-    "#4": 7.55e-07,
-    "#5": 0.00135
+    "#1": 6.79e-12,
+    "#2": 1.23e-13,
+    "#3": 9.18e-12,
+    "#4": 1.53e-09,
+    "#5": 1.21e-05
    },
    "true": {
-    "#1": 2.1e-12,
-    "#2": 1.93e-14,
-    "#3": 1.56e-13,
-    "#4": 1.51e-14,
-    "#5": 2.67e-11
+    "#1": 3.98e-13,
+    "#2": 7.22e-14,
+    "#3": 1.08e-13,
+    "#4": 4.13e-14,
+    "#5": 8.89e-14
    },
    "ratio": {
-    "#1": 3.95,
+    "#1": 2.26,
     "#2": 1.0,
-    "#3": 4920.0,
-    "#4": 252000.0,
-    "#5": 50400000.0
+    "#3": 3.06,
+    "#4": 510.0,
+    "#5": 4040000.0
    },
    "status": "converged",
    "seconds": 0.1,
@@ -1359,29 +1376,29 @@
    "tags": "1D eigenvalues",
    "run": "tol 1e-04",
    "reported": {
-    "#1": 6.96e-12,
-    "#2": 1.32e-13,
-    "#3": 4e-13,
-    "#4": 6.4e-14,
-    "#5": 2.64e-11
+    "#1": 6.79e-12,
+    "#2": 1.23e-13,
+    "#3": 9.18e-12,
+    "#4": 1.53e-09,
+    "#5": 1.21e-05
    },
    "true": {
-    "#1": 1.38e-12,
-    "#2": 1.52e-13,
-    "#3": 2.45e-13,
-    "#4": 7.9e-14,
-    "#5": 3.27e-13
+    "#1": 3.98e-13,
+    "#2": 7.22e-14,
+    "#3": 1.08e-13,
+    "#4": 4.13e-14,
+    "#5": 8.89e-14
    },
    "ratio": {
-    "#1": 2.32,
+    "#1": 2.26,
     "#2": 1.0,
-    "#3": 1.0,
-    "#4": 1.0,
-    "#5": 8.8
+    "#3": 3.06,
+    "#4": 510.0,
+    "#5": 4040000.0
    },
    "status": "converged",
    "seconds": 0.1,
-   "degree": 28,
+   "degree": 20,
    "principle": ""
   },
   {
@@ -1389,28 +1406,28 @@
    "tags": "1D eigenvalues",
    "run": "tol 1e-07",
    "reported": {
-    "#1": 6.96e-12,
-    "#2": 1.32e-13,
-    "#3": 4e-13,
-    "#4": 6.4e-14,
-    "#5": 2.64e-11
+    "#1": 1.02e-11,
+    "#2": 6.69e-13,
+    "#3": 9.37e-13,
+    "#4": 1.08e-13,
+    "#5": 6.65e-13
    },
    "true": {
-    "#1": 1.38e-12,
-    "#2": 1.52e-13,
-    "#3": 2.45e-13,
-    "#4": 7.9e-14,
-    "#5": 3.27e-13
+    "#1": 4.72e-12,
+    "#2": 5.96e-13,
+    "#3": 8.29e-13,
+    "#4": 6.71e-14,
+    "#5": 5.76e-13
    },
    "ratio": {
-    "#1": 2.32,
+    "#1": 2.17,
     "#2": 1.0,
     "#3": 1.0,
     "#4": 1.0,
-    "#5": 8.8
+    "#5": 1.0
    },
    "status": "converged",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "degree": 28,
    "principle": ""
   },
@@ -1419,25 +1436,25 @@
    "tags": "1D eigenvalues",
    "run": "degree 14",
    "reported": {
-    "#1": 2.45e-10,
-    "#2": 6e-12,
-    "#3": 6.42e-09,
-    "#4": 6.81e-05,
-    "#5": 0.000669
+    "#1": 7.74e-13,
+    "#2": 4.64e-12,
+    "#3": 3.13e-09,
+    "#4": 3.56e-05,
+    "#5": 0.000261
    },
    "true": {
-    "#1": 1.78e-11,
-    "#2": 3.43e-12,
-    "#3": 3.46e-12,
-    "#4": 7.04e-10,
-    "#5": 3.89e-06
+    "#1": 9.28e-13,
+    "#2": 5.07e-14,
+    "#3": 1.9e-12,
+    "#4": 2.99e-10,
+    "#5": 2.36e-06
    },
    "ratio": {
-    "#1": 13.8,
-    "#2": 1.75,
-    "#3": 1850.0,
-    "#4": 96700.0,
-    "#5": 172.0
+    "#1": 1.0,
+    "#2": 1.55,
+    "#3": 1040.0,
+    "#4": 119000.0,
+    "#5": 110.0
    },
    "status": "not_converged",
    "seconds": 0.2,
@@ -2544,7 +2561,7 @@
     "u": 1170.0
    },
    "status": "converged",
-   "seconds": 0.3,
+   "seconds": 0.2,
    "degree": 19,
    "principle": ""
   },
@@ -2562,7 +2579,7 @@
     "u": 83.5
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.3,
    "degree": 25,
    "principle": ""
   },
@@ -2580,7 +2597,7 @@
     "u": 13.1
    },
    "status": "not_converged",
-   "seconds": 1.3,
+   "seconds": 0.6,
    "degree": 4,
    "principle": ""
   },
@@ -2598,7 +2615,7 @@
     "u": 8.13
    },
    "status": "not_converged",
-   "seconds": 1.3,
+   "seconds": 0.8,
    "degree": 7,
    "principle": ""
   },
@@ -2616,7 +2633,7 @@
     "u": 19.6
    },
    "status": "not_converged",
-   "seconds": 1.4,
+   "seconds": 1.0,
    "degree": 12,
    "principle": ""
   },
@@ -2625,51 +2642,51 @@
    "tags": "2D steady linear smooth",
    "run": "energy, degree 9",
    "reported": {
-    "u": 0.013
+    "u": 0.0114
    },
    "true": {
-    "u": 0.000136
+    "u": 6.77e-05
    },
    "ratio": {
-    "u": 95.4
+    "u": 168.0
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.09195509998244233
+   "seconds": 0.06156100000225706
   },
   {
    "problem": "plane:smooth",
    "tags": "2D steady linear smooth",
    "run": "energy, degree 13",
    "reported": {
-    "u": 0.000138
+    "u": 5.88e-05
    },
    "true": {
-    "u": 3.02e-07
+    "u": 1.47e-08
    },
    "ratio": {
-    "u": 456.0
+    "u": 4000.0
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.14666299999225885
+   "seconds": 0.11419429999659769
   },
   {
    "problem": "plane:smooth",
    "tags": "2D steady linear smooth",
    "run": "energy, degree 18",
    "reported": {
-    "u": 3.06e-07
+    "u": 1.22e-08
    },
    "true": {
-    "u": 5.56e-12
+    "u": 1.04e-14
    },
    "ratio": {
-    "u": 55000.0
+    "u": 4070.0
    },
    "status": "energy",
    "degree": 18,
-   "seconds": 0.2250167999882251
+   "seconds": 0.21948210000118706
   }
  ],
  "plane:pole": [
@@ -3943,53 +3960,53 @@
    "tags": "2D steady linear layer",
    "run": "tol 1e-02",
    "reported": {
-    "u": 100.0
+    "u": 4.45
    },
    "true": {
-    "u": 1.0
+    "u": 0.183
    },
    "ratio": {
-    "u": 100.0
+    "u": 24.3
    },
    "status": "not_converged",
-   "seconds": 8.7,
-   "degree": 50,
-   "principle": ""
+   "seconds": 4.1,
+   "degree": 32,
+   "principle": "stationary energy (Ritz)"
   },
   {
    "problem": "plane:front",
    "tags": "2D steady linear layer",
    "run": "tol 1e-04",
    "reported": {
-    "u": 100.0
+    "u": 4.45
    },
    "true": {
-    "u": 1.0
+    "u": 0.183
    },
    "ratio": {
-    "u": 100.0
+    "u": 24.3
    },
    "status": "not_converged",
-   "seconds": 8.4,
-   "degree": 50,
-   "principle": ""
+   "seconds": 3.9,
+   "degree": 32,
+   "principle": "stationary energy (Ritz)"
   },
   {
    "problem": "plane:front",
    "tags": "2D steady linear layer",
    "run": "energy, degree 32",
    "reported": {
-    "u": 20.0
+    "u": 4.44
    },
    "true": {
-    "u": 1.0
+    "u": 0.181
    },
    "ratio": {
-    "u": 20.0
+    "u": 24.5
    },
    "status": "energy",
    "degree": 32,
-   "seconds": 0.7265771000238601
+   "seconds": 1.4282328999979654
   }
  ],
  "plane:helmholtz": [
@@ -4243,7 +4260,7 @@
     "v": 10500.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.3,
    "degree": 10,
    "principle": ""
   },
@@ -4285,7 +4302,7 @@
     "v": 21100.0
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.4,
    "degree": 14,
    "principle": ""
   },
@@ -4306,7 +4323,7 @@
     "v": 24.9
    },
    "status": "not_converged",
-   "seconds": 1.9,
+   "seconds": 1.2,
    "degree": 4,
    "principle": ""
   },
@@ -4327,7 +4344,7 @@
     "v": 37.1
    },
    "status": "not_converged",
-   "seconds": 3.0,
+   "seconds": 2.0,
    "degree": 7,
    "principle": ""
   },
@@ -4336,40 +4353,40 @@
    "tags": "2D steady linear elastic",
    "run": "energy, degree 9",
    "reported": {
-    "u": 5.18e-05,
-    "v": 0.000238
+    "u": 1.01e-05,
+    "v": 1.36e-05
    },
    "true": {
-    "u": 6.62e-09,
-    "v": 3.06e-08
+    "u": 2.79e-10,
+    "v": 2.31e-10
    },
    "ratio": {
-    "u": 7820.0,
-    "v": 7790.0
+    "u": 36200.0,
+    "v": 58800.0
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.17092309999861754
+   "seconds": 0.1283871999985422
   },
   {
    "problem": "plane:beam",
    "tags": "2D steady linear elastic",
    "run": "energy, degree 13",
    "reported": {
-    "u": 6.62e-09,
-    "v": 3.06e-08
+    "u": 2.79e-10,
+    "v": 2.26e-10
    },
    "true": {
-    "u": 1.28e-13,
-    "v": 6.1e-13
+    "u": 8.69e-14,
+    "v": 5.6e-13
    },
    "ratio": {
-    "u": 2210.0,
-    "v": 10200.0
+    "u": 93.0,
+    "v": 75.2
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.30992550001246855
+   "seconds": 0.21599699999933364
   }
  ],
  "plane:slender beam": [
@@ -4390,7 +4407,7 @@
     "v": 11700.0
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.3,
    "degree": 10,
    "principle": ""
   },
@@ -4470,7 +4487,7 @@
     "v": 33800.0
    },
    "status": "converged",
-   "seconds": 0.5,
+   "seconds": 0.4,
    "degree": 14,
    "principle": ""
   },
@@ -4498,40 +4515,378 @@
    "tags": "2D steady linear elastic",
    "run": "energy, degree 9",
    "reported": {
-    "u": 1.03e-05,
-    "v": 0.00023
+    "u": 2.01e-06,
+    "v": 1.1e-05
    },
    "true": {
-    "u": 1.3e-09,
-    "v": 2.96e-08
+    "u": 5.48e-11,
+    "v": 2.24e-10
    },
    "ratio": {
-    "u": 7920.0,
-    "v": 7750.0
+    "u": 36600.0,
+    "v": 49200.0
    },
    "status": "energy",
    "degree": 9,
-   "seconds": 0.19954289999441244
+   "seconds": 0.14043240000319201
   },
   {
    "problem": "plane:slender beam",
    "tags": "2D steady linear elastic",
    "run": "energy, degree 13",
    "reported": {
-    "u": 1.3e-09,
-    "v": 2.96e-08
+    "u": 5.51e-11,
+    "v": 2.32e-10
    },
    "true": {
-    "u": 3.18e-14,
-    "v": 7.09e-13
+    "u": 4.26e-13,
+    "v": 1.16e-11
    },
    "ratio": {
-    "u": 434.0,
-    "v": 9880.0
+    "u": 18.4,
+    "v": 19.9
    },
    "status": "energy",
    "degree": 13,
-   "seconds": 0.32662840001285076
+   "seconds": 0.1950412000005599
+  }
+ ],
+ "plane:plate": [
+  {
+   "problem": "plane:plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "tol 1e-01",
+   "reported": {
+    "w": 0.000861
+   },
+   "true": {
+    "w": 2.76e-05
+   },
+   "ratio": {
+    "w": 31.2
+   },
+   "status": "converged",
+   "seconds": 4.5,
+   "degree": 13,
+   "principle": "stationary energy (Ritz)"
+  },
+  {
+   "problem": "plane:plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "tol 1e-02",
+   "reported": {
+    "w": 0.000861
+   },
+   "true": {
+    "w": 2.76e-05
+   },
+   "ratio": {
+    "w": 31.2
+   },
+   "status": "converged",
+   "seconds": 3.7,
+   "degree": 13,
+   "principle": "stationary energy (Ritz)"
+  },
+  {
+   "problem": "plane:plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "tol 1e-04",
+   "reported": {
+    "w": 2.76e-05
+   },
+   "true": {
+    "w": 2.93e-07
+   },
+   "ratio": {
+    "w": 94.4
+   },
+   "status": "converged",
+   "seconds": 3.8,
+   "degree": 18,
+   "principle": "stationary energy (Ritz)"
+  },
+  {
+   "problem": "plane:plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "energy, degree 13",
+   "reported": {
+    "w": 0.000861
+   },
+   "true": {
+    "w": 2.76e-05
+   },
+   "ratio": {
+    "w": 31.2
+   },
+   "status": "energy",
+   "degree": 13,
+   "seconds": 0.21432500000082655
+  },
+  {
+   "problem": "plane:plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "energy, degree 18",
+   "reported": {
+    "w": 2.76e-05
+   },
+   "true": {
+    "w": 2.93e-07
+   },
+   "ratio": {
+    "w": 94.4
+   },
+   "status": "energy",
+   "degree": 18,
+   "seconds": 0.3535316000052262
+  },
+  {
+   "problem": "plane:plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "energy, degree 24",
+   "reported": {
+    "w": 2.8e-07
+   },
+   "true": {
+    "w": 1.63e-09
+   },
+   "ratio": {
+    "w": 171.0
+   },
+   "status": "energy",
+   "degree": 24,
+   "seconds": 0.6053315000026487
+  }
+ ],
+ "plane:clamped plate": [
+  {
+   "problem": "plane:clamped plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "tol 1e-01",
+   "reported": {
+    "w": 0.0383
+   },
+   "true": {
+    "w": 0.000504
+   },
+   "ratio": {
+    "w": 76.0
+   },
+   "status": "converged",
+   "seconds": 8.0,
+   "degree": 13,
+   "principle": "stationary energy (Ritz)"
+  },
+  {
+   "problem": "plane:clamped plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "tol 1e-02",
+   "reported": {
+    "w": 0.000492
+   },
+   "true": {
+    "w": 1.12e-05
+   },
+   "ratio": {
+    "w": 43.9
+   },
+   "status": "converged",
+   "seconds": 3.5,
+   "degree": 18,
+   "principle": "stationary energy (Ritz)"
+  },
+  {
+   "problem": "plane:clamped plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "tol 1e-04",
+   "reported": {
+    "w": 1.12e-05
+   },
+   "true": {
+    "w": 1.17e-07
+   },
+   "ratio": {
+    "w": 95.3
+   },
+   "status": "converged",
+   "seconds": 4.5,
+   "degree": 24,
+   "principle": "stationary energy (Ritz)"
+  },
+  {
+   "problem": "plane:clamped plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "energy, degree 13",
+   "reported": {
+    "w": 0.0383
+   },
+   "true": {
+    "w": 0.000504
+   },
+   "ratio": {
+    "w": 76.0
+   },
+   "status": "energy",
+   "degree": 13,
+   "seconds": 0.1566229000018211
+  },
+  {
+   "problem": "plane:clamped plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "energy, degree 18",
+   "reported": {
+    "w": 0.000492
+   },
+   "true": {
+    "w": 1.12e-05
+   },
+   "ratio": {
+    "w": 43.9
+   },
+   "status": "energy",
+   "degree": 18,
+   "seconds": 0.2698796000040602
+  },
+  {
+   "problem": "plane:clamped plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "energy, degree 24",
+   "reported": {
+    "w": 1.12e-05
+   },
+   "true": {
+    "w": 1.17e-07
+   },
+   "ratio": {
+    "w": 95.3
+   },
+   "status": "energy",
+   "degree": 24,
+   "seconds": 0.5965890999941621
+  },
+  {
+   "problem": "plane:clamped plate",
+   "tags": "2D steady linear plate pole nearby",
+   "run": "energy, degree 32",
+   "reported": {
+    "w": 1.11e-07
+   },
+   "true": {
+    "w": 3.88e-09
+   },
+   "ratio": {
+    "w": 28.7
+   },
+   "status": "energy",
+   "degree": 32,
+   "seconds": 1.6805163999961223
+  }
+ ],
+ "plane:plate with a free edge": [
+  {
+   "problem": "plane:plate with a free edge",
+   "tags": "2D steady linear plate smooth",
+   "run": "tol 1e-02",
+   "reported": {
+    "w": 0.000881
+   },
+   "true": {
+    "w": 5.2e-06
+   },
+   "ratio": {
+    "w": 169.0
+   },
+   "status": "converged",
+   "seconds": 0.7,
+   "degree": 14,
+   "principle": ""
+  },
+  {
+   "problem": "plane:plate with a free edge",
+   "tags": "2D steady linear plate smooth",
+   "run": "tol 1e-04",
+   "reported": {
+    "w": 5.2e-06
+   },
+   "true": {
+    "w": 5.09e-09
+   },
+   "ratio": {
+    "w": 1020.0
+   },
+   "status": "converged",
+   "seconds": 0.8,
+   "degree": 19,
+   "principle": ""
+  },
+  {
+   "problem": "plane:plate with a free edge",
+   "tags": "2D steady linear plate smooth",
+   "run": "tol 1e-06",
+   "reported": {
+    "w": 5.09e-09
+   },
+   "true": {
+    "w": 2.3e-13
+   },
+   "ratio": {
+    "w": 1700.0
+   },
+   "status": "converged",
+   "seconds": 0.8,
+   "degree": 25,
+   "principle": ""
+  },
+  {
+   "problem": "plane:plate with a free edge",
+   "tags": "2D steady linear plate smooth",
+   "run": "energy, degree 9",
+   "reported": {
+    "w": 0.00637
+   },
+   "true": {
+    "w": 9.28e-06
+   },
+   "ratio": {
+    "w": 686.0
+   },
+   "status": "energy",
+   "degree": 9,
+   "seconds": 0.09861179999279557
+  },
+  {
+   "problem": "plane:plate with a free edge",
+   "tags": "2D steady linear plate smooth",
+   "run": "energy, degree 13",
+   "reported": {
+    "w": 8.73e-06
+   },
+   "true": {
+    "w": 2.17e-09
+   },
+   "ratio": {
+    "w": 4010.0
+   },
+   "status": "energy",
+   "degree": 13,
+   "seconds": 0.2258700000020326
+  },
+  {
+   "problem": "plane:plate with a free edge",
+   "tags": "2D steady linear plate smooth",
+   "run": "energy, degree 18",
+   "reported": {
+    "w": 1.99e-09
+   },
+   "true": {
+    "w": 4.47e-13
+   },
+   "ratio": {
+    "w": 663.0
+   },
+   "status": "energy",
+   "degree": 18,
+   "seconds": 0.3041047000006074
   }
  ],
  "plane:modes": [
@@ -6251,7 +6606,7 @@
     "u": 42.9
    },
    "status": "converged",
-   "seconds": 0.4,
+   "seconds": 0.3,
    "degree": 8,
    "principle": ""
   },
@@ -6269,7 +6624,7 @@
     "u": 552.0
    },
    "status": "converged",
-   "seconds": 0.6,
+   "seconds": 0.5,
    "degree": 11,
    "principle": ""
   },
@@ -6287,7 +6642,7 @@
     "u": 1070.0
    },
    "status": "converged",
-   "seconds": 1.1,
+   "seconds": 0.9,
    "degree": 14,
    "principle": ""
   },
@@ -6305,7 +6660,7 @@
     "u": 11.1
    },
    "status": "not_converged",
-   "seconds": 0.2,
+   "seconds": 0.1,
    "degree": 3,
    "principle": ""
   },
@@ -6326,6 +6681,40 @@
    "seconds": 0.3,
    "degree": 5,
    "principle": ""
+  },
+  {
+   "problem": "space:smooth",
+   "tags": "3D steady linear smooth",
+   "run": "energy, degree 8",
+   "reported": {
+    "u": 0.000274
+   },
+   "true": {
+    "u": 3.14e-07
+   },
+   "ratio": {
+    "u": 872.0
+   },
+   "status": "energy",
+   "degree": 8,
+   "seconds": 0.4715219999998226
+  },
+  {
+   "problem": "space:smooth",
+   "tags": "3D steady linear smooth",
+   "run": "energy, degree 10",
+   "reported": {
+    "u": 3.17e-07
+   },
+   "true": {
+    "u": 1.56e-09
+   },
+   "ratio": {
+    "u": 203.0
+   },
+   "status": "energy",
+   "degree": 10,
+   "seconds": 1.5736259999976028
   }
  ],
  "space:pole": [
@@ -6343,7 +6732,7 @@
     "u": 11.2
    },
    "status": "converged",
-   "seconds": 2.0,
+   "seconds": 1.7,
    "degree": 17,
    "principle": ""
   },
@@ -6352,18 +6741,18 @@
    "tags": "3D steady linear pole nearby",
    "run": "tol 1e-02",
    "reported": {
-    "u": 0.00553
+    "u": 0.00527
    },
    "true": {
-    "u": 0.000778
+    "u": 0.00215
    },
    "ratio": {
-    "u": 7.1
+    "u": 2.45
    },
    "status": "converged",
-   "seconds": 4.3,
-   "degree": 21,
-   "principle": ""
+   "seconds": 1.7,
+   "degree": 15,
+   "principle": "stationary energy (Ritz)"
   },
   {
    "problem": "space:pole",
@@ -6379,9 +6768,60 @@
     "u": 13.1
    },
    "status": "converged",
-   "seconds": 31.6,
+   "seconds": 31.1,
    "degree": 32,
    "principle": ""
+  },
+  {
+   "problem": "space:pole",
+   "tags": "3D steady linear pole nearby",
+   "run": "energy, degree 10",
+   "reported": {
+    "u": 0.0808
+   },
+   "true": {
+    "u": 0.0183
+   },
+   "ratio": {
+    "u": 4.4
+   },
+   "status": "energy",
+   "degree": 10,
+   "seconds": 0.33626010000443785
+  },
+  {
+   "problem": "space:pole",
+   "tags": "3D steady linear pole nearby",
+   "run": "energy, degree 12",
+   "reported": {
+    "u": 0.0208
+   },
+   "true": {
+    "u": 0.00747
+   },
+   "ratio": {
+    "u": 2.78
+   },
+   "status": "energy",
+   "degree": 12,
+   "seconds": 0.7255597000039415
+  },
+  {
+   "problem": "space:pole",
+   "tags": "3D steady linear pole nearby",
+   "run": "energy, degree 15",
+   "reported": {
+    "u": 0.00527
+   },
+   "true": {
+    "u": 0.00215
+   },
+   "ratio": {
+    "u": 2.45
+   },
+   "status": "energy",
+   "degree": 15,
+   "seconds": 1.6145046000019647
   }
  ],
  "space:fluxes": [

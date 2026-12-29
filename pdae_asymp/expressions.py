@@ -210,6 +210,18 @@ class IfExpr:
     otherwise: Any
 
 
+def operations(node: Any) -> tuple[Any, list[BinExpr]]:
+    """The first operand of `a + b - c * d ...`, and the operations that follow it in the order in which they are done.
+
+    In a long sum every operation holds all those before it as its left side, so the tree is as deep as the sum has terms.
+    """
+    steps = []
+    while isinstance(node, BinExpr):
+        steps.append(node)
+        node = node.left
+    return node, steps[::-1]
+
+
 class ExpressionParser:
     """Recursive-descent parser for the expression subset of PDE-Modelica."""
 
@@ -493,8 +505,19 @@ class ExpressionLowering:
         raise ParseError(f"Unsupported expression: {type(node).__name__}")
 
     def _lower_binary(self, node: BinExpr) -> Any:
-        left, right = self.lower(node.left), self.lower(node.right)
-        op = node.op
+        first, steps = operations(node)
+        value, terms = self.lower(first), []
+        for step in steps:
+            right = self.lower(step.right)
+            if step.op in ("+", "-") and isinstance(value, sp.Expr) and isinstance(right, sp.Expr):
+                terms.append(right if step.op == "+" else -right)  # added at once, since every addition sorts all terms
+                continue
+            if terms:
+                value, terms = sp.Add(value, *terms), []
+            value = self._combined(step.op, value, right)
+        return sp.Add(value, *terms) if terms else value
+
+    def _combined(self, op: str, left: Any, right: Any) -> Any:
         if op == "+":
             return left + right
         if op == "-":

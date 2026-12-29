@@ -10,6 +10,10 @@ No divergence form is needed from the user. With L u = f in the domain and flux 
     K[v, u] = -(v, L u) + sum_c sum_i s_ci <v_i, B_c u>
 
 is symmetric for the right factors s_ci only, and that is how they are found. If none exist, there is no energy.
+
+In an equation of fourth order, as for the bending of a plate, a moment does work on the slope of v across the edge and a
+shear force on v itself, so every condition is tried with both. Values and slopes that are given restrict v. In a corner
+between two free edges the twisting moments leave a single force, which is zero unless the model gives it.
 """
 
 from __future__ import annotations
@@ -45,6 +49,33 @@ def owners(fields: list[str], equations: list, factor=None) -> dict[str, int] | 
             return None
         out[max(weights, key=weights.get)] = k
     return out if len(out) == len(fields) else None
+
+
+class DegreeTooLow(Exception):
+    """No polynomial of this degree satisfies the conditions on the values, as for a clamped plate below degree 8."""
+
+
+def half_orders(owner: dict[str, int], equations: list) -> dict[str, int] | None:
+    """Half the order of the equation of every unknown: 1 for heat or a stretched body, 2 for the bending of a plate.
+
+    The energy contains derivatives up to this order, and conditions on lower ones restrict the admissible functions.
+    """
+    out = {f: max(sum(j.orders) for j in equations[k].jets.values() if j.field == f) for f, k in owner.items()}
+    return {f: n // 2 for f, n in out.items()} if set(out.values()) <= {2, 4} else None
+
+
+def excess(equation, half: dict[str, int]) -> int:
+    """By how much the derivatives in a condition exceed those that may be prescribed: below 0 it restricts the unknowns."""
+    return max((sum(j.orders) - half[j.field] for j in equation.jets.values() if j.field in half), default=0)
+
+
+def restricting(s) -> list:
+    """The conditions that every admissible function satisfies: those on values, and for a plate also those on slopes."""
+    half: dict[str, int] = {}
+    for p in s.parts or [s]:
+        owner = owners(p.fields, p.interior)
+        half |= (half_orders(owner, p.interior) if owner else None) or dict.fromkeys(p.fields, 1)
+    return [e for e in s.conditions if not e.spec.whole and excess(e, half) < 0]
 
 
 def _derivative(n: int) -> np.ndarray:
@@ -283,6 +314,17 @@ def mean_product(s, a, field: str, tests: np.ndarray, residual: np.ndarray, powe
     return test.T @ residual
 
 
+def _inside(p, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Points and weights for means over a part or a box: exact for products of two polynomials of degree n - 1."""
+    from .polynomial import _area_quadrature, _gauss, _volume_quadrature
+
+    if p.geometry:
+        return (_area_quadrature if len(p.names) == 2 else _volume_quadrature)(p.geometry, n)
+    lines = [_gauss(lo, hi, n) for lo, hi in zip(p.lo, p.hi)]
+    x, w = (np.meshgrid(*q, indexing="ij") for q in zip(*lines))
+    return np.column_stack([v.ravel() for v in x]), np.prod(w, axis=0).ravel()
+
+
 def _means_at_points(p, b, wanted: list[tuple], block, tests: np.ndarray, known: np.ndarray, lift: np.ndarray) -> list:
     """`mean_product` for pairs of an unknown and an equation, for the test functions and for `lift`.
 
@@ -292,9 +334,8 @@ def _means_at_points(p, b, wanted: list[tuple], block, tests: np.ndarray, known:
     the latter would leave nothing but rounding.
     """
     from .jets import Jet
-    from .polynomial import _area_quadrature, _volume_quadrature
 
-    x, w = (_area_quadrature if len(p.names) == 2 else _volume_quadrature)(p.geometry, 2 * b.degree + 4)
+    x, w = _inside(p, 2 * b.degree + 4)
     own = orthonormal(p, b)
     back = own.T / np.sum(own**2, axis=0)[:, None]  # the inverse, as the columns are orthogonal
     others = sorted(block.fields & set(p.fields))
@@ -471,7 +512,10 @@ def modes(s, a) -> tuple[np.ndarray, np.ndarray, _InLegendre] | None:
         s.eigenvalue = value
         return system(s, a, s.blocks[0], np.zeros(a.n), as_powers=False)
 
-    start, one = at(0.0), at(1.0)
+    try:
+        start, one = at(0.0), at(1.0)
+    except DegreeTooLow:
+        return None
     if start is None or one is None:
         return None
     space, _, stiff, _ = start
@@ -486,13 +530,17 @@ def modes(s, a) -> tuple[np.ndarray, np.ndarray, _InLegendre] | None:
         return None  # not linear in the eigenvalue
     sizes, vectors = np.linalg.eigh(mass)
     if sizes[-1] <= 0:
-        sizes, stiff = -sizes, -stiff
+        sizes, stiff, mass = -sizes, -stiff, -mass
     good = sizes > 1e-11 * np.abs(sizes).max()
     if not good.all() and sizes.min() < -1e-9 * np.abs(sizes).max():
         return None  # the mean square of a mode must be positive
     unit = vectors[:, good] / np.sqrt(sizes[good])
     values, q = np.linalg.eigh(unit.T @ stiff @ unit)
-    return values, space @ (unit @ q), _InLegendre(a)
+    # Rounding moves every eigenvalue by a share of the largest one, which for a bent body may be 1e10 times the first.
+    # The quotient of both energies of a mode has an error of second order only.
+    shapes = unit @ q
+    values = np.einsum("ij,ij->j", shapes, stiff @ shapes) / np.einsum("ij,ij->j", shapes, mass @ shapes)
+    return values, space @ shapes, _InLegendre(a)
 
 
 def possible(s) -> bool:
@@ -500,7 +548,12 @@ def possible(s) -> bool:
     if s.clock is not None or s.layers or s.whole:
         return False
     drawn = all(p.geometry for p in s.parts or [s])  # a nonlinear law is integrated at points, which only drawn parts have
-    return all((b.linear or drawn) and all(e.order == 2 for e in b.interior) for b in s.blocks)
+    return all((b.linear or drawn) and all(e.order in _orders(s) for e in b.interior) for b in s.blocks)
+
+
+def _orders(s) -> tuple[int, ...]:
+    """The orders of equations whose energy can be used. In a body, edges would add their own terms to that of order 4."""
+    return (2, 4) if len(s.names) <= 2 else (2,)
 
 
 @dataclass
@@ -553,6 +606,32 @@ class Product:
         return out
 
 
+def _across(s, a, piece, jet) -> np.ndarray:
+    """The derivative of an unknown across the face of a condition, at its points."""
+    from .jets import Jet
+
+    slope = lambda k: a.jet_matrix(Jet(jet.field, tuple(int(q == k) for q in range(len(jet.orders))), jet.point), piece.x)  # noqa: E731
+    args = s.model.fields[jet.field].domain_args
+    if (ref := piece.eq.spec.manifold_ref) is not None:
+        coordinates = s.model.geometries[ref.geometry_name].geometry.coord_names
+        return sum(piece.normals[:, [k]] * slope(args.index(n)) for k, n in enumerate(coordinates))
+    fixed = [k for k, n in enumerate(args) if n in piece.eq.row.fixed]
+    return slope(fixed[0]) if len(fixed) == 1 else np.zeros((len(piece.x), a.n))
+
+
+def _free_corners(s, name: str, natural: list) -> list[np.ndarray]:
+    """The corners of the domain of an unknown, except those where the model gives the force itself."""
+    part = next((p for p in s.parts if name in p.fields), s)
+    if part.geometry:
+        place = [part.names.index(n) for n in part.geometry.coord_names]
+        found = [np.array([v.at.real, v.at.imag])[place] for v in part._vertices() if abs(v.angle - np.pi) > 1e-6]
+    else:
+        found = [[x, y] for x in (part.lo[0], part.hi[0]) for y in (part.lo[1], part.hi[1])]
+    taken = [p.x[0] for p in natural if len(p.x) == 1 and any(j.field == name for j in p.eq.jets.values())]
+    near = 1e-9 * np.max(part.half)
+    return [np.array([at]) for at in found if not any(np.abs(at - q).max() < near for q in taken)]
+
+
 def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
     """Admissible functions (columns), one that satisfies the given values, and the matrix and load of the energy.
 
@@ -568,7 +647,7 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
     if any(s.model.fields[f].domain_args != tuple(s.names) for f in fields):
         return None
     columns, volumes = [], []
-    raw_of, owner_of, local_of = [], [], []
+    raw_of, owner_of, local_of, half = [], [], [], {}
     for p, b, place in parts:
         own = [f for f in p.fields if f in fields]
         if not own:
@@ -580,11 +659,14 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
         if any(bent) and not p.geometry:
             return None
         owner = owners(own, inside, p.factor if any(bent) else None)
-        if owner is None or any(e.order != 2 for e in inside):
+        orders = half_orders(owner, inside) if owner is not None else None
+        if orders is None or any(e.order not in _orders(p) for e in inside):
             return None
+        half |= orders
         # A load that is no polynomial of the degree of the series would be cut off there, such as one that follows a
-        # curved law of a temperature. In a drawn part only its mean with every test function is needed.
-        curved = [q or bool(p.geometry) and not e.fits(b, b.degree + min(e.growth, b.degree)) for e, q in zip(inside, bent)]
+        # curved law of a temperature. Near a pole the cut series even grows with the degree, and the energy would settle
+        # on the solution for another load. Only the mean of the load with every test function is needed.
+        curved = [q or not e.fits(b, b.degree + min(e.growth, b.degree)) for e, q in zip(inside, bent)]
         part_block = block.within(p) if s.parts else block
         if any(curved):
             part_block = _Block(part_block.fields, [e for e, q in zip(inside, curved) if not q], part_block.conditions)
@@ -601,10 +683,10 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
         raw_of.append((p, b, place, own, raw))
         owner_of.append(owner)
         volumes.append(volume(p))
-    values_only = [e for e in block.conditions if max(sum(j.orders) for j in e.jets.values() if j.field in fields) == 0]
-    if any(vanishes_inside(s, e) or not block.is_linear(e) for e in values_only):
+    given_ones = [e for e in block.conditions if excess(e, half) < 0]
+    if any(vanishes_inside(s, e) or not block.is_linear(e) for e in given_ones):
         return None
-    if any(_continues(p, e, values_only) for p, *_ in parts for e in values_only if any(e is q for q in p.conditions)):
+    if any(_continues(p, e, given_ones) for p, *_ in parts for e in given_ones if any(e is q for q in p.conditions)):
         return None
     basis = np.hstack(columns)
     none = Laurent(s, 0) if not s.parts else None
@@ -618,13 +700,12 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
     for piece in _boundary(s, a.degree, 0 if block.linear else 2 * a.degree):
         if not any(piece.eq is e for e in block.conditions):
             continue
-        order = max(sum(j.orders) for j in piece.eq.jets.values() if j.field in fields)
-        if order > 1:
+        if any(sum(j.orders) >= 2 * half[j.field] for j in piece.eq.jets.values() if j.field in fields):
             return None
         tick()
         main, _, f = _condition_rows(piece, a, none, known, np.zeros(0), normalise=False, fields=block.fields)
         piece.basis = None  # there is no second step that would need the derivatives again
-        if order:
+        if excess(piece.eq, half) >= 0:
             some = np.flatnonzero(main.any(axis=0)) if s.parts else slice(None)  # a condition names few of many parts
             natural.append((piece, some, main[:, some], f))
         else:
@@ -652,7 +733,7 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
     else:
         space = basis
     if space.shape[1] == 0:
-        return None
+        raise DegreeTooLow
 
     # A condition couples a few unknowns only. In joined parts the matrices are therefore made for the functions of the
     # parts, where they are small blocks, and `inside` turns their sum into that for the admissible functions.
@@ -676,7 +757,7 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
             found = -whole * mean_product(p, b, f, tests, joint, powers)
             shares.append(_Share(index, index, found[:, :-1], found[:, -1]))
     # Work of every flux condition on every unknown that lives on its face.
-    groups: dict[tuple[int, str], list[_Share]] = {}
+    groups: dict[tuple, list[_Share]] = {}
     axes = {f: s.space.field_axes(f) for f in fields}
     from .jets import Jet
 
@@ -687,10 +768,32 @@ def system(s, a, block, c: np.ndarray, as_powers: bool = True) -> tuple[np.ndarr
         for name in fields:
             if s.parts and s.model.fields[name].geometry != here:
                 continue
-            value = times(a.jet_matrix(Jet(name, (0,) * len(axes[name]), axes[name]), piece.x))
-            left = np.flatnonzero(value.any(axis=0))
-            value = (value[:, left] * piece.w[:, None]).T
-            groups.setdefault((id(piece.eq), name), []).append(_Share(left, right, value @ flux[:, right], value @ given))
+            for across in range(half[name]):
+                plain = Jet(name, (0,) * len(axes[name]), axes[name])
+                value = times(_across(s, a, piece, plain) if across else a.jet_matrix(plain, piece.x))
+                left = np.flatnonzero(value.any(axis=0))
+                if not len(left):
+                    continue
+                value = (value[:, left] * piece.w[:, None]).T
+                share = _Share(left, right, value @ flux[:, right], value @ given)
+                groups.setdefault((id(piece.eq), name, across), []).append(share)
+    for name in fields:
+        if half[name] == 2 and len(axes[name]) == 2:
+            for key, at in enumerate(_free_corners(s, name, [piece for piece, *_ in natural])):
+                value = times(a.jet_matrix(Jet(name, (0, 0), axes[name]), at))
+                # Where the edges hold the corner, only rounding is left of the values. No other work may be there to compare
+                # it with, and factors found from rounding would add a large false load.
+                moved = np.abs(value if inside is None else value @ inside)[0]
+                typical = 1.0 if s.geometry or s.parts else np.linalg.norm(functions, axis=0)  # root mean square
+                if np.max(moved / typical, initial=0.0) < 1e-6:
+                    continue
+                left = np.flatnonzero(value.any(axis=0))
+                for orders in ((1, 1), (2, 0), (0, 2)) if len(left) else ():
+                    rows = a.jet_matrix(Jet(name, orders, axes[name]), at)
+                    twist = times(rows)
+                    right = np.flatnonzero(twist.any(axis=0))
+                    share = _Share(left, right, value[:, left].T @ twist[:, right], value[:, left].T @ (rows @ lift))
+                    groups[key, name, orders] = [share]
     works = list(groups.values())
     shares = [[m] for m in shares]
     weights, factors = np.ones(len(shares)), np.zeros(len(works))

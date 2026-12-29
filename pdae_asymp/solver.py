@@ -20,7 +20,7 @@ from .ansatz import (
 from .ast_nodes import EquationSpec, ModelSpec, NormalDerivative
 from .geometry import StepGeometry
 from .jets import JetSpace, NotApplicable
-from .lambdas import lambdify
+from .lambdas import lambdify, with_plain_constants
 from .recurrence import RecurrenceRelation, extract_general_recurrences
 from .sparse_series import SeriesKernel, Unsupported, eliminate, to_expr
 
@@ -1060,12 +1060,11 @@ def AsymptoticPdeSolve(
     max_pde = max_bc = l2_pde = domain_residual = None
     conv_radii: dict[str, dict[str, float | None]] = {}
     if cfg.verify and status != "inconsistent":
-        max_pde, max_bc, l2_pde = _verify_residuals(
-            model, solutions, resolved_centers
-        )
+        plain = {name: with_plain_constants(sol) for name, sol in solutions.items()}
+        max_pde, max_bc, l2_pde = _verify_residuals(model, plain, resolved_centers)
         conv_radii = _estimate_convergence_radii(ansatze, solved_map)
         if status != "underdetermined":
-            domain_residual = relative_domain_residual(model, solutions)
+            domain_residual = relative_domain_residual(model, plain)
         if domain_residual is not None and domain_residual <= 1e-10:
             conv_radii = {f: dict.fromkeys(axes, float("inf")) for f, axes in conv_radii.items()}
         if domain_residual is not None and domain_residual > 1e-3:

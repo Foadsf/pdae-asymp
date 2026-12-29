@@ -39,6 +39,10 @@ _PDE_BUILTINS = frozenset(
 )
 
 
+# `a - b + c` means `(a - b) + c`, so a long sum or product needs no parentheses, which would nest as deep as it is long.
+_FROM_THE_LEFT = frozenset("+-"), frozenset("*/")
+
+
 def class_has_pde(cls: s.Class) -> bool:
     """Fast syntactic check: whether a parsed class directly contains PDE-Modelica constructs."""
     for kind, _, _ in cls.sections:
@@ -622,7 +626,13 @@ class _Emitter:
             arg = self._group(e.arg, scope, locals_)
             return f"not {arg}" if e.op == "not" else f"{e.op}{arg}"
         if isinstance(e, s.Binary):
-            return f"{self._group(e.left, scope, locals_)} {e.op} {self._group(e.right, scope, locals_)}"
+            first, steps = s.operations(e)
+            text = self._group(first, scope, locals_)
+            for k, step in enumerate(steps):
+                if k and not any({steps[k - 1].op, step.op} <= same for same in _FROM_THE_LEFT):
+                    text = f"({text})"
+                text = f"{text} {step.op} {self._group(step.right, scope, locals_)}"
+            return text
         if isinstance(e, s.If):
             br = " elseif ".join(
                 f"{self._expr(c, scope, locals_)} then {self._expr(v, scope, locals_)}" for c, v in e.branches

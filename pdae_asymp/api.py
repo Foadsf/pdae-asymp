@@ -207,7 +207,9 @@ def _shape(model: ModelSpec) -> tuple[bool, bool]:
             jets = [s for s, _ in space.jets_in(expr)]
             if not expr.is_polynomial(*axes, *jets):
                 return False, False
-            linear = linear and (not jets or sp.Poly(expr, *jets).total_degree() <= 1)
+            # If no derivative contains an unknown it is linear. To multiply everything out may take longer than to solve it.
+            simple = not any(expr.diff(j).free_symbols & set(jets) for j in jets)
+            linear = linear and (simple or sp.Poly(expr, *jets).total_degree() <= 1)
     except NotApplicable:
         return False, False
     return True, linear

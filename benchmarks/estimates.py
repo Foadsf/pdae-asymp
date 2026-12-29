@@ -226,6 +226,25 @@ def in_time(solution: str, left: str, right: str = "0", end: float = 1.0, box: t
     return model(fields, f"{said(left)} = {said(right)} + {plain(source)};", " ".join(given)), {"u": sp.lambdify((x, t), u, "numpy")}
 
 
+def bent(solution: str, kinds: str) -> tuple[str, dict]:
+    """A plate over the unit square with this deflection. The letters say how x = 0, x = 1, y = 0 and y = 1 are held:
+    clamped, supported or free."""
+    import sympy as sp
+
+    x, y = sp.symbols("x y")
+    w, nu = sp.sympify(solution.replace("^", "**"), locals={"x": x, "y": y}), sp.Rational(3, 10)
+    plain, given = lambda e: str(e).replace("**", "^"), ""
+    for (a, b, at), kind in zip(((x, y, 0), (x, y, 1), (y, x, 0), (y, x, 1)), kinds):
+        value, slope = ("w", w), (f"pder(w, {a})", w.diff(a))
+        moment = (f"pder(w, {a}, 2) + {nu}*pder(w, {b}, 2)", w.diff(a, 2) + nu * w.diff(b, 2))
+        shear = (f"pder(w, {a}, 3) + ({2 - nu})*pder(w, {a}, 1, {b}, 2)", w.diff(a, 3) + (2 - nu) * w.diff(a, b, 2))
+        for text, e in {"c": (value, slope), "s": (value, moment), "f": (moment, shear)}[kind]:
+            given += f"at({a}={at}): {text} = {plain(e.subs(a, at))}; "
+    load = plain(w.diff(x, 4) + 2 * w.diff(x, 2, y, 2) + w.diff(y, 4))
+    equation = f"pder(w, x, 4) + 2*pder(w, x, 2, y, 2) + pder(w, y, 4) = {load};"
+    return model(X + Y + "field Real w(x, y);", equation, given), {"w": sp.lambdify((x, y), w, "numpy")}
+
+
 def uneven() -> dict[str, Problem]:
     """Unknowns whose sizes differ a lot; the large one must not hide what is wrong with the small one."""
     decl = "domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real T(x, y); field Real p(x, y);"
@@ -391,6 +410,12 @@ def problems() -> dict[str, Problem]:
             {"u": lambda x, y: np.exp(-6 * x - 8 * y)}, "2D steady linear layer", energy=True, degrees=(6,), tols=(1e-1, 1e-2, 1e-4, 1e-7)),
         "plane:beam": Problem(*slender(4), "2D steady linear elastic", together=("u", "v"), energy=True, degrees=(4, 7), tols=(1e-1, 1e-2, 1e-4)),
         "plane:slender beam": Problem(*slender(20), "2D steady linear elastic", together=("u", "v"), energy=True, tols=(1e-1, 1e-2, 1e-4)),
+        "plane:plate": Problem(
+            *bent("1/(1 + 3*(x - 3/10)^2 + 2*y^2)", "scsc"), "2D steady linear plate pole nearby", energy=True, tols=(1e-1, 1e-2, 1e-4)),
+        "plane:clamped plate": Problem(
+            *bent("1/(1 + 5*(x - 3/10)^2 + 10*y^2/3)", "cccc"), "2D steady linear plate pole nearby", energy=True, tols=(1e-1, 1e-2, 1e-4)),
+        "plane:plate with a free edge": Problem(
+            *bent("exp(x*y)*cos(2*x - y)", "cfss"), "2D steady linear plate smooth", energy=True, tols=(1e-2, 1e-4, 1e-6)),
         "plane:modes": Problem(
             model("eigenvalue Real k; " + X + Y + "field Real u(x, y);", f"{FLAT} + k*u = 0;", BOX.format(0, 0, 0, 0)),
             {"values": modes_of_square}, "2D eigenvalues", degrees=(9, 12)),

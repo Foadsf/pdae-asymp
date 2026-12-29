@@ -141,11 +141,15 @@ class Evaluator(World):
         except ModelError as exc:
             if getattr(exc, "placed", False) or type(e) not in (s.Call, s.Binary, s.Ref, s.Index, s.Array):
                 raise
-            text = str(exc)
-            where = self.place(e, env.scope)
-            new = type(exc)(text if " at line " in text or not where else f"{text.rstrip('.')}{where}.")
-            new.placed = True
-            raise new from None
+            raise self._placed(exc, e, env) from None
+
+    def _placed(self, exc: ModelError, e: Any, env: Env) -> ModelError:
+        """The same error with the line of the expression in which it arose."""
+        text = str(exc)
+        where = self.place(e, env.scope)
+        new = type(exc)(text if " at line " in text or not where else f"{text.rstrip('.')}{where}.")
+        new.placed = True
+        return new
 
     def allow_partial(self, maker: Any) -> bool:
         return id(maker.cls.tree) in self.partial_allowed
@@ -602,8 +606,20 @@ class Evaluator(World):
         return self.ops.negative(v)
 
     def _binary(self, e: s.Binary, env: Env) -> Any:
+        if e.left.__class__ is not s.Binary:
+            return self._operation(e, self.ev(e.left, env), env)
+        first, steps = s.operations(e)
+        value = self.ev(first, env)
+        for step in steps[:-1]:
+            try:
+                value = self._operation(step, value, env)
+            except ModelError as exc:
+                raise (exc if getattr(exc, "placed", False) else self._placed(exc, step, env)) from None
+        return self._operation(e, value, env)
+
+    def _operation(self, e: s.Binary, a: Any, env: Env) -> Any:
+        """The value of an operation whose left side has the value `a`."""
         op = e.op
-        a = self.ev(e.left, env)
         if op in ("and", "or") and isinstance(a, bool) and a == (op == "or"):
             return a  # the other side may be meaningless then, as in `n > 0 and x[n] > 1`
         b = self.ev(e.right, env)

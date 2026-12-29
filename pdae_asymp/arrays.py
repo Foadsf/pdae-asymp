@@ -19,6 +19,7 @@ from .expressions import (
     ParseError,
     RangeExpr,
     UnaryExpr,
+    operations,
 )
 
 _ARRAY_FUNCTIONS = {
@@ -68,10 +69,15 @@ class ArrayReader:
         if isinstance(node, UnaryExpr):
             return elementwise(lambda v: UnaryExpr(node.op, v), self._expand(node.operand))
         if isinstance(node, BinExpr):
-            left, right = self._expand(node.left), self._expand(node.right)
-            if node.op == "*" and isinstance(left, ArrayExpr) and isinstance(right, ArrayExpr):
-                return _matrix_product(left, right)
-            return elementwise(lambda a, b: BinExpr(node.op, a, b), left, right)
+            first, steps = operations(node)
+            value = self._expand(first)
+            for step in steps:
+                right = self._expand(step.right)
+                if step.op == "*" and isinstance(value, ArrayExpr) and isinstance(right, ArrayExpr):
+                    value = _matrix_product(value, right)
+                else:
+                    value = elementwise(lambda a, b, op=step.op: BinExpr(op, a, b), value, right)
+            return value
         if isinstance(node, IfExpr):
             conditions = [c for c, _ in node.branches]
             values = [self._expand(v) for v in (*(v for _, v in node.branches), node.otherwise)]

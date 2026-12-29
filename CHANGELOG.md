@@ -18,6 +18,7 @@
 * Corners: fractional powers and logarithms for the Laplace, Poisson and Helmholtz equations, complex powers for clamped and supported plates, for plane elasticity and for flow along walls (Stokes and Navier-Stokes in stream-function form). On STEP parts and on boxes; on STEP parts also for second-order equations with first derivatives and variable coefficients, and around holes.
 * Several parts in one model, each with its own polynomial and material, joined by conditions such as `on(A.face): T1 = T2`. A piece of a face can be named if its outline is in the STEP file. The energy also serves for waves that leave through the boundary, and for loads that follow any function of an unknown found before.
 * Ritz's method, chosen automatically when the equations have an energy and the boundary fit improves slowly or takes long, as for slender beams; also for eigenvalues.
+* Ritz's method also for equations of fourth order, such as plates and leaf springs in bending: on boxes and on drawn parts in two coordinates, also in several parts, with clamped, supported and free edges, elastic coupling between several unknowns, forces in corners, and for frequencies. A corner between two free edges carries no force unless the model gives one. In a box with values on all faces, the energy method no longer gives up at the lowest degree, where no polynomial fits.
 * Start values that jump or contradict the boundary values (linear diffusion in one coordinate, also with variable coefficients, and in a flow that is at rest at the wall, as where a pipe begins to be cooled).
 * Conditions with integrals, `on(Wire.skin): integral(pder(V, n)) = Q;`, also with a chosen series.
 * `--method taylor` starts from an axis, where the equation needs one condition less.
@@ -66,15 +67,20 @@
 * Two coupled unknowns in time, of which one is found first and drives the other, stopped with `ValueError: NumPy boolean array indexing assignment`. The first one has fewer powers than was assumed, because a power of the time counts twice in heat equations.
 * A chain of polynomials in time could be called converged although its values were useless: its errors were compared with the size of a first attempt that had failed. They are now compared with the largest values of the chain itself.
 * The error of a condition was compared with the largest of all unknowns. A large one, such as a temperature, hid what was wrong with a small one.
+* A flow that meets a cold wall could end with a useless result on some processors, for instance with NumPy 2.6. The error estimate of a stretch of time was multiplied by a ratio of two rounding errors, and the first stretch was halved for a small excess, which made the next one harder.
 * The two chains in time whose difference is the error estimate shared errors where rounding leaves some coefficients open, or where the series of a source converges slowly.
+* Own coordinates with several angles, such as `cos(phi)` and `cos(4*phi)`: common factors of the equations were not found. They stayed in them as high powers of the radius, which took minutes, and errors on the inner side hardly counted.
 * The energy method did not check whether its polynomials can follow the values that are given on a face.
 * A solution whose values are all below 1e-13 in its unit was taken for an exact series, whatever its error.
 * ODEs and DAEs whose unknowns differ a lot in size could be refused for a wrong reason, because start values were compared with the largest unknown.
 * A number too large for the exponential function during Newton's method ended the run with an error of Python.
+* Two plates that share an edge: the first one was computed alone, although it had only one condition of its own there and a plate needs two. It then stayed flat, and the result never converged.
+* Plates with a corner that is not held could be called converged although all fits agreed on a wrong deflection: no condition said that no force acts in that corner. Such results are now compared with the smallest energy.
 * The energy method took rounding errors on curved edges for conditions on the values at degrees above about 16, which bent the solution near the ends of such an edge.
 * Integrals over an edge that ends in a point where the slope is infinite, such as the current of a disc electrode, were wrong by several percent at high degrees, because one point was closer to that end than rounding allows.
 * Integrals over parts with corners between a straight and a curved edge left out a sliver, about 1e-8 of the area.
 * In models of time only, known functions such as `exp(-time)` lost their last terms in steps longer than one time unit, the same in every run, so that the error estimate did not show it.
+* The search for an exact series took longer than the solution itself if a coefficient has hundreds of terms, or if the coefficients of the series are long fractions with powers of pi.
 * Eigenvalues of equations of higher order, as for beams, lost up to five digits when the matrices were taken apart.
 * A singular value decomposition that did not converge ended the run.
 * STEP parts with a face whose plane is described by a point far away from the part could not be solved.
@@ -86,10 +92,12 @@
 * In 3D parts that fill little of their bounding box, the energy lost half of its digits.
 * A temperature that loads an elastic body made up of parts was solved together with the displacements, and not at all if the load was nonlinear.
 * Loads in the interior of parts were cut off at twice the degree of the polynomials.
+* The energy method cut off loads in boxes at the degree of the polynomials. For a load with a pole near the box, what was left could be several times as large as the load itself, and results no longer improved with the degree.
 * The time limit was looked at between two degrees only, so a long step could not be ended.
 * On slow computers the boundary fits could use up the time before Ritz's method was tried.
 * High degrees in one coordinate lost their digits; they are now computed with Legendre polynomials.
 * Integrals over round 3D bodies are exact, and large whole numbers in exact expressions and in coordinate maps no longer stop the evaluation.
+* A sum or product of several hundred terms in one line ended in Python's `RecursionError`. Its length no longer matters.
 * Exponentials, sines and cosines in Taylor series of a degree above 170 stopped with an overflow.
 * `--plot` stopped with an error for vibration modes.
 * The result `unique` was reported for nonlinear problems with several solutions, and `start=` was ignored when an exact series existed.

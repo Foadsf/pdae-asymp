@@ -3144,7 +3144,18 @@ class _Reduced:
 
 
 def _solve_block(
-    s: _Setup, a: _Ansatz, extra, block: _Block, boundary: list, c, q, cfg: TaylorConfig, deadline: float, about=None, unsure=None
+    s: _Setup,
+    a: _Ansatz,
+    extra,
+    block: _Block,
+    boundary: list,
+    c,
+    q,
+    cfg: TaylorConfig,
+    deadline: float,
+    about=None,
+    unsure=None,
+    patience: int = 40,
 ):
     """Coefficients of the unknowns of one block, by Newton's method; one step if the equations are linear in them.
 
@@ -3191,7 +3202,7 @@ def _solve_block(
             boundary.append(_Reduced(*energy.fewer(b.project(main), b.project(f))))
     while True:
         iteration += 1
-        if iteration > 40:
+        if iteration > patience:
             raise SolveFailure("the Newton iteration for the coefficients did not converge")
         tick()
         if whole:  # functions for holes and corners exist only for equations that are linear inside
@@ -3346,9 +3357,10 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
     inside = [b for p in s.parts or [s] if p.pointwise for b in _residual_points(p, degree)]
     parameters = nullity = iterations = 0
     defect, unsure = 0.0, {}
+    patience = 12 if plain else 40  # a stretch of a chain that takes many steps is better made shorter
     for block in s.blocks:
         boundary = [b for b in everything if any(b.eq is e for e in block.conditions)] + inside
-        c, q, *numbers = _solve_block(s, a, extra, block, boundary, c, q, cfg, deadline, about, unsure)
+        c, q, *numbers = _solve_block(s, a, extra, block, boundary, c, q, cfg, deadline, about, unsure, patience)
         parameters, nullity = parameters + numbers[0], nullity + numbers[1]
         iterations, defect = max(iterations, numbers[2]), max(defect, numbers[3])
     fit = _Fit(a, extra, c, q, 0.0, defect, parameters, nullity, iterations)

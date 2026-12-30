@@ -540,14 +540,16 @@ def cleared(residual: sp.Expr, system: CoordinateSystem) -> sp.Expr:
 
     A factor that all terms share, such as the metric in the Laplace equation, is left out as well.
     """
-    own = set(system.symbols)
+    own, unknown = set(system.symbols), sp.core.function.AppliedUndef
     if system.name == "cartesian" or not residual.free_symbols & own:
         return residual
+    # Known values may already stand at their place, as in `at(r = 1): T := x`.
+    residual = residual.replace(lambda e: isinstance(e, sp.Subs) and not e.has(unknown), lambda e: e.doit())
     parts: dict[sp.Expr, list[sp.Expr]] = {}
     for term in sp.Add.make_args(sp.expand(residual)):
         known, rest = [], []
         for f in sp.Mul.make_args(term):
-            known_one = f.is_number or f.free_symbols & own and not f.has(sp.core.function.AppliedUndef, sp.Derivative)
+            known_one = f.is_number or f.free_symbols & own and not f.has(unknown, sp.Derivative)
             (known if known_one else rest).append(f)
         parts.setdefault(sp.Mul(*rest), []).append(sp.Mul(*known))
     found = {rest: sp.fraction(system._simple(sp.Add(*known))) for rest, known in parts.items()}

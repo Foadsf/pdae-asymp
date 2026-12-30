@@ -486,6 +486,13 @@ def test_given_conditions_of_a_disk_with_assignments(conditions):
     assert conditions_of(model) == conditions_of(with_equals) != []
 
 
+def test_known_values_are_evaluated_before_common_factors_are_removed():
+    s, (r, phi) = system_of("polar"), sp.symbols("a b", real=True)
+    u = sp.Function("u")(r, phi)
+    residual = cleared(u - sp.Subs(r * sp.cos(phi), r, 1), s)
+    assert not residual.has(sp.Subs) and sp.simplify(residual - (u - sp.cos(phi))) == 0
+
+
 def test_given_conditions_on_the_faces_of_a_part_in_other_coordinates(tmp_path):
     flat_part(tmp_path, SECTOR, SIDES)
     conditions = "on(P.inner): T := 0; on(P.outer): T := 1; on(P.low): pder(T, n) := 0; on(P.high): nder(T) := 0;"

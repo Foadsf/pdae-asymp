@@ -284,7 +284,9 @@ class Edges:
             start += len(vertex.shapes)
         return out
 
-    def _values(self, edge: Edge, sector: Sector, p: float, factor: complex, many: int, orders: tuple, x: np.ndarray, made: dict) -> np.ndarray:
+    def _values(
+        self, edge: Edge, sector: Sector, p: float, factor: complex, many: int, orders: tuple, x: np.ndarray, made: dict
+    ) -> np.ndarray:
         """The derivative of the functions with one power p, for the degrees 0 to many - 1 along the edge."""
         if not made:
             t, z = edge.coordinates(x, sector.turn)
@@ -295,11 +297,11 @@ class Edges:
         # A derivative in x, y or z is a sum of those with respect to t, conj(t) and z.
         weights = {(0, 0, 0): 1.0 + 0j}
         for k, order in enumerate(orders):
-            across = complex(*edge.frame[:2, k]) * np.conj(sector.turn) / edge.half
+            across, along = complex(*edge.frame[:2, k]) * np.conj(sector.turn) / edge.half, edge.frame[2, k] / edge.half
             for _ in range(order):
                 following: dict[tuple, complex] = {}
                 for (a, b, c), w in weights.items():
-                    for key, v in (((a + 1, b, c), across), ((a, b + 1, c), np.conj(across)), ((a, b, c + 1), edge.frame[2, k] / edge.half)):
+                    for key, v in (((a + 1, b, c), across), ((a, b + 1, c), np.conj(across)), ((a, b, c + 1), along)):
                         following[key] = following.get(key, 0.0) + w * v
                 weights = following
         power, total = t**p, np.zeros((len(x), many), complex)
@@ -324,7 +326,8 @@ class Edges:
             if sector is None or not size:
                 continue
             p, factors = edge.shapes[j]
-            local = [sum(sp.Float(f) * (v - sp.Float(o)) for f, v, o in zip(row, x, edge.middle) if f) / sp.Float(edge.half) for row in edge.frame]
+            shifted = [v - sp.Float(o) for v, o in zip(x, edge.middle)]
+            local = [sum(sp.Float(f) * v for f, v in zip(row, shifted) if f) / sp.Float(edge.half) for row in edge.frame]
             c, d = sp.Float(sector.turn.real), sp.Float(sector.turn.imag)
             re, im = c * local[0] + d * local[1], c * local[1] - d * local[0]
             rr, v, z = re**2 + im**2, sp.atan2(im, re), local[2]
@@ -438,7 +441,7 @@ class Vertex:
         orders become one product of matrices with their coefficients.
         """
         out, x = np.zeros((len(x), len(self.shapes))), (x - self.at) / self.size
-        for k, (turn, orders, *_) in enumerate(self.pieces.get(jet.field, [])):
+        for k, (turn, *_) in enumerate(self.pieces.get(jet.field, [])):
             r, beside, s = _polar(x, turn)
             waves = np.polynomial.chebyshev.chebvander(2 * s / WIDEST - 1, NODES - 1)
             first, log = np.zeros_like(out), np.log(beside)
@@ -499,7 +502,8 @@ def _faces(p) -> list[tuple[np.ndarray | None, np.ndarray, list, object]]:
     if not p.geometry:
         for k in range(3):
             for end, sign in ((p.lo[k], -1.0), (p.hi[k], 1.0)):
-                out.append((sign * np.eye(3)[k], np.where(np.arange(3) == k, end, p.centre), [e for e in p.conditions if _on_side(p, e, k, end)], None))
+                given = [e for e in p.conditions if _on_side(p, e, k, end)]
+                out.append((sign * np.eye(3)[k], np.where(np.arange(3) == k, end, p.centre), given, None))
         return out
     place = np.argsort([p.names.index(n) for n in p.geometry.coord_names])
     for patch in p.geometry.patches:
@@ -656,7 +660,8 @@ def _degrees(vertex: Vertex, rows: list, inside: list, limit: float) -> list[tup
     series = np.tensordot(change, samples, axes=(1, 0))
 
     def between(degree: float) -> tuple[np.ndarray, np.ndarray]:
-        both = np.tensordot(np.polynomial.chebyshev.chebvander(np.array([2 * degree / limit - 1]), many - 1)[0], series, axes=(0, 0))
+        terms = np.polynomial.chebyshev.chebvander(np.array([2 * degree / limit - 1]), many - 1)[0]
+        both = np.tensordot(terms, series, axes=(0, 0))
         return both[:split], both[split:]
 
     def smallest(degree: float, whole: bool = False):
@@ -688,7 +693,8 @@ def _degrees(vertex: Vertex, rows: list, inside: list, limit: float) -> list[tup
             below, above = smallest(degree - step), smallest(degree + step)
             guess = degree - step + 2 * step * below / (below + above)
             value = smallest(guess)
-            degree, least = min(((degree, least), (guess, value), (degree - step, below), (degree + step, above)), key=lambda q: q[1])
+            tried = (degree, least), (guess, value), (degree - step, below), (degree + step, above)
+            degree, least = min(tried, key=lambda q: q[1])
             step = min(0.5 * step, max(3 * least * step / (below + above), 2e-10))  # the distance that is left, and some more
         if abs(degree - round(degree)) < 1e-6:
             degree = float(round(degree)) + 1e-9
@@ -699,7 +705,7 @@ def _degrees(vertex: Vertex, rows: list, inside: list, limit: float) -> list[tup
 
 
 def _ordinary(vertex: Vertex, degree: float, c: np.ndarray, inside: list) -> bool:
-    """Whether a function consists of polynomials and of the functions of the edges, as at the end of an edge on a straight wall."""
+    """Whether a function consists of polynomials and functions of the edges, as at the end of an edge on a straight wall."""
     keep = np.zeros(vertex.count, bool)
     for pieces in vertex.pieces.values():
         for _, orders, factors, place in pieces:

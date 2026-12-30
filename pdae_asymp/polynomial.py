@@ -2028,7 +2028,7 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None, sharp: bool = Fa
 
 
 def _crowded(n: int) -> tuple[np.ndarray, np.ndarray]:
-    """Points and weights on [-1, 1] for functions like powers of the distance to the ends: near these it is the fourth power of s."""
+    """Points and weights on [-1, 1] for functions like powers of the distance to the ends, which is like s^4 there."""
     s, w = _gauss(0.0, 1.0, n)
     return 2 * s**4 * (35 - 84 * s + 70 * s**2 - 20 * s**3) - 1, 280 * (s * (1 - s)) ** 3 * w
 

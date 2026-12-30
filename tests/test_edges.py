@@ -54,9 +54,11 @@ def test_two_materials_have_a_power_of_their_own(problems) -> None:
 
 def test_cubes_without_an_inward_edge_have_no_such_functions() -> None:
     text = (ELMER / "angle3d.pmo").read_text(encoding="utf-8")
-    keep = [line for line in text.splitlines() if not any(f"({k}" in line or f" {k.lower()}(" in line or f" {k} =" in line for k in "CD")]
+    others = [mark for k in "CD" for mark in (f"({k}", f" {k.lower()}(", f" {k} =")]
+    keep = [line for line in text.splitlines() if not any(mark in line for mark in others)]
     text = "\n".join(line for line in keep if "pder(c" not in line and "pder(d" not in line and "x1): a" not in line)
-    s = _Regions(parse_modelica_source(text.replace("boundary algorithm", "boundary algorithm\n on(A.x1): pder(a,n) := 0;"), base_dir=ELMER))
+    text = text.replace("boundary algorithm", "boundary algorithm\n on(A.x1): pder(a,n) := 0;")
+    s = _Regions(parse_modelica_source(text, base_dir=ELMER))
     assert len(s.parts) == 2 and not s.sharp_edges
 
 

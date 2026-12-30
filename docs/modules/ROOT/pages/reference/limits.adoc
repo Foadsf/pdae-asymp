@@ -38,7 +38,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Finite volumes
 
 |3D bodies with inward edges
-|Refused as one part. Cut into parts that are joined by conditions, errors of 1e-2 to 1e-3. All parts together may have about 7000 coefficients: the xref:elmer.adoc[thermal actuator] has 26 boxes with three displacements each
+|Refused as one part. They can be cut into parts that are joined by conditions, best so that every inward edge ends where the parts around it end; the row on edges in 3D tells how accurate that is. All parts together may have about 7000 coefficients: the xref:elmer.adoc[thermal actuator] has 26 boxes with three displacements each
 |Finite elements
 
 |3D bodies with faces other than planes, cylinders, cones and spheres
@@ -46,7 +46,7 @@ The pages about xref:elmer.adoc[Elmer] and xref:comsol.adoc[COMSOL] show it on c
 |Finite elements
 
 |Edges in 3D between different conditions or materials, and edges that turn inwards
-|Slow convergence, errors of 1e-2 to 1e-3, and estimates of up to 0.34: xref:collections.adoc#why-tolerances-are-missed[the reason for most missed tolerances]
+|Straight edges between flat faces are described by xref:reference/method.adoc#edges-in-3d[functions of their own] if every equation of the model reads `a*(u_xx + u_yy + u_zz) = f` with a constant `a`. Errors of 1e-5 and less are then possible. In all other cases convergence is slow, with errors of 1e-2 to 1e-3 and estimates of up to 0.34: in elastic bodies, for waves, for heat with a source that depends on another unknown, along round edges, and where the values themselves jump at an edge. That is xref:collections.adoc#why-tolerances-are-missed[the reason for most missed tolerances]
 |Finite elements with local refinement
 
 |Corners between two elastic materials; in boxes also corners in equations with variable coefficients or transport (first derivatives)
@@ -139,7 +139,7 @@ It is not a proven bound. How good it is was measured on problems whose solution
 include::partial$error-estimates.adoc[]
 
 * *A large ratio* is normal for smooth solutions. Their error falls by orders of magnitude from one degree to the next, and what the program reports is about the error of the degree before the last.
-* *Two runs of 526 are below 1.* A thin layer with 100 Chebyshev polynomials, which are too few for it, is reported with an error of 100 % and is off by 500 %. A slope with an error of 2.9e-11 is reported with 2.7e-11. Before version 0.2.0, 83 runs were below 1, the worst by a factor of a million for an unknown and 3000 for an integral.
+* *Two runs of 556 are below 1.* A thin layer with 100 Chebyshev polynomials, which are too few for it, is reported with an error of 100 % and is off by 500 %. A slope with an error of 2.9e-11 is reported with 2.7e-11. Before version 0.2.0, 83 runs were below 1, the worst by a factor of a million for an unknown and 3000 for an integral.
 * *Long times with powers.* All 20 problems of this kind reach a tolerance of 1 %, and 16 of them 1e-6. A narrow pulse that travels through the domain does not reach 1e-4, and a pole that passes close to it and a solution with a square root do not reach 1e-6, because rounding grows with the powers of their sources. These runs are reported as `not_converged`. One nonlinear front ends without a result below 1 %. With `--basis chebyshev` the pulse and the pole reach 1e-6.
 * *Eigenvalues on free-form outlines* are not in the table, as no exact ones are known. Their estimates scatter: for the xref:tutorials/vibrations.adoc[guitar] one value is reported with an error of 5e-4 and changes by 4e-3 at a higher degree.
 * *An error of 1 or more* means that nothing is known about the solution. The true error can be larger still. The number ends at 100.

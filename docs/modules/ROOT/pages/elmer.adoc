@@ -39,7 +39,7 @@ video::step-flow.mp4[poster=step-flow-still.webp,opts="autoplay,loop,muted",titl
 === Where the numbers differ
 
 * *Pentagon, silicon beam and perforated plate.* Elmer's values come from one mesh each.
-For the plate two different methods of this program approach the ratio from below (0.9761) and from above (0.9769).
+For the plate this program gives 0.97654 with an estimated error of 3e-5. The field is infinite along the edges of the hole, and xref:reference/method.adoc#edges-in-3d[exact functions] describe it there.
 For the beam the values can only be too high, in both programs, and the ones here are lower.
 * *Waveguide.* The reflection here is a third of Elmer's.
 The model loses no power, and a separate finite difference calculation gives 0.0126, 0.0105 and 0.0099 on finer and finer grids.

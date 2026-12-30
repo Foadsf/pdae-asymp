@@ -135,10 +135,12 @@ def elmer() -> None:
     export(flat(rectangle(0, 0, 1, 1)), "square", sides)
     export(flat(outline([(0, 2), (5, 2), (5, 0), (5.5, 0), (5.5, 4.5), (5, 4.5), (5, 2.5), (0, 2.5)])), "crossing",
            ("wall", "wall", "bottom", "wall", "top", "wall", "wall", "left"))  # fmt: skip
-    # A quarter of a unit cell of a perforated plate, in mm: gap, hole and the space above, in boxes.
-    cell = {"gap_a": (0, 0, 0, 1.5, 1.5, 1), "gap_b": (1.5, 0, 0, 5, 5, 1), "gap_c": (0, 1.5, 0, 1.5, 5, 1),
-            "hole": (0, 0, 1, 1.5, 1.5, 2.5), "top_a": (0, 0, 2.5, 1.5, 1.5, 7.5), "top_b": (1.5, 0, 2.5, 5, 5, 7.5),
-            "top_c": (0, 1.5, 2.5, 1.5, 5, 7.5)}  # fmt: skip
+    # A quarter of a unit cell of a perforated plate, in mm: gap, hole and the space above, in boxes that end where the
+    # edges of the hole end.
+    cell = {"gap_a": (0, 0, 0, 1.5, 1.5, 1), "gap_b": (1.5, 0, 0, 5, 1.5, 1), "gap_c": (0, 1.5, 0, 1.5, 5, 1),
+            "gap_d": (1.5, 1.5, 0, 5, 5, 1), "hole": (0, 0, 1, 1.5, 1.5, 2.5),
+            "top_a": (0, 0, 2.5, 1.5, 1.5, 7.5), "top_b": (1.5, 0, 2.5, 5, 1.5, 7.5),
+            "top_c": (0, 1.5, 2.5, 1.5, 5, 7.5), "top_d": (1.5, 1.5, 2.5, 5, 5, 7.5)}  # fmt: skip
     for name, (x0, y0, z0, x1, y1, z1) in cell.items():
         box = cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
         export(box, name, ("x0", "x1", "y0", "y1", "z0", "z1"))

@@ -122,9 +122,9 @@ The values in the third column are the approximate formulas that the tutorial co
 |0.965
 |0.977
 |+1.2 %
-|1e-01
-|1e-01, tolerance not reached
-|278
+|3e-05
+|3e-05, tolerance not reached
+|623
 
 .2+|GUI 14
 .2+|xref:attachment$elmer/wire.pmo[Wire with alternating current]
@@ -261,11 +261,11 @@ Temperature only; the ice flow follows a power law and is not solved.
 Elmer prints no number.
 |largest value
 |
-|1.960
+|1.956
 |
-|2e-02
-|2e-02, tolerance not reached
-|92
+|3e-06
+|3e-06, tolerance not reached
+|905
 
 |GUI 30
 |xref:attachment$elmer/crossing.pmo[Channels of a chip] + 

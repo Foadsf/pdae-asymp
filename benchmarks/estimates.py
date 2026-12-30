@@ -291,6 +291,69 @@ def chains() -> dict[str, Problem]:
     return {f"chain:{name}": Problem(*made, tags, tols=tols) for name, (made, tags) in given.items()}
 
 
+CUBES = {"a": (0, 0, 0), "b": (0, 1, 0), "c": (1, 0, 0)}  # the parts angle_a, angle_b and angle_c of the site
+MATERIAL = 10.0  # conductivity of the cube a, compared with that of b and c
+
+
+def beside_edge(names: str, exact: str, given: dict[str, str], source: str = "0", factor: float = 1.0) -> tuple[str, dict]:
+    """Cubes that meet in an edge. `given` holds conditions on some faces; on all others the exact values are given.
+
+    `exact` may contain X{name}, which stands for a different expression in every cube.
+    """
+    text, inner, rows, known = "", "", "", ""
+    own = {n: exact if isinstance(exact, str) else exact[n] for n in names}
+    for n in names:
+        text += f'geometry {n.upper()} = transclude("{n}.step", coords=(x, y, z)); field Real {n}({n.upper()}); '
+        inner += f"pder({n}, x, 2) + pder({n}, y, 2) + pder({n}, z, 2) = {source};"
+        for k, axis in enumerate("xyz"):
+            for end in (0, 1):
+                face, there = f"{n.upper()}.{axis}{end}", tuple(v + (2 * end - 1) * (i == k) for i, v in enumerate(CUBES[n]))
+                other = next((m for m in names if CUBES[m] == there), None)
+                if other and end:
+                    size = {"a": factor}
+                    rows += f"on({face}): {n} = {other}; on({face}): {size.get(n, 1.0)}*pder({n}, n) = {size.get(other, 1.0)}*pder({other}, n);"
+                elif not other:
+                    known += f"on({face}): " + given.get(face, f"{n} := {own[n]}") + ";"
+    space = {"sqrt": np.sqrt, "atan2": np.arctan2, "exp": np.exp, "sin": np.sin, "cos": np.cos, "sinh": np.sinh}
+    f = {n: eval("lambda x, y, z: " + e.replace("^", "**"), space) for n, e in own.items()}  # noqa: S307
+    return model(text, inner, f"{rows} boundary algorithm {known}"), f
+
+
+def bessel(p: float, square: float, rr: str) -> str:
+    """Gamma(p + 1) (2 / k)^p r^-p I_p(k r) for k^2 = `square` as a polynomial in r^2; J_p if `square` is negative."""
+    out = "1"
+    for j in range(14, 0, -1):
+        out = f"(1 + ({square / 4 / (j * (p + j))!r})*({rr})*{out})"
+    return out
+
+
+def along_edges() -> dict[str, Problem]:
+    """Infinite slopes along a straight edge, where sizes vary along it."""
+    from scipy.optimize import brentq
+
+    flat, inner = "((y - 1)^2 + z^2 + 1e-300)", "((x - 1)^2 + (y - 1)^2 + 1e-300)"
+    turn = "atan2((x - y)/sqrt(2), (2 - x - y)/sqrt(2))"  # from the bisector of the cube a
+    half = f"sin(0.5*atan2(z, 1 - y))*sinh(2*sqrt{flat})/{flat}^0.25*cos(2*x)"
+    pole = "1/sqrt((x + 0.4)^2 + (y - 0.7)^2 + (z + 0.5)^2)"
+    slope = "-(z + 0.5)/((x + 0.4)^2 + (y - 0.7)^2 + (z + 0.5)^2)^1.5"
+    third = f"{inner}^{1 / 6!r}*sin({turn}/3 + pi/4)*exp(1.5*z)*{bessel(1 / 3, -2.25, inner)}".replace("pi", repr(PI))
+    lead = f"{inner}^{1 / 3!r}*sin(2/3*{turn})"
+    loaded = f"{lead}*cos(3*z)*{bessel(2 / 3, 9.0, inner)} - ((x - 1)^2 + (y - 1)^2)/4"
+    p = brentq(lambda p: np.tan(p * PI / 4) * np.tan(p * PI / 2) - MATERIAL, 0.1, 0.999)
+    c = float(np.sin(p * PI / 4) / np.cos(p * PI / 2))
+    size = f"{inner}^{p / 2!r}*cos(2*z)*{bessel(p, 4.0, inner)}"
+    two = {"a": f"sin({p!r}*{turn})*{size}", "c": f"{c!r}*cos({p!r}*({0.75 * PI!r} - {turn}))*{size}", "b": f"-{c!r}*cos({p!r}*({0.75 * PI!r} + {turn}))*{size}"}
+    zero = lambda *faces: {f: f"pder({f[0].lower()}, n) := 0" for f in faces}  # noqa: E731
+    tags, tols = "3D STEP joined parts edges", (1e-2, 1e-4, 1e-7)
+    return {f"edge:{name}": Problem(*beside_edge(*args), tags, "cubes", tols=tols, degrees=(5, 9), together=tuple(args[0])) for name, args in {
+        "value beside slope": ("ab", half, {"A.z0": "a := 0", **zero("B.z0")}),
+        "value beside slope, pole": ("ab", f"{half} + {pole}", {"A.z0": f"a := {pole.replace('z', '0')}", "B.z0": f"pder(b, n) := -({slope.replace('z', '0')})"}),
+        "inward, value and slope": ("abc", third, {"B.x1": "b := 0", **zero("C.y1")}),
+        "inward, source": ("abc", loaded, zero("B.x1", "C.y1"), "-1"),
+        "two materials": ("abc", two, zero("B.x1", "C.y1"), "0", MATERIAL),
+    }.items()}  # fmt: skip
+
+
 def problems() -> dict[str, Problem]:
     from coordinate_cases import PIPE_FLAT, PIPE_RADIAL, lame
     from series_cases import CASES as SERIES
@@ -556,7 +619,7 @@ def problems() -> dict[str, Problem]:
             model("eigenvalue Real k; " + X + "field Real u(x);", "pder(u, x, 2) + k*u = 0;", "u(0) = 0; u(1) = 0;"),
             {"values": lambda: [(PI * n) ** 2 for n in range(1, 30)]}, "1D Chebyshev eigenvalues", options={"basis": "chebyshev"}, degrees=(12,)),
     }  # fmt: skip
-    return out | uneven() | chains()
+    return out | uneven() | chains() | along_edges()
 
 
 def parts() -> dict[str, dict[str, str]]:
@@ -567,7 +630,9 @@ def parts() -> dict[str, dict[str, str]]:
         [("low", "a", "b"), ("outer", "b", "c", 4.0), ("left", "d", "c"), ("inner", "a", "d", 2.0)],
     )
     one = {"disk": DISK, "ring": RING, "corner": CORNER, "ball": BALL}
-    return {k: {"part.step": v} for k, v in one.items()} | {"quarter": {"part.step": QUARTER, "outer.step": outer}}
+    site = ROOT / "docs/modules/ROOT/attachments/elmer"
+    cubes = {f"{n}.step": (site / f"angle_{n}.step").read_text() for n in CUBES}
+    return {k: {"part.step": v} for k, v in one.items()} | {"cubes": cubes, "quarter": {"part.step": QUARTER, "outer.step": outer}}
 
 
 def places(m, names: tuple[str, ...], late: float, only: str | None = None) -> dict[str, np.ndarray]:
@@ -626,6 +691,11 @@ def compared(p: Problem, m, evaluate) -> dict[str, float]:
     return {n: g / (whole if n in p.together else sizes[n]) for n, g in gaps.items()}
 
 
+def _quad(f) -> float:
+    x, w = np.polynomial.legendre.leggauss(60)
+    return 0.5 * float(w @ f(0.5 * (x + 1)))
+
+
 def derived() -> dict[str, dict]:
     """Quantities that contain derivatives, integrals or both, with their exact values."""
     from coordinate_cases import LA, MU, lame
@@ -667,6 +737,8 @@ def derived() -> dict[str, dict]:
                                4 * np.exp(4 * np.cos(4 * around)) * np.cos(4 * np.sin(4 * around)))},
         "series:chebyshev runge": {"slope": (lambda s: s.evaluate("pder(u, x)", x=2 * line - 1), -50 * (2 * line - 1) / (1 + 25 * (2 * line - 1) ** 2) ** 2)},
         "series:sine load": {"slope": (lambda s: s.evaluate("pder(u, x)", x=line), 0.5 - line)},
+        "edge:value beside slope": {"flux next to the edge": (lambda s: s.integral("on(A.z0): pder(a, n)"), -0.25 * np.sin(2) * _quad(
+            lambda v: np.sinh(2 * v**4) * v**-6 * 4 * v**3))},
         "space:fluxes": {"flux through a side": (lambda s: s.integral("at(x = 1): pder(u, x)"), np.sqrt(5) * np.exp(np.sqrt(5)) * np.sin(1) * np.sin(2) / 2)},
     }  # fmt: skip
 
@@ -782,7 +854,7 @@ def summary(rows: list[dict]) -> None:
         print(f"{kind:<15} {len(v):>4} runs, below 1: {np.sum(v < 1):>3}, smallest {v.min():.2g} ({min(found)[1]}), median {np.median(v):.3g}, largest {v.max():.3g}")
 
 
-GROUPS = {"line": "One coordinate", "plane": "Two coordinates, boxes", "part": "STEP parts", "space": "Three coordinates", "round": "Other coordinate systems",
+GROUPS = {"line": "One coordinate", "plane": "Two coordinates, boxes", "part": "STEP parts", "space": "Three coordinates", "edge": "Edges in 3D", "round": "Other coordinate systems",
           "time": "ODEs and DAEs", "field": "PDEs in time", "chain": "Long times, chains of powers", "series": "Fourier, Chebyshev and other series"}  # fmt: skip
 
 

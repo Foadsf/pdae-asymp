@@ -1349,16 +1349,16 @@
   ]
  },
  "studio:bath": {
-  "status": "not_converged",
-  "error": 0.1714687485433625,
-  "seconds": 224.2,
-  "degree": 12,
+  "status": "converged",
+  "error": 0.0019982580636261032,
+  "seconds": 287.6,
+  "degree": 8,
   "expansions": 1,
   "values": [
-   14.8421219472163
+   14.788398243902055
   ],
   "errors": [
-   0.1714687485433625
+   0.007429226162895299
   ]
  },
  "studio:benchmark": {

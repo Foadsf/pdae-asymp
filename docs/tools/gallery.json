@@ -1148,7 +1148,7 @@
    "y",
    "z"
   ],
-  "status": "not_converged"
+  "status": "converged"
  },
  "studio:benchmark": {
   "shows": "f",

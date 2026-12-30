@@ -31,7 +31,7 @@ import scipy.linalg as sla
 from scipy.signal import fftconvolve
 import sympy as sp
 
-from . import elastic, energy
+from . import edges, elastic, energy
 from .ast_nodes import ModelSpec
 from .coordinates import in_own_coordinates, share_coordinates
 from .geometry import _inside_loops
@@ -151,6 +151,9 @@ class _Setup:
     minimum = False  # whether the solution makes an energy as small as possible
     onset = False  # whether the functions for contradicting start values are in use
     spare: Mapping[str, list[Corner]] = {}  # corners of a box that are not in use yet
+    edges: list[edges.Edge] = []  # edges of bodies along which slopes are infinite, once their functions are in use
+    vertices: list[edges.Vertex] = []  # the points in which they meet
+    sharp_edges: list[edges.Edge] = []  # those that are not in use yet
 
     def __init__(self, model: ModelSpec, region: str | None = None) -> None:
         self.model = model
@@ -221,6 +224,7 @@ class _Setup:
         # Whether mean squares can be taken over the part itself instead of the box around it.
         self.on_part = self.geometry is not None and len(self.names) == len(self.geometry.coord_names)
         self.on_part = self.on_part and (len(self.names) == 2 or _volume_quadrature(self.geometry, 2) is not None)
+        self.sharp_edges = edges.find(self) if region is None else []
 
     def compared(self, name: str) -> np.ndarray:
         """The points at which two results for an unknown are compared, see `place_probes`."""
@@ -475,7 +479,11 @@ class _Setup:
         return ref is not None and any(p is patch for p in self.geometry.resolve_selector(ref.selector))
 
     def add_corners(self) -> bool:
-        """Use the functions for the corners of a box from now on; False if there are none."""
+        """Use the functions for the corners of a box, or for the edges of bodies, from now on; False if there are none."""
+        if self.sharp_edges:
+            self.edges, self.sharp_edges = self.sharp_edges, []
+            self.vertices = edges.meet(self, self.edges)
+            return True
         self.corners, self.spare = self.spare or self.corners, {}
         self.arcs, self.waiting = self.waiting or self.arcs, []
         if not self.corners and not self.arcs:
@@ -843,6 +851,7 @@ class _Regions(_Setup):
         self.geometry, self.clock, self.eigenvalue = None, None, 0.0
         self.blocks = self._groups()
         self.same = self._continued()
+        self.sharp_edges = edges.find(self)
 
     def _continued(self) -> dict[str, set[str]]:
         """For every unknown its vector and all that continue it in other parts, where a condition makes values equal."""
@@ -1900,8 +1909,10 @@ def _slack(geometry, patch, moment: dict | None) -> float:
     return 1e-12 * extent * float(np.sqrt(sum(np.broadcast_to(v, len(corners)) ** 2 for v in found)).max())
 
 
-def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndarray, np.ndarray] | None:
+def _trimmed_face(geometry, patch, n: int, moment: dict | None, sharp: bool = False) -> tuple[np.ndarray, np.ndarray] | None:
     """Points and weights in the parameters of a face, between its exact edges with the other faces.
+
+    With `sharp` the function may be infinite along straight edges of a flat face, like a power above -1 of the distance.
 
     Along the straight lines of a plane, cylinder or cone the equations of the other faces are quadratic.
     Along the parallels of a sphere their roots are found by bisection.
@@ -1987,6 +1998,10 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
     steep = [climbs(p, q) for p, q in used]
     tall = max((v for _, v in steep), default=1.0)
     g, gw = np.polynomial.legendre.leggauss(n)
+    sharp = sharp and patch.kind == "PLANE"
+    if sharp:
+        g, gw = _crowded(n + 16)
+        n = len(g)
     points, weights = [], []
     radius = 0.0 if patch.kind == "PLANE" else _radius(patch, 0.5 * sum(patch.param_ranges[1]), moment)
     for (p, q), (climb, _) in zip(used, steep):
@@ -2000,6 +2015,8 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
             angle, w = _gauss(0.0, np.pi, many)
             at = 0.5 * (p + q) - 0.5 * (q - p) * np.cos(angle)
             w = w * 0.5 * (q - p) * np.sin(angle)
+            if sharp:
+                at, w = 0.5 * (p + q) + 0.5 * (q - p) * g, 0.5 * (q - p) * gw
         cuts, inside, _ = intervals(at)
         for start, end, use in zip(cuts, cuts[1:], inside):
             size = (end - start)[use]
@@ -2008,6 +2025,12 @@ def _trimmed_face(geometry, patch, n: int, moment: dict | None) -> tuple[np.ndar
             points.append(np.column_stack([np.repeat(at[use], n), (start[use][:, None] + 0.5 * size[:, None] * (g + 1)).ravel()]))
             weights.append(np.outer(w[use] * 0.5 * size, gw).ravel())
     return np.vstack(points), np.concatenate(weights)
+
+
+def _crowded(n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Points and weights on [-1, 1] for functions like powers of the distance to the ends, which is like s^4 there."""
+    s, w = _gauss(0.0, 1.0, n)
+    return 2 * s**4 * (35 - 84 * s + 70 * s**2 - 20 * s**3) - 1, 280 * (s * (1 - s)) ** 3 * w
 
 
 _ALONG = 0.5 - 0.5 * np.cos(np.pi * (np.arange(7) + 0.02) / 6.04)  # from one end of an interval to the other
@@ -2114,15 +2137,15 @@ def _patch_quadrature(
     dim = len(patch.param_ranges)
     if dim == 2 and patch.kind in ("PLANE", "CYLINDRICAL_SURFACE", "CONICAL_SURFACE", "SPHERICAL_SURFACE"):
         kept = {} if moment else patch._compiled  # several conditions may hold on the same face
-        if ("points", n) not in kept:
-            trimmed = _trimmed_face(geometry, patch, n, moment)
+        if ("points", n, sharp) not in kept:
+            trimmed = _trimmed_face(geometry, patch, n, moment, sharp)
             if trimmed is not None:
                 s, w = trimmed
                 x, normals = patch.evaluate(s, moment)
                 trimmed = x, normals, w * _surface_element(patch, s, moment)
-            kept["points", n] = trimmed
-        if kept["points", n] is not None:
-            return tuple(v.copy() for v in kept["points", n])
+            kept["points", n, sharp] = trimmed
+        if kept["points", n, sharp] is not None:
+            return tuple(v.copy() for v in kept["points", n, sharp])
     axes = []
     ranges = [list(r) for r in patch.param_ranges]
     extent = max(hi - lo for lo, hi in geometry.bbox.values())
@@ -2485,7 +2508,8 @@ def _boundary(s: _Setup, degree: int, more: int = 0) -> list[_Boundary]:
                 parts.append((area[0], np.zeros((len(area[0]), 3)), area[1], ks))
             for patch in s.geometry.resolve_selector(ref.selector) if ref is not None and s.clock is None else []:
                 m = n if len(ks) == 2 else max(10, n)
-                x, normal, w = _patch_quadrature(s.geometry, patch, m, None, s.poles(), getattr(s, "sharp", False))
+                sharp = getattr(s, "sharp", False) and (len(ks) == 2 or bool(s.edges))
+                x, normal, w = _patch_quadrature(s.geometry, patch, m, None, s.poles(), sharp)
                 parts.append((x, np.pad(normal, ((0, 0), (0, 3 - normal.shape[1]))), w, ks))
         if ref is not None and s.clock is not None:
             out += _moving_boundary(s, eq, ref, n)
@@ -2765,7 +2789,10 @@ def _linearised(b: _Boundary, a: _Ansatz, extra, c, q, normalise: bool = True, f
         scale = sum(weights.values())
         b.weights = {n: float(w / scale) for n, w in weights.items()} if scale else {}
     main = sum(g[:, None] * m for g, m, j in zip(partials, mats, jets) if fields is None or j.field in fields)
-    side = sum(g[:, None] * m for g, m in zip(partials, more)) if extra.n else np.zeros((len(f), 0))
+    side = np.zeros((len(f), extra.n))
+    for g, m, j in zip(partials, more, jets):
+        if fields is None or j.field in fields:
+            side += g[:, None] * m
     tangent = sum(g * v for g, v, j in zip(partials, values, jets) if fields is None or j.field in fields)
     if s.parts:
         full = np.zeros((len(f), a.n))
@@ -2864,7 +2891,9 @@ class _Fit:
         a, s = self.ansatz, self.ansatz.s
         if s.parts:
             out = {}
-            for p, e, own, more in zip(a.parts, self.extra.parts, a.ranges, self.extra.ranges):
+            joint = isinstance(self.extra, edges.Edges)  # one set of functions for all parts
+            others = [(self.extra, slice(None))] * len(a.parts) if joint else zip(self.extra.parts, self.extra.ranges)
+            for p, own, (e, more) in zip(a.parts, a.ranges, others):
                 out |= _Fit(p, e, self.c[own], self.q[more], 0, 0, 0, 0, 1).to_sympy()
             return out
         xi = [(x - sp.Float(c)) / sp.Float(h) if c else x / sp.Float(h) for x, c, h in zip(s.symbols, s.centre, s.half)]
@@ -3339,6 +3368,8 @@ def _fit(s: _Setup, degree: int, cfg: TaylorConfig, previous: _Fit | None, deadl
     else:
         a = energy.Line(_Ansatz(s, degree)) if energy.Line.suits(s, degree) else _Ansatz(s, degree)
         extra = Onset(s, degree) if s.onset else Layers(s) if s.layers else _exact_functions(s, 0 if plain else degree)
+    if s.edges and not plain:
+        extra = edges.Edges(s, s.edges, s.vertices, degree)
     c, q, about = np.zeros(a.n), np.zeros(extra.n), None
     if not s.linear:
         if previous is None:
@@ -3413,7 +3444,7 @@ def _finish(s: _Setup, fit: _Fit, degree: int) -> _Fit:
         b.basis = None
         if b.eq.spec.whole:
             worst = abs(float(b.project(f)[0]))
-        elif s.corners and b.eq.order:  # a slope may be infinite in the corner itself
+        elif (s.corners or s.vertices) and b.eq.order:  # a slope may be infinite in the corner itself
             worst = float(np.sqrt(b.w @ f**2 / b.w.sum()))
         else:
             worst = float(np.max(np.abs(f), initial=0.0))
@@ -3515,16 +3546,21 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
             break
         expected = spent * (size / known) ** 2
         # A nonlinear law is far better served by its energy, if it has one; the first fit is a good start for it.
-        eager = not s.linear and energy.possible(s)
-        if previous is not None and not balanced and not cfg.degree and (eager or clock.monotonic() + expected > halfway):
+        # It has no functions for edges, though, and waits as long as these do well.
+        well = bool(s.sharp_edges) or bool(s.edges) and (len(history) < 2 or history[-1] <= 0.5 * history[-2])
+        eager = not s.linear and energy.possible(s) and not well
+        late = clock.monotonic() + expected > halfway and not well
+        if previous is not None and not balanced and not cfg.degree and (eager or late):
             ask_energy()  # while there is time for it, also on a slow computer
             if best is not None and (best[0] <= cfg.tol or eager and best[1].principle == "energy"):
                 break
         if best is not None and too_long(expected, deadline):
+            if s.edges and best[0] > max(0.01, cfg.tol) and not balanced and not cfg.degree:
+                ask_energy()  # the functions for edges did not help; the energy may do better in what is left
             break
         note(degree=degree)
         began = clock.monotonic()
-        reserve = 0.0 if balanced or cfg.degree or not energy.possible(s) else 0.3 * cfg.max_seconds
+        reserve = 0.0 if balanced or cfg.degree or s.edges or not energy.possible(s) else 0.3 * cfg.max_seconds
         try:
             fit = _fit(s, degree, cfg, previous, deadline - reserve)
         except Stopped as exc:
@@ -3574,6 +3610,16 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                     rest, before = fit.rest[k], previous.rest.get(k, 0.0)
                     share = min(share, change * min(rest / (before - rest) if rest < before else 20.0, 20.0))
                 errors[k] = max(errors[k], share)
+            if s.sharp_edges:
+                # If the slope is infinite, the best polynomials get closer like the power 2 p of the degree. The mean squares of
+                # errors in slopes cost one power of it. As for other rates, a third is taken off.
+                power = max((2 * min(p for e in s.sharp_edges for p, _ in e.shapes) - 1) * 2 / 3, 0.25)
+                rest = 1 / ((degree / degrees[-1]) ** power - 1)
+                errors = {k: max(v, rest * changes[-1][k]) for k, v in errors.items()}
+            for edge in s.edges:  # its functions belong to all unknowns around it together, and so do their errors
+                for _, factors in edge.shapes:
+                    linked = [k for k, f in factors.items() if f]
+                    errors |= dict.fromkeys(linked, max(errors[k] for k in linked))
             if best is not None and (best[1].principle != "energy" or max(errors.values()) < best[0]):
                 best = reconsidered(best, values, s.same)  # a minimum is only doubted by a fit that claims to be closer
             if rival:  # what the two methods disagree about is an error of the fit, however steady it looks
@@ -3598,7 +3644,8 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                     best = (max(errors.values()), fit, errors)
             if best[0] <= cfg.tol and not (cfg.degree and steps):
                 break
-            if (s.spare or s.waiting) and (not steps or len(history) >= 2 and pace > 0.1 * history[-2] and pace > 10 * cfg.tol):
+            far = bool(s.sharp_edges) or pace > 10 * cfg.tol
+            if (s.spare or s.waiting or s.sharp_edges) and (not steps or len(history) >= 2 and pace > 0.1 * history[-2] and far):
                 s.add_corners()
                 steps, history, previous, old, degrees, changes = list(ladder), [], None, None, [], []
                 continue
@@ -3611,7 +3658,7 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
                 left = len(ladder) - 1 - len(history)
                 if pace * (pace / history[-3]) ** (0.5 * left) > cfg.tol:
                     break
-            if slow and not balanced and not cfg.degree:
+            if slow and not balanced and not cfg.degree and not (s.edges and pace <= 0.5 * history[-2]):
                 ask_energy()
                 if best[0] <= cfg.tol:
                     break
@@ -3655,6 +3702,8 @@ def _increase_degree(model: ModelSpec, problem, cfg: TaylorConfig, impatient: bo
         info["arc_centres"] = len(s.arcs)
     if s.corners and fit.extra.n:
         info["corners"] = len({c.at for found in s.corners.values() for c in found})
+    if s.edges and fit.extra.n:
+        info["edges"], info["edge_terms"] = len(s.edges), fit.extra.n
     if s.layers:
         info["corner_terms"] = fit.extra.n
     if fit.iterations > 1:

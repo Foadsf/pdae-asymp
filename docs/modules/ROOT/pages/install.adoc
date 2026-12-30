@@ -30,8 +30,8 @@ On Linux and macOS, allow it to run first:
 
 [source,console]
 ----
-$ chmod +x pdae-asymp-0.2.0-linux-x86_64
-$ ./pdae-asymp-0.2.0-linux-x86_64 model.pmo
+$ chmod +x pdae-asymp-0.2.1-linux-x86_64
+$ ./pdae-asymp-0.2.1-linux-x86_64 model.pmo
 ----
 
 The files are not signed, so Windows and macOS warn when you open them for the first time.
@@ -60,7 +60,7 @@ Check that it works:
 [source,console]
 ----
 $ pdae-asymp --version
-pdae-asymp 0.2.0
+pdae-asymp 0.2.1
 ----
 
 If the command is not found, use `python -m pdae_asymp` instead.

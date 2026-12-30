@@ -5,6 +5,6 @@ model Cone "Series solution of y u_xx + u + y^3 u u_y + 1 = 0 whose exponents li
   field Real g(p, r, start=6);
 equation
   4*p^2*pder(g,p,2) - 6*p*pder(g,p) + 6*g + g*(2*r*pder(g,r) - g - p*pder(g,p)) + p*g + p^2*r = 0;
-boundary equation
-  g(0, r) = 6;
+boundary algorithm
+  g(0, r) := 6;
 end Cone;

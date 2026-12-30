@@ -14,9 +14,10 @@ model Tabulated "Electrolyte with an anode whose current follows a table; microm
   field Real p(x, y);
 equation
   pder(p,x,2) + pder(p,y,2) = 0;
+boundary algorithm
+  p(x, 200) := 0;
+  at(x=0): pder(p,x) := 0;
+  at(x=100): pder(p,x) := 0;
 boundary equation
   at(y=0): -s*pder(p,y) = table(V - p);
-  p(x, 200) = 0;
-  at(x=0): pder(p,x) = 0;
-  at(x=100): pder(p,x) = 0;
 end Tabulated;

@@ -74,8 +74,8 @@ def helmholtz(k: float) -> dict:
         "title": f"Helmholtz equation, wave number {k:g}",
         "model": f"""model Waves domain Real x(start=0, end=1); domain Real y(start=0, end=1); field Real u(x, y);
           equation pder(u, x, 2) + pder(u, y, 2) + {k}^2*u = 0;
-          boundary equation u(0, y) = cos({b}*y); u(1, y) = cos({a} + {b}*y);
-          u(x, 0) = cos({a}*x); u(x, 1) = cos({a}*x + {b}); end Waves;""",
+          boundary algorithm u(0, y) := cos({b}*y); u(1, y) := cos({a} + {b}*y);
+          u(x, 0) := cos({a}*x); u(x, 1) := cos({a}*x + {b}); end Waves;""",
         "exact": lambda x, y: np.cos(a * x + b * y),
         "choices": [None, {"x": "chebyshev", "y": "chebyshev"}, {"x": "plane-waves", "y": "plane-waves"}],
     }
@@ -86,8 +86,8 @@ def vibrating(end: float) -> dict:
         "title": f"String over {end / 2:g} periods",
         "model": f"""model String domain Real x(start=0, end=1); domain Real t(start=0, end={end}); field Real u(x, t);
           equation pder(u, t, 2) = pder(u, x, 2);
-          boundary equation u(0, t) = 0; u(1, t) = 0;
-          u(x, 0) = sin(pi*x) + 0.3*sin(3*pi*x); pder(u, t)(x, 0) = 0; end String;""",
+          boundary algorithm u(0, t) := 0; u(1, t) := 0;
+          u(x, 0) := sin(pi*x) + 0.3*sin(3*pi*x); pder(u, t)(x, 0) := 0; end String;""",
         "exact": string,
         "choices": [None, {"x": "sine"}, {"x": "sine", "t": "exponential"}],
     }
@@ -98,7 +98,7 @@ CASES: dict[str, dict] = {
         "title": "Daily temperature wave in a wall",
         "model": """model Wall domain Real x(start=0, end=1); domain Real t(start=0, end=1); field Real u(x, t);
           equation pder(u, t) = 0.05*pder(u, x, 2);
-          boundary equation u(0, t) = cos(2*pi*t); pder(u, x)(1, t) = 0; u(x, 0) = u(x, 1); end Wall;""",
+          boundary algorithm u(0, t) := cos(2*pi*t); pder(u, x)(1, t) := 0; boundary equation u(x, 0) = u(x, 1); end Wall;""",
         "exact": wall,
         "choices": [None, {"t": "fourier"}],
     },
@@ -122,8 +122,8 @@ CASES: dict[str, dict] = {
         "title": "Laplace equation in a ring, polar coordinates",
         "model": """model Ring domain Real r(start=0.5, end=1); domain Real p(start=0, end=2*pi); field Real u(r, p);
           equation r^2*pder(u, r, 2) + r*pder(u, r) + pder(u, p, 2) = 0;
-          boundary equation u(1, p) = exp(cos(p))*cos(sin(p)); u(0.5, p) = exp(0.5*cos(p))*cos(0.5*sin(p));
-          u(r, 0) = u(r, 2*pi); pder(u, p)(r, 0) = pder(u, p)(r, 2*pi); end Ring;""",
+          boundary algorithm u(1, p) := exp(cos(p))*cos(sin(p)); u(0.5, p) := exp(0.5*cos(p))*cos(0.5*sin(p));
+          boundary equation u(r, 0) = u(r, 2*pi); pder(u, p)(r, 0) = pder(u, p)(r, 2*pi); end Ring;""",
         "exact": lambda r, p: np.exp(r * np.cos(p)) * np.cos(r * np.sin(p)),
         "choices": [None, {"p": "fourier"}],
     },
@@ -131,7 +131,7 @@ CASES: dict[str, dict] = {
         "title": "Duffing oscillator, unknown period",
         "model": f"""model Duffing domain Real s(start=0, end=1); field Real u(s, start={AMPLITUDE}*cos(2*pi*s)); Real T(start=3);
           equation pder(u, s, 2) + T^2*(u + u^3) = 0;
-          boundary equation u(0) = {AMPLITUDE}; pder(u, s)(0) = 0; u(1) = {AMPLITUDE}; end Duffing;""",
+          boundary algorithm u(0) := {AMPLITUDE}; pder(u, s)(0) := 0; u(1) := {AMPLITUDE}; end Duffing;""",
         "exact": duffing,
         "choices": [None, {"s": "fourier"}],
     },
@@ -139,7 +139,7 @@ CASES: dict[str, dict] = {
         "title": "Burgers' equation, periodic",
         "model": """model Burgers domain Real x(start=0, end=2*pi); domain Real t(start=0, end=2); field Real u(x, t);
           equation pder(u, t) + u*pder(u, x) = 0.1*pder(u, x, 2);
-          boundary equation u(0, t) = u(2*pi, t); pder(u, x)(0, t) = pder(u, x)(2*pi, t); u(x, 0) = sin(x); end Burgers;""",
+          initial algorithm u(x, 0) := sin(x); boundary equation u(0, t) = u(2*pi, t); pder(u, x)(0, t) = pder(u, x)(2*pi, t); end Burgers;""",
         "exact": burgers,
         "tol": 1e-6,
         "seconds": 150.0,
@@ -149,22 +149,22 @@ CASES: dict[str, dict] = {
         "title": "Steep front tanh(30 x) in a plane",
         "model": """model Front domain Real x(start=-1, end=1); domain Real y(start=0, end=1); field Real u(x, y);
           equation pder(u, x, 2) + pder(u, y, 2) = -1800*tanh(30*x)*(1 - tanh(30*x)^2)*(1 + y);
-          boundary equation u(-1, y) = -tanh(30)*(1 + y); u(1, y) = tanh(30)*(1 + y);
-          u(x, 0) = tanh(30*x); u(x, 1) = 2*tanh(30*x); end Front;""",
+          boundary algorithm u(-1, y) := -tanh(30)*(1 + y); u(1, y) := tanh(30)*(1 + y);
+          u(x, 0) := tanh(30*x); u(x, 1) := 2*tanh(30*x); end Front;""",
         "exact": lambda x, y: np.tanh(30 * x) * (1 + y),
         "choices": [None, {"x": "chebyshev"}, {"x": "fourier+powers"}],
     },
     "layer": {
         "title": "Boundary layer of thickness 1e-4",
         "model": """model Layer domain Real x(start=0, end=1); field Real u(x);
-          equation -1e-4*pder(u, x, 2) + pder(u, x) = 1; boundary equation u(0) = 0; u(1) = 0; end Layer;""",
+          equation -1e-4*pder(u, x, 2) + pder(u, x) = 1; boundary algorithm u(0) := 0; u(1) := 0; end Layer;""",
         "exact": layer,
         "choices": [None, {"x": "chebyshev"}],
     },
     "plain": {
         "title": "Smooth, not periodic: u'' + 9 u = exp(x)",
         "model": """model Plain domain Real x(start=0, end=1); field Real u(x);
-          equation pder(u, x, 2) + 9*u = exp(x); boundary equation u(0) = 0; u(1) = 1; end Plain;""",
+          equation pder(u, x, 2) + 9*u = exp(x); boundary algorithm u(0) := 0; u(1) := 1; end Plain;""",
         "exact": lambda x: np.exp(x) / 10 - 0.1 * np.cos(3 * x) + (1 - np.e / 10 + 0.1 * np.cos(3)) / np.sin(3) * np.sin(3 * x),
         "choices": [None, {"x": "chebyshev"}, {"x": "fourier"}, {"x": "fourier+powers"}],
     },

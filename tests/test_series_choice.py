@@ -281,7 +281,9 @@ def test_picture_of_modes(tmp_path):
 def test_plane_waves_on_a_step_part():
     examples = Path(__file__).parents[1] / "examples"
     text = (examples / "laplace_disk.pmo").read_text(encoding="utf-8")
-    text = text.replace("pder(u, y, 2) = 0", "pder(u, y, 2) + 400*u = 0").replace("u = x^2 - y^2 + 3*x*y + 1", "u = 1")
+    for old, new in {"pder(u, y, 2) = 0": "pder(u, y, 2) + 400*u = 0", "u := x^2 - y^2 + 3*x*y + 1": "u := 1"}.items():
+        assert old in text
+        text = text.replace(old, new)
     both = {"x": "plane-waves", "y": "plane-waves"}
     s = solve(parse(text, base_dir=examples), taylor=TaylorConfig(basis=both))
     x = np.linspace(-1.3, 1.3, 25)

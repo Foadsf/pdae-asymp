@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+* All examples, tutorials and pages now give boundary and initial conditions with `:=`, under `boundary algorithm` and `initial algorithm`. `=` is left for differential equations and for conditions that relate unknowns to each other. The language still accepts `=` for given conditions.
+
+### Fixed
+
+* `:=` now also works in coordinates other than Cartesian ones, for slopes along the normal at the ends of a box, `at(r = 1): pder(T, n) := 0`, and on the faces of STEP parts that are solved in such coordinates. Before, only `=` did.
+
 ## 0.2.1
 
 ### Changed

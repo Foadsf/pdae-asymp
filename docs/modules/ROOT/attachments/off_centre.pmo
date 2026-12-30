@@ -10,7 +10,7 @@ model OffCentre "Two circles, one inside the other"
   field Real T(tau, sigma);
 equation
   laplacian(T) = 0;
-boundary equation
-  at(tau = asinh(a/ri)): T = 1;
-  at(tau = asinh(a/ro)): T = 0;
+boundary algorithm
+  at(tau = asinh(a/ri)): T := 1;
+  at(tau = asinh(a/ro)): T := 0;
 end OffCentre;

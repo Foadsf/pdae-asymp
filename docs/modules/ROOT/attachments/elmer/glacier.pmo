@@ -5,9 +5,9 @@ model Glacier "Elmer GUI 27: temperature of a toy glacier, in km; T = -log(U)/a 
   field Real U(Ice);
 equation
   pder(U,x,2) + pder(U,y,2) = 0;
-boundary equation
-  on(Ice.base): k0*pder(U,n) = -a*0.02*1000;
-  on(Ice.end): pder(U,n) = 0;
-  on(Ice.top): U = exp(10*a);
-  on(Ice.front): U = exp(10*a);
+boundary algorithm
+  on(Ice.end): pder(U,n) := 0;
+  on(Ice.top): U := exp(10*a);
+  on(Ice.front): U := exp(10*a);
+  on(Ice.base): pder(U,n) := -a*0.02*1000/k0;
 end Glacier;

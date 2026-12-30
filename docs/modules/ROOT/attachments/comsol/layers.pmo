@@ -14,13 +14,14 @@ equation
   pder(p,x,2) + pder(p,y,2) = 0;
   k*(pder(q,x,2) + pder(q,y,2)) = -(1 + cos(pi*x))/d;
   pder(b,x,2) + pder(b,y,2) = 0;
+boundary algorithm
+  on(A.south): a := 0;
+  on(B.north): b := 0;
+  on(A.east): pder(a,n) := 0;  on(A.west): pder(a,n) := 0;
+  on(P.east): pder(p,n) := 0;  on(P.west): pder(p,n) := 0;
+  on(Q.east): pder(q,n) := 0;  on(Q.west): pder(q,n) := 0;
+  on(B.east): pder(b,n) := 0;  on(B.west): pder(b,n) := 0;
 boundary equation
-  on(A.south): a = 0;
-  on(B.north): b = 0;
-  on(A.east): pder(a,n) = 0;  on(A.west): pder(a,n) = 0;
-  on(P.east): pder(p,n) = 0;  on(P.west): pder(p,n) = 0;
-  on(Q.east): pder(q,n) = 0;  on(Q.west): pder(q,n) = 0;
-  on(B.east): pder(b,n) = 0;  on(B.west): pder(b,n) = 0;
   on(A.north): a = p;  on(A.north): pder(a,n) = k*pder(p,n);
   on(P.north): p = q;  on(P.north): pder(p,n) = pder(q,n);
   on(Q.north): q = b;  on(Q.north): k*pder(q,n) = pder(b,n);

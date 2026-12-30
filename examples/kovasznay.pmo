@@ -10,14 +10,14 @@ equation
   u*pder(u,x) + v*pder(u,y) = -pder(p,x) + (pder(u,x,2) + pder(u,y,2)) / Re;
   u*pder(v,x) + v*pder(v,y) = -pder(p,y) + (pder(v,x,2) + pder(v,y,2)) / Re;
   pder(u,x) + pder(v,y) = 0;
-boundary equation
-  at(x=-0.5): u = 1 - exp(lam*x) * cos(2*pi*y);
-  at(x=-0.5): v = lam/(2*pi) * exp(lam*x) * sin(2*pi*y);
-  at(x=1): u = 1 - exp(lam*x) * cos(2*pi*y);
-  at(x=1): v = lam/(2*pi) * exp(lam*x) * sin(2*pi*y);
-  at(y=-0.5): u = 1 - exp(lam*x) * cos(2*pi*y);
-  at(y=-0.5): v = lam/(2*pi) * exp(lam*x) * sin(2*pi*y);
-  at(y=0.5): u = 1 - exp(lam*x) * cos(2*pi*y);
-  at(y=0.5): v = lam/(2*pi) * exp(lam*x) * sin(2*pi*y);
-  p(0, 0) = 0 "pressure gauge";
+boundary algorithm
+  at(x=-0.5): u := 1 - exp(lam*x) * cos(2*pi*y);
+  at(x=-0.5): v := lam/(2*pi) * exp(lam*x) * sin(2*pi*y);
+  at(x=1): u := 1 - exp(lam*x) * cos(2*pi*y);
+  at(x=1): v := lam/(2*pi) * exp(lam*x) * sin(2*pi*y);
+  at(y=-0.5): u := 1 - exp(lam*x) * cos(2*pi*y);
+  at(y=-0.5): v := lam/(2*pi) * exp(lam*x) * sin(2*pi*y);
+  at(y=0.5): u := 1 - exp(lam*x) * cos(2*pi*y);
+  at(y=0.5): v := lam/(2*pi) * exp(lam*x) * sin(2*pi*y);
+  p(0, 0) := 0 "pressure gauge";
 end Kovasznay;

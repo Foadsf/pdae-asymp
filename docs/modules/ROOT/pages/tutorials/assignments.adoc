@@ -1,9 +1,9 @@
 = Conditions as assignments
 :description: Give initial and boundary values with := and functions, and set a whole boundary with exceptions.
 
-An equation such as `u = 1` says that two things are equal.
-Often you mean something simpler: _set_ the temperature of this edge to 20 degrees.
-For that, Modelica has `:=`, and here you can use it for initial and boundary conditions.
+The equations of a model say that two things are equal, with `=`.
+Most initial and boundary conditions say something simpler: _set_ the temperature of this edge to 20 degrees.
+For that, Modelica has `:=`, and here you use it for all conditions that are given.
 
 image::warm-edge.webp[A quarter ring that is hot along its inner arc and cold along the others,title="All edges are at 20 °C, except the inner arc. The thickness is only for the picture."]
 
@@ -92,8 +92,9 @@ Corner functions take care of that, see xref:reference/method.adoc[How it works]
 
 == Which one should you use?
 
-Use `:=` when you know the value, and when the order helps you to write it down.
-Use `=` when the condition is a relation between unknowns: heat loss that depends on the temperature, two ends that are really coupled, or two parts that touch.
+Use `:=` whenever you know the value, or the slope: `T(0, t) := 20;`, `pder(T, x)(1, t) := 0;`, `on(Part.top): pder(T, n) := q/k;`.
+Use `=` only when the condition is a relation between unknowns: heat loss that depends on the temperature, two ends that are really coupled, or two parts that touch.
+Those stand under `boundary equation`, next to the section `boundary algorithm`.
 
 A value that is used before it has been assigned is an error, and the program names the line.
 The rules are in xref:reference/language.adoc#assignments[Assignments].

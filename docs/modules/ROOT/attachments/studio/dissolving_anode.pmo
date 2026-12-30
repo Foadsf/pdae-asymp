@@ -13,15 +13,15 @@ equation
     + s*(2*pder(H,x)^2 - H*pder(H,x,2))*pder(p,s) = 0;
   // Faraday's law: the surface recedes along its normal in proportion to the current density
   H*pder(H,t) = K*(1 + pder(H,x)^2)*pder(p,s)(x, 1, t);
-boundary equation
-  at(s=0): p = 0;
-  at(s=1): p = 1;
+boundary algorithm
+  at(s=0): p := 0;
+  at(s=1): p := 1;
   // Planes of symmetry: the surface is level there. Without the slope of H, the lines of constant s would meet
   // these planes at an angle, and pder(p,x) = 0 would let a current through.
-  at(x=0): pder(p,x) = 0;
-  at(x=0): pder(H,x) = 0;
-  at(x=1): pder(p,x) = 0;
-  at(x=1): pder(H,x) = 0;
-initial equation
-  H(x, 0) = 3 - a*cos(pi*x);
+  at(x=0): pder(p,x) := 0;
+  at(x=0): pder(H,x) := 0;
+  at(x=1): pder(p,x) := 0;
+  at(x=1): pder(H,x) := 0;
+initial algorithm
+  H(x, 0) := 3 - a*cos(pi*x);
 end DissolvingAnode;

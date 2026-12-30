@@ -6,9 +6,10 @@ model SimpleRadiation "Heat radiation law of the Elmer solver manual: one side i
   field Real T(x, y);
 equation
   pder(T,x,2) + pder(T,y,2) = 0;
+boundary algorithm
+  at(x=0): T := 0;
+  at(y=1): T := 0;
 boundary equation
   at(x=1): pder(T,x) = e*10 - e*sigma*(T^4 - 20^4);
   at(y=0): -pder(T,y) = -e*sigma*(T^4 - 20^4);
-  at(x=0): T = 0;
-  at(y=1): T = 0;
 end SimpleRadiation;

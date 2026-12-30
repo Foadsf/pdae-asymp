@@ -10,7 +10,9 @@ equation
   -pder(d,z,2) = 1;
   -pder(a,x,2) = 3*x;
   -pder(b,z,2) = 2 + z;
+boundary algorithm
+  c(0) := 0;  d(2) := 0;
+  a(0) := 0;  b(2) := 0;
 boundary equation
-  c(0) = 0;  d(2) = 0;  c(1) = d(1);  pder(c,x)(1) = pder(d,z)(1);
-  a(0) = 0;  b(2) = 0;  a(1) = b(1);  pder(a,x)(1) = pder(b,z)(1);
+  c(1) = d(1);  pder(c,x)(1) = pder(d,z)(1);  a(1) = b(1);  pder(a,x)(1) = pder(b,z)(1);
 end PoissonLine;

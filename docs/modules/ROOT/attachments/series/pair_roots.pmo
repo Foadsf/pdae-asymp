@@ -5,7 +5,7 @@ model PairRoots "A system with two branches"
 equation
   pder(f,x)^2 - 2*pder(f,x) + 1 = 4;
   pder(g,x) = 0.5*f;
-boundary equation
-  f(0) = 1;
-  g(0) = 0;
+boundary algorithm
+  f(0) := 1;
+  g(0) := 0;
 end PairRoots;

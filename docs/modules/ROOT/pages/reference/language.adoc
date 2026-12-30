@@ -13,14 +13,16 @@ model Name "description"
   // declarations
 equation
   // equations that hold throughout the domain
+initial algorithm
+  // initial values, with :=
+boundary algorithm
+  // boundary values and slopes that are given, with :=
 boundary equation
-  // conditions
-initial equation
-  // initial conditions
+  // conditions that relate unknowns to each other, with =
 end Name;
 ----
 
-Each section can also be an `algorithm`: `algorithm`, `boundary algorithm`, `initial algorithm`. An `equation` states that two things are equal and does not say which follows from which; the order is irrelevant. An assignment `:=` gives the left side the value of the right side; assignments run in the order in which they are written.
+Each kind of section exists as `equation` and as `algorithm`. An `equation` states that two things are equal and does not say which follows from which; the order is irrelevant. An assignment `:=` gives the left side the value of the right side; assignments run in the order in which they are written. So conditions that are given belong into `initial algorithm` and `boundary algorithm`, and conditions between unknowns, such as heat loss or contact, into `boundary equation`. `u(0) = 1;` is accepted as well.
 
 == Declarations
 
@@ -68,10 +70,11 @@ model TwoWayPlate "conducts heat three times better along x"
   field Real q[2](x, y) = {-k*pder(T, x), -pder(T, y)} "flow of heat";
 equation
   pder(q[1], x) + pder(q[2], y) = 1;
+boundary algorithm
+  T(0, y) := 0;
+  T(x, 1) := 0;
+  at(y=0): q[2] := 0;
 boundary equation
-  T(0, y) = 0;
-  T(x, 1) = 0;
-  at(y=0): q[2] = 0;
   at(x=2): q[1] = T;
 end TwoWayPlate;
 ----
@@ -113,18 +116,18 @@ The line `coordinates` stands after the domains and says how `x`, `y` (and `z`) 
 
 == Conditions
 
-All of these are equivalent ways to fix a coordinate:
+A place is written in brackets after the unknown or as `at(...)` in front, which means the same:
 
 [source,modelica]
 ----
-u(0, t) = 1;
-at(x = 0): u = 1;
-pder(u, x)(1, t) = -2 * u(1, t);          // Robin condition
+u(0, t) := 1;                             // given, under boundary algorithm
+at(x = 0): u := 1;
+pder(u, x)(1, t) = -2 * u(1, t);          // Robin condition, a relation, under boundary equation
 at(x = 1): pder(u, x) = -2 * u;
 ----
 
 * *Periodic*: `u(0) = u(1); pder(u, x)(0) = pder(u, x)(1);`
-* *Gauge*: `p(0, 0) = 0;` fixes a constant that the equations leave free, such as the pressure level in incompressible flow or the mean of a pure Neumann problem.
+* *Gauge*: `p(0, 0) := 0;` fixes a constant that the equations leave free, such as the pressure level in incompressible flow or the mean of a pure Neumann problem.
 * *Free scalars*: one extra condition per scalar unknown determines it, for example an unknown rate `Real k;` in a boundary value problem.
 * *Integral conditions*: `on(Wire.skin): integral(pder(V, n)) = Q;` with an unknown number `Real c;` and `on(Wire.skin): V = c;` gives a conductor its charge instead of its potential. `integral(u) = 6;` without a place goes over the whole domain. The integral always covers the whole place. It can be multiplied by numbers, and next to it only numbers and unknown numbers may stand. Such conditions need a problem without time. They also work with a xref:tutorials/choose-series.adoc[chosen series], except plane waves and exponentials, but not in eigenvalue problems with one.
 * *Coupling*: a field of `t` only can appear in the boundary conditions of a PDE and have its own `der` equation.
@@ -297,7 +300,7 @@ Events need a model that depends on time only. If they follow each other ever fa
 
 == Which coordinate is time?
 
-The coordinate named `t` or `time`, the one used in `initial equation` (such as the height in a xref:tutorials/catalyst.adoc[packed bed]), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a xref:reference/method.adoc#long-times[chain of polynomials]. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in `t` work.
+The coordinate named `t` or `time`, the one used in the `initial` sections (such as the height in a xref:tutorials/catalyst.adoc[packed bed]), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a xref:reference/method.adoc#long-times[chain of polynomials]. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in `t` work.
 
 == Which series?
 
@@ -350,8 +353,8 @@ domain geometry Omega = transclude("disk_parametric.step", coords=(x, y), params
 field Real u(Omega);
 equation
   pder(u, x, 2) + pder(u, y, 2) = 0;
-boundary equation
-  on(Omega.rim): u = x;
+boundary algorithm
+  on(Omega.rim): u := x;
 ----
 
 `coords` with two names uses the edges in the drawing plane, with three names the faces of a body. Select boundary parts by STEP name, by id (`on(Omega.++#++42)`), or all of them with `on(Omega)`. `--inspect-step` lists what is available.
@@ -369,10 +372,11 @@ field Real b(Air);
 equation
   pder(a, x, 2) + pder(a, y, 2) = -1;
   pder(b, x, 2) + pder(b, y, 2) = 0;
+boundary algorithm
+  on(Air.outside): b := 0;
 boundary equation
   on(Copper.skin): a = b;
   on(Copper.skin): pder(a, n) = pder(b, n);
-  on(Air.outside): b = 0;
 ----
 
 The normal `n` belongs to the part named in `on(...)`, for both sides of the condition. Outside its part an unknown has no value (`nan`).

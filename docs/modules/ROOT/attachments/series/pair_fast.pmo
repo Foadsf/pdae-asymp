@@ -5,7 +5,7 @@ model PairFast "Two coupled equations with fast growth"
 equation
   pder(f,x) = 7*f + 12*g;
   pder(g,x) = 20*f - g;
-boundary equation
-  f(0) = 1;
-  g(0) = 0;
+boundary algorithm
+  f(0) := 1;
+  g(0) := 0;
 end PairFast;

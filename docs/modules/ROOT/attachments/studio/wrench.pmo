@@ -35,10 +35,20 @@ equation
   (lam + 2*mu)*pder(uh,x,2) + mu*pder(uh,y,2) + mu*pder(uh,z,2) + (lam + mu)*(pder(vh,x,1,y,1) + pder(wh,x,1,z,1)) = 0;
   (lam + 2*mu)*pder(vh,y,2) + mu*pder(vh,x,2) + mu*pder(vh,z,2) + (lam + mu)*(pder(uh,x,1,y,1) + pder(wh,y,1,z,1)) = 0;
   (lam + 2*mu)*pder(wh,z,2) + mu*pder(wh,x,2) + mu*pder(wh,y,2) + (lam + mu)*(pder(uh,x,1,z,1) + pder(vh,y,1,z,1)) = 0;
+boundary algorithm
+  on(A.hexagon): ua := 0;
+  on(A.hexagon): va := 0;
+  on(A.hexagon): wa := 0;
+  on(B.hexagon): ub := 0;
+  on(B.hexagon): vb := 0;
+  on(B.hexagon): wb := 0;
+  on(C.hexagon): uc := 0;
+  on(C.hexagon): vc := 0;
+  on(C.hexagon): wc := 0;
+  on(A.middle): va := 0;
+  on(C.middle): vc := 0;
+  on(H.middle): vh := 0;
 boundary equation
-  on(A.hexagon): ua = 0;
-  on(A.hexagon): va = 0;
-  on(A.hexagon): wa = 0;
   on(A.rim): lam*(pder(ua,x) + pder(va,y) + pder(wa,z))*pder(x,n) + mu*(pder(ua,n) + pder(x,n)*pder(ua,x) + pder(y,n)*pder(va,x) + pder(z,n)*pder(wa,x)) = 0;
   on(A.rim): lam*(pder(ua,x) + pder(va,y) + pder(wa,z))*pder(y,n) + mu*(pder(va,n) + pder(x,n)*pder(ua,y) + pder(y,n)*pder(va,y) + pder(z,n)*pder(wa,y)) = 0;
   on(A.rim): lam*(pder(ua,x) + pder(va,y) + pder(wa,z))*pder(z,n) + mu*(pder(wa,n) + pder(x,n)*pder(ua,z) + pder(y,n)*pder(va,z) + pder(z,n)*pder(wa,z)) = 0;
@@ -48,9 +58,6 @@ boundary equation
   on(A.high): mu*(pder(ua,z) + pder(wa,x)) = 0;
   on(A.high): mu*(pder(va,z) + pder(wa,y)) = 0;
   on(A.high): (lam + 2*mu)*pder(wa,z) + lam*(pder(ua,x) + pder(va,y)) = 0;
-  on(B.hexagon): ub = 0;
-  on(B.hexagon): vb = 0;
-  on(B.hexagon): wb = 0;
   on(B.rim): lam*(pder(ub,x) + pder(vb,y) + pder(wb,z))*pder(x,n) + mu*(pder(ub,n) + pder(x,n)*pder(ub,x) + pder(y,n)*pder(vb,x) + pder(z,n)*pder(wb,x)) = 0;
   on(B.rim): lam*(pder(ub,x) + pder(vb,y) + pder(wb,z))*pder(y,n) + mu*(pder(vb,n) + pder(x,n)*pder(ub,y) + pder(y,n)*pder(vb,y) + pder(z,n)*pder(wb,y)) = 0;
   on(B.rim): lam*(pder(ub,x) + pder(vb,y) + pder(wb,z))*pder(z,n) + mu*(pder(wb,n) + pder(x,n)*pder(ub,z) + pder(y,n)*pder(vb,z) + pder(z,n)*pder(wb,z)) = 0;
@@ -60,9 +67,6 @@ boundary equation
   on(B.high): mu*(pder(ub,z) + pder(wb,x)) = 0;
   on(B.high): mu*(pder(vb,z) + pder(wb,y)) = 0;
   on(B.high): (lam + 2*mu)*pder(wb,z) + lam*(pder(ub,x) + pder(vb,y)) = 0;
-  on(C.hexagon): uc = 0;
-  on(C.hexagon): vc = 0;
-  on(C.hexagon): wc = 0;
   on(C.rim): lam*(pder(uc,x) + pder(vc,y) + pder(wc,z))*pder(x,n) + mu*(pder(uc,n) + pder(x,n)*pder(uc,x) + pder(y,n)*pder(vc,x) + pder(z,n)*pder(wc,x)) = 0;
   on(C.rim): lam*(pder(uc,x) + pder(vc,y) + pder(wc,z))*pder(y,n) + mu*(pder(vc,n) + pder(x,n)*pder(uc,y) + pder(y,n)*pder(vc,y) + pder(z,n)*pder(wc,y)) = 0;
   on(C.rim): lam*(pder(uc,x) + pder(vc,y) + pder(wc,z))*pder(z,n) + mu*(pder(wc,n) + pder(x,n)*pder(uc,z) + pder(y,n)*pder(vc,z) + pder(z,n)*pder(wc,z)) = 0;
@@ -90,13 +94,10 @@ boundary equation
   on(A.neck): (lam + 2*mu)*pder(ua,x) + lam*(pder(va,y) + pder(wa,z)) = (lam + 2*mu)*pder(uh,x) + lam*(pder(vh,y) + pder(wh,z));
   on(A.neck): mu*(pder(va,x) + pder(ua,y)) = mu*(pder(vh,x) + pder(uh,y));
   on(A.neck): mu*(pder(wa,x) + pder(ua,z)) = mu*(pder(wh,x) + pder(uh,z));
-  on(A.middle): va = 0;
   on(A.middle): mu*(pder(ua,y) + pder(va,x)) = 0;
   on(A.middle): mu*(pder(wa,y) + pder(va,z)) = 0;
-  on(C.middle): vc = 0;
   on(C.middle): mu*(pder(uc,y) + pder(vc,x)) = 0;
   on(C.middle): mu*(pder(wc,y) + pder(vc,z)) = 0;
-  on(H.middle): vh = 0;
   on(H.middle): mu*(pder(uh,y) + pder(vh,x)) = 0;
   on(H.middle): mu*(pder(wh,y) + pder(vh,z)) = 0;
   on(H.side): mu*(pder(uh,y) + pder(vh,x)) = 0;

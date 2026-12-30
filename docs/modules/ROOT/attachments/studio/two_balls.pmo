@@ -8,9 +8,9 @@ model TwoBalls "Two metal balls in free space, bispherical coordinates; lengths 
 equation
   pder(P,h,2) + (1 - m^2)*pder(P,m,2) - 2*m*pder(P,m) - P/4 = 0;
   pder(N,h,2) + (1 - m^2)*pder(N,m,2) - 2*m*pder(N,m) - N/4 = 0;
-boundary equation
-  P(-e, m) = 1/sqrt(b - m);
-  P(e, m) = 1/sqrt(b - m);
-  N(-e, m) = -1/sqrt(b - m);
-  N(e, m) = 1/sqrt(b - m);
+boundary algorithm
+  P(-e, m) := 1/sqrt(b - m);
+  P(e, m) := 1/sqrt(b - m);
+  N(-e, m) := -1/sqrt(b - m);
+  N(e, m) := 1/sqrt(b - m);
 end TwoBalls;

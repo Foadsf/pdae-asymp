@@ -6,6 +6,6 @@ model Burgers1D "Nonlinear inviscid Burgers equation"
 equation
   pder(u, t) + u * pder(u, x) = 0;
 
-initial equation
-  at(t = 0): u = x;
+initial algorithm
+  at(t = 0): u := x;
 end Burgers1D;

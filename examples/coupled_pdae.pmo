@@ -9,6 +9,6 @@ equation
   pder(u, t) - alpha * pder(u, x, 2) + q = 0;
   q - u^2 = 0;
 
-initial equation
-  u(x, 0) = 1 + x;
+initial algorithm
+  u(x, 0) := 1 + x;
 end CoupledPDAE;

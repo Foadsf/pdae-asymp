@@ -6,8 +6,8 @@ model BigSwing "A pendulum that swings far: how long does it take?"
 equation
   pder(phi, s, 2) + T^2*sin(phi) = 0;
   annotation(__pdae(series(s = "Fourier")));
-boundary equation
-  phi(0) = angle;
-  pder(phi, s)(0) = 0;
-  phi(1) = angle;
+boundary algorithm
+  phi(0) := angle;
+  pder(phi, s)(0) := 0;
+  phi(1) := angle;
 end BigSwing;

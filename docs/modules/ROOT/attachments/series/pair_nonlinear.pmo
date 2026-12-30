@@ -5,7 +5,7 @@ model PairNonlinear "A nonlinear system"
 equation
   pder(f,x) = f + g;
   pder(g,x) = g^2 + f;
-boundary equation
-  f(0) = 1;
-  g(0) = 0;
+boundary algorithm
+  f(0) := 1;
+  g(0) := 0;
 end PairNonlinear;

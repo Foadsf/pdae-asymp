@@ -8,11 +8,12 @@ model ThinLayers "The same two blocks; the layers are replaced by conditions for
 equation
   pder(a,x,2) + pder(a,y,2) = 0;
   pder(b,x,2) + pder(b,y,2) = 0;
+boundary algorithm
+  on(A.south): a := 0;
+  on(B.north): b := 0;
+  on(A.east): pder(a,n) := 0;  on(A.west): pder(a,n) := 0;
+  on(B.east): pder(b,n) := 0;  on(B.west): pder(b,n) := 0;
 boundary equation
-  on(A.south): a = 0;
-  on(B.north): b = 0;
-  on(A.east): pder(a,n) = 0;  on(A.west): pder(a,n) = 0;
-  on(B.east): pder(b,n) = 0;  on(B.west): pder(b,n) = 0;
   on(A.north): pder(a,n) = k/d*(b + d/(2*k)*(1 + cos(pi*x)) - a)/2;
   on(A.north): pder(a,n) - pder(b,n) = 1 + cos(pi*x);
 end ThinLayers;

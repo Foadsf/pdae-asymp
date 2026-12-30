@@ -11,10 +11,10 @@ model PlateModesSupported "Vibrations of a simply supported square plate; k = om
   field Real w(x, y);
 equation
   pder(w,x,4) + 2*pder(w,x,2,y,2) + pder(w,y,4) = k*w;
-boundary equation
-  w(0, y) = 0;  w(1, y) = 0;  w(x, 0) = 0;  w(x, 1) = 0;
-  at(x=0): pder(w,x,2) = 0;
-  at(x=1): pder(w,x,2) = 0;
-  at(y=0): pder(w,y,2) = 0;
-  at(y=1): pder(w,y,2) = 0;
+boundary algorithm
+  w(0, y) := 0;  w(1, y) := 0;  w(x, 0) := 0;  w(x, 1) := 0;
+  at(x=0): pder(w,x,2) := 0;
+  at(x=1): pder(w,x,2) := 0;
+  at(y=0): pder(w,y,2) := 0;
+  at(y=1): pder(w,y,2) := 0;
 end PlateModesSupported;

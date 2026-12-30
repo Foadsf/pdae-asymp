@@ -11,12 +11,13 @@ model TubularReactor "Exothermic reaction in a tube with a cooled wall"
 equation
   r*pder(c,z) = a*(r*pder(c,r,2) + pder(c,r)) - Da*r*c*exp(G*(1 - 1/T));
   r*pder(T,z) = a*(r*pder(T,r,2) + pder(T,r)) + B*Da*r*c*exp(G*(1 - 1/T));
-initial equation
-  c(0,r) = 1;
-  T(0,r) = 1;
+initial algorithm
+  c(0,r) := 1;
+  T(0,r) := 1;
+boundary algorithm
+  at(r=0): pder(c,r) := 0;
+  at(r=0): pder(T,r) := 0;
+  at(r=1): pder(c,r) := 0;
 boundary equation
-  at(r=0): pder(c,r) = 0;
-  at(r=0): pder(T,r) = 0;
-  at(r=1): pder(c,r) = 0;
   at(r=1): pder(T,r) = -Bi*(T - 1);
 end TubularReactor;

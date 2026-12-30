@@ -34,15 +34,16 @@ equation
   pder(Q[1,1], a) + pder(Q[1,2], b) + pder(Q[1,3], s) - k*Q[3,3] = 0;
   pder(Q[2,1], a) + pder(Q[2,2], b) + pder(Q[2,3], s) = 0;
   pder(Q[3,1], a) + pder(Q[3,2], b) + pder(Q[3,3], s) + k*Q[1,3] = 0;
+boundary algorithm
+  on(A.start): u[1] := -d;  on(A.start): u[2] := 0;  on(A.start): u[3] := 0;
+  on(A.middle): u[2] := 0;  on(A.middle): P[1,2] := 0;  on(A.middle): P[3,2] := 0;
+  on(B.middle): v[2] := 0;  on(B.middle): Q[1,2] := 0;  on(B.middle): Q[3,2] := 0;
+  on(B.stop): v[3] := 0;  on(B.stop): Q[1,3] := 0;  on(B.stop): Q[2,3] := 0;  // the plane of symmetry
 boundary equation
-  on(A.start): u[1] = -d;  on(A.start): u[2] = 0;  on(A.start): u[3] = 0;
   for i in 1:3 loop
     on(A.side): a*P[i,1] + b*P[i,2] = 0;
     on(B.side): a*Q[i,1] + b*Q[i,2] = 0;
     on(A.stop): u[i] = v[i];
     on(A.stop): P[i,3] = Q[i,3];
   end for;
-  on(A.middle): u[2] = 0;  on(A.middle): P[1,2] = 0;  on(A.middle): P[3,2] = 0;
-  on(B.middle): v[2] = 0;  on(B.middle): Q[1,2] = 0;  on(B.middle): Q[3,2] = 0;
-  on(B.stop): v[3] = 0;  on(B.stop): Q[1,3] = 0;  on(B.stop): Q[2,3] = 0;  // the plane of symmetry
 end Hook;

@@ -23,22 +23,23 @@ equation
   pder(bb,x,2) + pder(bb,y,2) + pder(bb,z,2) + k^2*bb = 0;
   pder(al,x,2) + pder(al,y,2) + pder(al,z,2) + k^2*al = 0;
   pder(bl,x,2) + pder(bl,y,2) + pder(bl,z,2) + k^2*bl = 0;
+boundary algorithm
+  on(T.piston): pder(at,n) := 0.1*rho*a0;  on(T.piston): pder(bt,n) := 0;
+  on(T.wall): pder(at,n) := 0;  on(T.wall): pder(bt,n) := 0;
+  on(T.mirror): pder(at,n) := 0;  on(T.mirror): pder(bt,n) := 0;
+  on(S.wall): pder(as,n) := 0;  on(S.wall): pder(bs,n) := 0;
+  on(S.mirror): pder(as,n) := 0;  on(S.mirror): pder(bs,n) := 0;
+  on(B.wall): pder(ab,n) := 0;  on(B.wall): pder(bb,n) := 0;
+  on(B.mirror): pder(ab,n) := 0;  on(B.mirror): pder(bb,n) := 0;
+  on(L.wall): pder(al,n) := 0;  on(L.wall): pder(bl,n) := 0;
+  on(L.mirror): pder(al,n) := 0;  on(L.mirror): pder(bl,n) := 0;
 boundary equation
-  on(T.piston): pder(at,n) = 0.1*rho*a0;  on(T.piston): pder(bt,n) = 0;
-  on(T.wall): pder(at,n) = 0;  on(T.wall): pder(bt,n) = 0;
-  on(T.mirror): pder(at,n) = 0;  on(T.mirror): pder(bt,n) = 0;
   // spherical waves leave
   on(T.far): pder(at,n) = -at/R + k*bt;  on(T.far): pder(bt,n) = -bt/R - k*at;
-  on(S.wall): pder(as,n) = 0;  on(S.wall): pder(bs,n) = 0;
-  on(S.mirror): pder(as,n) = 0;  on(S.mirror): pder(bs,n) = 0;
   // spherical waves leave
   on(S.far): pder(as,n) = -as/R + k*bs;  on(S.far): pder(bs,n) = -bs/R - k*as;
-  on(B.wall): pder(ab,n) = 0;  on(B.wall): pder(bb,n) = 0;
-  on(B.mirror): pder(ab,n) = 0;  on(B.mirror): pder(bb,n) = 0;
   // spherical waves leave
   on(B.far): pder(ab,n) = -ab/R + k*bb;  on(B.far): pder(bb,n) = -bb/R - k*ab;
-  on(L.wall): pder(al,n) = 0;  on(L.wall): pder(bl,n) = 0;
-  on(L.mirror): pder(al,n) = 0;  on(L.mirror): pder(bl,n) = 0;
   // spherical waves leave
   on(L.far): pder(al,n) = -al/R + k*bl;  on(L.far): pder(bl,n) = -bl/R - k*al;
   on(T.beside_top): at = as;  on(T.beside_top): pder(at,n) = pder(as,n);

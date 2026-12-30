@@ -38,11 +38,11 @@ MODEL = """model {name} "A sheet held on the left and loaded on the right; displ
 equation
   pder(nx,x) + pder(nxy,y) = 0;
   pder(nxy,x) + pder(ny,y) = 0;
-boundary equation
-  on(P.held): u = 0;     on(P.held): v = 0;
-  on(P.loaded): nx = 0;  on(P.loaded): nxy = -exp(-80*y^2)/0.19816636;  // the total load is 1
-  on(P.bottom): ny = 0;  on(P.bottom): nxy = 0;
-  on(P.top): ny = 0;     on(P.top): nxy = 0;
+boundary algorithm
+  on(P.held): u := 0;     on(P.held): v := 0;
+  on(P.loaded): nx := 0;  on(P.loaded): nxy := -exp(-80*y^2)/0.19816636;  // the total load is 1
+  on(P.bottom): ny := 0;  on(P.bottom): nxy := 0;
+  on(P.top): ny := 0;     on(P.top): nxy := 0;
 end {name};
 """
 

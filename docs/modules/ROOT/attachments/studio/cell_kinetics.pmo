@@ -18,16 +18,17 @@ equation
   pder(p3,x,2) + pder(p3,y,2) = 0;
   pder(p4,x,2) + pder(p4,y,2) = 0;
   pder(p5,x,2) + pder(p5,y,2) = 0;
+boundary algorithm
+  p1(x, 0) := V;
+  p1(x, 200) := 0;  p2(x, 200) := 0;  p3(x, 200) := 0;  p4(x, 200) := 0;  p5(x, 200) := 0;
+  at(x=0): pder(p1,x) := 0;  at(x=100): pder(p1,x) := 0;
+  at(x=0): pder(p2,x) := 0;  at(x=100): pder(p2,x) := 0;
+  at(x=0): pder(p3,x) := 0;  at(x=100): pder(p3,x) := 0;
+  at(x=0): pder(p4,x) := 0;  at(x=100): pder(p4,x) := 0;
+  at(x=0): pder(p5,x) := 0;  at(x=100): pder(p5,x) := 0;
 boundary equation
-  p1(x, 0) = V;
   at(y=0): -s*pder(p2,y) = i0*f*(V - p2);
   at(y=0): -s*pder(p3,y) = i0*(exp(0.5*f*(V - p3)) - exp(-0.5*f*(V - p3)));
   at(y=0): -s*pder(p4,y) = i0*10^((V - p4)/0.118);
   at(y=0): -s*pder(p5,y) = i0*exp(0.5*f*(V - p5))/(1 + i0*exp(0.5*f*(V - p5))/100) - i0*exp(-0.5*f*(V - p5))/(1 + i0*exp(-0.5*f*(V - p5))/100);
-  p1(x, 200) = 0;  p2(x, 200) = 0;  p3(x, 200) = 0;  p4(x, 200) = 0;  p5(x, 200) = 0;
-  at(x=0): pder(p1,x) = 0;  at(x=100): pder(p1,x) = 0;
-  at(x=0): pder(p2,x) = 0;  at(x=100): pder(p2,x) = 0;
-  at(x=0): pder(p3,x) = 0;  at(x=100): pder(p3,x) = 0;
-  at(x=0): pder(p4,x) = 0;  at(x=100): pder(p4,x) = 0;
-  at(x=0): pder(p5,x) = 0;  at(x=100): pder(p5,x) = 0;
 end CellKinetics;

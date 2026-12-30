@@ -105,6 +105,9 @@ class Assignment:
     line: int
     description: str
     reinit: bool
+    left: sp.Expr  # what the condition says about the target: without normals, and not yet at its place
+    fixed: dict[sp.Symbol, sp.Expr]
+    shown: str
 
 
 class AlgorithmReader:
@@ -383,16 +386,16 @@ class AlgorithmReader:
                 pairs = [p for t, v in zip(s.target.items, values) for p in self._pairs(t, v, s.line)]
             else:
                 pairs = self._pairs(s.target, self._expand(s.value), s.line)
-            fixed = {self._domain(n): self.lower(v) for n, v in s.place.fixed}
-            staged = []
-            for target, node in pairs:
-                value = sp.sympify(self.lower(node))
-                staged.append((target, value))
-            for target, value in staged:
-                if self.scope.frame is not None:
+            staged = [(target, sp.sympify(self.lower(node))) for target, node in pairs]
+            if self.scope.frame is not None:
+                for target, value in staged:
                     self._store_local(target, value, s.line)
-                else:
-                    self._store(target, value, fixed, s)
+                return
+            fixed = {self._domain(n): self.lower(v) for n, v in s.place.fixed}
+            where, ref, ends = self._ends(s.place.manifold)
+            for target, value in staged:
+                for end in ends:
+                    self._store(target, value, fixed | end, ref, where, s)
         except ParseError as exc:
             text = str(exc)
             raise ParseError(text if " line " in text else f"{text} (statement at line {s.line})") from None
@@ -413,25 +416,32 @@ class AlgorithmReader:
             raise ParseError(f"{name!r} is not a variable of the function (line {line}).")
         frame.values[name] = value
 
-    def _store(self, node: Any, value: sp.Expr, fixed: dict[sp.Symbol, sp.Expr], s: Assign) -> None:
+    def _store(
+        self, node: Any, value: sp.Expr, fixed: dict[sp.Symbol, sp.Expr], ref: ManifoldRef | None, where: str, s: Assign
+    ) -> None:  # fmt: skip
         self._raw_booleans = True
         try:
-            target = place_at(sp.sympify(self.lower(node)), fixed)
+            left = sp.sympify(self.lower(node))
         finally:
             self._raw_booleans = False
+        target = place_at(left, fixed)
         if _name_of(target) not in self.model.fields:
             raise ParseError(
                 f"The left side of ':=' at line {s.line} must be an unknown, its derivative, or its value at a boundary. "
                 "Write other conditions with '='."
             )
-        ref = s.place.manifold
+        if ref is None and left.has(NormalDerivative):
+            left = self._without_normals(left, fixed, s.line)
+        if ref is None and value.has(NormalDerivative):
+            value = self._without_normals(value, fixed, s.line)
         if fixed:  # `at(x = 0): v := u;` after `at(x = 0): u := 1;`
             known = {a.target.expr: a.value for a in self._assigned.values() if isinstance(a.target, sp.Subs)
                      and a.manifold == ref and dict(zip(a.target.variables, a.target.point)) == fixed}  # fmt: skip
             value = value.xreplace(known)
         value = self._insert_assigned(as_number(place_at(value, fixed)), ref)
         self._memory.pop((ref, target), None)  # the last assignment counts, also for the order
-        self._memory[ref, target] = Assignment(target, value, ref, s.line, s.description, s.reinit)
+        shown = f"{where}{readable(self.lower(node) if where else target)}"
+        self._memory[ref, target] = Assignment(target, value, ref, s.line, s.description, s.reinit, left, fixed, shown)
 
     def _insert_assigned(self, value: sp.Basic, ref: ManifoldRef | None) -> sp.Basic:
         if self.scope.frame is not None or not self._assigned:
@@ -454,8 +464,10 @@ class AlgorithmReader:
         for a in self._assigned.values():
             for ref in self._not_overwritten(a):
                 where = f"on({ref.geometry_name}.{ref.selector}): " if ref else ""
-                text = f"{where}{readable(a.target)} := {readable(a.value)}"
-                out.append(EquationSpec(a.target, a.value, kind, ref, text, a.description, a.line))
+                text = f"{where}{readable(a.target)}" if ref else a.shown
+                lhs, rhs = self._comparable(a.left, a.value)
+                lhs, rhs = place_at(lhs, a.fixed), sp.Integer(0) if rhs == 0 else rhs
+                out.append(EquationSpec(lhs, rhs, kind, ref, f"{text} := {readable(a.value)}", a.description, a.line))
         return out
 
     def _not_overwritten(self, a: Assignment) -> list[ManifoldRef | None]:

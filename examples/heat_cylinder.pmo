@@ -13,8 +13,8 @@ model HeatCylinder "3D steady Laplace conduction in a transcluded parametric STE
 equation
   pder(T, x, 2) + pder(T, y, 2) + pder(T, z, 2) = 0;
 
-boundary equation
-  on(Omega.wall): pder(T, n) = 0;
-  on(Omega.inlet): T = 300;
-  on(Omega.outlet): T = 400;
+boundary algorithm
+  on(Omega.wall): pder(T, n) := 0;
+  on(Omega.inlet): T := 300;
+  on(Omega.outlet): T := 400;
 end HeatCylinder;

@@ -8,9 +8,9 @@ equation
   pder(q,s,2) + k*cos(q) = 0;
   pder(X,s) = cos(q);
   pder(Y,s) = sin(q);
-boundary equation
-  q(0) = 0;
-  at(s=1): pder(q,s) = 0;
-  X(0) = 0;
-  Y(0) = 0;
+boundary algorithm
+  q(0) := 0;
+  at(s=1): pder(q,s) := 0;
+  X(0) := 0;
+  Y(0) := 0;
 end Elastica;

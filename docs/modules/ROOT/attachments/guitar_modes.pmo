@@ -4,6 +4,6 @@ model GuitarModes "Vibration modes of a membrane with the outline of a guitar"
   field Real w(Top);
 equation
   pder(w, x, 2) + pder(w, y, 2) + k2 * w = 0;
-boundary equation
-  on(Top): w = 0;
+boundary algorithm
+  on(Top): w := 0;
 end GuitarModes;

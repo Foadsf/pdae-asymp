@@ -12,16 +12,17 @@ equation
   pder(a,t) = pder(a,x,2) + pder(a,y,2);
   10*pder(b,t) = pder(b,x,2) + pder(b,y,2);
   pder(c,t) = pder(c,x,2) + pder(c,y,2) + 10;
-initial equation
-  a = 1;
-  b = 5;
-  c = 10 + 5*(1 - (y - 2)^2);
+initial algorithm
+  a := 1;
+  b := 5;
+  c := 10 + 5*(1 - (y - 2)^2);
+boundary algorithm
+  on(L.bottom): a := 1;
+  on(H.top): c := 10;
+  on(L.middle): pder(a,n) := 0;  on(L.right): pder(a,n) := 0;  on(L.left): pder(a,n) := 0;  on(L.side): pder(a,n) := 0;
+  on(B.right): pder(b,n) := 0;  on(B.left): pder(b,n) := 0;
+  on(H.left): pder(c,n) := 0;  on(H.right): pder(c,n) := 0;  on(H.middle): pder(c,n) := 0;  on(H.side): pder(c,n) := 0;
 boundary equation
-  on(L.bottom): a = 1;
-  on(H.top): c = 10;
-  on(L.middle): pder(a,n) = 0;  on(L.right): pder(a,n) = 0;  on(L.left): pder(a,n) = 0;  on(L.side): pder(a,n) = 0;
-  on(B.right): pder(b,n) = 0;  on(B.left): pder(b,n) = 0;
-  on(H.left): pder(c,n) = 0;  on(H.right): pder(c,n) = 0;  on(H.middle): pder(c,n) = 0;  on(H.side): pder(c,n) = 0;
   on(L.joint): a = b;  on(L.joint): pder(a,n) = pder(b,n);
   on(H.joint): c = b;  on(H.joint): pder(c,n) = pder(b,n);
 end Switched;

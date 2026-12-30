@@ -5,8 +5,8 @@ model PairMixed "A system of mixed order"
 equation
   pder(f,x,2) = pder(f,x) + f;
   pder(g,x) = g + f;
-boundary equation
-  f(0) = 1;
-  at(x=0): pder(f,x) = 0;
-  g(0) = 0;
+boundary algorithm
+  f(0) := 1;
+  at(x=0): pder(f,x) := 0;
+  g(0) := 0;
 end PairMixed;

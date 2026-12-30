@@ -7,9 +7,10 @@ model DeepCantilever "Cantilever 4 m long, 4 m high and 0.2 m thick with 100 t a
 equation
   pder(u,x,2) + (1-nu)/2*pder(u,y,2) + (1+nu)/2*pder(v,x,1,y,1) = 0;
   pder(v,y,2) + (1-nu)/2*pder(v,x,2) + (1+nu)/2*pder(u,x,1,y,1) = 0;
+boundary algorithm
+  on(B.west): u := 0;
+  on(B.west): v := 0;
 boundary equation
-  on(B.west): u = 0;
-  on(B.west): v = 0;
   on(B.east): pder(u,x) + nu*pder(v,y) = 0;
   on(B.east): (pder(u,y) + pder(v,x))/(2*(1+nu)) = -P/2*(4 - y^2);
   on(B.north): pder(v,y) + nu*pder(u,x) = 0;

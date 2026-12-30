@@ -22,10 +22,11 @@ equation
   pder(lb,x) = -q*pder(b,r)(x,1);
   pder(lc,x) = -q*pder(c,r)(x,1);
   pder(ld,x) = -q*pder(d,r)(x,1);
-initial equation
-  la(0) = 0;  lb(0) = 0;  lc(0) = 0;  ld(0) = 0;
+initial algorithm
+  la(0) := 0;  lb(0) := 0;  lc(0) := 0;  ld(0) := 0;
+boundary algorithm
+  at(r=0): pder(a,r) := 0;  at(r=0): pder(b,r) := 0;  at(r=0): pder(c,r) := 0;  at(r=0): pder(d,r) := 0;
 boundary equation
-  at(r=0): pder(a,r) = 0;  at(r=0): pder(b,r) = 0;  at(r=0): pder(c,r) = 0;  at(r=0): pder(d,r) = 0;
   at(r=1): D/Rp*pder(a,r) = kls*(la - a);
   at(r=1): D/Rp*pder(b,r) = kls*(lb - b);
   at(r=1): D/Rp*pder(c,r) = kls*(lc - c);

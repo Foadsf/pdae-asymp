@@ -11,9 +11,10 @@ model AirPad "Pad of 80 x 60 mm on a film of air, a quarter of it; lengths in mm
   field Real q(P) "square of the pressure";
 equation
   pder(q,x,2) + pder(q,y,2) = 0;
+boundary algorithm
+  on(P.middle_x): pder(q,n) := 0;  on(P.middle_y): pder(q,n) := 0;  // the other quarters are mirror images
+  on(P.side): q := pa^2;  on(P.front): q := pa^2;
 boundary equation
-  on(P.middle_x): pder(q,n) = 0;  on(P.middle_y): pder(q,n) = 0;  // the other quarters are mirror images
-  on(P.side): q = pa^2;  on(P.front): q = pa^2;
   on(P.hole): q = qh;
   on(P.hole): integral(pder(q,n)) = c*(ps^2 - qh);  // what the capillary lets through flows away in the film
 end AirPad;

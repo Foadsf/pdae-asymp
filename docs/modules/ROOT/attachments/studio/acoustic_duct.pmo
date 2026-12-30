@@ -7,9 +7,9 @@ model AcousticDuct "Standing sound wave of 100 Hz in a duct of 1 m; pressure 1 P
   field Real p(x, y);
 equation
   pder(p,x,2) + pder(p,y,2) + k^2*p = 0;
-boundary equation
-  p(0, y) = 1;
-  p(1, y) = 0;
-  at(y=0): pder(p,y) = 0;
-  at(y=0.05): pder(p,y) = 0;
+boundary algorithm
+  p(0, y) := 1;
+  p(1, y) := 0;
+  at(y=0): pder(p,y) := 0;
+  at(y=0.05): pder(p,y) := 0;
 end AcousticDuct;

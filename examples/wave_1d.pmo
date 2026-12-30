@@ -6,7 +6,7 @@ model Wave1D "1D linear wave equation from CS.SE discussion"
 equation
   pder(u, x1, 2) - pder(u, x2, 2) = 0;
 
-boundary equation
-  u(x1, 0) = x1^2 + x1;
-  pder(u, x2)(x1, 0) = 2*x1 + 1;
+boundary algorithm
+  u(x1, 0) := x1^2 + x1;
+  pder(u, x2)(x1, 0) := 2*x1 + 1;
 end Wave1D;

@@ -15,7 +15,7 @@ equation
     - 2*alpha^2*r^2*(r^2*pder(u,r,2) + r*pder(u,r) - u) + alpha^4*r^4*u - 2*alpha^2*Re*A*r^2*(r^2 - b^2)*v
     = s*Re*r^2*(r^2*pder(u,r,2) + r*pder(u,r) - u - alpha^2*r^2*u);
   r^2*pder(v,r,2) + r*pder(v,r) - v - alpha^2*r^2*v - 2*A*Re*r^2*u = s*Re*r^2*v;
-boundary equation
-  u(a) = 0; pder(u,r)(a) = 0; v(a) = 0;
-  u(b) = 0; pder(u,r)(b) = 0; v(b) = 0;
+boundary algorithm
+  u(a) := 0; pder(u,r)(a) := 0; v(a) := 0;
+  u(b) := 0; pder(u,r)(b) := 0; v(b) := 0;
 end TaylorCouette;

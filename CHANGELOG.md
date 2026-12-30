@@ -7,8 +7,12 @@
 * In a box, a source or load that is no polynomial is replaced by the polynomial that is closest to it over the whole box, and no longer by its Taylor series about the centre. Loads with a pole near the box, narrow humps and moving pulses now converge with powers, in systems of equations and in time too. A pulse `exp(-40*(x - 0.2 - 0.5*t)^2)` with its source, for which powers gave no result, comes out with an error of 1e-6.
 * In a chain of polynomials, a stretch of time on which Newton's method takes more than 12 steps is made shorter. The 20 long-time problems of the error benchmark now take 593 instead of 941 seconds together.
 
+* The standalone programs no longer contain the rules of all time zones and the parts of matplotlib's data that they never use. They unpack themselves at every start, so fewer files make the start shorter.
+* The start program of the standalone programs for Linux has a different address in memory in every run, and its tables of addresses are read-only. The compiled kernel is built with stack protection on Linux and macOS.
+
 ### Fixed
 
+* The compiled kernel for models of time only checks every request for memory. If there is not enough, Python gets a `MemoryError` and the command line a message; before, the program could crash.
 * A plate whose load has a pole near its edge was reported with an error of 1.8e-3 and was off by 2.1e-3.
 * A source too narrow for the degree was not noticed, because all low degrees miss it and agree with each other. The error was reported up to 10 times too small, also by the energy method. What is missing of the source now counts in the estimate, and the search for a degree goes on until the source is seen.
 * Unknowns that depend on some of the coordinates only were compared as if they depended on the first ones, when the program looked for a scaling that leaves the equations unchanged.

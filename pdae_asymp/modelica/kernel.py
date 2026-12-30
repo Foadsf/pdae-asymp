@@ -16,7 +16,7 @@ from .graph import ModelError, Node, inputs
 from .program import BlockData, _Cell
 from .trace import Traced
 
-VERSION = 11  # of the interface
+VERSION = 12  # of the interface
 _int = ct.POINTER(ct.c_int)
 _real = ct.POINTER(ct.c_double)
 _Callback = ct.CFUNCTYPE(None, ct.c_int)
@@ -95,10 +95,26 @@ _SIGNATURES: dict[str, tuple[Any, list]] = {
          _real, _real, _real, _int],
     ),
     "pm_sparse_solve": (ct.c_int, [ct.c_int, ct.c_int, _int, _int, _real, _real, _real]),
+    "pm_starved": (ct.c_int, []),
     "pm_version": (ct.c_int, []),
 }  # fmt: skip
+_WITHOUT_MEMORY = (  # these never ask for memory, or are the ones that tell
+    "pm_free", "pm_stiff_free", "pm_coefficients", "pm_hint", "pm_mode", "pm_scale", "pm_noise", "pm_failed", "pm_singular",
+    "pm_stiff_counts", "pm_starved", "pm_version",
+)  # fmt: skip
 
 _library: Any = None
+
+
+def _fed(lib: Any) -> Any:
+    """What ctypes does after a call: the result, or an exception if the kernel found no memory, since it is wrong then."""
+
+    def checked(result: Any, _function: Any, _arguments: Any) -> Any:
+        if lib.pm_starved():
+            raise MemoryError("There is not enough memory for this model.")
+        return result
+
+    return checked
 
 
 def library() -> Any:
@@ -117,6 +133,8 @@ def library() -> Any:
                     for name, (result, arguments) in _SIGNATURES.items():
                         f = getattr(lib, name)
                         f.restype, f.argtypes = result, arguments
+                        if name not in _WITHOUT_MEMORY:
+                            f.errcheck = _fed(lib)
                     if lib.pm_version() == VERSION:
                         _library = lib
                         break

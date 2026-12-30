@@ -6,7 +6,7 @@ model Rotor "Whirling of a rotating shaft with gyroscopic moments (Rayleigh beam
   field Real y(x);
 equation
   pder(y,x,4) + J*w^2*pder(y,x,2) - 2*S*J*w*pder(y,x,2) = w^2*y;
-boundary equation
-  y(0) = 0;  pder(y,x,2)(0) = 0;
-  y(1) = 0;  pder(y,x,2)(1) = 0;
+boundary algorithm
+  y(0) := 0;  pder(y,x,2)(0) := 0;
+  y(1) := 0;  pder(y,x,2)(1) := 0;
 end Rotor;

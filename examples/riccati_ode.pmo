@@ -5,6 +5,6 @@ model RiccatiODE "Nonlinear Riccati ODE y'(t) = 1 + y(t)^2 with y(0) = 0 (exact:
 equation
   der(y) - 1 - y^2 = 0;
 
-initial equation
-  y(0) = 0;
+initial algorithm
+  y(0) := 0;
 end RiccatiODE;

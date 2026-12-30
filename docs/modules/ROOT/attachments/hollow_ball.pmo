@@ -4,7 +4,7 @@ model HollowBall "Only the radius matters"
   field Real T(r);
 equation
   laplacian(T) = 0;
-boundary equation
-  at(r=1): T = 0;
-  at(r=2): T = 1;
+boundary algorithm
+  at(r=1): T := 0;
+  at(r=2): T := 1;
 end HollowBall;

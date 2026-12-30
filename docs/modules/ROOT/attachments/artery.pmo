@@ -5,7 +5,8 @@ model Artery "Pulsating flow in a vessel, already in its periodic state"
   field Real w(Vessel, t) "velocity along the vessel";
 equation
   W^2*pder(w, t) = W^2*(0.3 + cos(t)) + pder(w, x, 2) + pder(w, y, 2);
+boundary algorithm
+  on(Vessel): w := 0;
 boundary equation
-  on(Vessel): w = 0;
   w(x, y, 0) = w(x, y, 2*pi);
 end Artery;

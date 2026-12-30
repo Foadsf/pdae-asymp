@@ -3,7 +3,7 @@ model Heater "Elmer non-GUI 8: heater with a given flux in a box with cold walls
   field Real T(Box);
 equation
   pder(T, x, 2) + pder(T, y, 2) = 0;
-boundary equation
-  on(Box.heater): pder(T, n) = 1;
-  on(Box.wall): T = 0;
+boundary algorithm
+  on(Box.heater): pder(T, n) := 1;
+  on(Box.wall): T := 0;
 end Heater;

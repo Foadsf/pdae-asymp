@@ -12,19 +12,20 @@ equation
   pder(b,x,2) + pder(b,y,2) + k^2*b = 0;
   pder(p,x,2) + pder(p,y,2) + k^2*p = 0;
   pder(q,x,2) + pder(q,y,2) + k^2*q = 0;
+boundary algorithm
+  on(Room.wall): pder(a,n) := 0;
+  on(Room.wall): pder(b,n) := 0;
+  on(Room.source): pder(a,n) := 1;
+  on(Room.source): pder(b,n) := 0;
+  on(Pipe.south): pder(p,n) := 0;
+  on(Pipe.south): pder(q,n) := 0;
+  on(Pipe.north): pder(p,n) := 0;
+  on(Pipe.north): pder(q,n) := 0;
 boundary equation
-  on(Room.wall): pder(a,n) = 0;
-  on(Room.wall): pder(b,n) = 0;
-  on(Room.source): pder(a,n) = 1;
-  on(Room.source): pder(b,n) = 0;
   on(Room.mouth): a = p;
   on(Room.mouth): b = q;
   on(Room.mouth): pder(a,n) = pder(p,n);
   on(Room.mouth): pder(b,n) = pder(q,n);
-  on(Pipe.south): pder(p,n) = 0;
-  on(Pipe.south): pder(q,n) = 0;
-  on(Pipe.north): pder(p,n) = 0;
-  on(Pipe.north): pder(q,n) = 0;
   on(Pipe.east): pder(p,n) = k*q;
   on(Pipe.east): pder(q,n) = -k*p;
 end Cavity;

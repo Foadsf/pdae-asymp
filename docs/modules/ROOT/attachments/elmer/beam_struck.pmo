@@ -9,11 +9,12 @@ model BeamStruck "Iron beam in plane stress; a load that rises to 1e7 N/m2 along
 equation
   pder(u,x,2) + (1-nu)/2*pder(u,y,2) + (1+nu)/2*pder(v,x,1,y,1) = k*pder(u,t,2);
   pder(v,y,2) + (1-nu)/2*pder(v,x,2) + (1+nu)/2*pder(u,x,1,y,1) = k*pder(v,t,2);
-initial equation
-  u = 0;  v = 0;
-  pder(u,t) = 0;  pder(v,t) = 0;
+initial algorithm
+  u := 0;  v := 0;
+  pder(u,t) := 0;  pder(v,t) := 0;
+boundary algorithm
+  u(0, y, t) := 0;  v(0, y, t) := 0;
 boundary equation
-  u(0, y, t) = 0;  v(0, y, t) = 0;
   at(x=1): pder(u,x) + nu*pder(v,y) = 0;
   at(x=1): pder(u,y) + pder(v,x) = 0;
   at(y=0): pder(v,y) + nu*pder(u,x) = 0;

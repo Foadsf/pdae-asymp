@@ -6,11 +6,12 @@ model PlateWithHole "Stress around a hole in a stretched plate"
 equation
   pder(u, x, 2) + (1 - nu)/2*pder(u, y, 2) + (1 + nu)/2*pder(v, x, 1, y, 1) = 0;
   pder(v, y, 2) + (1 - nu)/2*pder(v, x, 2) + (1 + nu)/2*pder(u, x, 1, y, 1) = 0;
+boundary algorithm
+  on(Plate.#21): v := 0;
+  on(Plate.#21): pder(u, y) := 0;
+  on(Plate.#76): u := 0;
+  on(Plate.#76): pder(v, x) := 0;
 boundary equation
-  on(Plate.#21): v = 0;
-  on(Plate.#21): pder(u, y) = 0;
-  on(Plate.#76): u = 0;
-  on(Plate.#76): pder(v, x) = 0;
   on(Plate.#44): pder(u, x) + nu*pder(v, y) = 0;
   on(Plate.#44): pder(u, y) + pder(v, x) = 0;
   on(Plate.#60): pder(v, y) + nu*pder(u, x) = 1 - nu^2;

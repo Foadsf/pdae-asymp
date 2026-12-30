@@ -8,10 +8,10 @@ model KdvBurgers "Korteweg-de Vries and Burgers equation of the Dedalus manual"
   field Real u(x, t);
 equation
   pder(u,t) + u*pder(u,x) = a*pder(u,x,2) + b*pder(u,x,3);
-initial equation
-  u(x, 0) = log(1 + cosh(n)^2/cosh(n*x)^2)/(2*n);
-boundary equation
-  u(-2, t) = 0;
-  pder(u,x)(-2, t) = 0;
-  pder(u,x)(6, t) = 0;
+initial algorithm
+  u(x, 0) := log(1 + cosh(n)^2/cosh(n*x)^2)/(2*n);
+boundary algorithm
+  u(-2, t) := 0;
+  pder(u,x)(-2, t) := 0;
+  pder(u,x)(6, t) := 0;
 end KdvBurgers;

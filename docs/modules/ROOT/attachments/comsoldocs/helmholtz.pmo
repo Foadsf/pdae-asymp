@@ -4,6 +4,6 @@ model Helmholtz "Field between two equal ring currents, from the known field on 
   field Real B(r, z) "component along the axis / (mu0 I / radius)";
 equation
   r*pder(B,r,2) + pder(B,r) + r*pder(B,z,2) = 0;
-initial equation
-  B(0,z) = 1/2*(1 + (z - 1/2)^2)^(-3/2) + 1/2*(1 + (z + 1/2)^2)^(-3/2);
+initial algorithm
+  B(0,z) := 1/2*(1 + (z - 1/2)^2)^(-3/2) + 1/2*(1 + (z + 1/2)^2)^(-3/2);
 end Helmholtz;

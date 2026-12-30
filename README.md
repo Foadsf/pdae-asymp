@@ -27,9 +27,9 @@ model BoundaryLayer
   field Real u(x);
 equation
   eps * pder(u, x, 2) + pder(u, x) = 0;
-boundary equation
-  u(0) = 0;
-  u(1) = 1;
+boundary algorithm
+  u(0) := 0;
+  u(1) := 1;
 end BoundaryLayer;
 ```
 

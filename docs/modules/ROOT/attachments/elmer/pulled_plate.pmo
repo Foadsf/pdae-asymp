@@ -6,10 +6,11 @@ model PulledPlate "Square plate of 50 cm with a round hole of radius 5 cm, pulle
 equation
   pder(u,x,2) + (1-nu)/2*pder(u,y,2) + (1+nu)/2*pder(v,x,1,y,1) = 0;
   pder(v,y,2) + (1-nu)/2*pder(v,x,2) + (1+nu)/2*pder(u,x,1,y,1) = 0;
+boundary algorithm
+  on(B.west): u := 0;
+  on(B.south): v := 0;
 boundary equation
-  on(B.west): u = 0;
   on(B.west): pder(u,y) + pder(v,x) = 0;
-  on(B.south): v = 0;
   on(B.south): pder(u,y) + pder(v,x) = 0;
   on(B.east): pder(u,x) + nu*pder(v,y) = 1 - nu^2;
   on(B.east): pder(u,y) + pder(v,x) = 0;

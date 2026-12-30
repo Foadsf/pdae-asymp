@@ -116,7 +116,8 @@ def model(points, struts, width, held, load) -> str:
            "  // X, Y, Q: movement and turn of a node. At every node the forces and moments of all struts balance the lift.",
            "  domain Real s(start=0, end=1);"]  # fmt: skip
     out += [f"  field Real u{k}(s), w{k}(s);" for k in range(n)] + [f"  Real X{i};  Real Y{i};  Real Q{i};" for i in free]
-    out += ["equation"] + [f"  pder(u{k},s,2) = 0;  pder(w{k},s,4) = 0;" for k in range(n)] + ["boundary equation"]
+    out += ["equation"] + [f"  pder(u{k},s,2) = 0;  pder(w{k},s,4) = 0;" for k in range(n)]
+    given, joined = ["boundary algorithm"], ["boundary equation"]
     sums = {i: ([], [], []) for i in free}
     for k, (i, j) in enumerate(struts):
         d = points[j] - points[i]
@@ -125,17 +126,17 @@ def model(points, struts, width, held, load) -> str:
         area, bend = width[k] / long, width[k] ** 3 / 12
         for at, e, sign in ((i, 0, 1), (j, 1, -1)):
             if at in held:
-                out.append(f"  u{k}({e}) = 0;  w{k}({e}) = 0;  pder(w{k},s)({e}) = 0;")
+                given.append(f"  u{k}({e}) := 0;  w{k}({e}) := 0;  pder(w{k},s)({e}) := 0;")
                 continue
-            out.append(f"  u{k}({e}) = {c:.12g}*X{at} + {s:.12g}*Y{at};  w{k}({e}) = {-s:.12g}*X{at} + {c:.12g}*Y{at};  pder(w{k},s)({e}) = {long:.12g}*Q{at};")
+            joined.append(f"  u{k}({e}) = {c:.12g}*X{at} + {s:.12g}*Y{at};  w{k}({e}) = {-s:.12g}*X{at} + {c:.12g}*Y{at};  pder(w{k},s)({e}) = {long:.12g}*Q{at};")
             pull, push, turn = f"pder(u{k},s)({e})", f"pder(w{k},s,3)({e})", f"pder(w{k},s,2)({e})"
             sums[at][0].append(f"({sign * area * c:.12g})*{pull} + ({sign * bend / long**3 * s:.12g})*{push}")
             sums[at][1].append(f"({sign * area * s:.12g})*{pull} + ({-sign * bend / long**3 * c:.12g})*{push}")
             sums[at][2].append(f"({sign * bend / long**2:.12g})*{turn}")
     for i in free:
         fx, fy = load.get(i, (0.0, 0.0))
-        out += [f"  {' + '.join(sums[i][0])} = {-fx:.12g};", f"  {' + '.join(sums[i][1])} = {-fy:.12g};", f"  {' + '.join(sums[i][2])} = 0;"]
-    return "\n".join([*out, "end Rib;"]).replace("+ -", "- ") + "\n"
+        joined += [f"  {' + '.join(sums[i][0])} = {-fx:.12g};", f"  {' + '.join(sums[i][1])} = {-fy:.12g};", f"  {' + '.join(sums[i][2])} = 0;"]
+    return "\n".join([*out, *given, *joined, "end Rib;"]).replace("+ -", "- ") + "\n"
 
 
 def ends(points, struts, move) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:

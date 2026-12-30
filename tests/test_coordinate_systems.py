@@ -463,3 +463,44 @@ def test_a_map_that_bends_angles() -> None:
     u = [r * np.cos(phi) + 0.1 * np.cos(4 * phi) / r**4, r * np.sin(phi) + 0.1 * np.sin(4 * phi) / r**4]
     assert s.status == "converged"
     assert s(r=r, phi=phi)["V"] == pytest.approx(u[0] * u[1] + u[0], abs=1e-3 * 6)
+
+
+def conditions_of(model) -> list[tuple]:
+    return sorted((sp.srepr(sp.expand((e.lhs - e.rhs).doit())), str(e.manifold_ref)) for e in model.boundary_equations)
+
+
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        "at(r=1): T := x;",
+        "at(r=1): pder(T, n) := y;",
+        "at(r=1): pder(T, r) := x*y;",
+    ],
+)
+def test_given_conditions_of_a_disk_with_assignments(conditions):
+    """`:=` says the same as `=` about values, normal slopes and slopes along r."""
+    with_equals = disk("laplacian(T) = 0;", conditions.replace(":=", "="))
+    text = DISK.format(equation="laplacian(T) = 0;", conditions=conditions, more="", r0=0)
+    assert "boundary equation" in text
+    model = parse(text.replace("boundary equation", "boundary algorithm"))
+    assert conditions_of(model) == conditions_of(with_equals) != []
+
+
+def test_given_conditions_on_the_faces_of_a_part_in_other_coordinates(tmp_path):
+    flat_part(tmp_path, SECTOR, SIDES)
+    conditions = "on(P.inner): T := 0; on(P.outer): T := 1; on(P.low): pder(T, n) := 0; on(P.high): nder(T) := 0;"
+    text = PART.format(more=POLAR, conditions=conditions)
+    assert "boundary equation" in text
+    model = parse(text.replace("boundary equation", "boundary algorithm"), base_dir=tmp_path)
+    assert conditions_of(model) == conditions_of(parse(text.replace(":=", "="), base_dir=tmp_path))
+    x, y = np.array([1.2, 1.5]), np.array([-0.5, 0.9])
+    np.testing.assert_allclose(run(model)(x=x, y=y)["T"], np.log(np.hypot(x, y)) / np.log(2), atol=1e-6)
+
+
+def test_the_last_value_of_a_face_counts_in_other_coordinates(tmp_path):
+    flat_part(tmp_path, SECTOR, SIDES)
+    text = PART.format(more=POLAR, conditions="on(P.inner): T := 0; {}on(P.outer): T := 1;")
+    text = text.replace("boundary equation", "boundary algorithm")
+    once = parse(text.replace("{}", ""), base_dir=tmp_path)
+    twice = parse(text.replace("{}", "on(P.outer): T := 7; "), base_dir=tmp_path)
+    assert conditions_of(once) == conditions_of(twice) and len(once.boundary_equations) == 2

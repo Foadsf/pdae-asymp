@@ -3,7 +3,7 @@ model Euler4 "Euler's equation with a logarithm on the right"
   field Real f(x);
 equation
   x^2*pder(f,x,2) - 2*x*pder(f,x) + 2*f = log(x);
-boundary equation
-  f(1) = 11/4;
-  at(x=1): pder(f,x) = 7/2;
+boundary algorithm
+  f(1) := 11/4;
+  at(x=1): pder(f,x) := 7/2;
 end Euler4;

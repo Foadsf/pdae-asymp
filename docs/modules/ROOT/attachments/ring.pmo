@@ -5,7 +5,7 @@ model Ring "Heat conduction between two circles"
   field Real T(r, phi);
 equation
   laplacian(T) = 0;
-boundary equation
-  at(r=1): T = x;
-  at(r=2): pder(T, n) = 0;
+boundary algorithm
+  at(r=1): T := x;
+  at(r=2): pder(T, n) := 0;
 end Ring;

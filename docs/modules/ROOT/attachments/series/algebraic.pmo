@@ -3,6 +3,6 @@ model Algebraic "A product that is zero"
   field Real f(x);
 equation
   f*(pder(f,x)^2 - 1) = 0;
-boundary equation
-  f(0) = 1;
+boundary algorithm
+  f(0) := 1;
 end Algebraic;

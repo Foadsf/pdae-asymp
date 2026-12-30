@@ -6,7 +6,7 @@ model EllipticDrum "A drum with an elliptic rim"
   field Real u(mu, nu);
 equation
   laplacian(u) + k*u = 0;
-boundary equation
-  at(mu=1): u = 0;
+boundary algorithm
+  at(mu=1): u := 0;
   annotation(__pdae(series(nu = "Fourier")));
 end EllipticDrum;

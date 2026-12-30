@@ -68,7 +68,7 @@ ELLIPSE = flat_part(
 
 POLAR = "coordinates (x, y) = polar(r, phi);"
 FLAT = """model Flat geometry P = transclude("part.step", coords=(x, y)); {more} {fields} equation {equation}
-  boundary equation {conditions} end Flat;"""
+  boundary algorithm {conditions} end Flat;"""
 
 
 def flat(equation: str, conditions: str, fields: str = "field Real u(P);"):
@@ -116,21 +116,21 @@ CASES: dict[str, dict] = {
     "ring": {
         "title": "Laplace equation in a ring, u = ln r + cos(phi)/r",
         "part": RING,
-        "model": flat("laplacian(u) = 0;", "on(P.outer): u = ln(2) + x/4; on(P.inner): u = x;"),
+        "model": flat("laplacian(u) = 0;", "on(P.outer): u := ln(2) + x/4; on(P.inner): u := x;"),
         "exact": lambda x, y: np.log(np.hypot(x, y)) + x / (x**2 + y**2),
         "choices": [("", None), (POLAR, None), (POLAR, AROUND)],
     },
     "flow": {
         "title": "Flow around a cylinder between r = 1 and 2, stream function (r - 1/r) sin(phi)",
         "part": RING,
-        "model": flat("laplacian(u) = 0;", "on(P.outer): u = 0.75*y; on(P.inner): u = 0;"),
+        "model": flat("laplacian(u) = 0;", "on(P.outer): u := 0.75*y; on(P.inner): u := 0;"),
         "exact": lambda x, y: y - y / (x**2 + y**2),
         "choices": [("", None), (POLAR, None), (POLAR, AROUND)],
     },
     "drum": {
         "title": "Ten lowest modes of a round membrane",
         "part": DISK,
-        "model": flat("laplacian(u) + k*u = 0;", "on(P.rim): u = 0;", "eigenvalue Real k; field Real u(P);"),
+        "model": flat("laplacian(u) + k*u = 0;", "on(P.rim): u := 0;", "eigenvalue Real k; field Real u(P);"),
         "values": lambda: sorted(z**2 for m in range(12) for z in special.jn_zeros(m, 4) for _ in range(2 if m else 1)),
         "count": 10,
         "choices": [("", None), (POLAR, None), (POLAR, AROUND)],
@@ -138,7 +138,7 @@ CASES: dict[str, dict] = {
     "ellipse": {
         "title": "Six lowest modes of an elliptic membrane",
         "part": ELLIPSE,
-        "model": flat("laplacian(u) + k*u = 0;", "on(P.rim): u = 0;", "eigenvalue Real k; field Real u(P);"),
+        "model": flat("laplacian(u) + k*u = 0;", "on(P.rim): u := 0;", "eigenvalue Real k; field Real u(P);"),
         "values": lambda: elliptic_modes(12),
         "count": 6,
         "choices": [
@@ -150,7 +150,7 @@ CASES: dict[str, dict] = {
         "title": "Potential in a ball, source outside at distance 1.5",
         "part": BALL,
         "model": lambda more: f"""model Ball geometry P = transclude("part.step"); {more} field Real u(P); equation laplacian(u) = 0;
-          boundary equation on(P.rim): u = 1/sqrt((x - 1.2)^2 + (y - 0.9)^2 + z^2); end Ball;""",
+          boundary algorithm on(P.rim): u := 1/sqrt((x - 1.2)^2 + (y - 0.9)^2 + z^2); end Ball;""",
         "exact": point_source,
         "tol": 1e-5,
         "limit": 120,
@@ -159,7 +159,7 @@ CASES: dict[str, dict] = {
     "corner": {
         "title": "Re-entrant corner, u = r^(2/3) sin(2 phi/3)",
         "part": CORNER,
-        "model": flat("laplacian(u) = 0;", "on(P.low): u = 0; on(P.left): u = 0; on(P.rim): u = {rim};"),
+        "model": flat("laplacian(u) = 0;", "on(P.low): u := 0; on(P.left): u := 0; on(P.rim): u := {rim};"),
         "exact": lambda x, y: np.hypot(x, y) ** (2 / 3) * np.sin(2 / 3 * np.mod(np.arctan2(y, x), 2 * PI)),
         "rim": {"": "sin(2/3*(if y >= 0 then acos(x) else 2*pi - acos(x)))"},
         "choices": [
@@ -179,7 +179,7 @@ CASES: dict[str, dict] = {
     "uneven": {
         "title": "Smooth and without any symmetry in a disk, u = exp(4 x) cos(4 y)",
         "part": DISK,
-        "model": flat("laplacian(u) = 0;", "on(P.rim): u = exp(4*x)*cos(4*y);"),
+        "model": flat("laplacian(u) = 0;", "on(P.rim): u := exp(4*x)*cos(4*y);"),
         "exact": lambda x, y: np.exp(4 * x) * np.cos(4 * y),
         "choices": [("", None), (POLAR, None), (POLAR, AROUND)],
     },
@@ -188,7 +188,7 @@ CASES: dict[str, dict] = {
         "part": DISK,
         "model": flat(
             "laplacian(u) = (1600*((x - 0.4)^2 + y^2) - 80)*exp(-20*((x - 0.4)^2 + y^2));",
-            "on(P.rim): u = exp(-20*((x - 0.4)^2 + y^2));",
+            "on(P.rim): u := exp(-20*((x - 0.4)^2 + y^2));",
         ),
         "exact": lambda x, y: np.exp(-20 * ((x - 0.4) ** 2 + y**2)),
         "choices": [("", None), (POLAR, None), (POLAR, AROUND)],
@@ -198,12 +198,13 @@ CASES: dict[str, dict] = {
 LA, MU = 1.5, 1.0
 STRESS = f"""parameter Real la = {LA}; parameter Real mu = {MU};"""
 PIPE_FLAT = f"""model Pipe geometry P = transclude("part.step", coords=(x, y)); {STRESS} field Real v[2](P);
-  equation mu*laplacian(v) + (la + mu)*grad(div(v)) = {{0, 0}}; boundary equation
+  equation mu*laplacian(v) + (la + mu)*grad(div(v)) = {{0, 0}};
+  boundary algorithm on(P.low): v[2] := 0; on(P.low): pder(v[1], y) := 0; on(P.left): v[1] := 0; on(P.left): pder(v[2], x) := 0;
+  boundary equation
   on(P.outer): la*div(v)*x/2 + mu*(2*x/2*pder(v[1], x) + y/2*(pder(v[1], y) + pder(v[2], x))) = 0;
   on(P.outer): la*div(v)*y/2 + mu*(2*y/2*pder(v[2], y) + x/2*(pder(v[1], y) + pder(v[2], x))) = 0;
   on(P.inner): la*div(v)*x + mu*(2*x*pder(v[1], x) + y*(pder(v[1], y) + pder(v[2], x))) = -x;
-  on(P.inner): la*div(v)*y + mu*(2*y*pder(v[2], y) + x*(pder(v[1], y) + pder(v[2], x))) = -y;
-  on(P.low): v[2] = 0; on(P.low): pder(v[1], y) = 0; on(P.left): v[1] = 0; on(P.left): pder(v[2], x) = 0; end Pipe;"""
+  on(P.inner): la*div(v)*y + mu*(2*y*pder(v[2], y) + x*(pder(v[1], y) + pder(v[2], x))) = -y; end Pipe;"""
 PIPE_RADIAL = f"""model Pipe domain Real r(start=1, end=2); coordinates (x, y) = polar(r, phi); {STRESS} field Real u(r);
   equation mu*laplacian({{u, 0}}) + (la + mu)*grad(div({{u, 0}})) = {{0, 0}}; boundary equation
   at(r=1): la*div({{u, 0}}) + 2*mu*pder(u, r) = -1; at(r=2): la*div({{u, 0}}) + 2*mu*pder(u, r) = 0; end Pipe;"""

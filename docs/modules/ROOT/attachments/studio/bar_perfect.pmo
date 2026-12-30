@@ -8,11 +8,12 @@ model BarPerfect "Steel bar without hardening that hits a wall; it yields at the
 equation
   pder(a,t,2) = pder(a,x,2);
   pder(b,t,2) = pder(b,x,2);
-initial equation
-  on(A.start): a = 0;
-  on(A.start): pder(a,t) = -V;
+initial algorithm
+  on(A.start): a := 0;
+  on(A.start): pder(a,t) := -V;
+boundary algorithm
+  on(A.end): pder(a,x) := 0;
+  on(B.wall): pder(b,x) := -1;  // the wall presses with the yield stress
 boundary equation
-  on(A.end): pder(a,x) = 0;
   on(B.front): b = a;
-  on(B.wall): pder(b,x) = -1;  // the wall presses with the yield stress
 end BarPerfect;

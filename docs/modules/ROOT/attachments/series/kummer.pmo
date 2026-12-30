@@ -3,6 +3,6 @@ model Kummer "Kummer's equation"
   field Real f(x);
 equation
   x*pder(f,x,2) + (2 - x)*pder(f,x) - f = 0;
-boundary equation
-  f(0) = 1;
+boundary algorithm
+  f(0) := 1;
 end Kummer;

@@ -7,9 +7,10 @@ model BothEnds "Elmer GUI 6 with both ends fixed: load rising to 1e7 N/m2; displ
 equation
   pder(u,x,2) + (1-nu)/2*pder(u,y,2) + (1+nu)/2*pder(v,x,1,y,1) = 0;
   pder(v,y,2) + (1-nu)/2*pder(v,x,2) + (1+nu)/2*pder(u,x,1,y,1) = 0;
+boundary algorithm
+  u(0, y) := 0;  v(0, y) := 0;
+  u(1, y) := 0;  v(1, y) := 0;
 boundary equation
-  u(0, y) = 0;  v(0, y) = 0;
-  u(1, y) = 0;  v(1, y) = 0;
   at(y=0): pder(v,y) + nu*pder(u,x) = 0;
   at(y=0): pder(u,y) + pder(v,x) = 0;
   at(y=0.1): pder(v,y) + nu*pder(u,x) = -x*(1-nu^2);

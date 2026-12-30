@@ -5,8 +5,8 @@ model HeatPole "Heat equation on the whole line with the start value 1/(1 + x^2)
   field Real u(s, t);
 equation
   pder(u,t) = cos(s)^4*pder(u,s,2) - 2*sin(s)*cos(s)^3*pder(u,s);
-initial equation
-  u(s, 0) = cos(s)^2;
+initial algorithm
+  u(s, 0) := cos(s)^2;
 boundary equation
   u(-pi/2, t) = u(pi/2, t);
   pder(u,s)(-pi/2, t) = pder(u,s)(pi/2, t);

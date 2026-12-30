@@ -10,6 +10,6 @@ model LaplaceDisk "2D Laplace equation on a transcluded parametric STEP disk"
 equation
   pder(u, x, 2) + pder(u, y, 2) = 0;
 
-boundary equation
-  on(Omega.rim): u = x^2 - y^2 + 3*x*y + 1;
+boundary algorithm
+  on(Omega.rim): u := x^2 - y^2 + 3*x*y + 1;
 end LaplaceDisk;

@@ -8,11 +8,11 @@ equation
   pder(u,x,2) + pder(u,y,2) = -1;
   pder(P,x) = u^2;
   p = P(1,y);
-initial equation
-  P(0,y) = 0;
-boundary equation
-  at(x=0): u = 0;
-  at(x=1): u = 0;
-  at(y=0): u = 0;
-  at(y=1): u = 0;
+initial algorithm
+  P(0,y) := 0;
+boundary algorithm
+  at(x=0): u := 0;
+  at(x=1): u := 0;
+  at(y=0): u := 0;
+  at(y=1): u := 0;
 end Projection;

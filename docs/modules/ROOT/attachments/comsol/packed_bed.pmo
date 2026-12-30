@@ -16,9 +16,10 @@ model PackedBed "Gas dissolves in a liquid that flows past porous catalyst spher
 equation
   D/Rp^2*(r*pder(c,r,2) + 2*pder(c,r)) = kv*r*c;
   pder(l,x) = g*(1 - l) - q*pder(c,r)(x,1);
-initial equation
-  l(0) = 0;
+initial algorithm
+  l(0) := 0;
+boundary algorithm
+  at(r=0): pder(c,r) := 0;
 boundary equation
-  at(r=0): pder(c,r) = 0;
   at(r=1): D/Rp*pder(c,r) = kls*(l - c);
 end PackedBed;

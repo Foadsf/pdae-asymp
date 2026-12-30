@@ -7,13 +7,14 @@ model WaterAir "Water below air, 80 degrees at the bottom and 20 at the top (exa
 equation
   0.6*(pder(W,x,2) + pder(W,y,2)) = 0;
   0.025873*(pder(A,x,2) + pder(A,z,2)) = 0;
+boundary algorithm
+  at(y=0): W := 353.15;
+  at(z=2): A := 293.15;
+  at(x=0): pder(W,x) := 0;
+  at(x=1): pder(W,x) := 0;
+  at(x=0): pder(A,x) := 0;
+  at(x=1): pder(A,x) := 0;
 boundary equation
-  at(y=0): W = 353.15;
-  at(z=2): A = 293.15;
   W(x, 1) = A(x, 1);
   0.6*pder(W,y)(x, 1) = 0.025873*pder(A,z)(x, 1);
-  at(x=0): pder(W,x) = 0;
-  at(x=1): pder(W,x) = 0;
-  at(x=0): pder(A,x) = 0;
-  at(x=1): pder(A,x) = 0;
 end WaterAir;

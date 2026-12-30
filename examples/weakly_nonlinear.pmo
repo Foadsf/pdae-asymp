@@ -4,6 +4,6 @@ model WeaklyNonlinear "Regular perturbation; try --perturb eps=2"
   field Real y(x);
 equation
   pder(y, x) = -y + eps * y^2;
-boundary equation
-  y(0) = 1;
+boundary algorithm
+  y(0) := 1;
 end WeaklyNonlinear;

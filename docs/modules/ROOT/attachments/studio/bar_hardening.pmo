@@ -12,13 +12,14 @@ equation
   pder(a,t,2) = pder(a,x,2);
   pder(b,t,2) = pder(b,x,2);
   pder(p,t,2) = m*pder(p,x,2);
-initial equation
-  on(A.start): a = 0;
-  on(A.start): pder(a,t) = -V;
+initial algorithm
+  on(A.start): a := 0;
+  on(A.start): pder(a,t) := -V;
+boundary algorithm
+  on(A.end): pder(a,x) := 0;
+  on(B.slow): pder(b,x) := -1;  // the material starts to yield where the plastic wave arrives
+  on(P.wall): p := 0;
 boundary equation
-  on(A.end): pder(a,x) = 0;
   on(B.front): b = a;
-  on(B.slow): pder(b,x) = -1;  // the material starts to yield where the plastic wave arrives
   on(P.slow): p = b;
-  on(P.wall): p = 0;
 end BarHardening;

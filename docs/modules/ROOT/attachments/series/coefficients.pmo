@@ -3,6 +3,6 @@ model Coefficients "Linear coefficients"
   field Real f(x);
 equation
   (x + f + 1)*pder(f,x) + f - 6*x + 1 = 0;
-boundary equation
-  f(0) = 1;
+boundary algorithm
+  f(0) := 1;
 end Coefficients;

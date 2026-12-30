@@ -56,11 +56,11 @@ model CantileverModes "Natural frequencies of a clamped-free beam: k = 12.362, 4
   field Real w(x);
 equation
   pder(w, x, 4) = k * w;
-boundary equation
-  w(0) = 0;
-  pder(w, x)(0) = 0;
-  pder(w, x, 2)(1) = 0;
-  pder(w, x, 3)(1) = 0;
+boundary algorithm
+  w(0) := 0;
+  pder(w, x)(0) := 0;
+  pder(w, x, 2)(1) := 0;
+  pder(w, x, 3)(1) := 0;
 end CantileverModes;
 ----
 

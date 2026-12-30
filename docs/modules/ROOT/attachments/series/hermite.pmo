@@ -3,7 +3,7 @@ model Hermite "Hermite's equation"
   field Real f(x);
 equation
   pder(f,x,2) - 2*x*pder(f,x) + f = 0;
-boundary equation
-  f(0) = 1;
-  at(x=0): pder(f,x) = 0;
+boundary algorithm
+  f(0) := 1;
+  at(x=0): pder(f,x) := 0;
 end Hermite;

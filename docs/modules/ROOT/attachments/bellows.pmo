@@ -10,8 +10,9 @@ model Bellows "A bellows between a vibrating pump and a table: movement along th
 equation
   pder(u,x,2) - eta*pder(v,x,2) = -k2*u;
   pder(v,x,2) + eta*pder(u,x,2) = -k2*v;
+boundary algorithm
+  u(0) := 1;  v(0) := 0;
 boundary equation
-  u(0) = 1;  v(0) = 0;
   at(x=1): pder(u,x) - eta*pder(v,x) = mu*k2*u;  // the table is only held by the bellows
   at(x=1): pder(v,x) + eta*pder(u,x) = mu*k2*v;
 end Bellows;

@@ -3,7 +3,7 @@ model AiryLayer "Boundary layer of an Airy operator"
   field Real f(x);
 equation
   0.01*pder(f,x,2) - x*f = 1;
-boundary equation
-  f(-5) = 0;
-  f(5) = 0;
+boundary algorithm
+  f(-5) := 0;
+  f(5) := 0;
 end AiryLayer;

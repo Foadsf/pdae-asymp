@@ -11,9 +11,9 @@ equation
     + pder(psi, y)*(pder(psi, x, 3) + pder(psi, x, 1, y, 2))
     - pder(psi, x)*(pder(psi, x, 2, y, 1) + pder(psi, y, 3));
   pder(psi, y)*pder(T, x) - pder(psi, x)*pder(T, y) = pder(T, x, 2) + pder(T, y, 2);
-boundary equation
-  at(x=0): psi = 0;  at(x=0): pder(psi, x) = 0;  at(x=0): T = 1;
-  at(x=1): psi = 0;  at(x=1): pder(psi, x) = 0;  at(x=1): T = 0;
-  at(y=0): psi = 0;  at(y=0): pder(psi, y) = 0;  at(y=0): pder(T, y) = 0;
-  at(y=1): psi = 0;  at(y=1): pder(psi, y) = 0;  at(y=1): pder(T, y) = 0;
+boundary algorithm
+  at(x=0): psi := 0;  at(x=0): pder(psi, x) := 0;  at(x=0): T := 1;
+  at(x=1): psi := 0;  at(x=1): pder(psi, x) := 0;  at(x=1): T := 0;
+  at(y=0): psi := 0;  at(y=0): pder(psi, y) := 0;  at(y=0): pder(T, y) := 0;
+  at(y=1): psi := 0;  at(y=1): pder(psi, y) := 0;  at(y=1): pder(T, y) := 0;
 end Convection;

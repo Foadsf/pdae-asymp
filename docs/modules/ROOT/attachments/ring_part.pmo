@@ -4,9 +4,9 @@ model RingPart "The quarter ring of a STEP file, solved in r and phi"
   field Real u(Ring);
 equation
   laplacian(u) = 0;
-boundary equation
-  on(Ring.inner): u = 0;
-  on(Ring.outer): u = 1;
-  on(Ring.bottom): pder(u, n) = 0;
-  on(Ring.left): pder(u, n) = 0;
+boundary algorithm
+  on(Ring.inner): u := 0;
+  on(Ring.outer): u := 1;
+  on(Ring.bottom): pder(u, n) := 0;
+  on(Ring.left): pder(u, n) := 0;
 end RingPart;

@@ -3,6 +3,6 @@ model Exact "An exact equation"
   field Real f(x);
 equation
   cos(f) - (x*sin(f) - f^2)*pder(f,x) = 0;
-boundary equation
-  f(0) = 1;
+boundary algorithm
+  f(0) := 1;
 end Exact;

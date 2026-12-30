@@ -10,9 +10,9 @@ model MovingDisk "Expanding STEP disk R(t) = 1 + 0.2*t; run with --method series
 equation
   pder(u, t) - (pder(u, x, 2) + pder(u, y, 2)) = 0;
 
-boundary equation
-  on(Omega.rim): u = (1 + 0.2*t)^2;
+boundary algorithm
+  on(Omega.rim): u := (1 + 0.2*t)^2;
 
-initial equation
-  at(t = 0): u = x^2 + y^2;
+initial algorithm
+  at(t = 0): u := x^2 + y^2;
 end MovingDisk;

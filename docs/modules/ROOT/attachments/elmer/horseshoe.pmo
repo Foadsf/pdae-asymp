@@ -19,11 +19,12 @@ equation
   pder(g,x,2) + pder(g,y,2) = 0;
   pder(a,x,2) + pder(a,y,2) = 0;
   pder(f,x,2) + pder(f,y,2) = 0;
+boundary algorithm
+  on(Bend.middle): pder(w,n) := 0;  // the lower half is a mirror image
+  on(Gap.middle): pder(g,n) := 0;
+  on(Near.middle): pder(a,n) := 0;
+  on(Far.middle): pder(f,n) := 0;
 boundary equation
-  on(Bend.middle): pder(w,n) = 0;  // the lower half is a mirror image
-  on(Gap.middle): pder(g,n) = 0;
-  on(Near.middle): pder(a,n) = 0;
-  on(Far.middle): pder(f,n) = 0;
   on(Gap.mouth): g = a;
   on(Gap.mouth): pder(g,n) = pder(a,n);
   on(Near.round): a = f;

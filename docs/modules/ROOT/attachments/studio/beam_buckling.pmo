@@ -9,13 +9,14 @@ model BeamBuckling "Half of a column on two pins, plane stress; stresses at whic
 equation
   pder(u,x,2) + 0.5*(pder(u,y,2) + pder(v,x,1,y,1)) = K*pder(u,x,2);
   0.5*(pder(u,x,1,y,1) + pder(v,x,2)) + pder(v,y,2) = K*pder(v,x,2);
+boundary algorithm
+  v(0, y) := 0;
+  at(x=0): pder(u,x) := 0;
+  u(L, y) := 0;
+  at(x=L): pder(v,x) := 0;
+  at(y=-H/2): pder(v,y) := 0;
+  at(y=H/2): pder(v,y) := 0;
 boundary equation
-  v(0, y) = 0;
-  at(x=0): pder(u,x) = 0;
-  u(L, y) = 0;
-  at(x=L): pder(v,x) = 0;
   at(y=-H/2): pder(u,y) + pder(v,x) = 0;
   at(y=H/2): pder(u,y) + pder(v,x) = 0;
-  at(y=-H/2): pder(v,y) = 0;
-  at(y=H/2): pder(v,y) = 0;
 end BeamBuckling;

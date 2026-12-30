@@ -175,7 +175,9 @@ def _check(model: ModelSpec, problem, wanted: Wanted) -> None:
     if model.events:
         raise NotApplicable("Models with when clauses are solved with Taylor polynomials; leave out the choice of a series.")
     if problem and problem.start_rows:
-        raise NotApplicable("Write start values as initial equations, u(0) = ..., if you choose a series for the time.")
+        raise NotApplicable(
+            "Write start values as assignments, u(0) := ... under `initial algorithm`, if you choose a series for the time."
+        )
     special = kinds & {"plane-waves", "exponential"} or any(f.is_eigenvalue for f in model.fields.values())
     if special and any(eq.whole for eq in model.all_equations):
         raise NotApplicable("Conditions with `integral(...)` are not possible with plane waves, exponentials or eigenvalues.")

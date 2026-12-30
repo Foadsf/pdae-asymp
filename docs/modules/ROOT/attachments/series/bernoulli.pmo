@@ -3,6 +3,6 @@ model Bernoulli "A Bernoulli equation"
   field Real f(x);
 equation
   x*pder(f,x) + f = log(x)*f^2;
-boundary equation
-  f(1) = 0.5;
+boundary algorithm
+  f(1) := 0.5;
 end Bernoulli;

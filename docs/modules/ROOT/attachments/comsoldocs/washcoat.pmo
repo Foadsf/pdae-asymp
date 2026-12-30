@@ -8,7 +8,7 @@ model Washcoat "Xylose in the porous layer on a strut; the layer is thin, so it 
   field Real c(x) "concentration / concentration at the surface";
 equation
   pder(c,x,2) = kv*L^2*tau/(D*eps)*c;
-boundary equation
-  at(x=0): pder(c,x) = 0;
-  at(x=1): c = 1;
+boundary algorithm
+  at(x=0): pder(c,x) := 0;
+  at(x=1): c := 1;
 end Washcoat;

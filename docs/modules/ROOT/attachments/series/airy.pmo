@@ -3,7 +3,7 @@ model Airy "Airy's equation"
   field Real f(x);
 equation
   pder(f,x,2) = x*f;
-boundary equation
-  f(-8) = -0.05270505035638808;
-  f(3) = 0.006591139357460722;
+boundary algorithm
+  f(-8) := -0.05270505035638808;
+  f(3) := 0.006591139357460722;
 end Airy;

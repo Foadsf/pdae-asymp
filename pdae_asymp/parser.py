@@ -1181,12 +1181,7 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
             return []
         if any(tok.value == "extrapolateField" for tok in self.tokens[first : self.pos]):
             return []  # only difference formulas need a value where the equation prescribes none
-        ref = place.manifold
-        where = f"on({ref.geometry_name}.{ref.selector}): " if ref else ""
-        ends: list[dict[sp.Symbol, sp.Expr]] = [{}]
-        if ref and self._box:  # the faces are ends of the coordinates
-            found = self._box[1].places(self._box[0].geometry, ref.selector)
-            ends, ref = [{self._domain(n): sp.Integer(int(v)) if v == int(v) else sp.Float(v, 17)} for n, v in found], None
+        where, ref, ends = self._ends(place.manifold)
         out = []
         try:
             fixed |= {self._domain(n): self.lower(v) for n, v in place.fixed}
@@ -1211,13 +1206,26 @@ class PDEModelicaParser(AlgorithmReader, ArrayReader, ExpressionParser, Expressi
                     continue
                 inside = {} if self._box and where else fixed
                 text = f"{where}{readable(place_at(lhs, inside))} = {readable(place_at(rhs, inside))}"
-                if self._system_text and not self._as_is:
-                    lhs, rhs = cleared(lhs - rhs, self.system), sp.Integer(0)
+                lhs, rhs = self._comparable(lhs, rhs)
                 out.append(EquationSpec(place_at(lhs, fixed), place_at(rhs, fixed), kind, ref, text, desc, line))
         except ParseError as exc:
             text = str(exc)
             raise ParseError(text if " line " in text else f"{text} (equation at line {line})") from None
         return out
+
+    def _ends(self, ref: ManifoldRef | None) -> tuple[str, ManifoldRef | None, list[dict[sp.Symbol, sp.Expr]]]:
+        """The text of `on(Part.face): `, the face, or the ends of coordinates that it stands for if the part is a box in them."""
+        where = f"on({ref.geometry_name}.{ref.selector}): " if ref else ""
+        if not ref or not self._box:
+            return where, ref, [{}]
+        found = self._box[1].places(self._box[0].geometry, ref.selector)
+        return where, None, [{self._domain(n): sp.Integer(int(v)) if v == int(v) else sp.Float(v, 17)} for n, v in found]
+
+    def _comparable(self, lhs: sp.Expr, rhs: sp.Expr) -> tuple[sp.Expr, sp.Expr]:
+        """Both sides of an equation; in other coordinates than Cartesian ones without the common denominator."""
+        if self._system_text and not self._as_is:
+            return cleared(lhs - rhs, self.system), sp.Integer(0)
+        return lhs, rhs
 
     def _without_normals(self, value: sp.Expr, fixed: Mapping[sp.Symbol, sp.Expr], line: int) -> sp.Expr:
         """`at(r = 1): pder(T, n)` is the derivative along the outward normal of the surface r = 1."""

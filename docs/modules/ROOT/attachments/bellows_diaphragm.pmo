@@ -13,7 +13,7 @@ model BellowsDiaphragm "One diaphragm of a welded bellows, a thin ring that is b
   field Real st(r) = E*t/(2*(1 - nu^2))*(nu*pder(w,r,2) + pder(w,r)/r) "stress at the surface around the axis";
 equation
   pder(M,r,2) + pder(M,r)/r = p/D;
-boundary equation
-  w(20) = 0;       at(r=20): pder(w,r) = 0;
-  w(30) = stroke;  at(r=30): pder(w,r) = 0;
+boundary algorithm
+  w(20) := 0;       at(r=20): pder(w,r) := 0;
+  w(30) := stroke;  at(r=30): pder(w,r) := 0;
 end BellowsDiaphragm;

@@ -20,14 +20,20 @@ model Wave
   field Real u(x, t);
 equation
   pder(u, x, 2) = pder(u, t, 2);
-initial equation
-  u(x, 0) = x^2 + x;
-  pder(u, t)(x, 0) = 2*x + 1;
+initial algorithm
+  u(x, 0) := x^2 + x;
+  pder(u, t)(x, 0) := 2*x + 1;
 end Wave;
 ----
 
 A model has four parts: the coordinates (`domain`), the unknowns (`field`), the equations, and the conditions.
 `pder(u, x, 2)` is the second derivative with respect to `x`.
+
+Note the two signs.
+The wave equation has `=`: both sides are equal everywhere, and neither follows from the other.
+The start has `:=`: it is given, so `u(x, 0)` _gets_ the value on the right.
+Boundary values are given in the same way, under `boundary algorithm`.
+xref:tutorials/assignments.adoc[Conditions as assignments] shows more.
 
 == Solve it
 

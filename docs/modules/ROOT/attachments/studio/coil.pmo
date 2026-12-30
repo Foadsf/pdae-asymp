@@ -13,13 +13,14 @@ equation
   r^3*pder(k,r,2) + 3*r^2*pder(k,r) + r^3*pder(k,z,2) = 0;
   r^3*pder(w,r,2) + 3*r^2*pder(w,r) + r^3*pder(w,z,2) = -g*r^2;
   r^3*pder(a,r,2) + 3*r^2*pder(a,r) + r^3*pder(a,z,2) = 0;
+boundary algorithm
+  on(K.middle): pder(k,z) := 0;
+  on(W.middle): pder(w,z) := 0;
+  on(A.middle): pder(a,z) := 0;
+  on(K.axis): pder(k,r) := 0;  // the field is smooth on the axis
+  on(A.axis): pder(a,r) := 0;
+  on(A.far): a := 0;
 boundary equation
-  on(K.middle): pder(k,z) = 0;
-  on(W.middle): pder(w,z) = 0;
-  on(A.middle): pder(a,z) = 0;
-  on(K.axis): pder(k,r) = 0;  // the field is smooth on the axis
-  on(A.axis): pder(a,r) = 0;
-  on(A.far): a = 0;
   on(A.coreside): a = k;
   on(A.coreside): mur*(r*pder(a,r) + 2*a) = r*pder(k,r) + 2*k;
   on(A.coretop): a = k;

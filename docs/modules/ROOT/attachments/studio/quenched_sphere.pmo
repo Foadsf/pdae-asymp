@@ -9,8 +9,8 @@ model QuenchedSphere "Steel sphere of 2 cm radius at 600 degrees, cooled for 300
   field Real T(r, t);
 equation
   rho*cp*r*pder(T,t) = k*(r*pder(T,r,2) + 2*pder(T,r));
-initial equation
-  T(r, 0) = 600;
+initial algorithm
+  T(r, 0) := 600;
 boundary equation
   at(r=R): -k*pder(T,r) = h*(T - 20);
 end QuenchedSphere;

@@ -9,6 +9,6 @@ model SurfaceKinetics "Reaction on the surface of a packing, with a rate that le
 equation
   pder(l,x) = g*(1 - l) - a*(l - s);
   a*(l - s) = R*s/(1 + K*s);
-initial equation
-  l(0) = 0;
+initial algorithm
+  l(0) := 0;
 end SurfaceKinetics;

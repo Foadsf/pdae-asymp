@@ -79,7 +79,7 @@ jobs:
       matrix:
         include:
           - { target: windows-x86_64, os: windows-2022 }
-          - { target: macos-arm64, os: macos-14 }
+          - { target: macos-arm64, os: macos-26 }
           - { target: linux-x86_64, os: ubuntu-latest, image: "almalinux:8" }
           - { target: linux-x86_64, os: ubuntu-latest, image: "debian:11" }
           - { target: linux-x86_64, os: ubuntu-latest, image: "ubuntu:20.04" }

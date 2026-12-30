@@ -81,6 +81,7 @@ def _prepare(solution, fit, text: str, sharp: bool = False):
     place = SimpleNamespace(**{k: getattr(home, k) for k in shared})
     place.parts, place.conditions, place.poles, place.moment = [], [eq], home.poles, home.moment
     place._holds_on, place.sharp, place.finer = home._holds_on, sharp, _FINER.get()
+    place.edges = fit.ansatz.s.edges
     pieces = _boundary(place, max(fit.ansatz.degree, 20) - (0 if place.finer else 4))
     system = solution.model.metadata.get("system")
     for b in pieces:
@@ -350,8 +351,8 @@ def errors_of(solution, quantity, each: bool = True) -> np.ndarray | None:
         earlier = projected(fine[:-1], changes[:-1])
         found = {k: max(v, pace * earlier[k]) for k, v in found.items()}
     out = np.array(list(found.values())).reshape(np.shape(differ(values[-1], values[-1])))
-    if solution.raw.fit is not None and (solution.raw.fit.ansatz.s.corners or solution.raw.fit.ansatz.s.holes):
-        # All degrees share the error of the integral itself, next to corners and holes; fewer points show it.
+    if solution.raw.fit is not None and any(getattr(solution.raw.fit.ansatz.s, k) for k in ("corners", "holes", "edges")):
+        # All degrees share the error of the integral itself, next to corners, edges and holes; fewer points show it.
         usual = _FINER.set(0)
         try:
             out = np.maximum(out, differ(np.asarray(quantity(solution), dtype=float), values[-1]))

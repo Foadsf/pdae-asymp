@@ -680,10 +680,10 @@ Half of the wrench, drawn as four parts. The largest stress is infinite in the c
 Half of the bath, drawn as eleven boxes between the planes of the plate. The current density is infinite along the edges of the plate.
 |current to the wall at 1 V (mA)
 |none given
-|14.842
-|2e-01
-|2e-01, tolerance not reached
-|224
+|14.788
+|7e-03
+|2e-03
+|288
 
 |Library, Tutorials
 |xref:attachment$studio/cylinder.pmo[Flow past a cylinder with an even inflow, Re 20]

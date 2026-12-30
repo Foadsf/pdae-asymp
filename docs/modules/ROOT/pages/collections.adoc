@@ -25,9 +25,9 @@ The name of a case is a link to its model. Models with a STEP file need that fil
 
 == Why tolerances are missed
 
-The 24 cases in which the tolerance was not reached have four causes:
+The 23 cases in which the tolerance was not reached have four causes:
 
-* *Edges of bodies in 3D*, 16 cases: the xref:tutorials/busbar.adoc[busbars], the bath, the loudspeaker, the bodies that are clamped at one end, the thermal actuator, the perforated plate and the joined cubes. At an edge where the outline turns inwards, or where the condition or the material changes, the slope is infinite. In the plane there are xref:reference/method.adoc#corners[functions for such corners], along edges there are none yet, and the error falls only like a small power of the degree. The estimates lie between 0.003 and 0.34.
+* *Edges of bodies in 3D*, 15 cases: the xref:tutorials/busbar.adoc[busbars], the loudspeaker, the bodies that are clamped at one end, the thermal actuator, the perforated plate and the joined cubes. At an edge where the outline turns inwards, or where the condition or the material changes, the slope is infinite. For the perforated plate and the joined cubes there are xref:reference/method.adoc#edges-in-3d[functions for such edges]. Their estimates of 3e-5 and 3e-6 miss a tolerance of 1e-6. For elastic bodies, sound, round edges and the heat of a current there are none yet, and the error falls only like a small power of the degree. Those estimates lie between 0.003 and 0.34.
 * *Corners in the plane*, 5 cases. For flow over a step and in a cavity the corner functions describe only the leading behaviour, without the inertia of the fluid. The bar that is pulled in 2D is solved by its energy, which works without corner functions. In the horseshoe magnet, whose iron is 5000 times as permeable as the air, successive results still differ by 0.1 to 0.3 %, and why is not known yet.
 * *Rounding*, 2 cases: the flow in a cone and the disc electrode. Their estimates are 2.2 and 1.2 times the tolerance and do not get smaller with more terms.
 * *Narrow waves*, 1 case: the Korteweg-de Vries equation. Its estimate is 1.6 times the tolerance. Narrower limits would take longer than the 50 minutes it needs now.

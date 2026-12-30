@@ -64,7 +64,7 @@ def outlet(solution) -> str:
 
 
 def capacitance(solution) -> float:
-    return -sum(solution.integral(f"on({g}.z0): pder({f},n)") for g, f in (("A", "a"), ("B", "b"), ("C", "c"))) / 25
+    return -sum(solution.integral(f"on({g}.z0): pder({f},n)") for g, f in (("A", "a"), ("B", "b"), ("C", "c"), ("D", "d"))) / 25
 
 
 def ball(name: str):

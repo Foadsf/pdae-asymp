@@ -10187,5 +10187,680 @@
    "degree": 32,
    "principle": ""
   }
+ ],
+ "edge:value beside slope": [
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-02",
+   "reported": {
+    "a": 0.00117,
+    "b": 0.00117
+   },
+   "true": {
+    "a": 1.32e-05,
+    "b": 3.89e-05
+   },
+   "ratio": {
+    "a": 89.0,
+    "b": 30.1
+   },
+   "status": "converged",
+   "seconds": 10.6,
+   "degree": 8,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-02",
+   "reported": {
+    "flux next to the edge": 0.00434
+   },
+   "true": {
+    "flux next to the edge": 1.25e-05
+   },
+   "ratio": {
+    "flux next to the edge": 347.0
+   },
+   "status": "converged",
+   "seconds": 0.0,
+   "degree": 8,
+   "principle": "",
+   "kind": "derived"
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-04",
+   "reported": {
+    "a": 4.01e-05,
+    "b": 4.01e-05
+   },
+   "true": {
+    "a": 3.16e-08,
+    "b": 9.89e-08
+   },
+   "ratio": {
+    "a": 1270.0,
+    "b": 405.0
+   },
+   "status": "converged",
+   "seconds": 15.4,
+   "degree": 11,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-04",
+   "reported": {
+    "flux next to the edge": 0.000335
+   },
+   "true": {
+    "flux next to the edge": 4.44e-08
+   },
+   "ratio": {
+    "flux next to the edge": 7560.0
+   },
+   "status": "converged",
+   "seconds": 0.0,
+   "degree": 11,
+   "principle": "",
+   "kind": "derived"
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-07",
+   "reported": {
+    "a": 5.67e-11,
+    "b": 5.67e-11
+   },
+   "true": {
+    "a": 7.08e-15,
+    "b": 2.51e-14
+   },
+   "ratio": {
+    "a": 18.9,
+    "b": 18.9
+   },
+   "status": "converged",
+   "seconds": 61.7,
+   "degree": 17,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-07",
+   "reported": {
+    "flux next to the edge": 3.91e-08
+   },
+   "true": {
+    "flux next to the edge": 3.05e-08
+   },
+   "ratio": {
+    "flux next to the edge": 1.28
+   },
+   "status": "converged",
+   "seconds": 0.0,
+   "degree": 17,
+   "principle": "",
+   "kind": "derived"
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 5",
+   "reported": {
+    "a": 0.0852,
+    "b": 0.0852
+   },
+   "true": {
+    "a": 0.00189,
+    "b": 0.00615
+   },
+   "ratio": {
+    "a": 45.0,
+    "b": 13.9
+   },
+   "status": "not_converged",
+   "seconds": 8.5,
+   "degree": 5,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 5",
+   "reported": {
+    "flux next to the edge": 1.3
+   },
+   "true": {
+    "flux next to the edge": 0.00538
+   },
+   "ratio": {
+    "flux next to the edge": 241.0
+   },
+   "status": "not_converged",
+   "seconds": 0.0,
+   "degree": 5,
+   "principle": "",
+   "kind": "derived"
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 9",
+   "reported": {
+    "a": 0.000196,
+    "b": 0.000196
+   },
+   "true": {
+    "a": 1.44e-06,
+    "b": 5.01e-06
+   },
+   "ratio": {
+    "a": 136.0,
+    "b": 39.1
+   },
+   "status": "not_converged",
+   "seconds": 12.0,
+   "degree": 9,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 9",
+   "reported": {
+    "flux next to the edge": 0.000913
+   },
+   "true": {
+    "flux next to the edge": 1.22e-06
+   },
+   "ratio": {
+    "flux next to the edge": 750.0
+   },
+   "status": "not_converged",
+   "seconds": 0.0,
+   "degree": 9,
+   "principle": "",
+   "kind": "derived"
+  }
+ ],
+ "edge:value beside slope, pole": [
+  {
+   "problem": "edge:value beside slope, pole",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-02",
+   "reported": {
+    "a": 0.00136,
+    "b": 0.00136
+   },
+   "true": {
+    "a": 0.000227,
+    "b": 0.000168
+   },
+   "ratio": {
+    "a": 6.01,
+    "b": 8.11
+   },
+   "status": "converged",
+   "seconds": 10.5,
+   "degree": 8,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope, pole",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-04",
+   "reported": {
+    "a": 1.87e-05,
+    "b": 1.87e-05
+   },
+   "true": {
+    "a": 1.84e-06,
+    "b": 3.5e-06
+   },
+   "ratio": {
+    "a": 10.1,
+    "b": 5.34
+   },
+   "status": "converged",
+   "seconds": 29.9,
+   "degree": 14,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope, pole",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-07",
+   "reported": {
+    "a": 3.64e-06,
+    "b": 3.64e-06
+   },
+   "true": {
+    "a": 1.92e-07,
+    "b": 1.74e-07
+   },
+   "ratio": {
+    "a": 18.9,
+    "b": 21.0
+   },
+   "status": "not_converged",
+   "seconds": 62.6,
+   "degree": 17,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope, pole",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 5",
+   "reported": {
+    "a": 0.0802,
+    "b": 0.0802
+   },
+   "true": {
+    "a": 0.00315,
+    "b": 0.00656
+   },
+   "ratio": {
+    "a": 25.5,
+    "b": 12.2
+   },
+   "status": "not_converged",
+   "seconds": 8.1,
+   "degree": 5,
+   "principle": ""
+  },
+  {
+   "problem": "edge:value beside slope, pole",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 9",
+   "reported": {
+    "a": 0.00127,
+    "b": 0.00127
+   },
+   "true": {
+    "a": 0.000107,
+    "b": 6.63e-05
+   },
+   "ratio": {
+    "a": 11.9,
+    "b": 19.1
+   },
+   "status": "not_converged",
+   "seconds": 13.8,
+   "degree": 9,
+   "principle": ""
+  }
+ ],
+ "edge:inward, value and slope": [
+  {
+   "problem": "edge:inward, value and slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-02",
+   "reported": {
+    "a": 0.000345,
+    "b": 0.000345,
+    "c": 0.000345
+   },
+   "true": {
+    "a": 3.11e-06,
+    "b": 1.2e-06,
+    "c": 3.62e-06
+   },
+   "ratio": {
+    "a": 111.0,
+    "b": 287.0,
+    "c": 95.2
+   },
+   "status": "converged",
+   "seconds": 24.1,
+   "degree": 8,
+   "principle": ""
+  },
+  {
+   "problem": "edge:inward, value and slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-04",
+   "reported": {
+    "a": 5.87e-06,
+    "b": 5.87e-06,
+    "c": 5.87e-06
+   },
+   "true": {
+    "a": 2.19e-09,
+    "b": 8.57e-10,
+    "c": 2.57e-09
+   },
+   "ratio": {
+    "a": 2680.0,
+    "b": 6860.0,
+    "c": 2280.0
+   },
+   "status": "converged",
+   "seconds": 31.5,
+   "degree": 11,
+   "principle": ""
+  },
+  {
+   "problem": "edge:inward, value and slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-07",
+   "reported": {
+    "a": 4.31e-09,
+    "b": 4.31e-09,
+    "c": 4.31e-09
+   },
+   "true": {
+    "a": 7.2e-13,
+    "b": 2.64e-13,
+    "c": 8.06e-13
+   },
+   "ratio": {
+    "a": 1440.0,
+    "b": 1440.0,
+    "c": 1440.0
+   },
+   "status": "converged",
+   "seconds": 58.1,
+   "degree": 14,
+   "principle": ""
+  },
+  {
+   "problem": "edge:inward, value and slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 5",
+   "reported": {
+    "a": 0.0529,
+    "b": 0.0529,
+    "c": 0.0529
+   },
+   "true": {
+    "a": 0.00153,
+    "b": 0.000572,
+    "c": 0.00185
+   },
+   "ratio": {
+    "a": 34.6,
+    "b": 92.5,
+    "c": 28.6
+   },
+   "status": "not_converged",
+   "seconds": 28.2,
+   "degree": 5,
+   "principle": ""
+  },
+  {
+   "problem": "edge:inward, value and slope",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 9",
+   "reported": {
+    "a": 4.34e-05,
+    "b": 4.34e-05,
+    "c": 4.34e-05
+   },
+   "true": {
+    "a": 2.85e-07,
+    "b": 1.19e-07,
+    "c": 3.42e-07
+   },
+   "ratio": {
+    "a": 152.0,
+    "b": 366.0,
+    "c": 127.0
+   },
+   "status": "not_converged",
+   "seconds": 24.6,
+   "degree": 9,
+   "principle": ""
+  }
+ ],
+ "edge:inward, source": [
+  {
+   "problem": "edge:inward, source",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-02",
+   "reported": {
+    "a": 0.00843,
+    "b": 0.00843,
+    "c": 0.00843
+   },
+   "true": {
+    "a": 0.000167,
+    "b": 0.000376,
+    "c": 0.000376
+   },
+   "ratio": {
+    "a": 50.4,
+    "b": 22.4,
+    "c": 22.4
+   },
+   "status": "converged",
+   "seconds": 30.0,
+   "degree": 8,
+   "principle": ""
+  },
+  {
+   "problem": "edge:inward, source",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-04",
+   "reported": {
+    "a": 0.00039,
+    "b": 0.00039,
+    "c": 0.00039
+   },
+   "true": {
+    "a": 1.1e-06,
+    "b": 4.3e-06,
+    "c": 4.41e-06
+   },
+   "ratio": {
+    "a": 354.0,
+    "b": 90.7,
+    "c": 88.4
+   },
+   "status": "not_converged",
+   "seconds": 64.2,
+   "degree": 11,
+   "principle": ""
+  },
+  {
+   "problem": "edge:inward, source",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-07",
+   "reported": {
+    "a": 0.00039,
+    "b": 0.00039,
+    "c": 0.00039
+   },
+   "true": {
+    "a": 1.1e-06,
+    "b": 4.3e-06,
+    "c": 4.41e-06
+   },
+   "ratio": {
+    "a": 354.0,
+    "b": 90.7,
+    "c": 88.4
+   },
+   "status": "not_converged",
+   "seconds": 63.7,
+   "degree": 11,
+   "principle": ""
+  },
+  {
+   "problem": "edge:inward, source",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 5",
+   "reported": {
+    "a": 0.17,
+    "b": 0.17,
+    "c": 0.17
+   },
+   "true": {
+    "a": 0.00663,
+    "b": 0.0291,
+    "c": 0.0291
+   },
+   "ratio": {
+    "a": 25.7,
+    "b": 5.85,
+    "c": 5.85
+   },
+   "status": "not_converged",
+   "seconds": 15.6,
+   "degree": 5,
+   "principle": ""
+  },
+  {
+   "problem": "edge:inward, source",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 9",
+   "reported": {
+    "a": 0.00209,
+    "b": 0.00209,
+    "c": 0.00209
+   },
+   "true": {
+    "a": 2.48e-05,
+    "b": 0.000112,
+    "c": 0.000115
+   },
+   "ratio": {
+    "a": 84.1,
+    "b": 18.7,
+    "c": 18.1
+   },
+   "status": "not_converged",
+   "seconds": 25.4,
+   "degree": 9,
+   "principle": ""
+  }
+ ],
+ "edge:two materials": [
+  {
+   "problem": "edge:two materials",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-02",
+   "reported": {
+    "a": 0.0014,
+    "b": 0.00744,
+    "c": 0.00744
+   },
+   "true": {
+    "a": 8.05e-05,
+    "b": 0.00279,
+    "c": 0.00279
+   },
+   "ratio": {
+    "a": 17.4,
+    "b": 2.67,
+    "c": 2.67
+   },
+   "status": "converged",
+   "seconds": 10.5,
+   "degree": 8,
+   "principle": ""
+  },
+  {
+   "problem": "edge:two materials",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-04",
+   "reported": {
+    "a": 2.1e-05,
+    "b": 2.1e-05,
+    "c": 2.1e-05
+   },
+   "true": {
+    "a": 4.24e-09,
+    "b": 6.13e-08,
+    "c": 6.19e-08
+   },
+   "ratio": {
+    "a": 4940.0,
+    "b": 342.0,
+    "c": 338.0
+   },
+   "status": "converged",
+   "seconds": 39.3,
+   "degree": 11,
+   "principle": ""
+  },
+  {
+   "problem": "edge:two materials",
+   "tags": "3D STEP joined parts edges",
+   "run": "tol 1e-07",
+   "reported": {
+    "a": 2.1e-05,
+    "b": 2.1e-05,
+    "c": 2.1e-05
+   },
+   "true": {
+    "a": 4.24e-09,
+    "b": 6.13e-08,
+    "c": 6.19e-08
+   },
+   "ratio": {
+    "a": 4940.0,
+    "b": 342.0,
+    "c": 338.0
+   },
+   "status": "not_converged",
+   "seconds": 64.8,
+   "degree": 11,
+   "principle": ""
+  },
+  {
+   "problem": "edge:two materials",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 5",
+   "reported": {
+    "a": 0.0757,
+    "b": 0.0757,
+    "c": 0.0757
+   },
+   "true": {
+    "a": 0.00034,
+    "b": 0.00587,
+    "c": 0.00587
+   },
+   "ratio": {
+    "a": 223.0,
+    "b": 12.9,
+    "c": 12.9
+   },
+   "status": "not_converged",
+   "seconds": 14.1,
+   "degree": 5,
+   "principle": ""
+  },
+  {
+   "problem": "edge:two materials",
+   "tags": "3D STEP joined parts edges",
+   "run": "degree 9",
+   "reported": {
+    "a": 0.000152,
+    "b": 0.000152,
+    "c": 0.000152
+   },
+   "true": {
+    "a": 1.75e-07,
+    "b": 4.44e-06,
+    "c": 4.7e-06
+   },
+   "ratio": {
+    "a": 870.0,
+    "b": 34.3,
+    "c": 32.4
+   },
+   "status": "not_converged",
+   "seconds": 23.5,
+   "degree": 9,
+   "principle": ""
+  }
  ]
 }

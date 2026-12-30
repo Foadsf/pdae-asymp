@@ -2,13 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+* Exact functions for straight edges of bodies in 3D along which the slope is infinite, and for the points in which such edges meet: inward edges, edges between a given value and a given flux, and edges of materials with different conductivity. They exist for equations `a*(u_xx + u_yy + u_zz) = f` with a constant `a`. The current of a plate in a bath now reaches its tolerance of 1 %; its estimated error was 17 % before. The estimate for four joined cubes fell from 2e-2 to 3e-6, and for a perforated capacitor plate, now cut into nine boxes, from 0.13 to 3e-5. These three calculations take up to ten times as long as before.
+* The error benchmark has five problems with such edges.
+
 ### Changed
 
 * All examples, tutorials and pages now give boundary and initial conditions with `:=`, under `boundary algorithm` and `initial algorithm`. `=` is left for differential equations and for conditions that relate unknowns to each other. The language still accepts `=` for given conditions.
+* The integral of a flux over a flat face uses points that crowd towards the edges, if the slope is infinite along an edge of the body.
 
 ### Fixed
 
 * `:=` now also works in coordinates other than Cartesian ones, for slopes along the normal at the ends of a box, `at(r = 1): pder(T, n) := 0`, and on the faces of STEP parts that are solved in such coordinates. Before, only `=` did.
+* Next to an edge in 3D along which the slope is infinite, polynomials converge so slowly that two results could agree better with each other than with the solution. The reported error now takes the known rate into account.
 
 ## 0.2.1
 

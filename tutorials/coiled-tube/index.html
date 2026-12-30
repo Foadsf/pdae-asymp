@@ -401,8 +401,8 @@ equation
   (pder(psi,phi)*pder(om,r) - pder(psi,r)*pder(om,phi))/r = laplacian(om) - w*(sin(phi)*pder(w,r) + cos(phi)*pder(w,phi)/r);
   laplacian(psi) = -om;
   Pr*(pder(psi,phi)*pder(T,r) - pder(psi,r)*pder(T,phi))/r = laplacian(T) + w;
-boundary equation
-  w(1,phi) = 0;  psi(1,phi) = 0;  at(r=1): pder(psi,r) = 0;  T(1,phi) = 0;
+boundary algorithm
+  w(1,phi) := 0;  psi(1,phi) := 0;  at(r=1): pder(psi,r) := 0;  T(1,phi) := 0;
 end CoiledTube;</code></pre>
 </div>
 </div>

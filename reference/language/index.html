@@ -372,15 +372,17 @@
   // declarations
 equation
   // equations that hold throughout the domain
+initial algorithm
+  // initial values, with :=
+boundary algorithm
+  // boundary values and slopes that are given, with :=
 boundary equation
-  // conditions
-initial equation
-  // initial conditions
+  // conditions that relate unknowns to each other, with =
 end Name;</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Each section can also be an <code>algorithm</code>: <code>algorithm</code>, <code>boundary algorithm</code>, <code>initial algorithm</code>. An <code>equation</code> states that two things are equal and does not say which follows from which; the order is irrelevant. An assignment <code>:=</code> gives the left side the value of the right side; assignments run in the order in which they are written.</p>
+<p>Each kind of section exists as <code>equation</code> and as <code>algorithm</code>. An <code>equation</code> states that two things are equal and does not say which follows from which; the order is irrelevant. An assignment <code>:=</code> gives the left side the value of the right side; assignments run in the order in which they are written. So conditions that are given belong into <code>initial algorithm</code> and <code>boundary algorithm</code>, and conditions between unknowns, such as heat loss or contact, into <code>boundary equation</code>. <code>u(0) = 1;</code> is accepted as well.</p>
 </div>
 </div>
 </div>
@@ -502,10 +504,11 @@ end Name;</code></pre>
   field Real q[2](x, y) = {-k*pder(T, x), -pder(T, y)} "flow of heat";
 equation
   pder(q[1], x) + pder(q[2], y) = 1;
+boundary algorithm
+  T(0, y) := 0;
+  T(x, 1) := 0;
+  at(y=0): q[2] := 0;
 boundary equation
-  T(0, y) = 0;
-  T(x, 1) = 0;
-  at(y=0): q[2] = 0;
   at(x=2): q[1] = T;
 end TwoWayPlate;</code></pre>
 </div>
@@ -530,9 +533,9 @@ end TwoWayPlate;</code></pre>
   field Real T(r, phi);
 equation
   laplacian(T) = 0;
-boundary equation
-  at(r=1): T = x;
-  at(r=2): pder(T, n) = 0;
+boundary algorithm
+  at(r=1): T := x;
+  at(r=2): pder(T, n) := 0;
 end Ring;</code></pre>
 </div>
 </div>
@@ -616,13 +619,13 @@ end Ring;</code></pre>
 <h2 id="conditions"><a class="anchor" href="#conditions"></a>Conditions</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>All of these are equivalent ways to fix a coordinate:</p>
+<p>A place is written in brackets after the unknown or as <code>at(&#8230;&#8203;)</code> in front, which means the same:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">u(0, t) = 1;
-at(x = 0): u = 1;
-pder(u, x)(1, t) = -2 * u(1, t);          // Robin condition
+<pre class="highlightjs highlight"><code class="language-modelica hljs" data-lang="modelica">u(0, t) := 1;                             // given, under boundary algorithm
+at(x = 0): u := 1;
+pder(u, x)(1, t) = -2 * u(1, t);          // Robin condition, a relation, under boundary equation
 at(x = 1): pder(u, x) = -2 * u;</code></pre>
 </div>
 </div>
@@ -632,7 +635,7 @@ at(x = 1): pder(u, x) = -2 * u;</code></pre>
 <p><strong>Periodic</strong>: <code>u(0) = u(1); pder(u, x)(0) = pder(u, x)(1);</code></p>
 </li>
 <li>
-<p><strong>Gauge</strong>: <code>p(0, 0) = 0;</code> fixes a constant that the equations leave free, such as the pressure level in incompressible flow or the mean of a pure Neumann problem.</p>
+<p><strong>Gauge</strong>: <code>p(0, 0) := 0;</code> fixes a constant that the equations leave free, such as the pressure level in incompressible flow or the mean of a pure Neumann problem.</p>
 </li>
 <li>
 <p><strong>Free scalars</strong>: one extra condition per scalar unknown determines it, for example an unknown rate <code>Real k;</code> in a boundary value problem.</p>
@@ -853,7 +856,7 @@ end BouncingBall;</code></pre>
 <h2 id="which-coordinate-is-time"><a class="anchor" href="#which-coordinate-is-time"></a>Which coordinate is time?</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The coordinate named <code>t</code> or <code>time</code>, the one used in <code>initial equation</code> (such as the height in a <a href="../../tutorials/catalyst/" class="xref page">packed bed</a>), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a <a href="../method/#long-times" class="xref page">chain of polynomials</a>. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in <code>t</code> work.</p>
+<p>The coordinate named <code>t</code> or <code>time</code>, the one used in the <code>initial</code> sections (such as the height in a <a href="../../tutorials/catalyst/" class="xref page">packed bed</a>), or another one with all its conditions at its start. Every condition on it must sit at its start value. In boxes the program can then follow the solution with a <a href="../method/#long-times" class="xref page">chain of polynomials</a>. If some condition sits elsewhere, the coordinate is treated like a space coordinate and the problem is solved globally, so two-point problems in <code>t</code> work.</p>
 </div>
 </div>
 </div>
@@ -934,8 +937,8 @@ end Oscillator;</code></pre>
 field Real u(Omega);
 equation
   pder(u, x, 2) + pder(u, y, 2) = 0;
-boundary equation
-  on(Omega.rim): u = x;</code></pre>
+boundary algorithm
+  on(Omega.rim): u := x;</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -955,10 +958,11 @@ field Real b(Air);
 equation
   pder(a, x, 2) + pder(a, y, 2) = -1;
   pder(b, x, 2) + pder(b, y, 2) = 0;
+boundary algorithm
+  on(Air.outside): b := 0;
 boundary equation
   on(Copper.skin): a = b;
-  on(Copper.skin): pder(a, n) = pder(b, n);
-  on(Air.outside): b = 0;</code></pre>
+  on(Copper.skin): pder(a, n) = pder(b, n);</code></pre>
 </div>
 </div>
 <div class="paragraph">

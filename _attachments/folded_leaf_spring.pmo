@@ -16,10 +16,12 @@ model FoldedLeafSpring "A sheet folded once by 90 degrees between a base and a s
 equation
   pder(p,s,4) + 2*pder(p,s,2,z,2) + pder(p,z,4) = 0;
   pder(q,s,4) + 2*pder(q,s,2,z,2) + pder(q,z,4) = 0;
+boundary algorithm
+  p(0,z) := X;  at(s=0): pder(p,s) := 0;  q(0,z) := -X;  at(s=0): pder(q,s) := 0;  // the base and the stage
+  p(1,z) := Y;
+  q(1,z) := Y;  at(s=1): pder(q,s) := 0;
 boundary equation
-  p(0,z) = X;  at(s=0): pder(p,s) = 0;  q(0,z) = -X;  at(s=0): pder(q,s) = 0;  // the base and the stage
-  p(1,z) = Y;  at(s=1): pder(p,s,2) + nu*pder(p,z,2) = 0;  // the fold
-  q(1,z) = Y;  at(s=1): pder(q,s) = 0;
+  at(s=1): pder(p,s,2) + nu*pder(p,z,2) = 0;  // the fold
   at(z=0): pder(p,z,2) + nu*pder(p,s,2) = 0;  at(z=0): pder(p,z,3) + (2-nu)*pder(p,s,2,z,1) = 0;  // free edges
   at(z=b): pder(p,z,2) + nu*pder(p,s,2) = 0;  at(z=b): pder(p,z,3) + (2-nu)*pder(p,s,2,z,1) = 0;
   at(z=0): pder(q,z,2) + nu*pder(q,s,2) = 0;  at(z=0): pder(q,z,3) + (2-nu)*pder(q,s,2,z,1) = 0;

@@ -391,9 +391,9 @@ Make it a coordinate, and one solution covers all values from 0 to 10:</p>
   field Real c(r, P) "concentration / concentration at the surface";
 equation
   r*pder(c,r,2) + 2*pder(c,r) = P^2*r*c;
-boundary equation
-  at(r=0): pder(c,r) = 0;
-  at(r=1): c = 1;
+boundary algorithm
+  at(r=0): pder(c,r) := 0;
+  at(r=1): c := 1;
 end Pellet;</code></pre>
 </div>
 </div>
@@ -445,10 +445,11 @@ At every height <code>x</code> there is a sphere with its own radius <code>r</co
 equation
   D/Rp^2*(r*pder(c,r,2) + 2*pder(c,r)) = kv*r*c;
   pder(l,x) = g*(1 - l) - q*pder(c,r)(x,1);
-initial equation
-  l(0) = 0;
+initial algorithm
+  l(0) := 0;
+boundary algorithm
+  at(r=0): pder(c,r) := 0;
 boundary equation
-  at(r=0): pder(c,r) = 0;
   at(r=1): D/Rp*pder(c,r) = kls*(l - c);
 end PackedBed;</code></pre>
 </div>

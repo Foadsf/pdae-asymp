@@ -389,11 +389,11 @@ equation
     + pder(psi, y)*(pder(psi, x, 3) + pder(psi, x, 1, y, 2))
     - pder(psi, x)*(pder(psi, x, 2, y, 1) + pder(psi, y, 3));
   pder(psi, y)*pder(T, x) - pder(psi, x)*pder(T, y) = pder(T, x, 2) + pder(T, y, 2);
-boundary equation
-  at(x=0): psi = 0;  at(x=0): pder(psi, x) = 0;  at(x=0): T = 1;
-  at(x=1): psi = 0;  at(x=1): pder(psi, x) = 0;  at(x=1): T = 0;
-  at(y=0): psi = 0;  at(y=0): pder(psi, y) = 0;  at(y=0): pder(T, y) = 0;
-  at(y=1): psi = 0;  at(y=1): pder(psi, y) = 0;  at(y=1): pder(T, y) = 0;
+boundary algorithm
+  at(x=0): psi := 0;  at(x=0): pder(psi, x) := 0;  at(x=0): T := 1;
+  at(x=1): psi := 0;  at(x=1): pder(psi, x) := 0;  at(x=1): T := 0;
+  at(y=0): psi := 0;  at(y=0): pder(psi, y) := 0;  at(y=0): pder(T, y) := 0;
+  at(y=1): psi := 0;  at(y=1): pder(psi, y) := 0;  at(y=1): pder(T, y) := 0;
 end Convection;</code></pre>
 </div>
 </div>
@@ -484,14 +484,14 @@ equation
   u*pder(w,x) + v*pder(w,y) + w*pder(w,z) = -pder(p,z) + Pr*(pder(w,x,2) + pder(w,y,2) + pder(w,z,2)) + Ra*Pr*(T - 0.5);
   pder(u,x) + pder(v,y) + pder(w,z) = 0;
   u*pder(T,x) + v*pder(T,y) + w*pder(T,z) = pder(T,x,2) + pder(T,y,2) + pder(T,z,2);
-boundary equation
-  at(x=0): u = 0; at(x=0): v = 0; at(x=0): w = 0; at(x=0): T = 1;
-  at(x=1): u = 0; at(x=1): v = 0; at(x=1): w = 0; at(x=1): T = 0;
-  at(y=0): u = 0; at(y=0): v = 0; at(y=0): w = 0; at(y=0): pder(T,y) = 0;
-  at(y=0.5): pder(u,y) = 0; at(y=0.5): v = 0; at(y=0.5): pder(w,y) = 0; at(y=0.5): pder(T,y) = 0;
-  at(z=0): u = 0; at(z=0): v = 0; at(z=0): w = 0; at(z=0): pder(T,z) = 0;
-  at(z=1): u = 0; at(z=1): v = 0; at(z=1): w = 0; at(z=1): pder(T,z) = 0;
-  p(0.5, 0.25, 0.5) = 0;
+boundary algorithm
+  at(x=0): u := 0; at(x=0): v := 0; at(x=0): w := 0; at(x=0): T := 1;
+  at(x=1): u := 0; at(x=1): v := 0; at(x=1): w := 0; at(x=1): T := 0;
+  at(y=0): u := 0; at(y=0): v := 0; at(y=0): w := 0; at(y=0): pder(T,y) := 0;
+  at(y=0.5): pder(u,y) := 0; at(y=0.5): v := 0; at(y=0.5): pder(w,y) := 0; at(y=0.5): pder(T,y) := 0;
+  at(z=0): u := 0; at(z=0): v := 0; at(z=0): w := 0; at(z=0): pder(T,z) := 0;
+  at(z=1): u := 0; at(z=1): v := 0; at(z=1): w := 0; at(z=1): pder(T,z) := 0;
+  p(0.5, 0.25, 0.5) := 0;
 end CubeConvection;</code></pre>
 </div>
 </div>

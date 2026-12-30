@@ -8,9 +8,9 @@ model Intrusion "Elmer GUI 3: magma between 5.5 and 6.5 km depth; km and 1000 ye
   field Real T(x, t);
 equation
   pder(T, t) = a * pder(T, x, 2);
-boundary equation
-  T(-8, t) = 320;
-  T(-4, t) = 160;
-initial equation
-  T(x, 0) = if x < -6.5 then 320 - 40*(x + 8) elseif x < -5.5 then 900 else 220 - 40*(x + 5.5);
+boundary algorithm
+  T(-8, t) := 320;
+  T(-4, t) := 160;
+initial algorithm
+  T(x, 0) := if x < -6.5 then 320 - 40*(x + 8) elseif x < -5.5 then 900 else 220 - 40*(x + 5.5);
 end Intrusion;

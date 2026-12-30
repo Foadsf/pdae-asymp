@@ -12,11 +12,12 @@ model FlexureHinge "Flexure hinge with two circular notches in a quarter: neck 1
 equation
   pder(sx,x) + pder(sxy,y) = 0;
   pder(sxy,x) + pder(sy,y) = 0;
+boundary algorithm
+  on(P.neck): u := 0;    on(P.neck): sxy := 0;    // left and right half are mirror images
+  on(P.middle): u := 0;  on(P.middle): sy := 0;   // the upper half is pulled as the lower one is pushed
+  on(P.end): sx := 12*y/11^3;  on(P.end): sxy := 0;
+  on(P.top): sy := 0;    on(P.top): sxy := 0;
 boundary equation
-  on(P.neck): u = 0;    on(P.neck): sxy = 0;    // left and right half are mirror images
-  on(P.middle): u = 0;  on(P.middle): sy = 0;   // the upper half is pulled as the lower one is pushed
-  on(P.end): sx = 12*y/11^3;  on(P.end): sxy = 0;
-  on(P.top): sy = 0;    on(P.top): sxy = 0;
   on(P.notch): sx*pder(x,n) + sxy*pder(y,n) = 0;
   on(P.notch): sxy*pder(x,n) + sy*pder(y,n) = 0;
   on(P.neck): integral(v) = 0;

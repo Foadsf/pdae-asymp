@@ -7,9 +7,9 @@ model Channel "Dichromate in a channel between two copper walls that use it up a
   field Real c(x, t) "concentration in mM";
 equation
   1.5*(1 - x^2)*pder(c,t) = D*time/h^2*pder(c,x,2);
-initial equation
-  c(x,0) = 0.36;
-boundary equation
-  at(x=-1): c = 0;
-  at(x=1): c = 0;
+initial algorithm
+  c(x,0) := 0.36;
+boundary algorithm
+  at(x=-1): c := 0;
+  at(x=1): c := 0;
 end Channel;

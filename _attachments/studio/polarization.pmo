@@ -8,7 +8,8 @@ model Polarization "Current through the cell for every voltage from 0.05 to 0.25
   field Real p(y, V);
 equation
   pder(p,y,2) = 0;
+boundary algorithm
+  p(200, V) := 0;
 boundary equation
   at(y=0): -s*pder(p,y) = i0*(exp(0.5*f*(V - p)) - exp(-0.5*f*(V - p)));
-  p(200, V) = 0;
 end Polarization;

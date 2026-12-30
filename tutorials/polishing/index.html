@@ -388,9 +388,10 @@ At the tips the current is highest, in the recesses it is lowest. How different 
   field Real g(s) = sqrt(1 + 16*a^2 - 8*a*cos(s)) "length on the rotor / length on the circle";
 equation
   pder(V,l,2) + 25*pder(V,s,2) = 0;
+boundary algorithm
+  V(1.1, s) := 0;
 boundary equation
   at(l=0): g*(V - 1) = Wa*pder(V,l);  // the current through the surface costs a part of the voltage
-  V(1.1, s) = 0;
   V(l, 0) = V(l, 2*pi);  pder(V,s)(l, 0) = pder(V,s)(l, 2*pi);
 end Polishing;</code></pre>
 </div>

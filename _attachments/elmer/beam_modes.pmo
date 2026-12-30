@@ -13,9 +13,10 @@ equation
   (l+2*m)*pder(u,x,2) + m*(pder(u,y,2)+pder(u,z,2)) + (l+m)*(pder(v,x,1,y,1)+pder(w,x,1,z,1)) = -k*u;
   (l+2*m)*pder(v,y,2) + m*(pder(v,x,2)+pder(v,z,2)) + (l+m)*(pder(u,x,1,y,1)+pder(w,y,1,z,1)) = -k*v;
   (l+2*m)*pder(w,z,2) + m*(pder(w,x,2)+pder(w,y,2)) + (l+m)*(pder(u,x,1,z,1)+pder(v,y,1,z,1)) = -k*w;
+boundary algorithm
+  u(0,y,z) := 0;  v(0,y,z) := 0;  w(0,y,z) := 0;
+  u(1,y,z) := 0;  v(1,y,z) := 0;  w(1,y,z) := 0;
 boundary equation
-  u(0,y,z) = 0;  v(0,y,z) = 0;  w(0,y,z) = 0;
-  u(1,y,z) = 0;  v(1,y,z) = 0;  w(1,y,z) = 0;
   at(y=-0.05): (l+2*m)*pder(v,y) + l*(pder(u,x)+pder(w,z)) = 0;
   at(y=-0.05): pder(u,y)+pder(v,x) = 0;
   at(y=-0.05): pder(v,z)+pder(w,y) = 0;

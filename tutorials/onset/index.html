@@ -395,9 +395,9 @@ That gives an eigenvalue problem for the Rayleigh number <code>Ra</code>, which 
 equation
   pder(W, z, 4) - 2*a^2*pder(W, z, 2) + a^4*W = Ra*a^2*Q;
   pder(Q, z, 2) - a^2*Q = -W;
-boundary equation
-  W(0) = 0; pder(W, z)(0) = 0; Q(0) = 0;
-  W(1) = 0; pder(W, z)(1) = 0; Q(1) = 0;
+boundary algorithm
+  W(0) := 0; pder(W, z)(0) := 0; Q(0) := 0;
+  W(1) := 0; pder(W, z)(1) := 0; Q(1) := 0;
 end Onset;</code></pre>
 </div>
 </div>

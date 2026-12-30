@@ -20,12 +20,13 @@ equation
   D/Rp^2*(r*pder(p,r,2) + 2*pder(p,r)) = -kv*r*(c - 0.1*p);
   pder(l,x) = g*(1 - l) - q*pder(c,r)(x,1);
   pder(m,x) = -q*pder(p,r)(x,1);
-initial equation
-  l(0) = 0;
-  m(0) = 0;
+initial algorithm
+  l(0) := 0;
+  m(0) := 0;
+boundary algorithm
+  at(r=0): pder(c,r) := 0;
+  at(r=0): pder(p,r) := 0;
 boundary equation
-  at(r=0): pder(c,r) = 0;
   at(r=1): D/Rp*pder(c,r) = kls*(l - c);
-  at(r=0): pder(p,r) = 0;
   at(r=1): D/Rp*pder(p,r) = kls*(m - p);
 end Reversible;

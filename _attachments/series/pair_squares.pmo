@@ -5,7 +5,7 @@ model PairSquares "A system with squares"
 equation
   pder(f,x)^2 = g^2;
   pder(g,x) = g;
-boundary equation
-  f(0) = 1;
-  g(0) = 1;
+boundary algorithm
+  f(0) := 1;
+  g(0) := 1;
 end PairSquares;

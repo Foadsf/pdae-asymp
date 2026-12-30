@@ -377,8 +377,8 @@ It follows from a function <code>phi</code> that satisfies <code>phi_xx + phi_yy
   field Real phi(Bar);
 equation
   pder(phi, x, 2) + pder(phi, y, 2) = -2;
-boundary equation
-  on(Bar.rim): phi = 0;
+boundary algorithm
+  on(Bar.rim): phi := 0;
 end TwistedBar;</code></pre>
 </div>
 </div>

@@ -16,11 +16,12 @@ model Tertiary "Anode with a thin diffusion layer; the dissolved product slows t
 equation
   pder(p,x,2) + pder(p,y,2) = 0;
   pder(c,x,2) + pder(c,z,2) = 0;
+boundary algorithm
+  p(x, 200) := 0;
+  c(x, d) := cb;
+  at(x=0): pder(p,x) := 0;  at(x=20): pder(p,x) := 0;
+  at(x=0): pder(c,x) := 0;  at(x=20): pder(c,x) := 0;
 boundary equation
   at(y=0): -Lam*pder(p,y) = V - p - RT/(n*F)*(c(x, 0) - cb)/cb;
-  p(x, 200) = 0;
   at(z=0): -D*1e6*pder(c,z) = -sigma*1e6*pder(p,y)(x, 0)/(n*F);
-  c(x, d) = cb;
-  at(x=0): pder(p,x) = 0;  at(x=20): pder(p,x) = 0;
-  at(x=0): pder(c,x) = 0;  at(x=20): pder(c,x) = 0;
 end Tertiary;

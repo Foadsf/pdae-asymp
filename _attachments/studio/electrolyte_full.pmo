@@ -5,9 +5,9 @@ model FullElectrode "Current through a cylinder of electrolyte from its whole fl
   field Real V(C) "potential in V";
 equation
   r*pder(V,r,2) + pder(V,r) + r*pder(V,z,2) = 0;
-boundary equation
-  on(C.disc): V = U;
-  on(C.floor): V = U;
-  on(C.wall): pder(V,n) = 0;
-  on(C.counter): V = 0;
+boundary algorithm
+  on(C.disc): V := U;
+  on(C.floor): V := U;
+  on(C.wall): pder(V,n) := 0;
+  on(C.counter): V := 0;
 end FullElectrode;

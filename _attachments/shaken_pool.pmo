@@ -4,6 +4,6 @@ model ShakenPool "Water in a pool whose rim moves up and down fast"
   field Real u(Pool);
 equation
   pder(u, x, 2) + pder(u, y, 2) + k^2*u = 0;
-boundary equation
-  on(Pool): u = 1;
+boundary algorithm
+  on(Pool): u := 1;
 end ShakenPool;

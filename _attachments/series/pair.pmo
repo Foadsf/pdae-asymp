@@ -5,7 +5,7 @@ model Pair "Two coupled equations"
 equation
   pder(f,x) = g;
   pder(g,x) = f;
-boundary equation
-  f(0) = 1;
-  g(0) = 0;
+boundary algorithm
+  f(0) := 1;
+  g(0) := 0;
 end Pair;

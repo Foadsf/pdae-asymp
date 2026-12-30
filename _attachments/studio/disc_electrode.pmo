@@ -5,8 +5,8 @@ model DiscElectrode "Disc electrode in an insulating plane; oblate spheroidal co
   field Real V(w, n) "potential in V";
 equation
   cos(w)^2*pder(V,w,2) + (1 - n^2)*pder(V,n,2) - 2*n*pder(V,n) = 0;
-boundary equation
-  V(0, n) = 1;
-  V(atan(R), n) = 0;
-  at(n=0): pder(V,n) = 0;
+boundary algorithm
+  V(0, n) := 1;
+  V(atan(R), n) := 0;
+  at(n=0): pder(V,n) := 0;
 end DiscElectrode;

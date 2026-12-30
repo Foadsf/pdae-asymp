@@ -4,7 +4,8 @@ model StretchedBar "Bar of a St Venant-Kirchhoff material without lateral contra
   field Real u(x, P);
 equation
   pder(0.5*(1+pder(u,x))*((1+pder(u,x))^2 - 1), x) = 0;
+boundary algorithm
+  u(0, P) := 0;
 boundary equation
-  u(0, P) = 0;
   at(x=1): 0.5*(1+pder(u,x))*((1+pder(u,x))^2 - 1) = P;
 end StretchedBar;

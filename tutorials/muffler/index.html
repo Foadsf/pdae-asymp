@@ -394,16 +394,17 @@ equation
   pder(b2,x,2) + pder(b2,y,2) + k^2*b2 = 0;
   pder(a3,x,2) + pder(a3,y,2) + k^2*a3 = 0;
   pder(b3,x,2) + pder(b3,y,2) + k^2*b3 = 0;
+boundary algorithm
+  on(In.south): pder(a1,n) := 0;   on(In.south): pder(b1,n) := 0;
+  on(In.north): pder(a1,n) := 0;   on(In.north): pder(b1,n) := 0;
+  on(Out.south): pder(a3,n) := 0;  on(Out.south): pder(b3,n) := 0;
+  on(Out.north): pder(a3,n) := 0;  on(Out.north): pder(b3,n) := 0;
+  on(Box.wall): pder(a2,n) := 0;   on(Box.wall): pder(b2,n) := 0;
 boundary equation
   on(In.west): pder(a1,n) = k*b1;
   on(In.west): pder(b1,n) = 2*k - k*a1;
   on(Out.east): pder(a3,n) = k*b3;
   on(Out.east): pder(b3,n) = -k*a3;
-  on(In.south): pder(a1,n) = 0;   on(In.south): pder(b1,n) = 0;
-  on(In.north): pder(a1,n) = 0;   on(In.north): pder(b1,n) = 0;
-  on(Out.south): pder(a3,n) = 0;  on(Out.south): pder(b3,n) = 0;
-  on(Out.north): pder(a3,n) = 0;  on(Out.north): pder(b3,n) = 0;
-  on(Box.wall): pder(a2,n) = 0;   on(Box.wall): pder(b2,n) = 0;
   on(In.east): a1 = a2;  on(In.east): pder(a1,n) = pder(a2,n);
   on(In.east): b1 = b2;  on(In.east): pder(b1,n) = pder(b2,n);
   on(Out.west): a3 = a2;  on(Out.west): pder(a3,n) = pder(a2,n);

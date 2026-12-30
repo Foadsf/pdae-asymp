@@ -10,7 +10,8 @@ model DispersionReactor "Reactor with axial dispersion and a reaction at the sur
   field Real c(z, N) "concentration / inlet";
 equation
   pder(c,z,2)/Pe - pder(c,z) = N*c;
+boundary algorithm
+  at(z=1): pder(c,z) := 0;
 boundary equation
   at(z=0): c - pder(c,z)/Pe = 1;
-  at(z=1): pder(c,z) = 0;
 end DispersionReactor;

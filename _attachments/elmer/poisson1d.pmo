@@ -3,7 +3,7 @@ model Poisson1D "Elmer non-GUI 9"
   field Real u(x);
 equation
   -pder(u, x, 2) = 1;
-boundary equation
-  u(0) = 0;
-  u(1) = 0;
+boundary algorithm
+  u(0) := 0;
+  u(1) := 0;
 end Poisson1D;

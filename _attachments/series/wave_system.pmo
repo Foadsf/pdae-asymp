@@ -9,10 +9,10 @@ equation
   pder(u,t) = ut;
   pder(u,x) = ux;
   pder(ut,t) = c^2*pder(ux,x);
-initial equation
-  u(x, 0) = sin(pi*x);
-  ut(x, 0) = 0;
-boundary equation
-  u(0, t) = 0;
-  u(1, t) = 0;
+initial algorithm
+  u(x, 0) := sin(pi*x);
+  ut(x, 0) := 0;
+boundary algorithm
+  u(0, t) := 0;
+  u(1, t) := 0;
 end WaveSystem;

@@ -369,8 +369,8 @@ What are the modes of a membrane shaped like a guitar?</p>
   field Real w(Top);
 equation
   pder(w, x, 2) + pder(w, y, 2) + k2 * w = 0;
-boundary equation
-  on(Top): w = 0;
+boundary algorithm
+  on(Top): w := 0;
 end GuitarModes;</code></pre>
 </div>
 </div>
@@ -437,11 +437,11 @@ This is a beam that is clamped on the left and free on the right:</p>
   field Real w(x);
 equation
   pder(w, x, 4) = k * w;
-boundary equation
-  w(0) = 0;
-  pder(w, x)(0) = 0;
-  pder(w, x, 2)(1) = 0;
-  pder(w, x, 3)(1) = 0;
+boundary algorithm
+  w(0) := 0;
+  pder(w, x)(0) := 0;
+  pder(w, x, 2)(1) := 0;
+  pder(w, x, 3)(1) := 0;
 end CantileverModes;</code></pre>
 </div>
 </div>

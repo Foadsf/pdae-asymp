@@ -358,9 +358,9 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>An equation such as <code>u = 1</code> says that two things are equal.
-Often you mean something simpler: <em>set</em> the temperature of this edge to 20 degrees.
-For that, Modelica has <code>:=</code>, and here you can use it for initial and boundary conditions.</p>
+<p>The equations of a model say that two things are equal, with <code>=</code>.
+Most initial and boundary conditions say something simpler: <em>set</em> the temperature of this edge to 20 degrees.
+For that, Modelica has <code>:=</code>, and here you use it for all conditions that are given.</p>
 </div>
 <div class="imageblock">
 <div class="content">
@@ -493,8 +493,9 @@ Corner functions take care of that, see <a href="../../reference/method/" class=
 <h2 id="which-one-should-you-use"><a class="anchor" href="#which-one-should-you-use"></a>Which one should you use?</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Use <code>:=</code> when you know the value, and when the order helps you to write it down.
-Use <code>=</code> when the condition is a relation between unknowns: heat loss that depends on the temperature, two ends that are really coupled, or two parts that touch.</p>
+<p>Use <code>:=</code> whenever you know the value, or the slope: <code>T(0, t) := 20;</code>, <code>pder(T, x)(1, t) := 0;</code>, <code>on(Part.top): pder(T, n) := q/k;</code>.
+Use <code>=</code> only when the condition is a relation between unknowns: heat loss that depends on the temperature, two ends that are really coupled, or two parts that touch.
+Those stand under <code>boundary equation</code>, next to the section <code>boundary algorithm</code>.</p>
 </div>
 <div class="paragraph">
 <p>A value that is used before it has been assigned is an error, and the program names the line.

@@ -386,10 +386,11 @@ How hot does the plate get under the chips?</p>
   field Real T(P);
 equation
   pder(T,x,2) + pder(T,y,2) = 0;
-boundary equation
+boundary algorithm
   // the chips are 14 mm wide, with soft edges
-  on(P.top): pder(T,n) = 10/k*(q1*(tanh(x - 15) - tanh(x - 29))/2 + q2*(tanh(x - 51) - tanh(x - 65))/2);
-  on(P.bottom): pder(T,n) = 0;  on(P.left): pder(T,n) = 0;  on(P.right): pder(T,n) = 0;
+  on(P.top): pder(T,n) := 10/k*(q1*(tanh(x - 15) - tanh(x - 29))/2 + q2*(tanh(x - 51) - tanh(x - 65))/2);
+  on(P.bottom): pder(T,n) := 0;  on(P.left): pder(T,n) := 0;  on(P.right): pder(T,n) := 0;
+boundary equation
   on(P.channel1): pder(T,n) = -Bi*T;
   on(P.channel2): pder(T,n) = -Bi*(T - rise);
   on(P.channel3): pder(T,n) = -Bi*(T - 2*rise);

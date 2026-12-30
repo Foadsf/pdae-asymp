@@ -8,7 +8,7 @@ equation
   r*pder(b,r,2) + 2*pder(b,r) = P^2*r*(0.1*b - 0.05*c - a);
   r*pder(c,r,2) + 2*pder(c,r) = P^2*r*(0.05*c - 0.1*b);
   r*pder(d,r,2) + 2*pder(d,r) = -0.5*P^2*r*a;
-boundary equation
-  at(r=0): pder(a,r) = 0;  at(r=0): pder(b,r) = 0;  at(r=0): pder(c,r) = 0;  at(r=0): pder(d,r) = 0;
-  at(r=1): a = 1;  at(r=1): b = 0;  at(r=1): c = 0;  at(r=1): d = 0;
+boundary algorithm
+  at(r=0): pder(a,r) := 0;  at(r=0): pder(b,r) := 0;  at(r=0): pder(c,r) := 0;  at(r=0): pder(d,r) := 0;
+  at(r=1): a := 1;  at(r=1): b := 0;  at(r=1): c := 0;  at(r=1): d := 0;
 end Network;

@@ -5,8 +5,8 @@ model Corner "An inward corner of 270 degrees, with r = s^3"
   field Real u(s, phi);
 equation
   laplacian(u) = 0;
-boundary equation
-  at(phi=0): u = 0;
-  at(phi=1.5*pi): u = 0;
-  at(s=1): u = sin(2/3*phi);
+boundary algorithm
+  at(phi=0): u := 0;
+  at(phi=1.5*pi): u := 0;
+  at(s=1): u := sin(2/3*phi);
 end Corner;

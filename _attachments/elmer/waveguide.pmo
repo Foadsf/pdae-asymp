@@ -17,10 +17,11 @@ equation
   pder(v2,x,2) + pder(v2,y,2) + k^2*v2 = 0;
   pder(u3,x,2) + pder(u3,y,2) + k^2*u3 = 0;
   pder(v3,x,2) + pder(v3,y,2) + k^2*v3 = 0;
+boundary algorithm
+  on(In.east): u1 := 0;  on(In.east): v1 := 0;  on(In.west): u1 := 0;  on(In.west): v1 := 0;
+  on(Bend.outer): u2 := 0;  on(Bend.outer): v2 := 0;  on(Bend.inner): u2 := 0;  on(Bend.inner): v2 := 0;
+  on(Out.south): u3 := 0;  on(Out.south): v3 := 0;  on(Out.north): u3 := 0;  on(Out.north): v3 := 0;
 boundary equation
-  on(In.east): u1 = 0;  on(In.east): v1 = 0;  on(In.west): u1 = 0;  on(In.west): v1 = 0;
-  on(Bend.outer): u2 = 0;  on(Bend.outer): v2 = 0;  on(Bend.inner): u2 = 0;  on(Bend.inner): v2 = 0;
-  on(Out.south): u3 = 0;  on(Out.south): v3 = 0;  on(Out.north): u3 = 0;  on(Out.north): v3 = 0;
   on(In.south): pder(u1,n) = b*v1;
   on(In.south): pder(v1,n) = -b*u1 + 2*b*sin(pi*(x - 0.2));
   on(Out.west): pder(u3,n) = b*v3;

@@ -6,11 +6,11 @@ model VolumeFlow "Elmer non-GUI 10: channel of width 1 with a given volume flow;
   field Real f(y, t);
 equation
   rho*pder(f, y, 2, t, 1) = mu*pder(f, y, 4);
-boundary equation
-  f(0, t) = 0;
-  f(1, t) = 10*sin(2*pi*t);
-  pder(f, y)(0, t) = 0;
-  pder(f, y)(1, t) = 0;
-initial equation
-  f(y, 0) = 0;
+boundary algorithm
+  f(0, t) := 0;
+  f(1, t) := 10*sin(2*pi*t);
+  pder(f, y)(0, t) := 0;
+  pder(f, y)(1, t) := 0;
+initial algorithm
+  f(y, 0) := 0;
 end VolumeFlow;

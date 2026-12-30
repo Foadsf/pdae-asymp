@@ -8,11 +8,11 @@ model CopperBar "Heat enters one end of a copper bar, the other end is held at 2
   field Real T(x, y, z);
 equation
   pder(k*pder(T,x),x) + pder(k*pder(T,y),y) + pder(k*pder(T,z),z) = 0;
-boundary equation
-  T(0, y, z) = T0;
-  at(x=0.1): k*pder(T,x) = q0;
-  at(y=0): pder(T,y) = 0;
-  at(y=0.02): pder(T,y) = 0;
-  at(z=0): pder(T,z) = 0;
-  at(z=0.01): pder(T,z) = 0;
+boundary algorithm
+  T(0, y, z) := T0;
+  at(y=0): pder(T,y) := 0;
+  at(y=0.02): pder(T,y) := 0;
+  at(z=0): pder(T,z) := 0;
+  at(z=0.01): pder(T,z) := 0;
+  at(x=0.1): pder(T,x) := q0/k;
 end CopperBar;

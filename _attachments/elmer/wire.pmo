@@ -13,11 +13,12 @@ equation
   pder(b,x,2) + pder(b,y,2) = s*omega*a;
   pder(c,x,2) + pder(c,y,2) = 0;
   pder(d,x,2) + pder(d,y,2) = 0;
+boundary algorithm
+  on(Air.outside): c := 0;
+  on(Air.outside): d := 0;
 boundary equation
   on(Copper.skin): a = c;
   on(Copper.skin): b = d;
   on(Copper.skin): pder(a,n) = pder(c,n);
   on(Copper.skin): pder(b,n) = pder(d,n);
-  on(Air.outside): c = 0;
-  on(Air.outside): d = 0;
 end Wire;

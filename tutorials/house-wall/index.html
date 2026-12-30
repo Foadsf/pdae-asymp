@@ -398,9 +398,10 @@ equation
   c*pder(u, t) = k*pder(u, x, 2);
   a.q = -k*pder(u, x)(0, t);
   b.q = k*pder(u, x)(L, t);
+boundary algorithm
+  u(0, t) := a.T;
+  u(L, t) := b.T;
 boundary equation
-  u(0, t) = a.T;
-  u(L, t) = b.T;
   u(x, 0) = u(x, 24);
 end Layer;
 

@@ -386,12 +386,12 @@ If you do not name a series, it uses powers and tries nothing else.</p>
   field Real u(x, t);
 equation
   pder(u, t, 2) = pder(u, x, 2);
-boundary equation
-  u(0, t) = 0;
-  u(1, t) = 0;
-initial equation
-  u(x, 0) = sin(pi*x) + 0.3*sin(3*pi*x);
-  pder(u, t)(x, 0) = 0;
+boundary algorithm
+  u(0, t) := 0;
+  u(1, t) := 0;
+initial algorithm
+  u(x, 0) := sin(pi*x) + 0.3*sin(3*pi*x);
+  pder(u, t)(x, 0) := 0;
 end LongString;</code></pre>
 </div>
 </div>
@@ -441,10 +441,10 @@ The period <code>T</code> is unknown, so the time is divided by it and runs from
 equation
   pder(phi, s, 2) + T^2*sin(phi) = 0;
   annotation(__pdae(series(s = "Fourier")));
-boundary equation
-  phi(0) = angle;
-  pder(phi, s)(0) = 0;
-  phi(1) = angle;
+boundary algorithm
+  phi(0) := angle;
+  pder(phi, s)(0) := 0;
+  phi(1) := angle;
 end BigSwing;</code></pre>
 </div>
 </div>
@@ -518,8 +518,8 @@ The depth in the wall was not named, so it keeps its powers.</p>
   field Real u(Pool);
 equation
   pder(u, x, 2) + pder(u, y, 2) + k^2*u = 0;
-boundary equation
-  on(Pool): u = 1;
+boundary algorithm
+  on(Pool): u := 1;
 end ShakenPool;</code></pre>
 </div>
 </div>

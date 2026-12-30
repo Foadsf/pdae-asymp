@@ -374,9 +374,9 @@ This page shows how far that goes and what the program offers when it ends.</p>
   field Real u(x);
 equation
   eps * pder(u, x, 2) + pder(u, x) = 0;
-boundary equation
-  u(0) = 0;
-  u(1) = 1;
+boundary algorithm
+  u(0) := 0;
+  u(1) := 1;
 end BoundaryLayer;</code></pre>
 </div>
 </div>

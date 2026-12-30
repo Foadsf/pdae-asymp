@@ -420,11 +420,11 @@ equation
       - w*Ra/8*Pr*h^3*(cosh(xi)*cos(eta)*pder(T, xi) - sinh(xi)*sin(eta)*pder(T, eta));
   // advection of heat = conduction
   pder(psi, eta)*pder(T, xi) - pder(psi, xi)*pder(T, eta) = pder(T, xi, 2) + pder(T, eta, 2);
-boundary equation
-  at(xi = -Xi): psi = 0;    at(xi = -Xi): pder(psi, xi) = 0;    at(xi = -Xi): T = 1;
-  at(xi = Xi): psi = 0;     at(xi = Xi): pder(psi, xi) = 0;     at(xi = Xi): T = 0;
-  at(eta = -pi/2): psi = 0; at(eta = -pi/2): pder(psi, eta) = 0; at(eta = -pi/2): pder(T, eta) = 0;
-  at(eta = pi/2): psi = 0;  at(eta = pi/2): pder(psi, eta) = 0;  at(eta = pi/2): pder(T, eta) = 0;
+boundary algorithm
+  at(xi = -Xi): psi := 0;    at(xi = -Xi): pder(psi, xi) := 0;    at(xi = -Xi): T := 1;
+  at(xi = Xi): psi := 0;     at(xi = Xi): pder(psi, xi) := 0;     at(xi = Xi): T := 0;
+  at(eta = -pi/2): psi := 0; at(eta = -pi/2): pder(psi, eta) := 0; at(eta = -pi/2): pder(T, eta) := 0;
+  at(eta = pi/2): psi := 0;  at(eta = pi/2): pder(psi, eta) := 0;  at(eta = pi/2): pder(T, eta) := 0;
   annotation(__pdae(series = "Chebyshev"));
 end SlotConvection;</code></pre>
 </div>

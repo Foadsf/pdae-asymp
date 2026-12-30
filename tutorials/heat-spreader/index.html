@@ -398,10 +398,11 @@ It loads 15 kB of coefficients and evaluates a polynomial.</p>
   field Real T(x, z, H, R);
 equation
   H^2*pder(T, x, 2) + pder(T, z, 2) = 0;
+boundary algorithm
+  at(x=0): pder(T, x) := 0;
+  at(x=1): pder(T, x) := 0;
+  at(z=0): pder(T, z) := -H*(1 + cos(pi*x));
 boundary equation
-  at(x=0): pder(T, x) = 0;
-  at(x=1): pder(T, x) = 0;
-  at(z=0): pder(T, z) = -H*(1 + cos(pi*x));
   at(z=1): R*pder(T, z) = -H*T;
 end HeatSpreader;</code></pre>
 </div>

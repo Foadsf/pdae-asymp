@@ -9,9 +9,10 @@ model PlateStrip "Strip of a plate held at one end, the other edges free, under 
   field Real w(x, y);
 equation
   pder(w,x,4) + 2*pder(w,x,2,y,2) + pder(w,y,4) = q/D;
+boundary algorithm
+  w(0, y) := 0;
+  at(x=0): pder(w,x) := 0;
 boundary equation
-  w(0, y) = 0;
-  at(x=0): pder(w,x) = 0;
   at(x=1): pder(w,x,2) + nu*pder(w,y,2) = 0;
   at(x=1): pder(w,x,3) + (2-nu)*pder(w,x,1,y,2) = 0;
   at(y=0): pder(w,y,2) + nu*pder(w,x,2) = 0;

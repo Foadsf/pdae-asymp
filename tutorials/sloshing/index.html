@@ -387,12 +387,12 @@ Both contain products of the unknowns.</p>
 equation
   pder(h,t) + pder((1 - 0.6*x + h)*v, x) = 0;
   pder(v,t) + v*pder(v,x) + pder(h,x) = nu*pder(v,x,2);
-initial equation
-  h(x,0) = -0.1*sin(pi*x/2);
-  v(x,0) = 0;
-boundary equation
-  v(-1,t) = 0;
-  v(1,t) = 0;
+initial algorithm
+  h(x,0) := -0.1*sin(pi*x/2);
+  v(x,0) := 0;
+boundary algorithm
+  v(-1,t) := 0;
+  v(1,t) := 0;
 end ShallowWater;</code></pre>
 </div>
 </div>

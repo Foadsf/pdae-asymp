@@ -3,6 +3,6 @@ model Reduced "A separable reduced equation"
   field Real f(x);
 equation
   (x - x^2*f)*pder(f,x) - f = 0;
-boundary equation
-  f(1) = 1 - sqrt(2);
+boundary algorithm
+  f(1) := 1 - sqrt(2);
 end Reduced;

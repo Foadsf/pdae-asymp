@@ -17,17 +17,18 @@ equation
   pder(u1,x,2) + pder(u1,y,2) + pder(u1,z,2) = 0;
   pder(u2,x,2) + pder(u2,y,2) + pder(u2,z,2) = 0;
   pder(u3,x,2) + pder(u3,y,2) + pder(u3,z,2) = 0;
+boundary algorithm
+  on(B.bottom): pder(u,n) := q;
+  on(B.middle): pder(u,n) := 0;  on(B.front): pder(u,n) := 0;  // the two planes of symmetry
+  on(F1.front): pder(u1,n) := 0;
+  on(F2.front): pder(u2,n) := 0;
+  on(F3.front): pder(u3,n) := 0;
 boundary equation
-  on(B.bottom): pder(u,n) = q;
-  on(B.middle): pder(u,n) = 0;  on(B.front): pder(u,n) = 0;  // the two planes of symmetry
   on(B.top): pder(u,n) = -Bi*u;  on(B.end): pder(u,n) = -Bi*u;  on(B.back): pder(u,n) = -Bi*u;
   on(B.foot1): u = u1;  on(B.foot1): pder(u,z) = pder(u1,z);
-  on(F1.front): pder(u1,n) = 0;
   on(F1.left): pder(u1,n) = -Bi*u1;  on(F1.right): pder(u1,n) = -Bi*u1;  on(F1.back): pder(u1,n) = -Bi*u1;  on(F1.tip): pder(u1,n) = -Bi*u1;
   on(B.foot2): u = u2;  on(B.foot2): pder(u,z) = pder(u2,z);
-  on(F2.front): pder(u2,n) = 0;
   on(F2.left): pder(u2,n) = -Bi*u2;  on(F2.right): pder(u2,n) = -Bi*u2;  on(F2.back): pder(u2,n) = -Bi*u2;  on(F2.tip): pder(u2,n) = -Bi*u2;
   on(B.foot3): u = u3;  on(B.foot3): pder(u,z) = pder(u3,z);
-  on(F3.front): pder(u3,n) = 0;
   on(F3.left): pder(u3,n) = -Bi*u3;  on(F3.right): pder(u3,n) = -Bi*u3;  on(F3.back): pder(u3,n) = -Bi*u3;  on(F3.tip): pder(u3,n) = -Bi*u3;
 end HeatSink;

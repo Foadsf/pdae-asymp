@@ -393,8 +393,9 @@ Three cooled clamps hold the sheet, and a window in the middle lets a beam pass.
   field Real T(r, phi, start=0.8);  // T^4 would also allow negative temperatures
 equation
   laplacian(T) = m2*(2*T^4 - 1 - cold^4);  // radiation from and to both sides
+boundary algorithm
+  at(r=a): pder(T, r) := 0;
 boundary equation
-  at(r=a): pder(T, r) = 0;
   at(r=1): pder(T, r) = -B*exp(12*(cos(3*phi) - 1))*(T - cold);
 end HeatShield;</code></pre>
 </div>

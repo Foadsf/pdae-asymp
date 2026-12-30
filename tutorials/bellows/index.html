@@ -391,8 +391,9 @@ The table has 20 times the mass of the bellows, here 2.2 kg, and only the bellow
 equation
   pder(u,x,2) - eta*pder(v,x,2) = -k2*u;
   pder(v,x,2) + eta*pder(u,x,2) = -k2*v;
+boundary algorithm
+  u(0) := 1;  v(0) := 0;
 boundary equation
-  u(0) = 1;  v(0) = 0;
   at(x=1): pder(u,x) - eta*pder(v,x) = mu*k2*u;  // the table is only held by the bellows
   at(x=1): pder(v,x) + eta*pder(u,x) = mu*k2*v;
 end Bellows;</code></pre>
@@ -461,9 +462,9 @@ Each ring takes 1/60 of the stroke, and it carries the pressure of the air again
   field Real st(r) = E*t/(2*(1 - nu^2))*(nu*pder(w,r,2) + pder(w,r)/r) "stress at the surface around the axis";
 equation
   pder(M,r,2) + pder(M,r)/r = p/D;
-boundary equation
-  w(20) = 0;       at(r=20): pder(w,r) = 0;
-  w(30) = stroke;  at(r=30): pder(w,r) = 0;
+boundary algorithm
+  w(20) := 0;       at(r=20): pder(w,r) := 0;
+  w(30) := stroke;  at(r=30): pder(w,r) := 0;
 end BellowsDiaphragm;</code></pre>
 </div>
 </div>

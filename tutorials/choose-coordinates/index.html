@@ -393,9 +393,9 @@ model OffCentre "Two circles, one inside the other"
   field Real T(tau, sigma);
 equation
   laplacian(T) = 0;
-boundary equation
-  at(tau = asinh(a/ri)): T = 1;
-  at(tau = asinh(a/ro)): T = 0;
+boundary algorithm
+  at(tau = asinh(a/ri)): T := 1;
+  at(tau = asinh(a/ro)): T := 0;
 end OffCentre;</code></pre>
 </div>
 </div>
@@ -436,9 +436,9 @@ In the middle the flow is 2π / ln 2 = 9.065, so 0.5 off centre costs 15 %, and 
   field Real T(r);
 equation
   laplacian(T) = 0;
-boundary equation
-  at(r=1): T = 0;
-  at(r=2): T = 1;
+boundary algorithm
+  at(r=1): T := 0;
+  at(r=2): T := 1;
 end HollowBall;</code></pre>
 </div>
 </div>
@@ -487,10 +487,10 @@ So write your own map:</p>
   field Real u(s, phi);
 equation
   laplacian(u) = 0;
-boundary equation
-  at(phi=0): u = 0;
-  at(phi=1.5*pi): u = 0;
-  at(s=1): u = sin(2/3*phi);
+boundary algorithm
+  at(phi=0): u := 0;
+  at(phi=1.5*pi): u := 0;
+  at(s=1): u := sin(2/3*phi);
 end Corner;</code></pre>
 </div>
 </div>
@@ -528,8 +528,8 @@ In plain polar coordinates the same problem stops at an error of 1e-4.</p>
   field Real u(mu, nu);
 equation
   laplacian(u) + k*u = 0;
-boundary equation
-  at(mu=1): u = 0;
+boundary algorithm
+  at(mu=1): u := 0;
   annotation(__pdae(series(nu = "Fourier")));
 end EllipticDrum;</code></pre>
 </div>
@@ -584,11 +584,11 @@ Coefficients  : 663
   field Real u(Ring);
 equation
   laplacian(u) = 0;
-boundary equation
-  on(Ring.inner): u = 0;
-  on(Ring.outer): u = 1;
-  on(Ring.bottom): pder(u, n) = 0;
-  on(Ring.left): pder(u, n) = 0;
+boundary algorithm
+  on(Ring.inner): u := 0;
+  on(Ring.outer): u := 1;
+  on(Ring.bottom): pder(u, n) := 0;
+  on(Ring.left): pder(u, n) := 0;
 end RingPart;</code></pre>
 </div>
 </div>

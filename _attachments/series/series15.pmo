@@ -3,7 +3,7 @@ model Series15 "A Taylor polynomial of degree 15"
   field Real f(x);
 equation
   pder(f,x,2) - x*pder(f,x) + sin(x) = 0;
-boundary equation
-  f(0) = 0;
-  at(x=0): pder(f,x) = 1;
+boundary algorithm
+  f(0) := 0;
+  at(x=0): pder(f,x) := 1;
 end Series15;

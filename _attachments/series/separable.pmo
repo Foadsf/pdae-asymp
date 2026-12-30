@@ -3,6 +3,6 @@ model Separable "A separable equation"
   field Real f(x);
 equation
   f*pder(f,x) + x = 3*x*f^2;
-boundary equation
-  f(0) = 1;
+boundary algorithm
+  f(0) := 1;
 end Separable;

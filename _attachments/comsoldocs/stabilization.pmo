@@ -5,9 +5,9 @@ model Stabilization "Transport across a square with little diffusion"
   field Real u(S);
 equation
   cos(p)*pder(u,x) + sin(p)*pder(u,y) = e*(pder(u,x,2) + pder(u,y,2)) + 1;
-boundary equation
-  on(S.west): u = 1;
-  on(S.south): u = 1;
-  on(S.east): u = 0;
-  on(S.north): u = 0;
+boundary algorithm
+  on(S.west): u := 1;
+  on(S.south): u := 1;
+  on(S.east): u := 0;
+  on(S.north): u := 0;
 end Stabilization;

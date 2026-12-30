@@ -26,9 +26,10 @@ equation
   r^3*pder(c2,r,2) + 3*r^2*pder(c2,r) + r^3*pder(c2,z,2) = 0;
   r^3*pder(a1,r,2) + 3*r^2*pder(a1,r) + r^3*pder(a1,z,2) = 0;
   r^3*pder(a2,r,2) + 3*r^2*pder(a2,r) + r^3*pder(a2,z,2) = 0;
+boundary algorithm
+  on(A.far): a1 := 0;
+  on(A.far): a2 := 0;
 boundary equation
-  on(A.far): a1 = 0;
-  on(A.far): a2 = 0;
   on(I.inside): i1 = g1;  on(I.inside): pder(i1,n) = pder(g1,n);
   on(I.inside): i2 = g2;  on(I.inside): pder(i2,n) = pder(g2,n);
   on(G.powder): g1 = p1;  on(G.powder): pder(g1,n) = pder(p1,n);

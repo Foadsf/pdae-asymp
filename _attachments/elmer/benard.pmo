@@ -9,10 +9,10 @@ equation
   pder(f,x,4) + 2*pder(f,x,2,y,2) + pder(f,y,4) - Ra*pder(T,x)
     = (pder(f,y)*(pder(f,x,3) + pder(f,x,1,y,2)) - pder(f,x)*(pder(f,x,2,y,1) + pder(f,y,3)))/Pr;
   pder(f,y)*pder(T,x) - pder(f,x)*pder(T,y) = pder(T,x,2) + pder(T,y,2);
-boundary equation
-  f(0,y) = 0;  f(1,y) = 0;  f(x,0) = 0;  f(x,1) = 0;
-  pder(f,x,2)(0,y) = 0;  pder(f,x,2)(1,y) = 0;
-  pder(f,y)(x,0) = 0;  pder(f,y)(x,1) = 0;
-  pder(T,x)(0,y) = 0;  pder(T,x)(1,y) = 0;
-  T(x,0) = 1;  T(x,1) = 0;
+boundary algorithm
+  f(0,y) := 0;  f(1,y) := 0;  f(x,0) := 0;  f(x,1) := 0;
+  pder(f,x,2)(0,y) := 0;  pder(f,x,2)(1,y) := 0;
+  pder(f,y)(x,0) := 0;  pder(f,y)(x,1) := 0;
+  pder(T,x)(0,y) := 0;  pder(T,x)(1,y) := 0;
+  T(x,0) := 1;  T(x,1) := 0;
 end Benard;

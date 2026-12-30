@@ -11,9 +11,10 @@ equation
   pder(c1,z,2) + (1-nu)/2*pder(c1,s,2) + (1+nu)/2*pder(a1,s,1,z,1) = 0;
   pder(a2,s,2) + (1-nu)/2*pder(a2,z,2) + (1+nu)/2*pder(c2,s,1,z,1) = 0;
   pder(c2,z,2) + (1-nu)/2*pder(c2,s,2) + (1+nu)/2*pder(a2,s,1,z,1) = 0;
+boundary algorithm
+  a1(0,z) := 0;  c1(0,z) := 0;  // held by the base
+  a2(0,z) := 0;  c2(0,z) := 1;  // held by the stage
 boundary equation
-  a1(0,z) = 0;  c1(0,z) = 0;  // held by the base
-  a2(0,z) = 0;  c2(0,z) = 1;  // held by the stage
   at(s=1): c1 = c2;  at(s=1): pder(a1,z) + pder(c1,s) + pder(a2,z) + pder(c2,s) = 0;
   at(s=1): pder(a1,s) + nu*pder(c1,z) = 0;  at(s=1): pder(a2,s) + nu*pder(c2,z) = 0;
   at(z=0): pder(c1,z) + nu*pder(a1,s) = 0;  at(z=0): pder(a1,z) + pder(c1,s) = 0;

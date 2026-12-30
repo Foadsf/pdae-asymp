@@ -8,14 +8,15 @@ model Bedrock "Elmer GUI 28: glacier on rock, in km; the temperature of the ice 
 equation
   pder(U,x,2) + pder(U,y,2) = 0;
   pder(R,x,2) + pder(R,y,2) = 0;
+boundary algorithm
+  on(Ice.top): U := exp(10*a);
+  on(Ice.front): U := exp(10*a);
+  on(Ice.end): pder(U,n) := 0;
+  on(Rock.open): R := -10;
+  on(Rock.west): pder(R,n) := 0;
+  on(Rock.east): pder(R,n) := 0;
+  on(Rock.deep): pder(R,n) := 0.02*1000/3;
 boundary equation
-  on(Ice.top): U = exp(10*a);
-  on(Ice.front): U = exp(10*a);
-  on(Ice.end): pder(U,n) = 0;
   on(Ice.base): U = exp(-a*R);
   on(Ice.base): -k0/a*pder(U,n) = 3*pder(R,n);
-  on(Rock.open): R = -10;
-  on(Rock.west): pder(R,n) = 0;
-  on(Rock.east): pder(R,n) = 0;
-  on(Rock.deep): 3*pder(R,n) = 0.02*1000;
 end Bedrock;

@@ -566,9 +566,9 @@ The values in the third column are the approximate formulas that the tutorial co
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.965</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0.977</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">+1.2 %</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-01</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1e-01, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">278</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-05</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-05, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">623</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">GUI 14</p></td>
@@ -729,11 +729,11 @@ Temperature only; the ice flow follows a power law and is not solved.</p></td>
 Elmer prints no number.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">largest value</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1.960</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.956</p></td>
 <td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-02, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">92</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-06</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3e-06, tolerance not reached</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">905</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GUI 30</p></td>
@@ -895,7 +895,7 @@ The ends are pressed together by 1.2 cm, twice the thickness of the rod. The coo
 <ul>
 <li>
 <p><strong>Pentagon, silicon beam and perforated plate.</strong> Elmer&#8217;s values come from one mesh each.
-For the plate two different methods of this program approach the ratio from below (0.9761) and from above (0.9769).
+For the plate this program gives 0.97654 with an estimated error of 3e-5. The field is infinite along the edges of the hole, and <a href="../reference/method/#edges-in-3d" class="xref page">exact functions</a> describe it there.
 For the beam the values can only be too high, in both programs, and the ones here are lower.</p>
 </li>
 <li>

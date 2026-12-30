@@ -424,8 +424,8 @@ This is the count for all five lists:</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#elmerstudio">ElmerStudio</a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">63</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">47</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">14</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">48</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">13</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
 </tr>
@@ -448,8 +448,8 @@ This is the count for all five lists:</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Together</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>241</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>177</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>24</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>178</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>23</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>29</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>11</strong></p></td>
 </tr>
@@ -472,12 +472,12 @@ The name of a case is a link to its model. Models with a STEP file need that fil
 <h2 id="why-tolerances-are-missed"><a class="anchor" href="#why-tolerances-are-missed"></a>Why tolerances are missed</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The 24 cases in which the tolerance was not reached have four causes:</p>
+<p>The 23 cases in which the tolerance was not reached have four causes:</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p><strong>Edges of bodies in 3D</strong>, 16 cases: the <a href="../tutorials/busbar/" class="xref page">busbars</a>, the bath, the loudspeaker, the bodies that are clamped at one end, the thermal actuator, the perforated plate and the joined cubes. At an edge where the outline turns inwards, or where the condition or the material changes, the slope is infinite. In the plane there are <a href="../reference/method/#corners" class="xref page">functions for such corners</a>, along edges there are none yet, and the error falls only like a small power of the degree. The estimates lie between 0.003 and 0.34.</p>
+<p><strong>Edges of bodies in 3D</strong>, 15 cases: the <a href="../tutorials/busbar/" class="xref page">busbars</a>, the loudspeaker, the bodies that are clamped at one end, the thermal actuator, the perforated plate and the joined cubes. At an edge where the outline turns inwards, or where the condition or the material changes, the slope is infinite. For the perforated plate and the joined cubes there are <a href="../reference/method/#edges-in-3d" class="xref page">functions for such edges</a>. Their estimates of 3e-5 and 3e-6 miss a tolerance of 1e-6. For elastic bodies, sound, round edges and the heat of a current there are none yet, and the error falls only like a small power of the degree. Those estimates lie between 0.003 and 0.34.</p>
 </li>
 <li>
 <p><strong>Corners in the plane</strong>, 5 cases. For flow over a step and in a cavity the corner functions describe only the leading behaviour, without the inertia of the fluid. The bar that is pulled in 2D is solved by its energy, which works without corner functions. In the horseshoe magnet, whose iron is 5000 times as permeable as the air, successive results still differ by 0.1 to 0.3 %, and why is not known yet.</p>
@@ -1333,10 +1333,10 @@ Half of the wrench, drawn as four parts. The largest stress is infinite in the c
 Half of the bath, drawn as eleven boxes between the planes of the plate. The current density is infinite along the edges of the plate.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">current to the wall at 1 V (mA)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">none given</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">14.842</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-01</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">2e-01, tolerance not reached</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">224</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14.788</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2e-03</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">288</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Library, Tutorials</p></td>

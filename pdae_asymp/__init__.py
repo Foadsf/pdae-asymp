@@ -1,6 +1,6 @@
 """Taylor polynomial solutions of systems of algebraic, ordinary and partial differential equations."""
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 from importlib import import_module
 from typing import TYPE_CHECKING
